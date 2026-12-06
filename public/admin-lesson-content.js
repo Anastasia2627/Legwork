@@ -19,7 +19,33 @@ export function mountLessonContentEditor(root,lessons,{api,notice,lang}){
  const body=el('div',{className:'lesson-content-editor-body'});
  root.append(heading,description,el('label',{text:t('Select lesson','Seleccionar clase')},[select]),status,body);
  if(!lessons.length){select.disabled=true;status.textContent=t('Create a lesson first.','Crea una clase primero.');return}
- let active=Number(select.value),request=0,dirty=false,saving=false;
+ let active=Number(select.value),request=0,dirty=false,saving=false,loadedRevision=null,imported=[];
+ const importPanel=el('details',{className:'lesson-content-import'});
+ const file=el('input',{type:'file',accept:'.json,application/json',className:'field'});
+ const source=el('select',{className:'field','aria-label':t('Source lesson','Clase de origen')});
+ const apply=el('button',{type:'button',className:'btn btn-outline',text:t('Load into selected lesson editor','Cargar en el editor seleccionado')});apply.disabled=true;
+ const importStatus=el('p',{role:'status',className:'description'});
+ importPanel.append(el('summary',{text:t('Import private lesson content','Importar contenido privado')}),el('p',{className:'description',text:t('Choose a private JSON file and review the target lesson before saving. This will not change lesson titles, prices or enrollment.','Elige un JSON privado y revisa la clase de destino antes de guardar. No cambia títulos, precios ni matrículas.')}),file,source,apply,importStatus);
+ root.insertBefore(importPanel,body);
+ file.addEventListener('change',async()=>{
+  const selected=file.files?.[0];imported=[];source.replaceChildren();apply.disabled=true;
+  if(!selected)return;
+  try{
+   if(selected.size>1024*1024)throw Error(t('File exceeds 1 MiB','El archivo supera 1 MiB'));
+   const parsed=JSON.parse(await selected.text());
+   if(parsed.schema!=='legwork-lesson-content-v1'||!Array.isArray(parsed.lessons)||parsed.lessons.length>100||!parsed.lessons.length)throw Error(t('Unsupported import file','Archivo de importación no compatible'));
+   const texts=['intro','preparation_notes','tutorial_notes','homework','closing'];const videoKeys=['intro_videos','preparation','tutorials','examples','closing_videos'];
+   for(const row of parsed.lessons){if(!row||typeof row.title!=='string'||!row.content||!['prestart','tutorial','unassigned'].includes(row.content.group)||texts.some(key=>typeof row.content[key]!=='string')||videoKeys.some(key=>!Array.isArray(row.content[key])||row.content[key].length>12||row.content[key].some(video=>!video||typeof video.title!=='string'||typeof video.url!=='string')))throw Error(t('Invalid lesson content in file','Contenido de clase inválido en el archivo'))}
+   imported=parsed.lessons;imported.forEach((row,i)=>source.append(el('option',{value:i,text:row.title})));
+   apply.disabled=loadedRevision===null||saving;importStatus.textContent=imported.length+' '+t('source lessons ready for review','clases de origen listas para revisar');
+  }catch(error){importStatus.textContent=error.message}
+ });
+ apply.addEventListener('click',()=>{
+  const row=imported[Number(source.value)];if(!row||loadedRevision===null||saving)return;
+  const target=lessons.find(lesson=>Number(lesson.id)===active);
+  if(!window.confirm(t('Load source: ','Cargar origen: ')+row.title+' → '+(target?.title||active)+t('? This replaces the editor fields only, until you explicitly save.','? Solo reemplaza los campos del editor hasta que guardes.')))return;
+  render({...row.content,revision:loadedRevision});dirty=true;status.textContent=t('Imported into editor · not saved','Importado al editor · sin guardar');
+ });
  const render=content=>{
   const form=el('form',{className:'form lesson-content-editor-form'});
   const group=el('select',{className:'field',name:'group'});
@@ -60,11 +86,15 @@ export function mountLessonContentEditor(root,lessons,{api,notice,lang}){
    add.onclick=()=>{append();mark();rows.lastElementChild?.querySelector('input')?.focus()};sync();
   };
   textArea('intro',t('Introduction','Introducción'),8000);
+  videoList('intro_videos',t('Introduction videos','Vídeos introductorios'));
+  textArea('preparation_notes',t('Preparation / recap notes','Notas de preparación'),4000);
   videoList('preparation',t('Preparing exercises','Ejercicios de preparación'));
+  textArea('tutorial_notes',t('Tutorial notes','Notas del tutorial'),4000);
   videoList('tutorials',t('Main tutorials','Tutoriales principales'));
   textArea('homework',t('Homework instructions','Instrucciones de la tarea'),8000);
   videoList('examples',t('Homework examples','Ejemplos de tarea'));
   textArea('closing',t('Closing / next lesson','Cierre / próxima clase'),4000);
+  videoList('closing_videos',t('Closing videos','Vídeos de cierre'));
   form.append(el('p',{className:'description',text:t('If no main tutorials are added here, the original single-video player remains in use.','Si no añades tutoriales, se conserva el reproductor original.')}));
   const save=el('button',{type:'submit',className:'btn btn-dark',text:t('Save private lesson content','Guardar contenido privado')});form.append(save);
   form.addEventListener('input',mark);form.addEventListener('change',mark);
@@ -74,19 +104,19 @@ export function mountLessonContentEditor(root,lessons,{api,notice,lang}){
    for(const [key,field] of Object.entries(fields))data[key]=field.value;
    for(const [key,rows] of Object.entries(lists))data[key]=[...rows.children].map(row=>({title:row.querySelector('[data-video-title]').value,url:row.querySelector('[data-video-url]').value}));
    const revision=content.revision;
-   saving=true;save.disabled=true;select.disabled=true;
+   saving=true;save.disabled=true;select.disabled=true;apply.disabled=true;file.disabled=true;
    const controls=[...form.querySelectorAll('input,textarea,select,button')].filter(node=>!node.disabled);controls.forEach(node=>node.disabled=true);
    try{
     const result=await api('/admin/lessons/'+active+'/content','PUT',{expected_revision:revision,content:data});
-    content.revision=result.content.revision;dirty=false;status.textContent=t('Saved · revision ','Guardado · versión ')+content.revision;notice(t('Private lesson content saved','Contenido privado guardado'));
+    content.revision=result.content.revision;loadedRevision=content.revision;dirty=false;status.textContent=t('Saved · revision ','Guardado · versión ')+content.revision;notice(t('Private lesson content saved','Contenido privado guardado'));
    }catch(error){status.textContent=error.message;notice(error.message)}
-   finally{saving=false;save.disabled=false;select.disabled=false;controls.forEach(node=>node.disabled=false)}
+   finally{saving=false;save.disabled=false;select.disabled=false;file.disabled=false;apply.disabled=!imported.length||loadedRevision===null;controls.forEach(node=>node.disabled=false)}
   });
   body.replaceChildren(form);dirty=false;
  };
  const load=async id=>{
-  const current=++request;active=id;body.replaceChildren();status.textContent=t('Loading lesson…','Cargando clase…');
-  try{const response=await api('/admin/lessons/'+id+'/content');if(current!==request||!root.isConnected)return;render(response.content);status.textContent=t('Revision ','Versión ')+response.content.revision}
+  const current=++request;active=id;loadedRevision=null;apply.disabled=true;body.replaceChildren();status.textContent=t('Loading lesson…','Cargando clase…');
+  try{const response=await api('/admin/lessons/'+id+'/content');if(current!==request||!root.isConnected)return;loadedRevision=response.content.revision;render(response.content);apply.disabled=!imported.length;status.textContent=t('Revision ','Versión ')+response.content.revision}
   catch(error){if(current!==request)return;status.textContent=error.message}
  };
  select.addEventListener('change',()=>{
