@@ -70,3 +70,10 @@ The in-repository tests are a defense-in-depth smoke suite, not an external pene
 - Regression tests are in `test/production-security.test.js` and `test/security.test.js`. The Cloudflare source-generation contract was exercised using repository source files, and generated JavaScript syntax was checked. Full Node integration tests, actual Wrangler bundling, live provider checks and deployment verification are still required.
 
 This is a targeted security review, not a penetration-test certification. Before launch, enable and verify administrator MFA, test mail delivery and signed payment callbacks in a controlled environment, review package vulnerabilities, run the full test suite, and exercise independent backup restoration. Unlisted video links remain shareable by entitled viewers.
+
+### Account privacy and email delivery safeguards
+
+- Account exports omit consent history associated only with an unverified email address. Verified accounts retain normal export access.
+- Auth mail dispatch checks the current recipient and exact unconsumed, unexpired token before sending. Invalidated queued messages are cancelled and their encrypted payload cleared; manual retry cannot revive them. The Cloudflare dispatch is deferred until synchronous database writes commit.
+- Staff MFA routes share the same rate limit as administrator MFA routes.
+- These checks do not prove actual email delivery or enforce MFA on an administrator who has not enrolled an authenticator. Both require a production readiness check.

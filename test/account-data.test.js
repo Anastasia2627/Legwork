@@ -4,6 +4,7 @@ import {spawn} from 'node:child_process';
 import {mkdtemp,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import net from 'node:net';
+import Database from 'better-sqlite3';
 import path from 'node:path';
 const getPort=()=>new Promise(resolve=>{const socket=net.createServer();socket.listen(0,'127.0.0.1',()=>{const port=socket.address().port;socket.close(()=>resolve(port))})});
 async function request(base,url,{method='GET',data,cookie}={}){
@@ -20,6 +21,8 @@ test('Students export only their own learning data and may request account closu
   assert.ok(ready,'Server failed to start: '+stderr);
   assert.equal((await request(base,'/api/account/data-export')).status,401);
   const userOne=await request(base,'/api/auth/register',{method:'POST',data:{name:'First Test',email:'first-account@example.org',password:'FirstUserSecurePassword-2026'}});
+  const subscription=await request(base,'/api/subscribe',{method:'POST',data:{email:'first-account@example.org',purpose:'newsletter',consent:true}});
+  assert.equal(subscription.status,201);
   const userTwo=await request(base,'/api/auth/register',{method:'POST',data:{name:'Second Test',email:'second-account@example.org',password:'SecondUserSecurePassword-2026'}});
   assert.equal(userOne.status,200);assert.equal(userTwo.status,200);
   const order=await request(base,'/api/orders',{method:'POST',cookie:userOne.cookie,data:{kind:'course',item_id:1}});
@@ -32,6 +35,12 @@ test('Students export only their own learning data and may request account closu
   assert.match(exported.headers.get('cache-control'),/no-store/);
   assert.equal(exported.body.profile.email,'first-account@example.org');
   assert.equal(exported.body.orders.length,1);
+  assert.deepEqual(exported.body.marketing_preferences,[],'Unverified account must not reveal email-keyed consent history');
+  const db=new Database(env.DATABASE_PATH);
+  try{db.prepare('UPDATE users SET email_verified_at=? WHERE email=?').run(Math.floor(Date.now()/1000),'first-account@example.org')}finally{db.close()}
+  const verified=await request(base,'/api/account/data-export',{cookie:userOne.cookie});
+  assert.equal(verified.body.marketing_preferences.length,1);
+  assert.equal(verified.body.marketing_preferences[0].purpose,'newsletter');
   assert.equal(exported.body.mentorship_requests.length,1);
   assert.equal(exported.body.mentorship_requests[0].goals,'Transitions');
   assert.equal(JSON.stringify(exported.body).includes('Second Test'),false,'Must not leak other users');

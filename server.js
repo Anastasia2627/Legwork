@@ -86,7 +86,7 @@ const e2eRateMultiplier=process.env.NODE_ENV==='test'&&process.env.E2E_RATE_LIMI
 const jsonRateLimit=(limit,windowMs)=>rateLimit({windowMs,limit:limit*e2eRateMultiplier,standardHeaders:'draft-7',legacyHeaders:false,handler:(req,res)=>res.status(429).json({error:'Too many requests. Please try again in a moment.'})});
 app.use('/api/auth/login',jsonRateLimit(8,15*60*1000));
 app.use(['/api/account/change-password','/api/account/sessions/revoke-others','/api/account/deletion-request'],jsonRateLimit(8,15*60*1000));
-app.use('/api/admin/mfa',jsonRateLimit(8,15*60*1000));
+app.use(['/api/admin/mfa','/api/staff/mfa'],jsonRateLimit(8,15*60*1000));
 app.use('/api/auth',jsonRateLimit(30,15*60*1000));
 const apiReadLimiter=jsonRateLimit(1200,60*1000),apiWriteLimiter=jsonRateLimit(180,60*1000);
 app.use('/api',(req,res,next)=>{res.setHeader('X-Robots-Tag','noindex, nofollow');res.setHeader('Cache-Control','private, no-store');next()});

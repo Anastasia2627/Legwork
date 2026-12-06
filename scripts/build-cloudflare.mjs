@@ -110,7 +110,7 @@ mail = change(mail, " const from=process.env.SMTP_FROM||'Legwork <test@legwork.e
   " const from=env.MAIL_FROM||'Legwork <test@legwork.example>';", 'from address');
 mail = change(mail,
   " const scheduleDispatch=()=>{\n  setImmediate(()=>{dispatch().catch(err=>console.error('Mail outbox worker:',err.code||'query error'))});\n };",
-  " const scheduleDispatch=()=>{\n  ctx.waitUntil(dispatch().catch(err=>console.error('Mail outbox delivery:',err.code||'query error')));\n  ctx.waitUntil(ctx.storage.setAlarm(Date.now()+60_000));\n };",
+  " const scheduleDispatch=()=>{\n  ctx.waitUntil(Promise.resolve().then(()=>dispatch()).catch(err=>console.error('Mail outbox delivery:',err.code||'query error')));\n  ctx.waitUntil(ctx.storage.setAlarm(Date.now()+60_000));\n };",
   'mail dispatch scheduling');
 const sendStart = mail.indexOf('     let receipt=null;');
 const sendEnd = mail.indexOf('     const providerId=', sendStart);
