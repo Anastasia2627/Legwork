@@ -66,10 +66,10 @@ test('Owner tool finder and promo search retain draft forms and suppress duplica
  await page.locator('.admin-tool-finder select').selectOption({label:'PROMO CODES'});
  await expect(promo.locator('h3')).toBeFocused();
  await expect(page.locator('#courseForm [name="title"]')).toHaveValue('Unsaved course');
- await promo.locator('[name="q"]').fill('save');await promo.locator('form').filter({has:promo.locator('[name="q"]')}).locator('button').click();
+ await promo.locator('[name="q"]').fill('save');await promo.locator('form').filter({has:page.locator('[name="q"]')}).locator('button').click();
  await expect(promo.locator('[data-promos]')).toContainText('SAVE20');
  await expect(promo.locator('[data-promos]')).not.toContainText('PRIVATE10');
- const form=promo.locator('form').filter({has:promo.locator('[name="code"]')});
+ const form=promo.locator('form').filter({has:page.locator('[name="code"]')});
  await form.locator('[name="code"]').fill('NEWCODE');await form.locator('[name="value"]').fill('15');await form.locator('[name="expires"]').fill('2027-01-01T12:00');
  try{await form.dispatchEvent('submit');await expect.poll(()=>creates).toBe(1);await form.dispatchEvent('submit');await expect(form).toHaveAttribute('aria-busy','true');}finally{release()}
  await expect(form).not.toHaveAttribute('aria-busy','true');expect(creates).toBe(1);
