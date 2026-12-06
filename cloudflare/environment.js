@@ -7,7 +7,9 @@ export function resolveSchoolEnvironment(env,url){
  if(!Object.hasOwn(ids,stage))throw Error('Unexpected LEGWORK deployment environment');
  const host=new URL(url).hostname.toLowerCase();
  const local=['localhost','127.0.0.1','::1'].includes(host);
- if(!local&&stage==='staging'&&!host.startsWith('legwork-school-staging.')&&!host.startsWith('staging.'))
+ const previewHost=env?.LEGWORK_PREVIEW_HOST;
+ const isolatedPreview=host===previewHost&&/^[a-z0-9][a-z0-9-]*-legwork-school\.[a-z0-9-]+\.workers\.dev$/.test(host);
+ if(!local&&stage==='staging'&&!isolatedPreview&&!host.startsWith('legwork-school-staging.')&&!host.startsWith('staging.'))
   throw Error('Staging Worker is not running on a staging hostname');
  if(!local&&stage==='production'&&(host.startsWith('legwork-school-staging.')||host.startsWith('staging.')))
   throw Error('Production Worker cannot serve a staging hostname');

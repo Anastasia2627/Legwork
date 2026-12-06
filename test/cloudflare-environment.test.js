@@ -25,3 +25,12 @@ test('Reject cross-environment host, paid staging, indexing, invalid environment
  assert.throws(()=>resolveSchoolEnvironment({DEPLOYMENT_STAGE:'staging',PUBLIC_INDEXING_ENABLED:'true'},'https://legwork-school-staging.example.workers.dev'),/indexed/);
  assert.throws(()=>resolveSchoolEnvironment({DEPLOYMENT_STAGE:'x'},'http://localhost:8787'),/Unexpected/);
 });
+
+test('Cloudflare branch preview must explicitly match its isolated hostname',()=>{
+ const host='email-gmail-smtp-legwork-school.example.workers.dev';
+ const e={DEPLOYMENT_STAGE:'staging',LEGWORK_PREVIEW_HOST:host,PAYMENT_PROVIDER:'disabled'};
+ assert.equal(resolveSchoolEnvironment(e,'https://'+host).objectName,'legwork-staging');
+ assert.throws(()=>resolveSchoolEnvironment(e,'https://other-legwork-school.example.workers.dev'),/Staging Worker/);
+ assert.throws(()=>resolveSchoolEnvironment({...e,LEGWORK_PREVIEW_HOST:'legwork-school.example.workers.dev'},'https://legwork-school.example.workers.dev'),/Staging Worker/);
+ assert.throws(()=>resolveSchoolEnvironment({...e,PAYMENT_PROVIDER:'wayforpay'},'https://'+host),/payments/);
+});
