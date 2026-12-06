@@ -66,5 +66,19 @@ test('Structured content uses existing learning entitlements and rejects stale w
   assert.equal(JSON.stringify(paid.body.syllabus).includes(video.url),false);
   assert.equal(invoke(write,2,staff,{expected_revision:1,content:{...content(),tutorials:[]}}).body.content.revision,2);
   assert.equal(invoke(learn,2,owner).body.lesson.content.tutorials.length,0);
+  const bulk='PUT /api/admin/lesson-content/import';
+  const items=[{lesson_id:1,content:content()}];
+  assert.equal(invoke(bulk,0,stranger,{items,confirm_published:true}).status,403);
+  assert.equal(invoke(bulk,0,staff,{items}).status,409);
+  assert.equal(invoke(read,1,staff).body.content.revision,0);
+  assert.equal(invoke(bulk,0,staff,{items:[...items,{lesson_id:2,content:content()}],confirm_published:true}).status,409);
+  assert.equal(invoke(read,1,staff).body.content.revision,0,'Entire batch must remain unwritten when a target already has content');
+  assert.equal(invoke(bulk,0,staff,{items:[...items,...items],confirm_published:true}).status,400);
+  const imported=invoke(bulk,0,staff,{items,confirm_published:true});
+  assert.equal(imported.status,200);
+  assert.deepEqual(imported.body.saved,[{lesson_id:1,revision:1}]);
+  assert.equal(invoke(bulk,0,staff,{items,confirm_published:true}).status,409);
+  assert.equal(invoke(read,1,staff).body.content.revision,1);
+
  }finally{db.close()}
 });
