@@ -1272,7 +1272,7 @@ async function adminMailPanel(){
  const response=await api('/admin/email-outbox'),root=$('#adminMount');if(!root)return;
  const counts=Object.fromEntries((response.stats||[]).map(row=>[row.status,row.n]));
  const delivery=Object.fromEntries((response.delivery||[]).map(row=>[row.status,row.n]));
- const method=response.provider==='resend'?'Resend HTTPS':response.provider==='smtp'?'SMTP':response.provider==='test'?'Test transport':'Not configured';
+ const method=response.provider==='resend'?'Resend HTTPS':response.provider==='brevo'?'Brevo HTTPS':response.provider==='smtp'?'SMTP':response.provider==='test'?'Test transport':'Not configured';
  const configured=response.enabled?'Sender transport configured ('+method+'). This does not prove email reached a real mailbox.':'Verify a sending domain and configure credentials before allowing production registration.';
  const delivered=Number(delivery.delivered||0),bounced=Number(delivery.bounced||0),complained=Number(delivery.complained||0);
  const delayed=Number(delivery.delayed||0),providerFailed=Number(delivery.failed||0)+Number(delivery.suppressed||0);
@@ -1282,7 +1282,7 @@ async function adminMailPanel(){
  root.insertAdjacentHTML('beforeend','<section class="admin-mail-health"><h3>EMAIL DELIVERY HEALTH</h3><div class="grid grid-3">'+
   card(response.registration_open?'OPEN':'CLOSED',response.registration_open?'New students may register. Continue monitoring sender delivery and password resets.':'New account creation is paused. Existing students can still sign in.','STUDENT REGISTRATION')+
   card(response.enabled?'CONFIGURED':'NOT CONFIGURED',configured,'SENDING PROVIDER')+
-  card(String(counts.sent||0)+' ACCEPTED','Resend/SMTP accepted the request. This is not evidence of actual inbox placement.','OUTBOX')+
+  card(String(counts.sent||0)+' ACCEPTED','The email provider accepted the request. This is not evidence of actual inbox placement.','OUTBOX')+
   card(String(delivered)+' DELIVERED','Resend confirmed delivery to a receiving mail server, not placement in inbox.','WEBHOOKS')+
   card(String(counts.pending||0)+' QUEUED / '+String(counts.failed||0)+' FAILED','Transport retry queue; automatic retries stop after eight attempts.','RETRY QUEUE')+
   card(String(bounced)+' BOUNCED / '+String(complained)+' COMPLAINTS','Provider reported permanent rejection or a spam complaint.','DELIVERY ISSUES')+
@@ -1290,7 +1290,7 @@ async function adminMailPanel(){
   '</div><p class="description">'+esc(webhook)+'</p>'+
   '<p class="description">'+Number(response.suppressed||0)+' addresses locally suppressed after provider rejection or complaint. Suppressed recipients are never automatically retried.</p>'+
   ((counts.failed||0)>0?'<p><button class="btn btn-outline btn-small" id="retryEmailDelivery" type="button" '+(response.enabled?'':'disabled')+'>Retry up to 10 failed emails</button></p>':'')+
-  '<p class="description">Launch check: register a disposable student on the deployed site; confirm its email and reset password in a real inbox. Check sender DNS and Resend logs. Never paste secrets into this dashboard.</p></section>');
+  '<p class="description">Launch check: register a disposable student on the deployed site; confirm its email and reset password in a real inbox. Check sender verification and the provider delivery logs. Never paste secrets into this dashboard.</p></section>');
  if(Number(response.suppressed||0)>0){
   const data=await api('/admin/email-suppressions');
   const rows=(data.suppressed||[]).map(item=>

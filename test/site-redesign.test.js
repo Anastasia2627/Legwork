@@ -31,12 +31,11 @@ test('a failed public API request cannot replace the entire school with a connec
  assert.ok(!source.includes("layout(section('Connection error'"));
 });
 
-test('production signup is held until the email verification service is ready',()=>{
+test('signup is independent of mail and respects an explicit registration pause',()=>{
  assert.match(source,/api\('\/email\/config'\)/);
  assert.match(source,/state\.registrationOpen=data\.registration_open===true/);
  assert.match(source,/await loadOptionalPublic\('registration'\)/);
- assert.match(source,/register&&location\.protocol==='https:'&&!state\.registrationOpen/);
- assert.ok(source.includes('REGISTRATION IS NOT OPEN YET'));
- assert.ok(source.includes('EXISTING STUDENT? LOG IN'));
- assert.ok(stylesheet.includes('.auth-wait-actions'));
+ assert.match(source,/register&&state\.registrationOpen===false/);
+ assert.ok(!source.includes('REGISTRATION IS NOT OPEN YET'));
+ assert.ok(source.includes('auth-form-error'));
 });

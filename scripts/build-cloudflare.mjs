@@ -92,15 +92,16 @@ mail = change(mail,"from './resend-webhook.js'","from '../../lib/resend-webhook.
 const testLine = " const inTest=process.env.NODE_ENV==='test'&&!!process.env.MAIL_TEST_OUTBOX_PATH;";
 mail = change(mail, testLine, " const inTest=false;", 'mail test mode');
 const smtpLine = " const smtp=!!(process.env.SMTP_HOST&&process.env.SMTP_FROM&&process.env.SMTP_PORT&&((process.env.SMTP_USER&&process.env.SMTP_PASSWORD)||process.env.SMTP_NO_AUTH==='true'));";
-mail = change(mail, smtpLine, " const smtp=!!(env.RESEND_API_KEY&&env.MAIL_FROM);", 'mail provider');
+mail = change(mail, smtpLine, " const cloudMailProvider=selectCloudflareMail(env); const smtp=cloudMailProvider!=='disabled';", 'mail provider');
 mail = change(mail, " const provider=inTest?'test':smtp?'smtp':'disabled';",
-  " const provider=smtp?'resend':'disabled';", 'provider label');
+  " const provider=cloudMailProvider;", 'provider label');
 const transportStart = mail.indexOf(' let transport=null;');
 const transportEnd = mail.indexOf(' const from=', transportStart);
 if (transportStart === -1 || transportEnd === -1) throw new Error('Cloudflare build contract changed: email transport');
 mail = mail.slice(0, transportStart) + `
  const transport={
   async sendMail({to,subject,text,idempotencyKey}){
+   if(cloudMailProvider==='brevo')return sendBrevoEmail({apiKey:env.BREVO_API_KEY,senderEmail:env.BREVO_SENDER_EMAIL,to,subject,text,idempotencyKey});
    return sendResendEmail({apiKey:env.RESEND_API_KEY,from:env.MAIL_FROM,to,subject,text,idempotencyKey});
   }
  };
@@ -123,7 +124,7 @@ if (workerStart === -1 || workerEnd === -1) throw new Error('Cloudflare build co
 mail = mail.slice(0, workerStart) +
   " if(enabled)ctx.waitUntil(dispatch().catch(err=>console.error('Mail outbox startup:',err.code||'query error')));" +
   mail.slice(workerEnd);
-write('mailing.js', "import {sendResendEmail} from '../resend-client.js';\n"+mail);
+write('mailing.js', "import {sendResendEmail} from '../resend-client.js';\nimport {sendBrevoEmail,selectCloudflareMail} from '../brevo-client.js';\n"+mail);
 
 // PDFKit already generates LEGWORK's certificate template. Replace only its
 // Node filesystem font lookup with bundled font data for the Workers runtime.
