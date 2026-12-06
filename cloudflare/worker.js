@@ -5,6 +5,7 @@ import { createDurableSqlite } from './sqlite-adapter.js';
 import { secureCloudflareResponse } from './response-security.js';
 import { createCloudflareApp } from './generated/app.js';
 import { resolveSchoolEnvironment } from './environment.js';
+import { importDeploymentLessons } from './deployment-lesson-import.js';
 
 const API_PATHS = ['/api/', '/media/'];
 import {canonicalOrigin,seoIndexAllowed,renderPublicSeo,sitemapXml,robotsText,publicSeoModel} from '../lib/public-seo.js';
@@ -45,6 +46,13 @@ export class LegworkStore extends DurableObject {
       try {
         this.db = createDurableSqlite(this.ctx.storage);
         const built = createCloudflareApp(this.db, this.env, this.ctx);
+        // Failed opt-in imports never make the normal site unavailable or expose payloads in logs.
+        try {
+          const report=importDeploymentLessons(this.db,this.env,deployment.stage);
+          if(report&&!report.alreadyApplied)console.info('LEGWORK private draft import:',JSON.stringify(report));
+        } catch {
+          console.error('LEGWORK private draft import rejected; no lesson changes committed.');
+        }
         this.mail = built.mail;
         this.server = built.app.listen(31731);
       } catch (error) {
