@@ -101,6 +101,7 @@ if (transportStart === -1 || transportEnd === -1) throw new Error('Cloudflare bu
 mail = mail.slice(0, transportStart) + `
  const transport={
   async sendMail({to,subject,text,idempotencyKey}){
+   if(cloudMailProvider==='gmail')return sendGmailEmail({user:env.GMAIL_USER,appPassword:env.GMAIL_APP_PASSWORD,to,subject,text,idempotencyKey,connectImpl:connect});
    if(cloudMailProvider==='brevo')return sendBrevoEmail({apiKey:env.BREVO_API_KEY,senderEmail:env.BREVO_SENDER_EMAIL,to,subject,text,idempotencyKey});
    return sendResendEmail({apiKey:env.RESEND_API_KEY,from:env.MAIL_FROM,to,subject,text,idempotencyKey});
   }
@@ -124,7 +125,7 @@ if (workerStart === -1 || workerEnd === -1) throw new Error('Cloudflare build co
 mail = mail.slice(0, workerStart) +
   " if(enabled)ctx.waitUntil(dispatch().catch(err=>console.error('Mail outbox startup:',err.code||'query error')));" +
   mail.slice(workerEnd);
-write('mailing.js', "import {sendResendEmail} from '../resend-client.js';\nimport {sendBrevoEmail,selectCloudflareMail} from '../brevo-client.js';\n"+mail);
+write('mailing.js', "import {sendResendEmail} from '../resend-client.js';\nimport {sendBrevoEmail,selectCloudflareMail} from '../brevo-client.js';\nimport {connect} from 'cloudflare:sockets';\nimport {sendGmailEmail} from '../gmail-client.js';\n"+mail);
 
 // PDFKit already generates LEGWORK's certificate template. Replace only its
 // Node filesystem font lookup with bundled font data for the Workers runtime.
