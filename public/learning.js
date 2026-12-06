@@ -186,16 +186,18 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,isCurrent=
   if(open){document.getElementById('studySidebar')?.classList.add('open');document.getElementById('toggleSyllabus')?.setAttribute('aria-expanded','true')}
   window.scrollTo({top:scroll,behavior:'instant'});
  };
- const save=async(completed,homework_url)=>{
+ const save=async(patch)=>{
   if(savingProgress)return;
   savingProgress=true;
   const unlock=lockHomework();
   try{
-   await api('/progress/'+l.id,'POST',{completed,homework_url});
-   if(!screen.isConnected||window.location.hash!=='#/study/'+l.id)return;
-   if(privateHomework&&homework_url!==l.homework_url){await refreshAtSamePosition()}
+   const result=await api('/progress/'+l.id,'POST',patch);
+   if(!screen.isConnected||!currentView())return;
+   const completed=result.completed===true,homework_url=String(result.homework_url||'');
+   if((privateHomework||homework_url.startsWith('/api/learning/homework-files/'))&&homework_url!==l.homework_url){await refreshAtSamePosition()}
    else{
     l.completed=completed;l.homework_url=homework_url;
+    if(Object.hasOwn(patch,'homework_url')){const input=screen.querySelector('#homeworkUrl');if(input&&input.value.trim()===patch.homework_url)input.value=homework_url}
     const selected=lessons.find(row=>row.id===l.id);if(selected){selected.completed=completed;selected.homework_url=homework_url}
     const finished=accessible.filter(row=>row.completed).length,pct=accessible.length?Math.round(finished/accessible.length*100):0;
     const root=screen.closest('.study-shell');
@@ -205,7 +207,7 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,isCurrent=
     const status=screen.querySelector('.study-current-state');if(status){status.classList.toggle('is-complete',completed);status.textContent=completed?label('✓ Completed','✓ Completada'):label('To complete','Por completar')}
     const control=screen.querySelector('#studyComplete');if(control){control.classList.toggle('btn-outline',completed);control.classList.toggle('btn-red',!completed);control.textContent=completed?label('✓ Completed · Undo','✓ Completada · Desmarcar'):label('Mark as completed','Marcar como completada')}
    }
-   notice(spanish?'Progreso guardado':'Progress saved');
+   if(isCurrent())notice(Object.hasOwn(patch,'homework_url')?label('Homework link saved','Enlace de tarea guardado'):label('Progress saved','Progreso guardado'));
   }finally{savingProgress=false;unlock()}
  };
  const syllabusToggle=document.getElementById('toggleSyllabus'),sidebar=document.getElementById('studySidebar');
@@ -217,10 +219,14 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,isCurrent=
  sidebar?.addEventListener('keydown',event=>{
   if(event.key==='Escape'&&sidebar.classList.contains('open')){sidebar.classList.remove('open');syllabusToggle?.setAttribute('aria-expanded','false');syllabusToggle?.focus();}
  });
- document.getElementById('studyComplete')?.addEventListener('click',()=>save(!l.completed,(document.getElementById('homeworkUrl').value.trim()||(privateHomework?l.homework_url:''))).catch(e=>notice(e.message)));
+ document.getElementById('studyComplete')?.addEventListener('click',()=>save({completed:!l.completed}).catch(e=>{if(currentView())notice(e.message)}));
  document.getElementById('studyHomeworkForm')?.addEventListener('submit',event=>{
   event.preventDefault();event.stopPropagation();
-  save(l.completed,(document.getElementById('homeworkUrl').value.trim()||(privateHomework?l.homework_url:''))).catch(e=>notice(e.message));
+  const input=screen.querySelector('#homeworkUrl');
+  if(!input||input.readOnly)return;
+  const url=input.value.trim()||(privateHomework?l.homework_url:'');
+  save({homework_url:url}).catch(e=>{if(currentView())notice(e.message)});
+
  });
  const upload=document.getElementById('studyFileUploadForm');
  upload?.addEventListener('submit',async event=>{
@@ -235,8 +241,8 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,isCurrent=
    const result=await response.json().catch(()=>({}));
    if(!response.ok)throw Error(result.error||'Attachment upload failed');
    await refreshAtSamePosition();
-   notice(spanish?'Archivo guardado':'Private homework attachment saved');
-  }catch(error){notice(error.message)}finally{savingProgress=false;unlock()}
+   if(isCurrent())notice(spanish?'Archivo guardado':'Private homework attachment saved');
+  }catch(error){if(isCurrent())notice(error.message)}finally{savingProgress=false;unlock()}
  });
  document.getElementById('studyDeleteHomeworkFile')?.addEventListener('click',async()=>{
   if(savingProgress||!window.confirm(spanish?'¿Eliminar el archivo enviado?':'Remove this submitted private file?'))return;
@@ -244,8 +250,8 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,isCurrent=
   try{
    await api('/learning/'+l.id+'/homework-file','DELETE');
    await refreshAtSamePosition();
-   notice(spanish?'Archivo eliminado':'Private attachment removed');
-  }catch(error){notice(error.message)}finally{savingProgress=false;unlock()}
+   if(isCurrent())notice(spanish?'Archivo eliminado':'Private attachment removed');
+  }catch(error){if(isCurrent())notice(error.message)}finally{savingProgress=false;unlock()}
  });
 
  try{await api('/account/activity','POST',{lesson_id:l.id})}catch{/* Viewing is still permitted when activity tracking is unavailable. */}

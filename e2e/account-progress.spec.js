@@ -78,7 +78,11 @@ test('Student account shows true owned progress and clear lesson completion',asy
  await expect(page.locator('.practice-toolbox')).toHaveJSProperty('open',true);
  await expect(page.getByRole('timer')).toHaveAttribute('aria-live','off');
  await page.locator('.study-content').evaluate(node=>node.dataset.testPreserved='yes');
+ await page.locator('#homeworkUrl').fill('https://example.org/unsaved-draft');
+ const completionRequest=page.waitForRequest(request=>request.url().endsWith('/api/progress/1')&&request.method()==='POST');
  await page.locator('#studyComplete').click();
+ expect((await completionRequest).postDataJSON()).toEqual({completed:true});
+ await expect(page.locator('#homeworkUrl')).toHaveValue('https://example.org/unsaved-draft');
  await expect(page.locator('#studyComplete')).toContainText(/Completed|Completada/);
  await expect(page.locator('.study-content')).toHaveAttribute('data-test-preserved','yes');
  await expect(page.locator('.study-sidebar [role="progressbar"]')).toHaveAttribute('aria-valuenow','100');

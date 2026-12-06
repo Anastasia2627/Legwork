@@ -216,15 +216,17 @@ app.post('/api/progress/:id',auth,(req,res)=>{
  if(!l||!access(req.user,l))return res.status(403).json({error:'Forbidden'});
  if(db.prepare('SELECT 1 FROM certificates WHERE user_id=? AND course_id=? AND revoked_at IS NULL').get(req.user.id,l.course_id))
   return res.status(409).json({error:'A certificate has already been issued for this course. Contact support before changing completed work.'});
- const url=cleanText(req.body.homework_url,1000);
- if(guruExpired(db,req.user.id,l.course_id)&&url&&url!==(db.prepare('SELECT homework_url FROM progress WHERE user_id=? AND lesson_id=?').get(req.user.id,l.id)?.homework_url||''))return res.status(409).json({error:'Your Guru feedback submission period has ended. Contact the school for an extension.'});
+ const body=req.body||{},hasCompletion=Object.hasOwn(body,'completed'),hasHomework=Object.hasOwn(body,'homework_url');
+ if((!hasCompletion&&!hasHomework)||(hasCompletion&&typeof body.completed!=='boolean')||(hasHomework&&typeof body.homework_url!=='string'))return res.status(400).json({error:'Invalid progress update'});
+ const existing=db.prepare('SELECT completed,homework_url FROM progress WHERE user_id=? AND lesson_id=?').get(req.user.id,l.id);
+ const oldUrl=existing?.homework_url||'',url=hasHomework?cleanText(body.homework_url,1000):oldUrl;
+ const completed=hasCompletion?(body.completed?1:0):(existing?.completed===1?1:0);
+ if(guruExpired(db,req.user.id,l.course_id)&&url!==oldUrl)return res.status(409).json({error:'Your Guru feedback submission period has ended. Contact the school for an extension.'});
  const existingFile=db.prepare("SELECT id FROM private_learning_files WHERE kind='homework' AND owner_id=? AND lesson_id=?").get(req.user.id,l.id);
  const currentPrivate=homeworkFilePath(req.user.id,l.id);
  if(url&&!(url===currentPrivate&&existingFile)&&!safeExternalUrl(url))
   return res.status(400).json({error:'Invalid homework URL'});
  db.transaction(()=>{
-  const existing=db.prepare('SELECT completed,homework_url FROM progress WHERE user_id=? AND lesson_id=?').get(req.user.id,l.id);
-  const completed=req.body.completed===true?1:0;
   db.prepare('INSERT INTO progress(user_id,lesson_id,completed,homework_url) VALUES(?,?,?,?) ON CONFLICT(user_id,lesson_id) DO UPDATE SET completed=excluded.completed,homework_url=excluded.homework_url')
    .run(req.user.id,l.id,completed,url);
   if(existingFile&&url!==currentPrivate)db.prepare('DELETE FROM private_learning_files WHERE id=?').run(existingFile.id);
@@ -232,7 +234,7 @@ app.post('/api/progress/:id',auth,(req,res)=>{
    db.prepare('UPDATE homework_reviews SET approved=0,approved_at=NULL,approved_by=NULL WHERE user_id=? AND lesson_id=?').run(req.user.id,l.id);
   }
  })();
- res.json({ok:true});
+ res.json({ok:true,completed:completed===1,homework_url:url});
 });
 app.post('/api/orders',auth,mail.requireVerified,(req,res)=>{const kind=req.body?.kind,id=req.body?.item_id,plan=req.body?.plan??'self';if(!['course','lesson'].includes(kind)||!Number.isSafeInteger(id)||id<1||!['self','guru'].includes(plan))return res.status(400).json({error:'Invalid item'});if(kind==='lesson'&&req.body.plan==='guru')return res.status(400).json({error:'Plan not valid for this item'});const item=kind==='course'?db.prepare('SELECT price,guru_price FROM courses WHERE id=? AND active=1').get(id):db.prepare('SELECT l.price,l.free,l.course_id FROM lessons l JOIN courses c ON c.id=l.course_id WHERE l.id=? AND c.active=1 AND l.published=1').get(id);if(!item)return res.status(404).json({error:'Not found'});if(kind==='lesson'&&item.free===1)return res.status(409).json({error:'This lesson is already available for free'});const already=kind==='course'?db.prepare('SELECT tier FROM enrollments WHERE user_id=? AND course_id=?').get(req.user.id,id):!!(db.prepare('SELECT 1 FROM lesson_access WHERE user_id=? AND lesson_id=?').get(req.user.id,id)||db.prepare('SELECT 1 FROM enrollments WHERE user_id=? AND course_id=?').get(req.user.id,item.course_id));
 if(already&&(kind==='lesson'||already.tier==='guru'||plan==='self'))return res.status(409).json({error:'You already have access to this content'});

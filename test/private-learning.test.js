@@ -63,7 +63,13 @@ test('Private PDF and Guru attachments are gated, preserve progress and reset ap
   assert.equal(submit.body.homework_url,link);
   assert.equal((await call(link,{cookie:other})).status,403);
   assert.deepEqual((await call(link,{cookie:student})).body,jpeg);
-  assert.equal((await call('/api/progress/2',{cookie:student,method:'POST',body:{completed:true,homework_url:link}})).status,200);
+  const completionOnly=await call('/api/progress/2',{cookie:student,method:'POST',body:{completed:true}});
+  assert.equal(completionOnly.status,200);
+  assert.equal((await call(link,{cookie:student})).status,200,'Completion must not delete the submitted attachment');
+  assert.equal((await call('/api/progress/2',{cookie:student,method:'POST',body:{homework_url:link}})).status,200);
+  const afterPartial=await call('/api/learning/2',{cookie:student});
+  assert.equal(afterPartial.body.lesson.completed,true,'Saving the homework alone must preserve completion');
+  assert.equal(afterPartial.body.lesson.homework_url,link);
   const review=await call('/api/admin/homework/'+uid+'/2/review',{cookie:admin,method:'POST',body:{feedback:'Improve knee line'}});
   assert.equal(review.status,200);
   assert.equal((await call('/api/admin/homework/'+uid+'/2/approve',{cookie:admin,method:'POST',body:{approved:true}})).status,200);
