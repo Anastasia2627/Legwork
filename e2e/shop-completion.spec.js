@@ -163,6 +163,10 @@ test('Free lesson copy is Spanish and long class names fit at 320 pixels',async(
  await expect(page.getByRole('button',{name:/Ver clase gratuita/})).toBeVisible();
  await expect(page.locator('.lesson-detail-media')).toContainText('Inicia sesión para ver esta clase gratuita.');
  await expect(page.locator('.lesson-detail-purchase')).toContainText('No necesitas comprarla.');
+ await expect(page.locator('.lesson-detail-meta')).toContainText('Principiante');
+ await expect(page.locator('.lesson-detail-meta')).toContainText('Barra');
+ await expect(page.locator('.lesson-details-list')).toContainText('20 minutos');
+ await expect(page.locator('.lesson-details-list')).toContainText('EQUIPAMIENTO');
  const width=await page.evaluate(()=>({page:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));
  expect(width.scroll).toBeLessThanOrEqual(width.page+1);
  await expect(page.locator('.lesson-detail-purchase [data-cart]')).toHaveCount(0);
