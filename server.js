@@ -442,7 +442,6 @@ registerOperationsRoutes(app,db,{auth,admin,mail});
  ].join(';')+';');
 app.get('/api/admin/backup',auth,admin,(req,res)=>res.set('Cache-Control','private, no-store').json({supported:false,reason:'Portable Cloudflare export is available only inside the live SQLite Durable Object.'}));
 app.get('/api/admin/recovery',auth,admin,(req,res)=>res.set('Cache-Control','private, no-store').json({supported:false,kind:'node-sqlite',window_days:0,restore_available_in_ui:false,checkpoints:[]}));
-app.use('/api',(req,res)=>res.status(404).json({error:'API route not found'}));
 // Public metadata is derived only from published catalog and editorial copy.
 app.get('/api/public-seo',(req,res)=>{
  const route=req.query.path;
@@ -451,6 +450,7 @@ app.get('/api/public-seo',(req,res)=>{
  if(!model)return res.status(404).json({error:'Public page not found'});
  res.json(model);
 });
+app.use('/api',(req,res)=>res.status(404).json({error:'API route not found'}));
 // Public, crawlable paths are deliberately limited to editorial landing pages.
 const htmlTemplatePath=path.resolve('public/index.html');
 const productionHtmlTemplate=prod?fs.readFileSync(htmlTemplatePath,'utf8'):null;
