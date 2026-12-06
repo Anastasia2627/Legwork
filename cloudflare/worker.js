@@ -1,5 +1,6 @@
 import indexTemplate from '../public/index.html';
 import { DurableObject } from 'cloudflare:workers';
+import { connect as smtpConnect } from 'cloudflare:sockets';
 import { handleAsNodeRequest } from 'cloudflare:node';
 import { createDurableSqlite } from './sqlite-adapter.js';
 import { secureCloudflareResponse } from './response-security.js';
@@ -47,7 +48,7 @@ export class LegworkStore extends DurableObject {
       for (const [key, value] of Object.entries(values)) process.env[key] = String(value);
       try {
         this.db = createDurableSqlite(this.ctx.storage);
-        const built = createCloudflareApp(this.db, this.env, this.ctx);
+        const built = createCloudflareApp(this.db, this.env, this.ctx, smtpConnect);
         // Failed opt-in imports never make the normal site unavailable or expose payloads in logs.
         try {
           const report=importDeploymentLessons(this.db,this.env,deployment.stage);

@@ -34,7 +34,7 @@ app = change(app, "from '../../lib/certificates.js'", "from './certificates.js'"
 app = change(app, "from '../../lib/image-upload.js'", "from '../image-upload.js'", 'image module');
 app = change(app,
   "const app=express(),port=Number(process.env.PORT||3000),prod=process.env.NODE_ENV==='production',dbPath=process.env.DATABASE_PATH||'./data/legwork.sqlite';",
-  "export function createCloudflareApp(db, env, ctx) {\nconst app=express(),prod=process.env.NODE_ENV==='production',dbPath=':durable-object:';",
+  "export function createCloudflareApp(db, env, ctx, smtpConnect) {\nconst app=express(),prod=process.env.NODE_ENV==='production',dbPath=':durable-object:';",
   'app factory');
 app = change(app,
   "fs.mkdirSync(path.dirname(dbPath),{recursive:true});const db=new Database(dbPath);db.pragma('journal_mode=WAL');db.pragma('foreign_keys=ON');",
@@ -42,7 +42,7 @@ app = change(app,
   'database initialization');
 app = change(app,
   "const mail=createMailService(app,db,{auth,hashPassword,cleanText});",
-  "const mail=createMailService(app,db,{auth,hashPassword,cleanText,env,ctx});",
+  "const mail=createMailService(app,db,{auth,hashPassword,cleanText,env,ctx,smtpConnect});",
   'mail setup');
 app = change(app,
   "registerImageUploads(app,db,{auth,admin,dbPath});",
@@ -81,13 +81,13 @@ return { app, mail };
 `;
 write('app.js', app);
 
-// Use transactional email via an HTTP API instead of SMTP TCP and background
-// Node timers. All verification/reset token checks and SQL logic stay intact.
+// Keep transport and background scheduling Worker-compatible. All
+// verification/reset token checks and SQL logic stay intact.
 let mail = read('lib/mailing.js');
 mail = change(mail, "import fs from 'node:fs';\n", '', 'mail fs');
 mail = change(mail, "import nodemailer from 'nodemailer';\n", '', 'mail nodemailer');
 mail = change(mail, 'export function createMailService(app,db,{auth,hashPassword,cleanText}){',
-  'export function createMailService(app,db,{auth,hashPassword,cleanText,env,ctx}){', 'mail factory');
+  'export function createMailService(app,db,{auth,hashPassword,cleanText,env,ctx,smtpConnect}){', 'mail factory');
 mail = change(mail,"from './resend-webhook.js'","from '../../lib/resend-webhook.js'",'Resend delivery tracking import');
 const testLine = " const inTest=process.env.NODE_ENV==='test'&&!!process.env.MAIL_TEST_OUTBOX_PATH;";
 mail = change(mail, testLine, " const inTest=false;", 'mail test mode');
@@ -101,7 +101,7 @@ if (transportStart === -1 || transportEnd === -1) throw new Error('Cloudflare bu
 mail = mail.slice(0, transportStart) + `
  const transport={
   async sendMail({to,subject,text,idempotencyKey}){
-   if(cloudMailProvider==='gmail')return sendGmailEmail({user:env.GMAIL_USER,appPassword:env.GMAIL_APP_PASSWORD,to,subject,text,idempotencyKey,connectImpl:connect});
+   if(cloudMailProvider==='gmail')return sendGmailEmail({user:env.GMAIL_USER,appPassword:env.GMAIL_APP_PASSWORD,to,subject,text,idempotencyKey,connectImpl:smtpConnect});
    if(cloudMailProvider==='brevo')return sendBrevoEmail({apiKey:env.BREVO_API_KEY,senderEmail:env.BREVO_SENDER_EMAIL,to,subject,text,idempotencyKey});
    return sendResendEmail({apiKey:env.RESEND_API_KEY,from:env.MAIL_FROM,to,subject,text,idempotencyKey});
   }
@@ -125,7 +125,7 @@ if (workerStart === -1 || workerEnd === -1) throw new Error('Cloudflare build co
 mail = mail.slice(0, workerStart) +
   " if(enabled)ctx.waitUntil(dispatch().catch(err=>console.error('Mail outbox startup:',err.code||'query error')));" +
   mail.slice(workerEnd);
-write('mailing.js', "import {sendResendEmail} from '../resend-client.js';\nimport {sendBrevoEmail,selectCloudflareMail} from '../brevo-client.js';\nimport {connect} from 'cloudflare:sockets';\nimport {sendGmailEmail} from '../gmail-client.js';\n"+mail);
+write('mailing.js', "import {sendResendEmail} from '../resend-client.js';\nimport {sendBrevoEmail,selectCloudflareMail} from '../brevo-client.js';\nimport {sendGmailEmail} from '../gmail-client.js';\n"+mail);
 
 // PDFKit already generates LEGWORK's certificate template. Replace only its
 // Node filesystem font lookup with bundled font data for the Workers runtime.
