@@ -235,7 +235,33 @@ function syncFooterLinks(){
  target.innerHTML=links.map(({url,label})=>'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(label)+'</a>').join('');
  target.hidden=!links.length;
 }
-function layout(markup){closeShopFilters(false);const offline=state.serviceIssue?'<div class="site-service-notice" role="status">'+t('Some school services are temporarily unavailable. You can still explore the school; account and purchase features may need attention.','Algunos servicios no están disponibles temporalmente. Puedes explorar la escuela; el acceso y las compras pueden verse afectados.')+'</div>':'';app.innerHTML=offline+markup;syncHeader();syncFooterLinks();translatePage(app,state.lang);translatePage(document.querySelector('footer'),state.lang);refreshMeta();setupRailControls()}
+function publicClip(l){
+ try{const u=new URL(l.public_preview_url);return u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&!u.hash&&/\.(mp4|webm)$/i.test(u.pathname)?u.href:''}catch{return ''}
+}
+function previewBadge(l){
+ const url=publicClip(l);
+ return url?'<span class="public-preview-badge" data-public-clip="'+esc(url)+'">'+t('▶ Preview','▶ Vista previa')+'</span>':'';
+}
+function setupPublicPreviews(){
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const hover=matchMedia('(hover: hover) and (pointer: fine)');
+ if(!hover.matches||reduced.matches)return;
+ for(const badge of app.querySelectorAll('[data-public-clip]')){
+  const host=badge.parentElement;
+  let video=null;
+  const stop=()=>{if(!video)return;video.pause();video.removeAttribute('src');video.load();video.remove();video=null};
+  host.addEventListener('pointerenter',()=>{
+   if(video||reduced.matches)return;
+   const player=document.createElement('video');
+   player.className='public-preview-hover';player.muted=true;player.defaultMuted=true;player.loop=true;player.playsInline=true;player.setAttribute('aria-hidden','true');player.preload='none';video=player;
+   player.addEventListener('error',()=>{if(video===player)stop()},{once:true});
+   host.append(player);player.src=badge.dataset.publicClip;player.play().catch(()=>{if(video===player)stop()});
+  });
+  host.addEventListener('pointerleave',stop);
+  host.addEventListener('click',stop);
+ }
+}
+function layout(markup){closeShopFilters(false);const offline=state.serviceIssue?'<div class="site-service-notice" role="status">'+t('Some school services are temporarily unavailable. You can still explore the school; account and purchase features may need attention.','Algunos servicios no están disponibles temporalmente. Puedes explorar la escuela; el acceso y las compras pueden verse afectados.')+'</div>':'';app.innerHTML=offline+markup;syncHeader();syncFooterLinks();translatePage(app,state.lang);translatePage(document.querySelector('footer'),state.lang);refreshMeta();setupRailControls();setupPublicPreviews()}
 function section(title,content,kicker='',cls=''){return '<section class="section '+cls+'"><div class="section-inner">'+(kicker?'<p class="eyebrow">'+kicker+'</p>':'')+(title?'<h2>'+title+'</h2>':'')+content+'</div></section>'}
 
 function home(){
@@ -319,7 +345,7 @@ function dynamicCourse(route){
  const free=lessons.find(l=>l.free===1||l.free===true),cover=lessons.find(l=>l.cover_url)?.cover_url;
  const duration=lessons.reduce((sum,l)=>sum+(Number(l.duration)||0),0);
  const target='#/'+courseRoute(c)+'#prices';
- const tiles=lessons.map((l,i)=>'<a class="course-program-card" href="#/lesson/'+Number(l.id)+'"><span class="course-program-visual">'+(l.cover_url?'<img src="'+esc(l.cover_url)+'" loading="lazy" decoding="async" alt="">':'<span class="course-program-empty" aria-hidden="true"></span>')+'<span class="course-lesson-number">'+String(i+1).padStart(2,'0')+'</span></span><span class="course-program-info"><strong>'+esc(l.title)+'</strong><small>'+esc(l.level||'')+' · '+Number(l.duration||0)+' min'+(l.free?' · '+t('FREE','GRATIS'):'')+'</small></span></a>').join('');
+ const tiles=lessons.map((l,i)=>'<a class="course-program-card" href="#/lesson/'+Number(l.id)+'"><span class="course-program-visual">'+(l.cover_url?'<img src="'+esc(l.cover_url)+'" loading="lazy" decoding="async" alt="">':'<span class="course-program-empty" aria-hidden="true"></span>')+previewBadge(l)+'<span class="course-lesson-number">'+String(i+1).padStart(2,'0')+'</span></span><span class="course-program-info"><strong>'+esc(l.title)+'</strong><small>'+esc(l.level||'')+' · '+Number(l.duration||0)+' min'+(l.free?' · '+t('FREE','GRATIS'):'')+'</small></span></a>').join('');
  const plans=[{title:t('Independent','Independiente'),price:c.price,plan:'self',items:[t('Full course library','Biblioteca completa del curso'),t('Learn at your own pace','Aprende a tu ritmo'),t('Track your progress','Sigue tu progreso')]},{title:'Guru',price:c.guru_price,plan:'guru',items:[t('Everything in Independent','Todo lo de Independiente'),t('Submit homework','Envía tareas'),t('Get teacher feedback','Recibe comentarios'),t('Certificate pathway after completion','Certificado tras completar los requisitos')]}];
  const pricing=plans.map(p=>'<div class="price-card'+(p.plan==='guru'?' featured':'')+'"><h3>'+p.title+'</h3><p class="price">'+courseMoney(p.price)+'</p><ul class="course-includes">'+p.items.map(item=>'<li>'+item+'</li>').join('')+'</ul><button type="button" class="btn '+(p.plan==='guru'?'btn-red':'btn-dark')+'" data-order="course" data-plan="'+p.plan+'" data-id="'+Number(c.id)+'">'+t('Choose','Elegir')+' '+p.title+'</button></div>').join('');
  layout('<div class="ref-course-bar" id="courseSticky"><div class="ref-wrap"><span class="course-sticky-title">'+esc(c.title)+'</span><span>'+t('From','Desde')+' '+courseMoney(c.price)+'</span><a class="btn btn-red" href="'+target+'">'+t('Join the course','Únete al curso')+'</a></div></div>'+
@@ -370,7 +396,7 @@ function course(){
  const courseReviewKeys=Array.from({length:6},(_,i)=>'course_review_'+(i+1)).filter(key=>state.media?.[key]?.url);
  const courseReviews=courseReviewKeys.length?'<section class="section course-approved-reviews"><div class="section-inner"><p class="eyebrow">REAL STUDENT EXPERIENCES</p><h2>In their own words.</h2><div class="course-review-track">'+courseReviewKeys.map(key=>'<figure class="course-review-frame">'+mediaInline(key,'course-review-image')+'</figure>').join('')+'</div></div></section>':'';
 
- const tiles=courseLessons.map((l,i)=>'<a class="course-program-card'+(l.cover_url?'':' is-text-only')+'" data-curriculum-group="'+groupOf(l)+'" href="#/lesson/'+l.id+'"><span class="course-program-visual">'+(l.cover_url?'<img src="'+esc(l.cover_url)+'" loading="lazy" decoding="async" alt="">':'<span class="course-program-empty" aria-hidden="true"></span>')+'<span class="course-lesson-number">'+String(i+1).padStart(2,'0')+'</span></span><span class="course-program-info">'+(groupOf(l)!=='unassigned'?'<span class="course-program-section-label">'+esc(groups.find(([key])=>key===groupOf(l))[1])+'</span>':'')+'<strong>'+esc(l.title)+'</strong><small>'+esc(l.equipment||t('Any support','Cualquier apoyo'))+' · '+Number(l.duration||12)+' min'+(l.free?' · '+t('FREE','GRATIS'):'')+'</small></span></a>').join('');
+ const tiles=courseLessons.map((l,i)=>'<a class="course-program-card'+(l.cover_url||publicClip(l)?'':' is-text-only')+'" data-curriculum-group="'+groupOf(l)+'" href="#/lesson/'+l.id+'"><span class="course-program-visual">'+(l.cover_url?'<img src="'+esc(l.cover_url)+'" loading="lazy" decoding="async" alt="">':'<span class="course-program-empty" aria-hidden="true"></span>')+'<span class="course-lesson-number">'+String(i+1).padStart(2,'0')+'</span></span><span class="course-program-info">'+(groupOf(l)!=='unassigned'?'<span class="course-program-section-label">'+esc(groups.find(([key])=>key===groupOf(l))[1])+'</span>':'')+'<strong>'+esc(l.title)+'</strong><small>'+esc(l.equipment||t('Any support','Cualquier apoyo'))+' · '+Number(l.duration||12)+' min'+(l.free?' · '+t('FREE','GRATIS'):'')+'</small></span></a>').join('');
  const faqItems=[
   ['Do I need to be flexible?','No. Start at a comfortable range of motion. The course focuses on technique and control.'],
   ['Do I need a pole?','Some lessons use a pole or stable support. Equipment is listed with each class.'],
@@ -406,7 +432,7 @@ function course(){
   :l.free
    ?'<a class="btn btn-small btn-outline" href="#/lesson/'+l.id+'">View lesson</a>'
    :'<button class="btn btn-small btn-dark" type="button" data-cart="'+l.id+'">Add to bag</button>';
- return '<article class="card lesson-card'+(done?' is-complete':'')+'"><a class="lesson-cover '+(cover?'has-image':'')+'" href="#/'+destination+'/'+l.id+'" aria-label="View '+esc(l.title)+'">'+cover+'<span class="lesson-cover-top">'+esc(l.category||'LEGWORK')+'</span><span class="lesson-cover-index">'+(l.free?'FREE CLASS':'LESSON '+String(l.sort_order||l.id).padStart(2,'0'))+'</span></a><div class="card-body"><h3><a href="#/'+destination+'/'+l.id+'">'+esc(l.title)+'</a></h3><p class="meta">'+esc(l.level)+' · '+Number(l.duration||0)+' min · '+esc(l.equipment||'Any support')+'</p><div class="row"><b>'+accessLabel+'</b>'+action+'</div></div></article>';
+ return '<article class="card lesson-card'+(done?' is-complete':'')+'"><a class="lesson-cover '+(cover?'has-image':'')+'" href="#/'+destination+'/'+l.id+'" aria-label="View '+esc(l.title)+'">'+cover+(studyMode?'':previewBadge(l))+'<span class="lesson-cover-top">'+esc(l.category||'LEGWORK')+'</span><span class="lesson-cover-index">'+(l.free?'FREE CLASS':'LESSON '+String(l.sort_order||l.id).padStart(2,'0'))+'</span></a><div class="card-body"><h3><a href="#/'+destination+'/'+l.id+'">'+esc(l.title)+'</a></h3><p class="meta">'+esc(l.level)+' · '+Number(l.duration||0)+' min · '+esc(l.equipment||'Any support')+'</p><div class="row"><b>'+accessLabel+'</b>'+action+'</div></div></article>';
 }
 function bundleCard(bundle){
  return '<article class="card bundle-card"><a href="#/bundle/'+bundle.id+'" class="bundle-cover" aria-label="View '+esc(bundle.title)+'">'+mediaInline('shop_bundle','bundle-cover-image','<span class="bundle-cover-stack" aria-hidden="true"><i></i><i></i><i></i></span>')+'</a><div class="card-body"><h3><a href="#/bundle/'+bundle.id+'">'+esc(bundle.title)+'</a></h3><p class="bundle-lessons">'+bundle.lesson_ids.length+' lessons · '+esc(bundle.direction)+'</p><div class="row"><span><s class="meta">'+money(bundle.original_price)+'</s> <b class="price">'+money(bundle.price)+'</b></span><button type="button" class="btn btn-dark btn-small" data-cart-bundle="'+bundle.id+'">Add to bag</button></div></div></article>';
@@ -518,9 +544,10 @@ function lesson(route){
  const suggested=state.lessons.filter(item=>item.id!==l.id&&item.category===l.category&&item.kind!=='Preparation').slice(0,3);
  const preparations=state.lessons.filter(item=>item.id!==l.id&&item.kind==='Preparation'&&item.category===l.category).slice(0,3);
  const bundle=state.bundles.filter(item=>item.lesson_ids.includes(l.id)).sort((a,b)=>a.price-b.price)[0];
- const cover=l.cover_url?'<img class="lesson-detail-art" src="'+esc(l.cover_url)+'" alt="" loading="eager" fetchpriority="high" decoding="async">':'<div class="lesson-detail-art is-unassigned" aria-hidden="true"></div>';
+ const teaser=publicClip(l);
+ const cover=teaser?'<div class="lesson-teaser-player"><video class="lesson-detail-art" controls playsinline preload="none" aria-label="'+esc(t('Public lesson preview','Vista previa pública de la clase'))+'"'+(l.cover_url?' poster="'+esc(l.cover_url)+'"':'')+' src="'+esc(teaser)+'"></video><span class="lesson-teaser-label">'+t('PUBLIC PREVIEW','VISTA PREVIA PÚBLICA')+'</span></div>':l.cover_url?'<img class="lesson-detail-art" src="'+esc(l.cover_url)+'" alt="" loading="eager" fetchpriority="high" decoding="async">':'<div class="lesson-detail-art is-unassigned lesson-detail-no-media"><span>'+esc(l.title)+'</span><small>'+t('Class overview','Descripción de la clase')+'</small></div>';
  layout(
-  '<section class="section lesson-detail"><div class="section-inner"><nav class="lesson-breadcrumbs" aria-label="Breadcrumb"><a href="#/shop">Classes</a> / <a href="#/shop?category='+encodeURIComponent(l.category)+'">'+esc(l.category)+'</a> / '+esc(l.title)+'</nav><div class="lesson-detail-layout"><div class="lesson-detail-media">'+cover+'<p class="description">The paid training video is available only inside your account after access has been granted.</p><div id="playerMount"></div></div><aside class="lesson-detail-purchase"><p class="eyebrow">SVITLANA YURCHAK / CLASS LIBRARY</p><h1>'+esc(l.title)+'</h1><p class="lesson-detail-meta">'+esc(l.level||'All levels')+' · '+Number(l.duration||0)+' min · '+esc(l.category)+' · '+esc(l.equipment||'Check lesson equipment')+'</p><p class="price">'+(l.free?'FREE':money(l.price))+'</p><p>Explore this technique as an individual lesson or as part of a structured course.</p><button type="button" class="btn btn-dark" data-watch="'+l.id+'">Watch with my access ▶</button>'+(l.free?'':'<button type="button" class="btn btn-red" data-cart="'+l.id+'">Add lesson to bag</button>')+'<p class="description">Payment and access are confirmed by the school. The button above does not bypass purchase verification.</p></aside></div></div></section>'+
+  '<section class="section lesson-detail"><div class="section-inner"><nav class="lesson-breadcrumbs" aria-label="Breadcrumb"><a href="#/shop">Classes</a> / <a href="#/shop?category='+encodeURIComponent(l.category)+'">'+esc(l.category)+'</a> / '+esc(l.title)+'</nav><div class="lesson-detail-layout"><div class="lesson-detail-media">'+cover+'<p class="description">The full lesson is available in your account after access is granted.</p><div id="playerMount"></div></div><aside class="lesson-detail-purchase"><p class="eyebrow">SVITLANA YURCHAK / CLASS LIBRARY</p><h1>'+esc(l.title)+'</h1><p class="lesson-detail-meta">'+esc(l.level||'All levels')+' · '+Number(l.duration||0)+' min · '+esc(l.category)+' · '+esc(l.equipment||'Check lesson equipment')+'</p><p class="price">'+(l.free?'FREE':money(l.price))+'</p><p>Explore this technique as an individual lesson or as part of a structured course.</p><button type="button" class="btn btn-dark" data-watch="'+l.id+'">Watch with my access ▶</button>'+(l.free?'':'<button type="button" class="btn btn-red" data-cart="'+l.id+'">Add lesson to bag</button>')+'<p class="description">After purchase confirmation, find your lesson in My lessons.</p></aside></div></div></section>'+
   section('What is included','<div class="lesson-details-list"><div><strong>TECHNIQUE</strong><span>'+esc(l.title)+'</span></div><div><strong>LEVEL</strong><span>'+esc(l.level||'All levels')+'</span></div><div><strong>TRAINING TIME</strong><span>'+Number(l.duration||0)+' minutes</span></div><div><strong>EQUIPMENT</strong><span>'+esc(l.equipment||'See the lesson for equipment')+'</span></div></div>','YOUR CLASS','muted-section')+
   (preparations.length?section(t('Prepare for this element','Prepárate para este elemento'),'<p class="description">'+t('Preparation exercises from the same direction.','Ejercicios de preparación de la misma disciplina.')+'</p><div class="grid grid-3">'+preparations.map(item=>lessonCard(item)).join('')+'</div>','BUILD UP TO THE MOVE'):'')+
   (bundle?section(t('Explore the related bundle','Explora el paquete relacionado'),'<div class="lesson-bundle-cta"><div><strong>'+esc(bundle.title)+'</strong><p>'+bundle.lesson_ids.length+' '+t('included classes','clases incluidas')+'</p></div><a class="btn btn-red" href="#/bundle/'+bundle.id+'">'+t('See bundle','Ver paquete')+' · '+money(bundle.price)+'</a></div>','','muted-section'):'')+
@@ -786,7 +813,7 @@ async function adminPanel(){try{const mount=$('#adminMount'),user=state.user;con
   ['Lesson content',async()=>{
    const root=$('#adminMount');if(!root)return;
    const panel=document.createElement('section');panel.className='admin-lesson-content';
-   const {mountLessonContentEditor}=await import('./admin-lesson-content.js?v=20261206-structured');
+   const {mountLessonContentEditor}=await import('./admin-lesson-content.js?v=20261206-previews');
    if(root!==$('#adminMount'))return;
    root.append(panel);mountLessonContentEditor(panel,a.lessons||[],{api,notice,lang:state.lang});
   }],
