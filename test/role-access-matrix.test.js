@@ -28,13 +28,13 @@ test('role and entitlement matrix denies cross-account access and stale or dupli
   assert.ok(ready,'Server did not start: '+stderr);
   const guestPaths=['/api/learning/2','/api/lessons/2/watch','/api/dashboard','/api/account/data-export',
    '/api/admin/overview','/api/admin/media','/api/admin/security-audit','/api/admin/certificates',
-   '/api/admin/homework','/api/admin/bundles','/api/admin/deletion-requests','/api/payments/mine'];
+   '/api/admin/homework','/api/admin/bundles','/api/admin/deletion-requests','/api/payments/mine','/api/admin/staff','/api/staff/work','/api/staff/mfa/status'];
   for(const url of guestPaths)assert.equal((await request(base,url)).status,401,url+' should require login');
   const alice=await request(base,'/api/auth/register',{method:'POST',data:{name:'Alice Matrix',email:'alice-matrix@example.org',password:'AliceMatrixPassword-2026'}});
   const bob=await request(base,'/api/auth/register',{method:'POST',data:{name:'Bob Matrix',email:'bob-matrix@example.org',password:'BobMatrixPassword-2026'}});
   assert.equal(alice.status,200);assert.equal(bob.status,200);
   assert.match(alice.headers.get('set-cookie')||'',/Max-Age=604800/);
-  const studentPaths=['/api/admin/overview','/api/admin/media','/api/admin/security-audit','/api/admin/certificates','/api/admin/homework','/api/admin/bundles','/api/admin/deletion-requests','/api/admin/payments'];
+  const studentPaths=['/api/admin/overview','/api/admin/media','/api/admin/security-audit','/api/admin/certificates','/api/admin/homework','/api/admin/bundles','/api/admin/deletion-requests','/api/admin/payments','/api/admin/staff','/api/staff/work','/api/staff/mfa/status'];
   for(const url of studentPaths)assert.equal((await request(base,url,{cookie:alice.cookie})).status,403,url+' should reject non-admin');
   assert.equal((await request(base,'/api/admin/enroll',{cookie:alice.cookie,method:'POST',data:{user_id:alice.body.user.id,course_id:1}})).status,403);
   assert.equal((await request(base,'/api/admin/lessons/2/full',{cookie:alice.cookie,method:'PATCH',data:{video_url:'https://youtu.be/dQw4w9WgXcQ'}})).status,403);

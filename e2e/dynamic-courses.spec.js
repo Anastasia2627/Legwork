@@ -36,7 +36,7 @@ test('Dynamic course uses only its own published program, exact prices and cours
  await page.locator('#prices button[data-plan="guru"]').scrollIntoViewIfNeeded();
  const purchase=page.waitForRequest(req=>req.url().endsWith('/api/orders')&&req.method()==='POST');
  await page.locator('#prices button[data-plan="guru"]').click();
- expect((await purchase).postDataJSON()).toEqual({kind:'course',item_id:course.id,plan:'guru'});
+ expect((await purchase).postDataJSON()).toEqual({kind:'course',item_id:course.id,plan:'guru',expected_guru_days:0});
  await page.goto('/#/lesson/99001');
  await expect(page.locator('.lesson-related-course a')).toHaveAttribute('href','#/course/wave-lab');
  await page.goto('/#/course/not-a-published-course');

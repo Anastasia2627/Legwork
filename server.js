@@ -113,7 +113,7 @@ registerPaymentWebhook(app,db,()=>mail);
 
 const cookie=(t,maxAge=604800)=>'legwork_session='+t+'; Path=/; HttpOnly; SameSite=Lax; Max-Age='+maxAge+(prod?'; Secure':'');
 initStaff(db);
-const current=req=>{const token=/\blegwork_session=([a-f0-9]{64})\b/.exec(req.headers.cookie||'')?.[1];const user=token?db.prepare('SELECT u.id,u.email,u.name,u.instagram,u.role FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?').get(tokenHash(token),Date.now()):null;return user?{...user,staff:staffAssignment(db,user.id)}:null};
+const current=req=>{const token=/\blegwork_session=([a-f0-9]{64})\b/.exec(req.headers.cookie||'')?.[1];const user=token?db.prepare('SELECT u.id,u.email,u.name,u.instagram,u.role FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?').get(tokenHash(token),Date.now()):null;return user?{...user,staff:staffAssignment(db,user.id),staff_mfa:user.role==='student'&&staffMfaActive(db,user.id)}:null};
 const auth=(req,res,next)=>{req.user=current(req);return req.user?next():res.status(401).json({error:'Please log in'})};const admin=(req,res,next)=>req.user.role==='admin'?next():res.status(403).json({error:'Forbidden'});
 const staffSelf=(req,res,next)=>req.user.role==='student'&&(staffAssignment(db,req.user.id)||staffMfaActive(db,req.user.id))?next():res.status(403).json({error:'No staff security access'});
 const mfa=registerAdminMfa(app,db,{auth,admin,staffSelf,verifyPassword,tokenHash});
@@ -134,7 +134,7 @@ const login=(u,res)=>{
  })();
  res.setHeader('Set-Cookie',cookie(token,ttlSeconds));
  res.setHeader('Cache-Control','private, no-store');
- res.json({user:{id:u.id,name:u.name,email:u.email,role:u.role,staff:staffAssignment(db,u.id)}});
+ res.json({user:{id:u.id,name:u.name,email:u.email,role:u.role,staff:staffAssignment(db,u.id),staff_mfa:u.role==='student'&&staffMfaActive(db,u.id)}});
 };
 app.get('/api/me',(req,res)=>res.json({user:current(req)||null}));
 app.post('/api/auth/register',(req,res)=>{
