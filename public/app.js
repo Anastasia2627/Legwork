@@ -218,7 +218,7 @@ function section(title,content,kicker='',cls=''){return '<section class="section
 
 function home(){
  const heroVideo=state.media?.home_hero_video,heroPoster=state.media?.home_hero_poster;
- const heroMedia=heroVideo?.url
+ const heroMedia=heroVideo?.url&&!matchMedia('(prefers-reduced-motion: reduce)').matches
   ?'<video class="home-hero-video" autoplay muted loop playsinline preload="metadata" poster="'+esc(heroPoster?.url||'')+'" aria-hidden="true"><source src="'+esc(heroVideo.url)+'"></video>'
   :mediaPicture('home_hero_poster','home-hero-photo',mediaFigure('stage','home-hero-photo'));
 
@@ -233,8 +233,8 @@ function home(){
  ];
  const journey=timeline.map(([number,title,description],i)=>{
   const key='home_timeline_'+(i+1);
-  const picture='<div class="home-journey-image'+(state.media?.[key]?.url?'':' is-unassigned')+'">'+mediaInline(key,'home-journey-img')+'</div>';
-  return '<li class="home-journey-item">'+picture+'<span class="home-journey-num">'+number+'</span><div><h3>'+title+'</h3><p>'+description+'</p></div></li>';
+  const picture=state.media?.[key]?.url?'<div class="home-journey-image">'+mediaInline(key,'home-journey-img')+'</div>':'';
+  return '<li class="home-journey-item'+(picture?'':' is-text-only')+'">'+picture+'<span class="home-journey-num">'+number+'</span><div><h3>'+title+'</h3><p>'+description+'</p></div></li>';
  }).join('');
  const principles=[
   [t('Know the path from zero','Conozco el camino desde cero'),t('Svitlana started pole dance at 21 with no dance or sports background.','Svitlana empezó pole dance a los 21 años sin experiencia en danza ni deporte.')],
@@ -703,8 +703,8 @@ const lessonPreviewMarkup='<section class="admin-lesson-preview" data-preview-ro
  '<p class="admin-preview-image-status" data-preview-image-status role="status"></p>'+
  '<div class="admin-preview-video"><span data-preview-video>No video yet</span><a data-preview-video-link href="#" hidden target="_blank" rel="noopener noreferrer">Check on YouTube ↗</a></div>'+
  '<p class="admin-preview-note">Preview only. Video playback, ownership and access are checked separately. Save the lesson to publish these changes.</p></section>';
-function organizeAdminStudio(root){
- if(!root||root.querySelector('.admin-studio-index'))return;
+function organizeAdminStudio(root,defaultGroup='overview'){
+ if(!root)return;
  const groups=[
   ['overview',t('Overview','Resumen')],
   ['school',t('Courses & classes','Cursos y clases')],
@@ -715,34 +715,38 @@ function organizeAdminStudio(root){
  ];
  const category=heading=>{
   const h=heading.toLowerCase();
-  if(/homework|mentorship review|give a student|certificate|closure|privacy/.test(h))return 'students';
-  if(/purchase requests|payment reconciliation|mentorship.*package|waitlist|email delivery|bounced|complaint/.test(h))return 'business';
+  if(/homework|mentorship review|mentorship queue|give a student|certificate|closure|privacy/.test(h))return 'students';
+  if(/purchase requests|payment|mentorship.*(?:package|offer)|waitlist|email delivery|mail health|bounced|complaint/.test(h))return 'business';
   if(/public media|page content|editorial|website|site copy/.test(h))return 'website';
   if(/security|recovery|backup|operations|infrastructure|two.factor|authenticator/.test(h))return 'system';
   if(/course|lesson|material|bundle|readiness/.test(h))return 'school';
   return 'overview';
  };
  const sections=new Map(groups.map(([key,label])=>{
+  const existing=root.querySelector(':scope > #studio-'+key);if(existing)return [key,existing];
   const section=document.createElement('section');section.className='admin-studio-group';section.id='studio-'+key;
   const title=document.createElement('h3');title.className='admin-studio-group-title';title.textContent=label;title.tabIndex=-1;section.append(title);
   return [key,section];
  }));
- let group='overview';
+ let group=defaultGroup;
  for(const node of [...root.children]){
+  if(node.matches('.admin-studio-index,.admin-studio-group'))continue;
   const heading=node.matches('h3')?node:node.matches('section')?node.querySelector('h3'):null;
   if(heading)group=category(heading.textContent||'');
   sections.get(group).append(node);
  }
- const nav=document.createElement('nav');nav.className='admin-studio-index';nav.setAttribute('aria-label',t('Admin sections','Secciones de administración'));
+ const nav=root.querySelector(':scope > .admin-studio-index')||document.createElement('nav');nav.className='admin-studio-index';nav.setAttribute('aria-label',t('Admin sections','Secciones de administración'));
+ if(!nav.isConnected)root.prepend(nav);
  for(const [key,label] of groups){
-  const section=sections.get(key);if(section.children.length===1)continue;
+  const section=sections.get(key);if(section.children.length===1||nav.querySelector('[aria-controls="'+section.id+'"]'))continue;
   const control=document.createElement('button');control.type='button';control.textContent=label;control.setAttribute('aria-controls',section.id);
   control.addEventListener('click',()=>{section.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});section.firstElementChild.focus({preventScroll:true})});
   nav.append(control);
  }
- root.append(nav,...[...sections.values()].filter(section=>section.children.length>1));
+ for(const [key] of groups){const section=sections.get(key);if(section.children.length===1||section.isConnected)continue;const next=groups.slice(groups.findIndex(([id])=>id===key)+1).map(([id])=>sections.get(id)).find(el=>el.isConnected);root.insertBefore(section,next||null)}
 }
 async function adminPanel(){try{const mount=$('#adminMount'),user=state.user;const a=await api('/admin/overview');if(!mount||mount!==$('#adminMount')||state.user!==user||state.tab!=='admin')return;state.admin=a;releaseAdminLessonPreviews();mount.innerHTML='<div class="grid grid-3">'+card(a.users.length+' USERS','Registered profiles','PEOPLE')+card(a.orders.filter(o=>o.status==='pending'&&o.kind!=='mentorship').length+' PENDING','Requires independent payment verification','ORDERS')+card(a.mentorships.filter(x=>x.status==='paid').length+' TO REVIEW','Paid requests awaiting feedback','MENTORSHIP')+'</div><h3>Purchase requests</h3><div class="stack">'+(a.orders.map(o=>'<div class="item-row row"><span>#'+o.id+' · '+esc(o.email)+' · '+esc(o.kind)+' '+o.item_id+' · '+money(o.amount)+' · '+o.status+'</span>'+(o.status==='pending'&&o.kind!=='mentorship'?'<button class="btn btn-small btn-outline" data-approve="'+o.id+'">APPROVE AFTER PAYMENT</button>':'')+'</div>').join('')||'<p>No orders yet.</p>')+'</div><h3>Give a student course access</h3><form id="enrollForm" class="form"><select name="user_id" required>'+a.users.filter(x=>x.role==='student').map(u=>'<option value="'+u.id+'">'+esc(u.email)+'</option>').join('')+'</select><select name="course_id">'+a.courses.filter(c=>c.active===1).map(c=>'<option value="'+c.id+'">'+esc(c.title)+'</option>').join('')+'</select><button class="btn btn-dark">GRANT ACCESS</button></form><h3>Add a course</h3><form id="courseForm" class="form"><label>Course title<input class="field" name="title" placeholder="Course title" required></label><label>URL slug<input class="field" name="slug" placeholder="course-url-slug" required minlength="2" maxlength="80" pattern="[a-z0-9-]+"></label><label>Description<textarea class="field" name="description" placeholder="What students will learn"></textarea></label><label>Self-study price · USD cents<input class="field" type="number" min="0" max="100000000" step="1" name="price" value="16000" required></label><label>Guru package price · USD cents<input class="field" type="number" min="0" max="100000000" step="1" name="guru_price" value="36000" required></label><p class="description">'+t('New courses are saved privately as drafts. Publish after adding the description, prices, lesson videos and covers.','Los cursos nuevos se guardan como borradores privados. Publícalos después de añadir descripción, precios, vídeos y portadas.')+'</p><button class="btn btn-dark">'+t('CREATE DRAFT COURSE','CREAR BORRADOR')+'</button></form><h3>Add a lesson</h3><form id="lessonForm" class="form" data-lesson-preview="1"><select name="course_id">'+a.courses.map(c=>'<option value="'+c.id+'">'+esc(c.title)+'</option>').join('')+'</select><input class="field" name="title" placeholder="Lesson title" required><input class="field" name="category" placeholder="Category" value="Legwork"><input class="field" name="level" placeholder="Level" value="Beginner"><label>Lesson duration · minutes<input class="field" name="duration" type="number" min="1" max="600" step="1" value="12" required></label><label>Sequence rank (0–1,000,000)<input class="field" name="sort_order" type="number" min="0" max="1000000" step="1" value="100" required></label><input class="field" name="video_url" type="url" placeholder="Private YouTube lesson video URL"><input class="field" name="cover_url" type="text" placeholder="Public cover URL (https:// or /media/...)"><label>Or upload cover (JPEG / PNG / WebP, max 6 MB)<input class="field" type="file" name="upload_image" accept="image/jpeg,image/png,image/webp"></label><label>Lesson price · USD cents<input class="field" name="price" type="number" min="0" max="100000000" step="1" value="1500" required></label><label><input name="free" type="checkbox"> Free lesson (still requires an account)</label>'+lessonPreviewMarkup+'<p class="description">'+t('New lessons are saved as drafts and hidden from students until published.','Las clases nuevas son borradores y no aparecen a los estudiantes hasta publicarlas.')+'</p><button class="btn btn-dark">'+t('CREATE DRAFT LESSON','CREAR BORRADOR')+'</button></form><h3>MENTORSHIP REVIEW QUEUE</h3><div id="adminMentorshipQueue"><p>Loading requests…</p></div>';// A broken auxiliary admin API must not erase course editing or private queues.
+ organizeAdminStudio(mount);translatePage(mount,state.lang);
  updateAdminLessonPreview($('#lessonForm'));
  const panels=[
   ['Mentorship queue',()=>adminMentorshipQueuePanel()],
@@ -771,15 +775,19 @@ async function adminPanel(){try{const mount=$('#adminMount'),user=state.user;con
   ['Two-factor authentication',()=>adminMfaPanel()]
  ];
  for(const [name,render] of panels){
-  if(!$('#adminMount'))return;
+  if(mount!==$('#adminMount')||state.user!==user||state.tab!=='admin')return;
   try{await render()}
   catch(error){
    console.warn('Admin section unavailable:',name,error?.message||'Unknown error');
    const mount=$('#adminMount');
    if(mount)mount.insertAdjacentHTML('beforeend','<section class="admin-section-unavailable" role="status"><strong>'+esc(name)+' temporarily unavailable</strong><p>Other admin tools are still accessible. Reload the page to retry this section.</p></section>');
   }
+  if(mount!==$('#adminMount')||state.user!==user||state.tab!=='admin')return;
+  const panelGroup=({'Mentorship queue':'students','Mentorship offers':'business','Course and lesson editors':'school','Material readiness':'school','Lesson content':'school','Private PDFs':'school','Bundles':'school','Payment status':'business','Mail health':'business','Certificates':'students','Page content':'website','Public media':'website','Privacy':'students','Security':'system','Recovery':'system','Portable backup':'system','Operations':'system','Two-factor authentication':'system'})[name]||'overview';
+  // Translate only newly appended panels; never detach an active editor while the rest loads.
+  for(const node of [...mount.children])if(!node.matches('.admin-studio-index,.admin-studio-group'))translatePage(node,state.lang);
+  organizeAdminStudio(mount,panelGroup);
  }
- if(mount===$('#adminMount')&&state.user===user&&state.tab==='admin'){organizeAdminStudio(mount);translatePage(mount,state.lang)}
  }catch(e){if($('#adminMount'))$('#adminMount').textContent=e.message}}
 
 function renderAdminContentReadiness(a){
