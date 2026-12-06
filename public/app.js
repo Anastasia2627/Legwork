@@ -774,9 +774,10 @@ async function account(){
  if(!state.user)return authPage(false);
  const renderSequence=++accountRenderSequence,expectedHash=location.hash,expectedUser=state.user,tab=state.tab;
  const current=()=>renderSequence===accountRenderSequence&&location.hash===expectedHash&&state.user===expectedUser&&state.tab===tab;
- const nav=['overview','lessons','reviews','achievements','orders','profile',...(state.user.role==='admin'?['admin']:[])];
- const navNames={overview:t('Overview','Resumen'),lessons:t('My lessons','Mis clases'),reviews:t('Feedback','Comentarios'),achievements:t('Achievements','Logros'),orders:t('Orders & payments','Pedidos y pagos'),profile:t('Settings','Configuración'),admin:'Admin Studio'};
+ const nav=['overview','lessons','reviews','achievements','orders','profile',...(state.user.role==='admin'?['admin']:[]),...(state.user.staff?['staff']:[])];
+ const navNames={overview:t('Overview','Resumen'),lessons:t('My lessons','Mis clases'),reviews:t('Feedback','Comentarios'),achievements:t('Achievements','Logros'),orders:t('Orders & payments','Pedidos y pagos'),profile:t('Settings','Configuración'),admin:'Admin Studio',staff:t('Staff workspace','Área de trabajo')};
  const shell=body=>'<div class="cabinet"><aside class="cabinet-nav" aria-label="'+t('Account navigation','Navegación de cuenta')+'"><div class="cabinet-identity"><span class="cabinet-avatar" aria-hidden="true">'+esc(String(state.user.name||'?').trim().slice(0,1).toUpperCase())+'</span><div><strong>'+esc(state.user.name||'')+'</strong><small>'+t('My learning space','Mi espacio de aprendizaje')+'</small></div></div>'+nav.map(n=>'<button data-tab="'+n+'" class="'+(n===tab?'active':'')+'" '+(n===tab?'aria-current="page"':'')+'>'+navNames[n]+'</button>').join('')+'</aside><div class="cabinet-main">'+body+'</div></div>';
+ if(tab==='staff'&&state.user.staff){layout(shell('<h2>'+t('STAFF WORKSPACE','ÁREA DE TRABAJO')+'</h2><div id="staffMount"></div>'));const {renderStaff}=await import('./staff-workspace.js?v=20261206');if(current())await renderStaff({api,esc,t,notice,askConfirmation,root:$('#staffMount'),reload:account});return;}
  if(tab==='admin'){layout(shell('<h2>ADMIN STUDIO</h2><div id="adminMount"><div class="account-skeleton" role="status" aria-label="'+t('Loading admin data','Cargando datos')+'"><span></span><span></span><span></span></div></div>'));await adminPanel();return;}
  layout(shell('<div class="account-skeleton" role="status" aria-label="'+t('Loading your account','Cargando tu cuenta')+'"><span></span><span></span><span></span></div>'));
  const needed={
@@ -847,7 +848,7 @@ const lessonPreviewMarkup='<section class="admin-lesson-preview" data-preview-ro
  '<p class="admin-preview-image-status" data-preview-image-status role="status"></p>'+
  '<div class="admin-preview-video"><span data-preview-video>No video yet</span><a data-preview-video-link href="#" hidden target="_blank" rel="noopener noreferrer">Check on YouTube ↗</a></div>'+
  '<p class="admin-preview-note">Preview only. Video playback, ownership and access are checked separately. Save the lesson to publish these changes.</p></section>';
-const schoolToolsModule=()=>import('./admin-school-tools.js?v=20261206-campaigns-fix');
+const schoolToolsModule=()=>import('./admin-school-tools.js?v=20261206-staff');
 async function schoolTool(name){const {schoolTools}=await schoolToolsModule();return schoolTools({api,esc,t,money,notice,state,askConfirmation})[name]();}
 function organizeAdminStudio(root,defaultGroup='overview'){
  if(!root)return;
@@ -900,6 +901,7 @@ async function adminPanel(){try{const mount=$('#adminMount'),user=state.user;con
   ['Promo codes',()=>schoolTool('promos')],
   ['Referrals',()=>schoolTool('referrals')],
   ['Loyalty points',()=>schoolTool('rewards')],
+  ['Staff assignments',()=>schoolTool('staff')],
   ['Newsletter campaigns',()=>schoolTool('campaigns')],
   ['Guru terms',()=>schoolTool('guruTerms')],
   ['3+1 offers',()=>schoolTool('offers')],
@@ -941,7 +943,7 @@ async function adminPanel(){try{const mount=$('#adminMount'),user=state.user;con
    if(mount)mount.insertAdjacentHTML('beforeend','<section class="admin-section-unavailable" role="status"><strong>'+esc(name)+' temporarily unavailable</strong><p>Other admin tools are still accessible. Reload the page to retry this section.</p></section>');
   }
   if(mount!==$('#adminMount')||state.user!==user||state.tab!=='admin')return;
-  const panelGroup=({'Student directory':'students','Business analytics':'business','Promo codes':'business','Referrals':'business','Loyalty points':'business','Newsletter campaigns':'business','Guru terms':'school','3+1 offers':'business','Payment cases':'business','Mentorship queue':'students','Mentorship offers':'business','Course and lesson editors':'school','Material readiness':'school','Lesson content':'school','Private PDFs':'school','Bundles':'school','Commercial launch':'business','Payment status':'business','Mail health':'business','Certificates':'students','Page content':'website','FAQ and policies':'website','Public media':'website','Privacy':'students','Security':'system','Content protection':'system','Recovery':'system','Portable backup':'system','Operations':'system','Two-factor authentication':'system'})[name]||'overview';
+  const panelGroup=({'Student directory':'students','Business analytics':'business','Promo codes':'business','Referrals':'business','Loyalty points':'business','Staff assignments':'system','Newsletter campaigns':'business','Guru terms':'school','3+1 offers':'business','Payment cases':'business','Mentorship queue':'students','Mentorship offers':'business','Course and lesson editors':'school','Material readiness':'school','Lesson content':'school','Private PDFs':'school','Bundles':'school','Commercial launch':'business','Payment status':'business','Mail health':'business','Certificates':'students','Page content':'website','FAQ and policies':'website','Public media':'website','Privacy':'students','Security':'system','Content protection':'system','Recovery':'system','Portable backup':'system','Operations':'system','Two-factor authentication':'system'})[name]||'overview';
   // Translate only newly appended panels; never detach an active editor while the rest loads.
   for(const node of [...mount.children])if(!node.matches('.admin-studio-index,.admin-studio-group'))translatePage(node,state.lang);
   organizeAdminStudio(mount,panelGroup);

@@ -23,6 +23,7 @@ import {initDiscounts,registerDiscountRoutes,quoteDiscount,reserveDiscount} from
 import {initReferrals,referralSource,recordReferral,registerReferralRoutes} from './lib/referrals.js';
 import {initGuruTerms,currentGuruDays,snapshotGuruOrder,grantGuruTerms,guruExpired,registerGuruTermsRoutes} from './lib/guru-terms.js';
 import {initRewards,registerRewardsRoutes} from './lib/rewards.js';
+import {initStaff,staffAssignment,staffMfaActive,registerStaffRoutes} from './lib/staff.js';
 import {registerPrivateLearningRoutes,homeworkFilePath} from './lib/private-learning.js';
 import {registerBundleRoutes} from './lib/bundles.js';
 import {initMentorshipCommerce,registerMentorshipCommerceRoutes,createMentorshipWithQuote,verifyMentorshipManualPayment,mentorshipPaymentUnderReview} from './lib/mentorship-commerce.js';
@@ -111,9 +112,11 @@ app.use('/api',(req,res,next)=>{
 registerPaymentWebhook(app,db,()=>mail);
 
 const cookie=(t,maxAge=604800)=>'legwork_session='+t+'; Path=/; HttpOnly; SameSite=Lax; Max-Age='+maxAge+(prod?'; Secure':'');
-const current=req=>{const token=/\blegwork_session=([a-f0-9]{64})\b/.exec(req.headers.cookie||'')?.[1];return token?db.prepare('SELECT u.id,u.email,u.name,u.instagram,u.role FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?').get(tokenHash(token),Date.now()):null};
+initStaff(db);
+const current=req=>{const token=/\blegwork_session=([a-f0-9]{64})\b/.exec(req.headers.cookie||'')?.[1];const user=token?db.prepare('SELECT u.id,u.email,u.name,u.instagram,u.role FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?').get(tokenHash(token),Date.now()):null;return user?{...user,staff:staffAssignment(db,user.id)}:null};
 const auth=(req,res,next)=>{req.user=current(req);return req.user?next():res.status(401).json({error:'Please log in'})};const admin=(req,res,next)=>req.user.role==='admin'?next():res.status(403).json({error:'Forbidden'});
-const mfa=registerAdminMfa(app,db,{auth,admin,verifyPassword,tokenHash});
+const staffSelf=(req,res,next)=>req.user.role==='student'&&(staffAssignment(db,req.user.id)||staffMfaActive(db,req.user.id))?next():res.status(403).json({error:'No staff security access'});
+const mfa=registerAdminMfa(app,db,{auth,admin,staffSelf,verifyPassword,tokenHash});
 const mail=createMailService(app,db,{auth,hashPassword,cleanText});
 registerResendWebhooks(app,db,{secret:process.env.RESEND_WEBHOOK_SECRET});
 
@@ -123,7 +126,7 @@ audit.registerRoutes(auth,admin);
 if(prod&&!mail.registrationOpen)console.warn('Public registration closed until email delivery is verified and REGISTRATION_OPEN=true');
 db.exec('CREATE INDEX IF NOT EXISTS sessions_user_expiry_idx ON sessions(user_id,expires_at DESC)');
 const login=(u,res)=>{
- const token=newToken(),digest=tokenHash(token),ttlSeconds=u.role==='admin'?43200:604800;
+ const token=newToken(),digest=tokenHash(token),ttlSeconds=u.role==='admin'||staffAssignment(db,u.id)||staffMfaActive(db,u.id)?43200:604800;
  db.transaction(()=>{
   db.prepare('DELETE FROM sessions WHERE expires_at<=?').run(Date.now());
   db.prepare('INSERT INTO sessions(token_hash,user_id,expires_at) VALUES(?,?,?)').run(digest,u.id,Date.now()+ttlSeconds*1000);
@@ -131,7 +134,7 @@ const login=(u,res)=>{
  })();
  res.setHeader('Set-Cookie',cookie(token,ttlSeconds));
  res.setHeader('Cache-Control','private, no-store');
- res.json({user:{id:u.id,name:u.name,email:u.email,role:u.role}});
+ res.json({user:{id:u.id,name:u.name,email:u.email,role:u.role,staff:staffAssignment(db,u.id)}});
 };
 app.get('/api/me',(req,res)=>res.json({user:current(req)||null}));
 app.post('/api/auth/register',(req,res)=>{
@@ -161,7 +164,7 @@ app.post('/api/auth/login',(req,res)=>{
  const u=id==='admin'?db.prepare("SELECT * FROM users WHERE role='admin'").get():db.prepare('SELECT * FROM users WHERE email=?').get(id);
  const valid=verifyPassword(p,u?.password_hash||dummyLoginHash);
  if(valid&&u){
-  if(u.role==='admin'&&!mfa.verifyLogin(u,req.body?.otp)){
+  if((u.role==='admin'||staffMfaActive(db,u.id))&&!mfa.verifyLogin(u,req.body?.otp)){
    audit.record({actorId:u.id,action:'auth.mfa_rejected',targetType:'account',targetId:String(u.id),outcome:'denied',status:401});
    return res.status(401).json({error:'Admin authenticator or backup code required',mfa_required:true});
   }
@@ -512,6 +515,7 @@ initDiscounts(db);registerDiscountRoutes(app,db,{auth,admin,mail});
 initReferrals(db);registerReferralRoutes(app,db,{auth,admin,mail});
 initGuruTerms(db);registerGuruTermsRoutes(app,db,{auth,admin});
 initRewards(db);registerRewardsRoutes(app,db,{auth,admin});
+registerStaffRoutes(app,db,{auth,admin,verifyPassword,mail,cleanText});
 registerSchoolManagement(app,db,{auth,admin});
  // Match common catalog and private account query patterns without changing data.
  db.exec([
