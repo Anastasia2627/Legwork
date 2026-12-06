@@ -14,7 +14,9 @@ test('Account tabs fetch only their required data and recover from failure',asyn
   '/api/account/email-status':{verified:true,verification_required:false},
   '/api/account/certificates':{certificates:[]},
   '/api/account/deletion-request':{request:null},
-  '/api/account/sessions':{active_sessions:1,max_sessions:4}
+  '/api/account/sessions':{active_sessions:1,max_sessions:4},
+  '/api/account/referrals':{enabled:false,code:null,stats:{invited:0,rewarded:0},rewards:[]},
+  '/api/account/rewards':{balance:0,entries:[]}
  };
  for(const [path,data] of Object.entries(model))await page.route('**'+path,route=>{
   calls.push(path);
@@ -49,11 +51,14 @@ test('Account tabs fetch only their required data and recover from failure',asyn
  await expect(page.locator('[data-review-group="mentorship"]')).toBeVisible();
  await page.locator('.cabinet-nav [data-tab="profile"]').click();
  await expect(page.locator('#profileForm')).toBeVisible();
- expect(calls.sort()).toEqual(['/api/account/deletion-request','/api/account/sessions']);
+ await expect.poll(()=>[...calls].sort()).toEqual(['/api/account/deletion-request','/api/account/referrals','/api/account/sessions']);
  failProfile=true;
  await page.locator('.cabinet-nav [data-tab="profile"]').click();
  await expect(page.locator('.cabinet-main [role="alert"]')).toBeVisible();
  failProfile=false;
  await page.locator('.cabinet-main [data-tab="profile"]').click();
  await expect(page.locator('#profileForm')).toBeVisible();
+ await page.locator('.cabinet-nav [data-tab="achievements"]').click();
+ await expect(page.locator('.cabinet-main')).toContainText('LOYALTY POINTS');
+ await expect(page.locator('.cabinet-main')).toContainText('0 points');
 });

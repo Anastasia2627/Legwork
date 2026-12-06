@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import Database from 'better-sqlite3';
 import {registerLearningRoutes,validateLessonContent} from '../lib/learning.js';
+import {initGuruTerms} from '../lib/guru-terms.js';
 
 const video={title:'Example technique',url:'https://www.youtube.com/watch?v=abcdefghijk'};
 const content=()=>({group:'tutorial',intro:'Welcome <script> as plain text',preparation:[video],tutorials:[video,{title:'Second tutorial',url:'https://youtu.be/lmnopqrstuv'}],homework:'Practise the element.',examples:[video],closing:'See you next time.'});
@@ -20,6 +21,8 @@ test('Structured lesson validates limits and private video source format',()=>{
 test('Structured content uses existing learning entitlements and rejects stale writes',()=>{
  const db=new Database(':memory:');
  db.exec(`
+ CREATE TABLE users(id INTEGER PRIMARY KEY);
+ CREATE TABLE orders(id INTEGER PRIMARY KEY);
  CREATE TABLE courses(id INTEGER PRIMARY KEY,title TEXT,slug TEXT,active INTEGER);
  CREATE TABLE lessons(id INTEGER PRIMARY KEY,course_id INTEGER,title TEXT,category TEXT,kind TEXT,level TEXT,duration INTEGER,sort_order INTEGER,free INTEGER,published INTEGER,equipment TEXT,tags TEXT,focus TEXT,video_url TEXT);
  CREATE TABLE enrollments(user_id INTEGER,course_id INTEGER,tier TEXT);
@@ -35,6 +38,7 @@ test('Structured content uses existing learning entitlements and rejects stale w
  const app={get:(path,...handlers)=>routes.set('GET '+path,handlers),put:(path,...handlers)=>routes.set('PUT '+path,handlers)};
  const auth=(req,res,next)=>req.user?next():res.status(401).json({error:'Authentication required'});
  const admin=(req,res,next)=>req.user.role==='admin'?next():res.status(403).json({error:'Forbidden'});
+ initGuruTerms(db);
  registerLearningRoutes(app,db,{auth,admin});
  const invoke=(route,id,user,body)=>{
   let result={status:200,body:null,headers:{}};
