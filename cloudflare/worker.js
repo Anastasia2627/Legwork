@@ -1,3 +1,4 @@
+import indexTemplate from '../public/index.html';
 import { DurableObject } from 'cloudflare:workers';
 import { handleAsNodeRequest } from 'cloudflare:node';
 import { createDurableSqlite } from './sqlite-adapter.js';
@@ -113,9 +114,9 @@ export default {
       }
       if(model&&model.path!==path)return security(new Response(null,{status:301,headers:{Location:model.path,'Cache-Control':'no-store'}}));
       if(!model&&path.startsWith('/course/'))return security(new Response('Course temporarily unavailable',{status:503,headers:{'Cache-Control':'no-store','Retry-After':'60','X-Robots-Tag':'noindex, nofollow'}}));
-      const asset=await env.ASSETS.fetch(new Request(new URL('/index.html',url.origin)));
-      if(!asset.ok)return security(asset);
-      const template=await asset.text();
+      // The public shell is bundled with this Worker version; fetching /index.html
+      // via the asset router may trigger canonical HTML redirects.
+      const template=indexTemplate;
       const html=model?renderPublicSeo(template,model,origin,indexAllowed):template.replace('</head>','<meta name="robots" content="noindex,nofollow"></head>');
       return security(new Response(request.method==='HEAD'?null:html,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Robots-Tag':model&&indexAllowed?'index, follow':'noindex, nofollow'}}),{'X-Robots-Tag':model&&indexAllowed?'index, follow':'noindex, nofollow'});
     }
