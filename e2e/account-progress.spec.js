@@ -26,6 +26,15 @@ test('Student account shows true owned progress and clear lesson completion',asy
  await expect(page.locator('#studyRepeat')).toHaveAttribute('aria-pressed','true');
  await page.reload();
  await expect(page.locator('#studyRepeat')).toHaveAttribute('aria-pressed','true');
+ await page.locator('.practice-toolbox summary').click();
+ await page.getByRole('button',{name:'Add one repetition'}).click();
+ await expect(page.locator('[data-practice-count]')).toHaveText('1');
+ await page.locator('#practicePersonalNote').fill('Repeat slowly');
+ await page.getByRole('button',{name:'Save note',exact:true}).click();
+ await expect(page.locator('.practice-toolbox')).toContainText('Saved on this device');
+ await page.reload();
+ await page.locator('.practice-toolbox summary').click();
+ await expect(page.locator('#practicePersonalNote')).toHaveValue('Repeat slowly');
  await page.locator('.study-content').evaluate(node=>node.dataset.testPreserved='yes');
  await page.locator('#studyComplete').click();
  await expect(page.locator('#studyComplete')).toContainText(/Completed|Completada/);

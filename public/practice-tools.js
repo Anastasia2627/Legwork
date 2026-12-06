@@ -1,0 +1,77 @@
+// Pure timer state machine; elapsed time is derived from a monotonic clock.
+export function practiceClock(now=()=>performance.now()){
+ let duration=60,remaining=60,phase='idle',deadline=0;
+ const snapshot=()=>{
+  if(phase==='ready'&&now()>=deadline){deadline+=remaining*1000;phase='running'}
+  if(phase==='running'&&now()>=deadline){remaining=0;phase='done'}
+  const seconds=phase==='ready'||phase==='running'?Math.max(0,Math.ceil((deadline-now())/1000)):Math.ceil(remaining);
+  return {phase,seconds,duration};
+ };
+ const reset=seconds=>{if([30,60,120,180].includes(seconds))duration=seconds;remaining=duration;phase='idle';return snapshot()};
+ const start=()=>{snapshot();if(phase==='idle'||phase==='done'){remaining=duration;phase='ready';deadline=now()+3000}else if(phase==='paused'){phase='running';deadline=now()+remaining*1000}return snapshot()};
+ const pause=()=>{snapshot();if(phase==='ready'){phase='idle'}else if(phase==='running'){remaining=Math.max(0,(deadline-now())/1000);phase='paused'}return snapshot()};
+ return {snapshot,reset,start,pause};
+}
+const node=(tag,props={},text='')=>{const n=document.createElement(tag);for(const [k,v] of Object.entries(props))n.setAttribute(k,String(v));n.textContent=text;return n};
+export function mountPracticeTools(root,{label,practice,lessonId}){
+ if(!root)return ()=>{};
+ const clock=practiceClock();let reps=0,interval=null,disposed=false;
+ const details=node('details',{class:'practice-toolbox'});
+ details.append(node('summary',{},label('Practice toolkit','Herramientas de práctica')));
+ const inner=node('div',{class:'practice-toolbox-inner'});
+ const desc=node('p',{class:'description'},label('Use a short timer, count your repetitions and keep personal notes. Nothing is submitted to your teacher.','Usa un temporizador, cuenta repeticiones y guarda notas personales. No se envía nada a tu profesora.'));
+ const grid=node('div',{class:'practice-toolbox-grid'});
+ const timer=node('section',{class:'practice-tool-panel','aria-label':label('Practice timer','Temporizador')});
+ timer.append(node('h3',{},label('Practice timer','Temporizador')));
+ const duration=node('select',{class:'field','aria-label':label('Practice duration','Duración de práctica')});
+ for(const seconds of [30,60,120,180]){const option=node('option',{value:seconds},seconds<60?seconds+' s':seconds/60+' min');if(seconds===60)option.selected=true;duration.append(option)}
+ const time=node('output',{class:'practice-time','aria-label':label('Remaining time','Tiempo restante')},'01:00');
+ const status=node('p',{class:'practice-tool-status',role:'status'});
+ const row=node('div',{class:'practice-tool-row'});
+ const start=node('button',{type:'button',class:'btn btn-dark btn-small','data-practice-timer':'start'},label('Start','Empezar'));
+ const reset=node('button',{type:'button',class:'btn btn-outline btn-small'},label('Reset','Reiniciar'));
+ row.append(start,reset);timer.append(duration,time,status,row);
+ const counter=node('section',{class:'practice-tool-panel','aria-label':label('Repetition counter','Contador de repeticiones')});
+ counter.append(node('h3',{},label('Repetitions','Repeticiones')));
+ const count=node('output',{class:'practice-time','data-practice-count':'1','aria-live':'polite'},'0');
+ const countRow=node('div',{class:'practice-tool-row'});
+ const minus=node('button',{type:'button',class:'btn btn-outline btn-small','aria-label':label('Remove one repetition','Quitar una repetición')},'−');
+ const plus=node('button',{type:'button',class:'btn btn-dark btn-small','aria-label':label('Add one repetition','Añadir una repetición')},'+1');
+ const clear=node('button',{type:'button',class:'btn btn-outline btn-small'},label('Reset','Reiniciar'));
+ const drawCount=()=>{count.textContent=String(reps);minus.disabled=reps===0;plus.disabled=reps===999};
+ minus.onclick=()=>{reps=Math.max(0,reps-1);drawCount()};plus.onclick=()=>{reps=Math.min(999,reps+1);drawCount()};clear.onclick=()=>{reps=0;drawCount()};drawCount();
+ countRow.append(minus,plus,clear);counter.append(count,countRow);
+ grid.append(timer,counter);
+ const notePanel=node('section',{class:'practice-tool-panel'});
+ const noteLabel=node('label',{for:'practicePersonalNote'},label('Personal notes','Notas personales'));
+ const textarea=node('textarea',{id:'practicePersonalNote',class:'field',maxlength:1000,rows:4,placeholder:label('What worked? What should you repeat?','¿Qué salió bien? ¿Qué debes repasar?')});
+ textarea.value=practice?.note(lessonId)||'';
+ const save=node('button',{type:'button',class:'btn btn-outline btn-small'},label('Save note','Guardar nota'));
+ const noteStatus=node('span',{role:'status',class:'practice-tool-status'},label('Only on this device. Do not enter sensitive information.','Solo en este dispositivo. No introduzcas información sensible.'));
+ textarea.addEventListener('input',()=>{noteStatus.textContent=label('Unsaved changes','Cambios sin guardar')});
+ save.onclick=()=>{noteStatus.textContent=practice?.saveNote(lessonId,textarea.value)?label('Saved on this device','Guardada en este dispositivo'):label('Could not save. Browser storage may be full or disabled.','No se pudo guardar. El almacenamiento puede estar lleno o desactivado.')};
+ notePanel.append(noteLabel,textarea,save,noteStatus);inner.append(desc,grid,notePanel);details.append(inner);root.append(details);
+ let lastPhase='';
+ const update=()=>{
+  if(disposed)return;
+  const {phase,seconds}=clock.snapshot();
+  time.textContent=phase==='ready'?String(seconds):String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
+  if(phase!==lastPhase){
+   status.textContent=({idle:label('Ready when you are','Cuando estés lista'),ready:label('Get into position','Colócate en posición'),running:label('Practice in progress','Práctica en curso'),paused:label('Paused','En pausa'),done:label('Time is up. Rest if you need to.','Tiempo terminado. Descansa si lo necesitas.')})[phase];
+   lastPhase=phase;
+  }
+  start.textContent=phase==='running'||phase==='ready'?label('Pause','Pausar'):phase==='paused'?label('Resume','Continuar'):label('Start','Empezar');
+  duration.disabled=phase==='running'||phase==='ready'||phase==='paused';
+  if(!['ready','running'].includes(phase)&&interval!==null){clearInterval(interval);interval=null}
+ };
+ const tick=()=>{update();if(interval===null&&['ready','running'].includes(clock.snapshot().phase))interval=setInterval(update,100)};
+ start.onclick=()=>{if(['running','ready'].includes(clock.snapshot().phase))clock.pause();else clock.start();tick()};
+ reset.onclick=()=>{clock.reset(Number(duration.value));update()};
+ duration.onchange=()=>{clock.reset(Number(duration.value));update()};
+ const pause=()=>{clock.pause();update()};
+ const visibility=()=>{if(document.hidden)pause()};
+ document.addEventListener('visibilitychange',visibility);
+ details.addEventListener('toggle',()=>{if(!details.open)pause()});
+ update();
+ return ()=>{disposed=true;clearInterval(interval);document.removeEventListener('visibilitychange',visibility)};
+}

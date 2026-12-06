@@ -2,6 +2,7 @@
  * Student lesson workspace: two-column desktop player, collapsible mobile syllabus.
  * Lesson metadata and individual playback grants are issued by separate authorized APIs.
  */
+import {mountPracticeTools} from './practice-tools.js?v=1';
 const htmlEscape=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const el=(tag,attrs,children)=>{
  const element=document.createElement(tag);
@@ -101,6 +102,8 @@ export async function renderStudy(id,{api,layout,notice,lang,practice}){
   jump.append(controls);study.querySelector('.study-meta')?.after(jump);
  }
  const screen=document.querySelector('.study-content');
+ const toolkit=document.createElement('div');toolkit.className='study-toolkit-mount';screen?.querySelector('.study-practice-tools')?.after(toolkit);
+ const releasePractice=mountPracticeTools(toolkit,{label,practice,lessonId:Number(l.id)});
  const playButton=(title)=>el('button',{type:'button',className:'study-play-button','aria-label':label('Play ','Reproducir ')+title},[el('span',{'aria-hidden':'true',text:'▶'}),el('span',{text:label('Play video','Reproducir vídeo')})]);
  let current=null,busy=false,disposed=false,timer=null,watchdog=null,pendingStart=null;
  const validTtl=value=>Number.isSafeInteger(value)&&value>0&&value<=120000;
@@ -118,7 +121,7 @@ export async function renderStudy(id,{api,layout,notice,lang,practice}){
  const expire=()=>{if(current&&isExpired(current)){reset();notice(label('Playback expired. Start the video again.','La reproducción ha caducado. Inicia el vídeo de nuevo.'))}};
  const onVisibility=()=>{if(document.hidden){pendingStart?.abort();reset()}else expire()};
  const onPageHide=e=>{pendingStart?.abort();reset();if(!e.persisted)cleanup()};
- const cleanup=()=>{disposed=true;pendingStart?.abort();reset();window.removeEventListener('hashchange',cleanup);window.removeEventListener('pagehide',onPageHide);document.removeEventListener('visibilitychange',onVisibility)};
+ const cleanup=()=>{disposed=true;releasePractice();pendingStart?.abort();reset();window.removeEventListener('hashchange',cleanup);window.removeEventListener('pagehide',onPageHide);document.removeEventListener('visibilitychange',onVisibility)};
  window.addEventListener('hashchange',cleanup);window.addEventListener('pagehide',onPageHide);document.addEventListener('visibilitychange',onVisibility);
  if(screen)screen._releasePlayback=cleanup;
  const start=async(host,clip,title,trigger)=>{

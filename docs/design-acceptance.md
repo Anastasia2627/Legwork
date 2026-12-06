@@ -78,3 +78,7 @@ The approved visual identity is unchanged. Cart redraws preserve scroll position
 ## Personal practice library
 
 Device-local saved classes, recently viewed public classes, recently opened authorized lessons and a personal repeat list work without new instructor content or hosting. Lists are bounded, store only lesson IDs, and are partitioned by account (guest separate). They are not synchronized across devices and are never used to decide access, course completion or certificates. Catalog and owned-library rendering only uses currently available/authorized lesson metadata.
+
+## Independent practice toolkit
+
+A collapsible lesson tool provides 30/60/120/180-second timers with a three-second preparation countdown, pause/resume/reset, manual repetition counter and optional personal notes (1000 characters per lesson, at most 100 lessons). Timers pause when hidden or collapsed; neither timers nor repetitions count toward certificates or verified progress. Notes are explicitly saved locally per account and are not synced, exported to the teacher, or submitted as homework. No new content or provider is required.

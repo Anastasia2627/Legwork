@@ -136,3 +136,18 @@ form[aria-busy="true"] button:disabled,button[aria-busy="true"]{cursor:progress}
 .study-practice-tools small{color:var(--muted,#666);font-size:12px}
 .study-practice-tools button[aria-pressed=true]{border-color:var(--red,#d70736);color:var(--red,#d70736)}
 @media(pointer:coarse),(max-width:760px){.practice-save,.study-practice-tools .btn{min-height:44px}}
+
+.study-toolkit-mount{margin:0 0 24px}
+.practice-toolbox{border:1px solid var(--line,#e8e7e6);border-radius:6px;background:#fff}
+.practice-toolbox>summary{padding:14px 16px;min-height:44px;cursor:pointer;font-weight:700;line-height:1.4}
+.practice-toolbox-inner{padding:0 16px 16px;display:grid;gap:12px}
+.practice-toolbox-inner>p{margin:0}
+.practice-toolbox-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.practice-tool-panel{display:grid;align-content:start;gap:10px;min-width:0;padding:14px;border:1px solid var(--line,#e8e7e6);border-radius:4px}
+.practice-tool-panel h3{font-size:1rem;margin:0}
+.practice-tool-panel textarea{resize:vertical;width:100%;max-width:100%;min-height:100px}
+.practice-time{font-size:clamp(30px,5vw,44px);font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.practice-tool-row{display:flex;gap:6px;flex-wrap:wrap}
+.practice-tool-row .btn{min-height:44px;flex:1 1 auto}
+.practice-tool-status{font-size:12px;min-height:1.4em;color:var(--muted,#666);margin:0}
+@media(max-width:480px){.practice-toolbox-grid{grid-template-columns:minmax(0,1fr)}.practice-toolbox-inner{padding:0 10px 10px}}

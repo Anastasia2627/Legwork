@@ -12,5 +12,17 @@ export function practiceLibrary(userId,storage){
  const list=k=>kinds.includes(k)?read()[k].slice():[];
  const toggle=(k,id)=>{if(!['saved','review'].includes(k)||!validId(id))return false;const data=read(),active=!data[k].includes(id);write({...data,[k]:active?[id,...data[k]].slice(0,limits[k]):data[k].filter(v=>v!==id)});return active};
  const visit=(k,id)=>{if(!['recent','studied'].includes(k)||!validId(id))return;const data=read();write({...data,[k]:[id,...data[k].filter(v=>v!==id)].slice(0,limits[k])})};
- return {list,toggle,visit,has:(k,id)=>list(k).includes(id)};
+ // Notes are personal device data, never submitted to the school.
+ const noteKey=key+'_notes';
+ const cleanNotes=value=>Object.fromEntries(Object.entries(value&&typeof value==='object'&&!Array.isArray(value)?value:{}).filter(([id,v])=>/^\d{1,11}$/.test(id)&&validId(Number(id))&&typeof v==='string'&&v.length<=1000).slice(0,100));
+ let notesMemory={};
+ const readNotes=()=>{try{const raw=storage.getItem(noteKey);if(raw!==null)notesMemory=cleanNotes(JSON.parse(raw))}catch{}return notesMemory};
+ const note=id=>validId(id)?readNotes()[id]||'':'';
+ const saveNote=(id,value)=>{
+  if(!validId(id)||typeof value!=='string'||value.length>1000)return false;
+  const data={...readNotes()};if(value.trim())data[id]=value;else delete data[id];
+  if(Object.keys(data).length>100)return false;
+  try{storage.setItem(noteKey,JSON.stringify(data));notesMemory=data;return true}catch{return false}
+ };
+ return {list,toggle,visit,has:(k,id)=>list(k).includes(id),note,saveNote};
 }
