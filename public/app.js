@@ -213,12 +213,34 @@ function setupRailControls(){
   railObserver?.observe(rail);update();
  });
 }
-function layout(markup){closeShopFilters(false);const offline=state.serviceIssue?'<div class="site-service-notice" role="status">'+t('Some school services are temporarily unavailable. You can still explore the school; account and purchase features may need attention.','Algunos servicios no están disponibles temporalmente. Puedes explorar la escuela; el acceso y las compras pueden verse afectados.')+'</div>':'';app.innerHTML=offline+markup;syncHeader();translatePage(app,state.lang);translatePage(document.querySelector('footer'),state.lang);refreshMeta();setupRailControls()}
+function schoolPublicLinks(){
+ const links=[
+  ['school_instagram',t('School Instagram','Instagram de la escuela'),'Instagram'],
+  ['artist_instagram',t('Svitlana on Instagram','Svitlana en Instagram'),'Instagram'],
+  ['school_youtube','YouTube','YouTube'],
+  ['school_contact',t('Contact','Contacto'),'Contact'],
+  ['school_privacy',t('Privacy policy','Privacidad'),'Privacy'],
+  ['school_terms',t('Terms of service','Condiciones'),'Terms'],
+  ['school_refunds',t('Refund policy','Reembolsos'),'Refunds']
+ ];
+ return links.flatMap(([key,label,category])=>{
+  const asset=state.media?.[key];
+  if(asset?.type!=='link'||!asset.url)return [];
+  try{const url=new URL(asset.url);if(url.protocol!=='https:'||url.username||url.password)return [];return [{key,label,category,url:url.href}]}catch{return []}
+ });
+}
+function syncFooterLinks(){
+ const target=document.querySelector('#footerPublicLinks');if(!target)return;
+ const links=schoolPublicLinks();
+ target.innerHTML=links.map(({url,label})=>'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(label)+'</a>').join('');
+ target.hidden=!links.length;
+}
+function layout(markup){closeShopFilters(false);const offline=state.serviceIssue?'<div class="site-service-notice" role="status">'+t('Some school services are temporarily unavailable. You can still explore the school; account and purchase features may need attention.','Algunos servicios no están disponibles temporalmente. Puedes explorar la escuela; el acceso y las compras pueden verse afectados.')+'</div>':'';app.innerHTML=offline+markup;syncHeader();syncFooterLinks();translatePage(app,state.lang);translatePage(document.querySelector('footer'),state.lang);refreshMeta();setupRailControls()}
 function section(title,content,kicker='',cls=''){return '<section class="section '+cls+'"><div class="section-inner">'+(kicker?'<p class="eyebrow">'+kicker+'</p>':'')+(title?'<h2>'+title+'</h2>':'')+content+'</div></section>'}
 
 function home(){
  const heroVideo=state.media?.home_hero_video,heroPoster=state.media?.home_hero_poster;
- const heroMedia=heroVideo?.url
+ const heroMedia=heroVideo?.url&&!matchMedia('(prefers-reduced-motion: reduce)').matches
   ?'<video class="home-hero-video" autoplay muted loop playsinline preload="metadata" poster="'+esc(heroPoster?.url||'')+'" aria-hidden="true"><source src="'+esc(heroVideo.url)+'"></video>'
   :mediaPicture('home_hero_poster','home-hero-photo',mediaFigure('stage','home-hero-photo'));
 
@@ -233,8 +255,8 @@ function home(){
  ];
  const journey=timeline.map(([number,title,description],i)=>{
   const key='home_timeline_'+(i+1);
-  const picture='<div class="home-journey-image'+(state.media?.[key]?.url?'':' is-unassigned')+'">'+mediaInline(key,'home-journey-img')+'</div>';
-  return '<li class="home-journey-item">'+picture+'<span class="home-journey-num">'+number+'</span><div><h3>'+title+'</h3><p>'+description+'</p></div></li>';
+  const picture=state.media?.[key]?.url?'<div class="home-journey-image">'+mediaInline(key,'home-journey-img')+'</div>':'';
+  return '<li class="home-journey-item'+(picture?'':' is-text-only')+'">'+picture+'<span class="home-journey-num">'+number+'</span><div><h3>'+title+'</h3><p>'+description+'</p></div></li>';
  }).join('');
  const principles=[
   [t('Know the path from zero','Conozco el camino desde cero'),t('Svitlana started pole dance at 21 with no dance or sports background.','Svitlana empezó pole dance a los 21 años sin experiencia en danza ni deporte.')],
@@ -256,6 +278,10 @@ function home(){
   :'';
  const freeLesson=state.lessons.find(l=>l.free);
  const signup=(id,purpose,label)=>'<form class="home-signup-form" id="'+id+'"><input type="hidden" name="purpose" value="'+purpose+'"><div class="home-signup-line"><label class="sr-only" for="'+id+'Email">'+t('Email address','Correo electrónico')+'</label><input id="'+id+'Email" class="field" type="email" name="email" placeholder="'+t('Your email','Tu correo electrónico')+'" autocomplete="email" required maxlength="254"><button class="btn btn-dark" type="submit">'+label+'</button></div><label class="home-signup-consent"><input type="checkbox" name="consent" required> '+t('I agree to receive emails about this offer.','Acepto recibir correos sobre esta oferta.')+'</label></form>';
+ const interview=state.media?.home_interview;
+ const interviewUrl=interview?.type==='link'&&/^https:\/\//.test(interview.url)?interview.url:MEDIA.portrait.source;
+ const socialLinks=schoolPublicLinks().filter(link=>['Instagram','YouTube'].includes(link.category));
+ const connections='<section class="section home-section home-connections"><div class="section-inner"><p class="home-section-note">'+t('BEYOND THE SCHOOL','MÁS ALLÁ DE LA ESCUELA')+'</p><h2>'+t('Interviews & social media','Entrevistas y redes sociales')+'</h2><div class="home-connection-grid"><a class="home-connection-card" href="'+esc(interviewUrl)+'" target="_blank" rel="noopener noreferrer">'+mediaInline('home_interview_cover','home-connection-image')+'<span>'+t('INTERVIEW','ENTREVISTA')+'</span><strong>'+t('Meet Svitlana','Conoce a Svitlana')+'</strong><small>'+t('Read the interview','Leer la entrevista')+' ↗</small></a>'+socialLinks.map(link=>'<a class="home-connection-card" href="'+esc(link.url)+'" target="_blank" rel="noopener noreferrer"><span>'+esc(link.category.toUpperCase())+'</span><strong>'+esc(link.label)+'</strong><small>'+t('Open profile','Abrir perfil')+' ↗</small></a>').join('')+'</div></div></section>';
  const bookInvite='<section class="section home-section home-book"><div class="section-inner"><div><p class="eyebrow">'+t('COMING SOON','PRÓXIMAMENTE')+'</p><h2>'+t('My book','Mi libro')+'</h2><p>'+t('Join the waiting list for updates when the book is ready.','Únete a la lista de espera para recibir noticias cuando el libro esté listo.')+'</p></div>'+signup('bookSubscribeForm','book',t('Join the waitlist','Unirme a la lista'))+'</div></section>';
  const freeInvite='<section class="home-free-invite"><div class="ref-wrap"><div><p class="eyebrow">'+t('01 / YOUR FIRST CLASS','01 / TU PRIMERA CLASE')+'</p><h2>'+t('GET YOUR FREE LESSON','RECIBE TU CLASE GRATIS')+'</h2><p class="home-free-description">'+t('Explore a free class before choosing a full course. A free account is needed to watch.','Prueba una clase gratuita antes de elegir un curso. Necesitas una cuenta gratuita para verla.')+'</p></div><div class="home-free-actions">'+(freeLesson?signup('subscribeForm','free-lesson',t('Get free lesson','Recibir clase gratis'))+'<a class="free-lesson-direct" href="#/lesson/'+freeLesson.id+'">'+t('Already have an account? Open the free lesson','¿Ya tienes una cuenta? Abre la clase gratuita')+' →</a>':'<a class="btn btn-dark" href="#/'+courseEntryRoute()+'">'+t('Explore courses','Explorar cursos')+' →</a>')+'</div></div></section>';
 
@@ -265,7 +291,7 @@ function home(){
   '<section class="section home-section home-method"><div class="section-inner"><div class="home-method-head"><p class="home-section-note">'+t('THE APPROACH','EL ENFOQUE')+'</p><h2>'+t('Why my courses','Por qué mis cursos')+'</h2></div><div class="home-method-grid">'+benefits+'</div></div></section>'+
   '<section class="section home-section home-courses"><div class="section-inner"><div class="home-courses-head"><div><p class="home-section-note">'+t('OUR COURSES','NUESTROS CURSOS')+'</p><h2>'+t('Courses','Cursos')+'</h2></div><a class="btn btn-outline" href="#/courses">'+t('All courses','Todos los cursos')+'</a></div>'+homeCoursePrograms()+'</div></section>'+
   '<section class="section home-section home-recognition"><div class="section-inner"><div class="home-proof-grid"><div><p class="home-section-note">'+t('ON STAGE AND IN THE STUDIO','EN EL ESCENARIO Y EL ESTUDIO')+'</p><h2>'+t('Titles & awards','Títulos y premios')+'</h2><p class="proof-intro">'+t('Dance, performance and teaching all inform the method.','La danza, la interpretación y la enseñanza forman parte del método.')+'</p><div class="home-proof-list"><p>Exotic Dancer of the Year · 2016</p><p>TOP-15 · UPA</p><p>Ukraine’s Got Talent · semifinalist</p><p>'+t('Creator of the YURCHAK apparel brand','Creadora de la marca de ropa YURCHAK')+'</p></div></div><div><p class="home-section-note">'+t('COMPETITIONS, SHOWS & JUDGING','COMPETICIONES, ESPECTÁCULOS Y JURADO')+'</p><div class="home-experience-tabs"><div class="home-tabs" role="tablist" aria-label="'+t('Experience','Experiencia')+'"><button type="button" id="home-tab-championships" class="active" data-showtab="championships" role="tab" aria-controls="showsPanel" aria-selected="true">'+t('Competitions','Competiciones')+'</button><button type="button" id="home-tab-shows" data-showtab="shows" role="tab" aria-controls="showsPanel" aria-selected="false">'+t('Shows','Espectáculos')+'</button><button type="button" id="home-tab-judging" data-showtab="judging" role="tab" aria-controls="showsPanel" aria-selected="false">'+t('Teaching & judging','Enseñar y evaluar')+'</button></div><div class="home-tab-panel" id="showsPanel" role="tabpanel" aria-labelledby="home-tab-championships"><h3>'+t('Competitions','Competiciones')+'</h3><p>'+t('Experience on the competitive and international pole dance stage.','Experiencia en competiciones y escenarios internacionales de pole dance.')+'</p></div></div></div></div></div></section>'+
-  gallery+reviews+freeInvite+bookInvite+
+  gallery+reviews+freeInvite+connections+bookInvite+
    section('Your questions, answered',faq([
     ['Do I need dance experience to start?','No. Legwork Lab includes introductory technique, and each individual class lists its level.'],
     ['Can I try a class before buying?','Yes. A selected class is free after creating a school account.'],
@@ -703,8 +729,8 @@ const lessonPreviewMarkup='<section class="admin-lesson-preview" data-preview-ro
  '<p class="admin-preview-image-status" data-preview-image-status role="status"></p>'+
  '<div class="admin-preview-video"><span data-preview-video>No video yet</span><a data-preview-video-link href="#" hidden target="_blank" rel="noopener noreferrer">Check on YouTube ↗</a></div>'+
  '<p class="admin-preview-note">Preview only. Video playback, ownership and access are checked separately. Save the lesson to publish these changes.</p></section>';
-function organizeAdminStudio(root){
- if(!root||root.querySelector('.admin-studio-index'))return;
+function organizeAdminStudio(root,defaultGroup='overview'){
+ if(!root)return;
  const groups=[
   ['overview',t('Overview','Resumen')],
   ['school',t('Courses & classes','Cursos y clases')],
@@ -715,34 +741,38 @@ function organizeAdminStudio(root){
  ];
  const category=heading=>{
   const h=heading.toLowerCase();
-  if(/homework|mentorship review|give a student|certificate|closure|privacy/.test(h))return 'students';
-  if(/purchase requests|payment reconciliation|mentorship.*package|waitlist|email delivery|bounced|complaint/.test(h))return 'business';
+  if(/homework|mentorship review|mentorship queue|give a student|certificate|closure|privacy/.test(h))return 'students';
+  if(/purchase requests|payment|mentorship.*(?:package|offer)|waitlist|email delivery|mail health|bounced|complaint/.test(h))return 'business';
   if(/public media|page content|editorial|website|site copy/.test(h))return 'website';
   if(/security|recovery|backup|operations|infrastructure|two.factor|authenticator/.test(h))return 'system';
   if(/course|lesson|material|bundle|readiness/.test(h))return 'school';
   return 'overview';
  };
  const sections=new Map(groups.map(([key,label])=>{
+  const existing=root.querySelector(':scope > #studio-'+key);if(existing)return [key,existing];
   const section=document.createElement('section');section.className='admin-studio-group';section.id='studio-'+key;
   const title=document.createElement('h3');title.className='admin-studio-group-title';title.textContent=label;title.tabIndex=-1;section.append(title);
   return [key,section];
  }));
- let group='overview';
+ let group=defaultGroup;
  for(const node of [...root.children]){
+  if(node.matches('.admin-studio-index,.admin-studio-group'))continue;
   const heading=node.matches('h3')?node:node.matches('section')?node.querySelector('h3'):null;
   if(heading)group=category(heading.textContent||'');
   sections.get(group).append(node);
  }
- const nav=document.createElement('nav');nav.className='admin-studio-index';nav.setAttribute('aria-label',t('Admin sections','Secciones de administración'));
+ const nav=root.querySelector(':scope > .admin-studio-index')||document.createElement('nav');nav.className='admin-studio-index';nav.setAttribute('aria-label',t('Admin sections','Secciones de administración'));
+ if(!nav.isConnected)root.prepend(nav);
  for(const [key,label] of groups){
-  const section=sections.get(key);if(section.children.length===1)continue;
+  const section=sections.get(key);if(section.children.length===1||nav.querySelector('[aria-controls="'+section.id+'"]'))continue;
   const control=document.createElement('button');control.type='button';control.textContent=label;control.setAttribute('aria-controls',section.id);
   control.addEventListener('click',()=>{section.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});section.firstElementChild.focus({preventScroll:true})});
   nav.append(control);
  }
- root.append(nav,...[...sections.values()].filter(section=>section.children.length>1));
+ for(const [key] of groups){const section=sections.get(key);if(section.children.length===1||section.isConnected)continue;const next=groups.slice(groups.findIndex(([id])=>id===key)+1).map(([id])=>sections.get(id)).find(el=>el.isConnected);root.insertBefore(section,next||null)}
 }
 async function adminPanel(){try{const mount=$('#adminMount'),user=state.user;const a=await api('/admin/overview');if(!mount||mount!==$('#adminMount')||state.user!==user||state.tab!=='admin')return;state.admin=a;releaseAdminLessonPreviews();mount.innerHTML='<div class="grid grid-3">'+card(a.users.length+' USERS','Registered profiles','PEOPLE')+card(a.orders.filter(o=>o.status==='pending'&&o.kind!=='mentorship').length+' PENDING','Requires independent payment verification','ORDERS')+card(a.mentorships.filter(x=>x.status==='paid').length+' TO REVIEW','Paid requests awaiting feedback','MENTORSHIP')+'</div><h3>Purchase requests</h3><div class="stack">'+(a.orders.map(o=>'<div class="item-row row"><span>#'+o.id+' · '+esc(o.email)+' · '+esc(o.kind)+' '+o.item_id+' · '+money(o.amount)+' · '+o.status+'</span>'+(o.status==='pending'&&o.kind!=='mentorship'?'<button class="btn btn-small btn-outline" data-approve="'+o.id+'">APPROVE AFTER PAYMENT</button>':'')+'</div>').join('')||'<p>No orders yet.</p>')+'</div><h3>Give a student course access</h3><form id="enrollForm" class="form"><select name="user_id" required>'+a.users.filter(x=>x.role==='student').map(u=>'<option value="'+u.id+'">'+esc(u.email)+'</option>').join('')+'</select><select name="course_id">'+a.courses.filter(c=>c.active===1).map(c=>'<option value="'+c.id+'">'+esc(c.title)+'</option>').join('')+'</select><button class="btn btn-dark">GRANT ACCESS</button></form><h3>Add a course</h3><form id="courseForm" class="form"><label>Course title<input class="field" name="title" placeholder="Course title" required></label><label>URL slug<input class="field" name="slug" placeholder="course-url-slug" required minlength="2" maxlength="80" pattern="[a-z0-9-]+"></label><label>Description<textarea class="field" name="description" placeholder="What students will learn"></textarea></label><label>Self-study price · USD cents<input class="field" type="number" min="0" max="100000000" step="1" name="price" value="16000" required></label><label>Guru package price · USD cents<input class="field" type="number" min="0" max="100000000" step="1" name="guru_price" value="36000" required></label><p class="description">'+t('New courses are saved privately as drafts. Publish after adding the description, prices, lesson videos and covers.','Los cursos nuevos se guardan como borradores privados. Publícalos después de añadir descripción, precios, vídeos y portadas.')+'</p><button class="btn btn-dark">'+t('CREATE DRAFT COURSE','CREAR BORRADOR')+'</button></form><h3>Add a lesson</h3><form id="lessonForm" class="form" data-lesson-preview="1"><select name="course_id">'+a.courses.map(c=>'<option value="'+c.id+'">'+esc(c.title)+'</option>').join('')+'</select><input class="field" name="title" placeholder="Lesson title" required><input class="field" name="category" placeholder="Category" value="Legwork"><input class="field" name="level" placeholder="Level" value="Beginner"><label>Lesson duration · minutes<input class="field" name="duration" type="number" min="1" max="600" step="1" value="12" required></label><label>Sequence rank (0–1,000,000)<input class="field" name="sort_order" type="number" min="0" max="1000000" step="1" value="100" required></label><input class="field" name="video_url" type="url" placeholder="Private YouTube lesson video URL"><input class="field" name="cover_url" type="text" placeholder="Public cover URL (https:// or /media/...)"><label>Or upload cover (JPEG / PNG / WebP, max 6 MB)<input class="field" type="file" name="upload_image" accept="image/jpeg,image/png,image/webp"></label><label>Lesson price · USD cents<input class="field" name="price" type="number" min="0" max="100000000" step="1" value="1500" required></label><label><input name="free" type="checkbox"> Free lesson (still requires an account)</label>'+lessonPreviewMarkup+'<p class="description">'+t('New lessons are saved as drafts and hidden from students until published.','Las clases nuevas son borradores y no aparecen a los estudiantes hasta publicarlas.')+'</p><button class="btn btn-dark">'+t('CREATE DRAFT LESSON','CREAR BORRADOR')+'</button></form><h3>MENTORSHIP REVIEW QUEUE</h3><div id="adminMentorshipQueue"><p>Loading requests…</p></div>';// A broken auxiliary admin API must not erase course editing or private queues.
+ organizeAdminStudio(mount);translatePage(mount,state.lang);
  updateAdminLessonPreview($('#lessonForm'));
  const panels=[
   ['Mentorship queue',()=>adminMentorshipQueuePanel()],
@@ -771,15 +801,19 @@ async function adminPanel(){try{const mount=$('#adminMount'),user=state.user;con
   ['Two-factor authentication',()=>adminMfaPanel()]
  ];
  for(const [name,render] of panels){
-  if(!$('#adminMount'))return;
+  if(mount!==$('#adminMount')||state.user!==user||state.tab!=='admin')return;
   try{await render()}
   catch(error){
    console.warn('Admin section unavailable:',name,error?.message||'Unknown error');
    const mount=$('#adminMount');
    if(mount)mount.insertAdjacentHTML('beforeend','<section class="admin-section-unavailable" role="status"><strong>'+esc(name)+' temporarily unavailable</strong><p>Other admin tools are still accessible. Reload the page to retry this section.</p></section>');
   }
+  if(mount!==$('#adminMount')||state.user!==user||state.tab!=='admin')return;
+  const panelGroup=({'Mentorship queue':'students','Mentorship offers':'business','Course and lesson editors':'school','Material readiness':'school','Lesson content':'school','Private PDFs':'school','Bundles':'school','Payment status':'business','Mail health':'business','Certificates':'students','Page content':'website','Public media':'website','Privacy':'students','Security':'system','Recovery':'system','Portable backup':'system','Operations':'system','Two-factor authentication':'system'})[name]||'overview';
+  // Translate only newly appended panels; never detach an active editor while the rest loads.
+  for(const node of [...mount.children])if(!node.matches('.admin-studio-index,.admin-studio-group'))translatePage(node,state.lang);
+  organizeAdminStudio(mount,panelGroup);
  }
- if(mount===$('#adminMount')&&state.user===user&&state.tab==='admin'){organizeAdminStudio(mount);translatePage(mount,state.lang)}
  }catch(e){if($('#adminMount'))$('#adminMount').textContent=e.message}}
 
 function renderAdminContentReadiness(a){
@@ -941,7 +975,7 @@ async function adminMediaPanel(){
     '<label>Credit link (optional)<input class="field" type="url" name="source_url" value="'+esc(asset.source_url||'')+'"></label>'+
     '<button class="btn btn-dark" type="submit">Save media</button></form></details>';
  }).join('');
- root.insertAdjacentHTML('beforeend','<h3>PUBLIC MEDIA LIBRARY</h3><p class="description">Replace site photos, promo video and gallery visuals here without editing code. Leave a slot blank for its designed placeholder. Lesson covers are edited separately under Edit Full Lesson Details.</p><div class="stack">'+slots+'</div>');
+ root.insertAdjacentHTML('beforeend','<h3>PUBLIC MEDIA LIBRARY</h3><p class="description">Manage approved photographs, promotional videos, social profiles and legal links without editing code. Blank link slots are hidden on the public site. Lesson covers are edited separately under Edit Full Lesson Details.</p><div class="stack">'+slots+'</div>');
 }
 async function adminExtras(a){
  const status=state.homeworkQueueStatus||'pending',page=Number(state.homeworkQueuePage)||0,limit=15;
