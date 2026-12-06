@@ -23,8 +23,8 @@ Last updated: 2026-12-06. This is the single operational backlog for the researc
 
 - [x] P01 Saved lessons, public recently viewed, recently opened authorized lessons, repeat queue and personal library filters (45, 49, 58, 63, 75, 76). Commit 07ac5c5d71789adbe996e96f89dd42e89da89115. Device-local, account-separated.
 - [x] P02 Collapsible practice toolkit: 3s preparation, 30–180s timer, pause/resume/reset, manual reps, personal notes (23, 26, 29, 50). Commit a1502225f12af959fd824a4329797b502545da3e. Manual inputs, no verified claims.
-- [x] P03 Three-option self-assessment, clear selection, difficulty filter, update saved shelf in place (44, 49, 104). Acceptance: survives reload, isolated by account, does not change completion, updates all visible save buttons without loss of focus. Implementation in this roadmap commit; CI pending.
-- [ ] P04 Practice mode: large controls, no distractions, optional screen wake lock when supported; no overlays or altered YouTube controls (15, 21, 34, 35). Acceptance: user explicitly enables, release on exit/background, keyboard alternative.
+- [x] P03 Three-option self-assessment, clear selection, difficulty filter, update saved shelf in place (44, 49, 104). Acceptance: survives reload, isolated by account, does not change completion, updates all visible save buttons without loss of focus. Commit fe12b3d62ee7c1100898b05d9535239dcd8a32b4; quality/Docker/availability passed, full verification still pending; do not merge P04 until green.
+- [ ] P04 Practice mode (implemented on candidate branch; pending main): large controls, no distractions, optional screen wake lock when supported; no overlays or altered YouTube controls (15, 21, 34, 35). Acceptance: user explicitly enables, release on exit/background, keyboard alternative. Implemented in P04 commit; wake lock is optional, unsupported/denied browsers show an explanation, no automatic reacquire, no video player changes.
 - [ ] P05 Personal notes autosave with clear saved/error/unsaved state, bounded data and no teacher sharing (106). Acceptance: recover draft after reload, no false saved indicator, explicit clear.
 - [ ] P06 Personal daily practice plan from accessible lessons, time budget, repeat queue, user-selected goals (36, 52–55, 57, 61–64). Acceptance: explain selection, no unsupported technique ranking; empty library directs to free/owned lessons.
 - [ ] P07 Activity calendar and weekly recap, separate opened/completed/manual practice, no mandatory streak or inflated minutes (40–42, 47, 56). Acceptance: local timezone, no invented history, no shame copy.
@@ -89,8 +89,9 @@ Last updated: 2026-12-06. This is the single operational backlog for the researc
 | Motor UX and in-place study progress | d1bfa2fa61dc8cb938f536ad66508770ee9c16b1 | Verify 47700672090, quality 47700672126, Docker 47700672104, availability 47700672130 — success |
 | Personal practice lists | 07ac5c5d71789adbe996e96f89dd42e89da89115 | quality 47701608771, Docker 47701608731, availability 47701608774 — success; full Verify superseded |
 | Practice toolkit | a1502225f12af959fd824a4329797b502545da3e | quality 47701835069, Docker 47701835013, availability 47701835126 — success; full Verify not confirmed at roadmap creation |
-| Self-assessment + saved shelf | current roadmap commit | pending CI and deployed verification |
+| Self-assessment + saved shelf | fe12b3d62ee7c1100898b05d9535239dcd8a32b4 | quality 47702191594, Docker 47702191666, availability 47702191685 success; Verify 47702191602 |
+| Focused practice mode | P04 commit | pending CI and deployed verification |
 
 ## Next action
 
-Verify Phase 1 P03 fully, then P04. V01 is a parallel research gate, not permission to weaken the policy. Update checkboxes and evidence in this file in the same commit as each completed batch. Keep deferred ideas visible instead of silently dropping them.
+Verify P04 fully, then P05. V01 is a parallel research gate, not permission to weaken the policy. Update checkboxes and evidence in this file in the same commit as each completed batch. Keep deferred ideas visible instead of silently dropping them.
