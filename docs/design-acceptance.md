@@ -70,3 +70,7 @@ course grid/carousel, dropdown, Mentor Basic/Deep state and class privacy.
 They complement existing security tests, Node API tests, Docker smoke tests and
 Cloudflare smoke tests. CI passing does not by itself confirm an actual
 Cloudflare redeploy or owner approval of the final creative.
+
+## Motor interaction refinement
+
+The approved visual identity is unchanged. Cart redraws preserve scroll position, promo input and the nearest remaining removal action; toast messages never intercept pointer input. The live-search debounce cannot replace the page or steal focus after a user moves to another control. Common account and recovery forms prevent duplicate in-flight submissions and release controls on failure. Small mobile controls and interactive FAQ rows receive 44px minimum hit heights. Network errors are translated into actionable messages. These changes are covered by browser regressions and still require deployed-device verification.

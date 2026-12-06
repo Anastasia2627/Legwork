@@ -105,3 +105,19 @@ body.cart-open,body.shop-filters-open{overflow:hidden;overscroll-behavior:none}
  .shop-bundle-rail .bundle-card,.shop-results-grid .bundle-card{grid-template-columns:minmax(0,1fr)}
  .study-material-link{flex-wrap:wrap}
 }
+
+/* Motor accessibility: larger hit areas without changing the approved visual identity. */
+#toast{pointer-events:none}
+form[aria-busy="true"] button:disabled,button[aria-busy="true"]{cursor:progress}
+:where(button,.btn,summary){touch-action:manipulation}
+@media (pointer:coarse), (max-width:760px){
+ .lesson-card .btn-small,.bundle-card .btn-small,.cart-remove,.auth-password-toggle,
+ .shop-catalog .btn-small,.shop-sidebar button,.cabinet-main .btn-small,
+ #adminMount summary,#adminMount .admin-studio-index button{min-height:44px}
+ .cart-remove{display:inline-flex;align-items:center;padding:0 8px;margin-left:-8px}
+ .auth-password-toggle{min-width:56px}
+ .faq summary{min-height:44px;align-content:center}
+ .payment-order{min-height:44px}
+ .cabinet-main label:has(input[type="checkbox"]),.form label:has(input[type="checkbox"]){min-height:44px}
+ .lesson-card .btn-small{white-space:normal}
+}
