@@ -7,6 +7,7 @@ async function openStaff(page){
  await page.locator('#authForm button[type="submit"]').click();
  await expect(page).toHaveURL(/#\/account/);
  await page.locator('[data-tab="admin"]').click();
+ await page.locator('[data-studio-tab="school"]').click();
  await expect(page.locator('#lessonForm [data-preview-root]')).toBeVisible();
 }
 
@@ -76,6 +77,7 @@ test('Existing lesson editor shows preview without fetching a protected video',a
  await expect(form.locator('[data-preview-root] iframe')).toHaveCount(0);
  await page.reload();
  await page.locator('[data-tab="admin"]').click();
+ await page.locator('[data-studio-tab="school"]').click();
  await page.locator('#adminLessonSearch').fill('Knee Circle');
  const rowAfter=page.locator('#adminLessonList .admin-edit-lesson:visible').first();
  await rowAfter.locator('summary').click();

@@ -25,6 +25,7 @@ test('Admin filters structured lessons and saves one public media field without 
  });
  await page.goto('/#/account');
  await page.locator('[data-tab="admin"]').click();
+ await page.locator('[data-studio-tab="school"]').click();
  await expect(page.locator('#adminLessonCourse')).toBeVisible();
  await page.locator('#adminLessonCourse').selectOption('701');
  await expect(page.locator('#adminLessonList .admin-edit-lesson:visible')).toHaveCount(1);
@@ -34,12 +35,16 @@ test('Admin filters structured lessons and saves one public media field without 
  await page.locator('#adminLessonStatus').selectOption('all');
  await page.locator('#admin-lesson-detail-711 summary').click();
  await page.locator('#admin-lesson-detail-711 [name="title"]').fill('Unsaved working title');
+ 
+ await page.locator('[data-studio-tab="website"]').click();
  const form=page.locator('[data-media-slot="school_contact"]');
  await expect(form).toBeAttached();
  await form.locator('xpath=..').locator('summary').click();
  await form.locator('[name="url"]').fill('https://example.org/contact');
  await form.locator('button[type="submit"]').click();
  await expect(form.locator('.media-save-result')).toHaveText('Saved');
+ 
+ await page.locator('[data-studio-tab="school"]').click();
  await expect(page.locator('#adminLessonCourse')).toHaveValue('701');
  await expect(page.locator('#admin-lesson-detail-711 [name="title"]')).toHaveValue('Unsaved working title');
  expect(writes).toBe(1);
@@ -62,9 +67,14 @@ test('Owner tool finder and promo search retain draft forms and suppress duplica
  await expect(promo.locator('[data-promos]')).toContainText('PRIVATE10');
  await expect(promo.locator('[data-promos]')).toContainText('Private account #123');
  await expect(page.locator('#adminMount')).toContainText('1234 USERS');
+ await expect(page.locator('#studio-overview')).toBeVisible();
+ await expect(page.locator('#studio-school')).toBeHidden();
+ await page.locator('[data-studio-tab="school"]').click();
  await page.locator('#courseForm [name="title"]').fill('Unsaved course');
  await page.locator('.admin-tool-finder select').selectOption({label:'PROMO CODES'});
  await expect(promo.locator('h3')).toBeFocused();
+ await expect(page.locator('#studio-school')).toBeHidden();
+ await expect(page.locator('#studio-business')).toBeVisible();
  await expect(page.locator('#courseForm [name="title"]')).toHaveValue('Unsaved course');
  await promo.locator('[name="q"]').fill('save');await promo.locator('form').filter({has:page.locator('[name="q"]')}).locator('button').click();
  await expect(promo.locator('[data-promos]')).toContainText('SAVE20');

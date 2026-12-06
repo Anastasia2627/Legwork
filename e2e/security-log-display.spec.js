@@ -7,6 +7,7 @@ test('Security activity is visible to school administrators without displaying s
  await page.locator('#authForm button[type="submit"]').click();
  await expect(page).toHaveURL(/#\/account/);
  await page.locator('.cabinet-nav [data-tab="admin"]').click();
+ await page.locator('[data-studio-tab="system"]').click();
  const section=page.locator('.admin-security-section');
  await expect(section).toBeVisible();
  await expect(section).toContainText('SECURITY ACTIVITY');

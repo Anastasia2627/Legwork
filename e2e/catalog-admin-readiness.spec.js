@@ -30,6 +30,7 @@ test('Admin material checklist opens the exact lesson editor without mutating co
  await page.locator('#authForm button[type="submit"]').click();
  await expect(page).toHaveURL(/#\/account/);
  await page.locator('[data-tab="admin"]').click();
+ await page.locator('[data-studio-tab="school"]').click();
  const queue=page.locator('.admin-content-readiness');
  await expect(queue).toContainText('Complete your lesson library');
  const first=queue.locator('.admin-readiness-row[data-jump-admin^="admin-lesson-detail-"]').first();
@@ -49,6 +50,7 @@ test('Admin can filter large lesson editor list without saving or losing data',a
  await page.locator('#authForm button[type="submit"]').click();
  await expect(page).toHaveURL(/account/);
  await page.locator('[data-tab="admin"]').click();
+ await page.locator('[data-studio-tab="school"]').click();
  const input=page.locator('#adminLessonSearch');
  await expect(input).toBeVisible();
  await input.fill('Knee Circle');
@@ -71,6 +73,7 @@ test('Admin stays on the same lesson after saving, with search restored',async({
  await page.locator('#authForm button[type="submit"]').click();
  await expect(page).toHaveURL(/#\/account/);
  await page.locator('[data-tab="admin"]').click();
+ await page.locator('[data-studio-tab="school"]').click();
  const search=page.locator('#adminLessonSearch');
  await search.fill('Knee Circle');
  const editor=page.locator('#adminLessonList .admin-edit-lesson:visible').first();
@@ -97,6 +100,7 @@ test('An unavailable waitlist does not hide course and lesson editors',async({pa
  await page.locator('#authForm button[type="submit"]').click();
  await expect(page).toHaveURL(/#\/account/);
  await page.locator('[data-tab="admin"]').click();
+ await page.locator('[data-studio-tab="school"]').click();
  await expect(page.locator('#adminLessonSearch')).toBeVisible();
  await expect(page.locator('#adminLessonList .admin-edit-lesson').first()).toBeAttached();
  await expect(page.locator('.admin-section-unavailable')).toContainText('Waitlist unavailable');
@@ -110,6 +114,7 @@ test('Admin can move a lesson within its course without losing editor context',a
  await page.locator('#authForm button[type="submit"]').click();
  await expect(page).toHaveURL(/#\/account/);
  await page.locator('[data-tab="admin"]').click();
+ await page.locator('[data-studio-tab="school"]').click();
 
  const course=page.locator('#adminLessonList [data-admin-course-group="1"]');
  await expect(course.locator('.admin-course-group-heading')).toContainText(/legwork/i);
@@ -155,6 +160,7 @@ test('Course readiness counts whitespace as missing and links empty courses to p
  await page.locator('#authForm button[type="submit"]').click();
  await expect(page).toHaveURL(/account/);
  await page.locator('[data-tab="admin"]').click();
+ await page.locator('[data-studio-tab="school"]').click();
  const readiness=page.locator('#adminCourseReadiness');
  await expect(readiness).toBeVisible();
  await expect(readiness.locator('[data-readiness-course="1"]')).toContainText(/0 \/ \d+ lessons with materials/);

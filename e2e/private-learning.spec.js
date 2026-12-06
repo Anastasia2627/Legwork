@@ -9,6 +9,7 @@ test('Teacher can publish and remove a private PDF from the admin dashboard',asy
  await page.locator('#authForm button[type="submit"]').click();
  await expect(page).toHaveURL(/#\/account/);
  await page.locator('.cabinet-nav [data-tab="admin"]').click();
+ await page.locator('[data-studio-tab="school"]').click();
  const panel=page.locator('.admin-study-files');
  await expect(panel).toBeVisible();
  await panel.locator('#adminMaterialLesson').selectOption('1');

@@ -30,6 +30,7 @@ test('Administrator can replace and clear public home media without editing sour
  await page.locator('#authForm button[type="submit"]').click();
  await expect(page).toHaveURL(/#\/account/);
  await page.locator('.cabinet-nav [data-tab="admin"]').click();
+ await page.locator('[data-studio-tab="website"]').click();
  const group=page.locator('details.media-admin-row').filter({has:page.locator('[data-media-slot="home_timeline_1"]')});
  await expect(group).toHaveCount(1);
  await group.locator('summary').click();
@@ -43,6 +44,7 @@ test('Administrator can replace and clear public home media without editing sour
  await expect(page.locator('.home-story img.home-journey-img').first()).toHaveAttribute('src','https://example.org/approved-home-timeline.jpg');
  await page.goto('/#/account');
  await page.locator('.cabinet-nav [data-tab="admin"]').click();
+ await page.locator('[data-studio-tab="website"]').click();
  const groupAgain=page.locator('details.media-admin-row').filter({has:page.locator('[data-media-slot="home_timeline_1"]')});
  await groupAgain.locator('summary').click();
  const clearForm=groupAgain.locator('[data-media-slot="home_timeline_1"]');
@@ -63,6 +65,7 @@ test('Staff content readiness links to a single full lesson editor',async({page}
  await page.locator('#authForm button[type="submit"]').click();
  await expect(page).toHaveURL(/#\/account/);
  await page.locator('.cabinet-nav [data-tab="admin"]').click();
+ await page.locator('[data-studio-tab="all"]').click();
  const summary=page.locator('.admin-content-readiness');
  await expect(summary).toBeVisible();
  await expect(summary).toContainText('Video sources');

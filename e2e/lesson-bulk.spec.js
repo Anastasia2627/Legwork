@@ -7,6 +7,7 @@ test('Bulk editor submits only selected visible lessons and nonblank fields',asy
  await page.locator('#authForm button[type="submit"]').click();
  await expect(page).toHaveURL(/account/);
  await page.locator('[data-tab="admin"]').click();
+ await page.locator('[data-studio-tab="school"]').click();
  const form=page.locator('#adminLessonBulkForm'),checks=page.locator('.admin-edit-lesson:not([hidden]) .admin-bulk-lesson-check');
  await expect(form).toBeVisible();
  await expect(form.locator('button[type="submit"]')).toBeDisabled();

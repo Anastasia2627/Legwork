@@ -71,6 +71,7 @@ test('Admin sign-in opens staff dashboard',async({page})=>{
  await page.locator('#authForm button[type="submit"]').click();
  await expect(page).toHaveURL(/#\/account/);
  await page.locator('[data-tab="admin"]').click();
+ await page.locator('[data-studio-tab="students"]').click();
  await expect(page.locator('.cabinet-main')).toContainText('ADMIN STUDIO');
  await expect(page.locator('#adminMount')).toContainText('GURU HOMEWORK REVIEW QUEUE');
 });
@@ -84,6 +85,7 @@ test('Admin can publish a bundle, and it appears in the shop and cart',async({pa
  await page.locator('#authForm button[type="submit"]').click();
  await expect(page).toHaveURL(/#\/account/);
  await page.locator('[data-tab="admin"]').click();
+ await page.locator('[data-studio-tab="school"]').click();
  await expect(page.locator('#bundleCreateForm')).toBeVisible();
  const form=page.locator('#bundleCreateForm');
  await form.locator('[name="title"]').fill(title);
@@ -143,6 +145,7 @@ test('Certificate verification and staff issuance controls appear in the interfa
  await page.locator('#authForm button[type="submit"]').click();
  await expect(page).toHaveURL(/#\/account/);
  await page.locator('[data-tab="admin"]').click();
+ await page.locator('[data-studio-tab="students"]').click();
  await expect(page.locator('#adminMount')).toContainText('COURSE CERTIFICATES');
  await expect(page.locator('#adminMount')).toContainText('ISSUED CERTIFICATES');
  await page.locator('.cabinet-nav [data-tab="achievements"]').click();
@@ -156,6 +159,7 @@ test('Admin can edit mentorship copy in English without changing Spanish',async(
  await page.locator('#authForm button[type="submit"]').click();
  await expect(page).toHaveURL(/#\/account/);
  await page.locator('[data-tab="admin"]').click();
+ await page.locator('[data-studio-tab="website"]').click();
  const editor=page.locator('[data-editor-page="mentorship"][data-editor-lang="en"]');
  await expect(editor).toHaveCount(1);
  await editor.locator('xpath=..').locator('summary').click();

@@ -884,21 +884,41 @@ function organizeAdminStudio(root,defaultGroup='overview'){
  }
  const nav=root.querySelector(':scope > .admin-studio-index')||document.createElement('nav');nav.className='admin-studio-index';nav.setAttribute('aria-label',t('Admin sections','Secciones de administración'));
  if(!nav.isConnected)root.prepend(nav);
- for(const [key,label] of groups){
-  const section=sections.get(key);if(section.children.length===1||nav.querySelector('[aria-controls="'+section.id+'"]'))continue;
-  const control=document.createElement('button');control.type='button';control.textContent=label;control.setAttribute('aria-controls',section.id);
-  control.addEventListener('click',()=>{section.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});section.firstElementChild.focus({preventScroll:true})});
+ const validGroups=new Set([...groups.map(([key])=>key),'all']);
+ const storageKey='legwork_admin_section_'+state.user.id;
+ if(!root.dataset.activeGroup){let remembered;try{remembered=sessionStorage.getItem(storageKey)}catch{}root.dataset.activeGroup=validGroups.has(remembered)?remembered:'overview'}
+ const activate=(key,{focus=false,scroll=false,remember=true}={})=>{
+  if(!validGroups.has(key))return;
+  root.dataset.activeGroup=key;
+  for(const [id,section] of sections)section.hidden=key!=='all'&&key!==id;
+  for(const control of nav.querySelectorAll('[data-studio-tab]')){
+   const selected=control.dataset.studioTab===key;control.setAttribute('aria-pressed',String(selected));if(selected)control.setAttribute('aria-current','page');else control.removeAttribute('aria-current');
+  }
+  if(remember)try{sessionStorage.setItem(storageKey,key)}catch{}
+  const destination=key==='all'?root:sections.get(key);
+  if(scroll)destination?.scrollIntoView({block:'start',behavior:'auto'});
+  if(focus&&key!=='all')destination?.firstElementChild?.focus({preventScroll:true});
+ };
+ root._activateStudio=activate;
+ for(const [key,label] of [...groups,['all',t('All tools','Todas las herramientas')]]){
+  if(nav.querySelector('[data-studio-tab="'+key+'"]'))continue;
+  const control=document.createElement('button');control.type='button';control.textContent=label;control.dataset.studioTab=key;
+  if(key!=='all')control.setAttribute('aria-controls','studio-'+key);
+  control.addEventListener('click',()=>root._activateStudio(key,{focus:true,scroll:true}));
   nav.append(control);
  }
- for(const [key] of groups){const section=sections.get(key);if(section.children.length===1||section.isConnected)continue;const next=groups.slice(groups.findIndex(([id])=>id===key)+1).map(([id])=>sections.get(id)).find(el=>el.isConnected);root.insertBefore(section,next||null)}
+ for(const [key] of groups){const section=sections.get(key);if(section.isConnected)continue;root.append(section)}
+ activate(root.dataset.activeGroup,{remember:false});
  let finder=root.querySelector(':scope > .admin-tool-finder');
- if(!finder){finder=document.createElement('label');finder.className='admin-tool-finder';finder.textContent=t('Jump to a tool','Ir a una herramienta');const select=document.createElement('select');select.className='field';finder.append(select);nav.after(finder);select.addEventListener('change',()=>{const target=root.querySelector('[data-admin-jump="'+select.value+'"]');if(target){target.tabIndex=-1;target.scrollIntoView({block:'start',behavior:'auto'});target.focus({preventScroll:true})}select.value=''})}
+ if(!finder){finder=document.createElement('label');finder.className='admin-tool-finder';finder.textContent=t('Jump to a tool','Ir a una herramienta');const select=document.createElement('select');select.className='field';finder.append(select);nav.after(finder);select.addEventListener('change',()=>{const target=root.querySelector('[data-admin-jump="'+select.value+'"]');if(target){const group=target.closest('.admin-studio-group');if(group&&root.dataset.activeGroup!=='all')root._activateStudio(group.id.replace('studio-',''));target.tabIndex=-1;target.scrollIntoView({block:'start',behavior:'auto'});target.focus({preventScroll:true})}select.value=''})}
  const select=finder.querySelector('select'),opts=[new Option(t('Choose a section…','Elegir sección…'),'')];let count=0;
  for(const [key] of groups){for(const node of sections.get(key).children){const heading=node.matches('h3:not(.admin-studio-group-title)')?node:node.matches('section')?node.querySelector('h3'):null;if(!heading)continue;heading.dataset.adminJump='tool-'+(++count);opts.push(new Option(heading.textContent.trim(),'tool-'+count))}}
  select.replaceChildren(...opts);
+ for(const [key,section] of sections){const empty=section.children.length===1;const existing=section.querySelector(':scope > .studio-empty');if(!empty&&existing&&section.children.length>2)existing.remove();else if(empty){const message=document.createElement('p');message.className='studio-empty';message.setAttribute('role','status');message.textContent=t('Loading tools…','Cargando herramientas…');section.append(message)}}
 }
 async function adminPanel(){try{const mount=$('#adminMount'),user=state.user;const a=await api('/admin/overview');if(!mount||mount!==$('#adminMount')||state.user!==user||state.tab!=='admin')return;state.admin=a;releaseAdminLessonPreviews();mount.innerHTML='<div class="grid grid-3">'+card((a.counts?.users??a.users.length)+' '+t('USERS','USUARIOS'),t('Registered profiles','Perfiles registrados'),'PEOPLE')+card((a.counts?.pending_orders??a.orders.filter(o=>o.status==='pending'&&o.kind!=='mentorship').length)+' '+t('PENDING','PENDIENTES'),t('Requires independent payment verification','Requiere verificar el pago'),'ORDERS')+card((a.counts?.paid_mentorships??a.mentorships.filter(x=>x.status==='paid').length)+' '+t('TO REVIEW','POR REVISAR'),t('Paid requests awaiting feedback','Solicitudes pagadas pendientes'),'MENTORSHIP')+'</div><h3>Purchase requests</h3><div class="stack">'+(a.orders.map(o=>'<div class="item-row row"><span>#'+o.id+' · '+esc(o.email)+' · '+esc(o.kind)+' '+o.item_id+' · '+money(o.amount)+' · '+o.status+'</span>'+(o.status==='pending'&&o.kind!=='mentorship'?'<button class="btn btn-small btn-outline" data-approve="'+o.id+'">APPROVE AFTER PAYMENT</button>':'')+'</div>').join('')||'<p>No orders yet.</p>')+'</div><h3>Give a student course access</h3><form id="enrollForm" class="form"><select name="user_id" required>'+a.users.filter(x=>x.role==='student').map(u=>'<option value="'+u.id+'">'+esc(u.email)+'</option>').join('')+'</select><select name="course_id">'+a.courses.filter(c=>c.active===1).map(c=>'<option value="'+c.id+'">'+esc(c.title)+'</option>').join('')+'</select><button class="btn btn-dark">GRANT ACCESS</button></form><h3>Add a course</h3><form id="courseForm" class="form"><label>Course title<input class="field" name="title" placeholder="Course title" required></label><label>URL slug<input class="field" name="slug" placeholder="course-url-slug" required minlength="2" maxlength="80" pattern="[a-z0-9-]+"></label><label>Description<textarea class="field" name="description" placeholder="What students will learn"></textarea></label><label>Self-study price · USD cents<input class="field" type="number" min="0" max="100000000" step="1" name="price" value="16000" required></label><label>Guru package price · USD cents<input class="field" type="number" min="0" max="100000000" step="1" name="guru_price" value="36000" required></label><p class="description">'+t('New courses are saved privately as drafts. Publish after adding the description, prices, lesson videos and covers.','Los cursos nuevos se guardan como borradores privados. Publícalos después de añadir descripción, precios, vídeos y portadas.')+'</p><button class="btn btn-dark">'+t('CREATE DRAFT COURSE','CREAR BORRADOR')+'</button></form><h3>Add a lesson</h3><form id="lessonForm" class="form" data-lesson-preview="1"><select name="course_id">'+a.courses.map(c=>'<option value="'+c.id+'">'+esc(c.title)+'</option>').join('')+'</select><input class="field" name="title" placeholder="Lesson title" required><input class="field" name="category" placeholder="Category" value="Legwork"><input class="field" name="level" placeholder="Level" value="Beginner"><label>Lesson duration · minutes<input class="field" name="duration" type="number" min="1" max="600" step="1" value="12" required></label><label>Sequence rank (0–1,000,000)<input class="field" name="sort_order" type="number" min="0" max="1000000" step="1" value="100" required></label><input class="field" name="video_url" type="url" placeholder="Private YouTube lesson video URL"><input class="field" name="cover_url" type="text" placeholder="Public cover URL (https:// or /media/...)"><label>Or upload cover (JPEG / PNG / WebP, max 6 MB)<input class="field" type="file" name="upload_image" accept="image/jpeg,image/png,image/webp"></label><label>Lesson price · USD cents<input class="field" name="price" type="number" min="0" max="100000000" step="1" value="1500" required></label><label><input name="free" type="checkbox"> Free lesson (still requires an account)</label>'+lessonPreviewMarkup+'<p class="description">'+t('New lessons are saved as drafts and hidden from students until published.','Las clases nuevas son borradores y no aparecen a los estudiantes hasta publicarlas.')+'</p><button class="btn btn-dark">'+t('CREATE DRAFT LESSON','CREAR BORRADOR')+'</button></form><h3>MENTORSHIP REVIEW QUEUE</h3><div id="adminMentorshipQueue"><p>Loading requests…</p></div>';// A broken auxiliary admin API must not erase course editing or private queues.
  organizeAdminStudio(mount);translatePage(mount,state.lang);
+ const overview=mount.querySelector('#studio-overview');if(overview){const shortcuts=document.createElement('section');shortcuts.className='studio-quick-actions';shortcuts.innerHTML='<h3>'+t('Quick actions','Acciones rápidas')+'</h3><div class="studio-quick-grid">'+[['school',t('Manage courses & classes','Gestionar cursos y clases')],['students',t('Find students & feedback','Buscar alumnas y comentarios')],['business',t('Manage orders & offers','Gestionar pedidos y ofertas')],['website',t('Edit your website','Editar el sitio')]].map(([key,label])=>'<button type="button" class="btn btn-outline" data-studio-shortcut="'+key+'">'+esc(label)+' ↗</button>').join('')+'</div>';overview.append(shortcuts);shortcuts.addEventListener('click',e=>{const button=e.target.closest('[data-studio-shortcut]');if(button)mount._activateStudio(button.dataset.studioShortcut,{focus:true,scroll:true})})}
  updateAdminLessonPreview($('#lessonForm'));
  const panels=[
   ['Student directory',()=>schoolTool('directory')],
@@ -950,9 +970,10 @@ async function adminPanel(){try{const mount=$('#adminMount'),user=state.user;con
   if(mount!==$('#adminMount')||state.user!==user||state.tab!=='admin')return;
   const panelGroup=({'Student directory':'students','Business analytics':'business','Promo codes':'business','Referrals':'business','Loyalty points':'business','Staff assignments':'system','Newsletter campaigns':'business','Guru terms':'school','3+1 offers':'business','Payment cases':'business','Mentorship queue':'students','Mentorship offers':'business','Course and lesson editors':'school','Material readiness':'school','Lesson content':'school','Private PDFs':'school','Bundles':'school','Commercial launch':'business','Payment status':'business','Mail health':'business','Certificates':'students','Page content':'website','FAQ and policies':'website','Public media':'website','Privacy':'students','Security':'system','Content protection':'system','Recovery':'system','Portable backup':'system','Operations':'system','Two-factor authentication':'system'})[name]||'overview';
   // Translate only newly appended panels; never detach an active editor while the rest loads.
-  for(const node of [...mount.children])if(!node.matches('.admin-studio-index,.admin-studio-group,.admin-tool-finder')){if(node.matches('.admin-school-tools,.admin-section-unavailable'))node.dataset.studioGroup=panelGroup;translatePage(node,state.lang)}
+  for(const node of [...mount.children])if(!node.matches('.admin-studio-index,.admin-studio-group,.admin-tool-finder')){if(name!=='Course and lesson editors')node.dataset.studioGroup=panelGroup;translatePage(node,state.lang)}
   organizeAdminStudio(mount,panelGroup);
  }
+ for(const el of mount.querySelectorAll('.studio-empty'))el.textContent=t('No tools in this section.','No hay herramientas en esta sección.');
  }catch(e){if($('#adminMount'))$('#adminMount').textContent=e.message}}
 
 function updateStructuredReadiness(a,root,updates){
@@ -1502,6 +1523,7 @@ async function refreshAdminEditor(context){
  }
  const detail=context.id?document.getElementById(context.id):null;
  if(!detail)return;
+ const studio=detail.closest('.admin-studio-group'),mount=$('#adminMount');if(studio&&mount?.dataset.activeGroup!=='all')mount?._activateStudio(studio.id.replace('studio-',''));
  if(detail.hidden){
   // A saved video/cover may no longer belong to "missing" results.
   const search=$('#adminLessonSearch'),status=$('#adminLessonStatus');
@@ -1782,6 +1804,7 @@ if(target.id==='shopFilterShade'){e.preventDefault();document.querySelector('#sh
   e.preventDefault();
   const el=document.getElementById(button.dataset.jumpAdmin);
   if(el){
+   const studio=el.closest('.admin-studio-group'),mount=$('#adminMount');if(studio&&mount?.dataset.activeGroup!=='all')mount?._activateStudio(studio.id.replace('studio-',''));
    // A readiness shortcut must still work after a manual lesson filter.
    if(el.hidden&&el.classList.contains('admin-edit-lesson')){
     const search=$('#adminLessonSearch'),status=$('#adminLessonStatus');
