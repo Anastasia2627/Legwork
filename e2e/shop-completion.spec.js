@@ -51,3 +51,23 @@ test('Unavailable bag items are explicit and can be removed without a purchase r
  await expect(page.locator('#requestCart')).toBeEnabled();
  await expect(page.locator('.cart-item-price')).toHaveText('$15.99');
 });
+
+test('Approved public clip is visible on the class page without loading paid video',async({page})=>{
+ await setup(page);
+ const publicUrl='https://media.example.org/approved-teaser.mp4';
+ await page.route('**/api/lessons',r=>r.fulfill({json:{lessons:lessons.map(l=>l.id===1?{...l,public_preview_url:publicUrl}:l)}}));
+ await page.route('https://media.example.org/**',r=>r.abort());
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.goto('/#/shop');
+ const badge=page.locator('.lesson-cover [data-public-clip]').first();
+ await expect(badge).toHaveAttribute('data-public-clip',publicUrl);
+ expect(await page.locator('.public-preview-hover').count()).toBe(0);
+ await page.goto('/#/lesson/1');
+ const player=page.locator('.lesson-teaser-player video');
+ await expect(player).toHaveAttribute('src',publicUrl);
+ await expect(player).toHaveAttribute('preload','none');
+ await expect(page.locator('.lesson-detail-purchase [data-watch="1"]')).toBeVisible();
+ await page.goto('/#/lesson/2');
+ await expect(page.locator('.lesson-teaser-player')).toHaveCount(0);
+ await expect(page.locator('.lesson-detail-no-media')).toBeVisible();
+});
