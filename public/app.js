@@ -275,6 +275,18 @@ function setupPublicPreviews(){
 function layout(markup){closeShopFilters(false);const offline=state.serviceIssue?'<div class="site-service-notice" role="status">'+t('Some school services are temporarily unavailable. You can still explore the school; account and purchase features may need attention.','Algunos servicios no están disponibles temporalmente. Puedes explorar la escuela; el acceso y las compras pueden verse afectados.')+'</div>':'';app.innerHTML=offline+markup;syncHeader();syncFooterLinks();translatePage(app,state.lang);translatePage(document.querySelector('footer'),state.lang);refreshMeta();setupRailControls();setupPublicPreviews()}
 function section(title,content,kicker='',cls=''){return '<section class="section '+cls+'"><div class="section-inner">'+(kicker?'<p class="eyebrow">'+kicker+'</p>':'')+(title?'<h2>'+title+'</h2>':'')+content+'</div></section>'}
 
+function homeExperienceContent(topic){
+ const topics={
+  championships:{title:t('CHAMPIONSHIPS','CAMPEONATOS'),rows:[
+   ['Stripper Style Exotic Pole Dance','1st · 2015 / 3rd · 2017 / 1st · 2021'],
+   ['Temptation Exotic Pole Championship','1st · 2015 / 1st · 2016'],
+   ['Paranoia Pole Championship','3rd · 2016']]},
+  shows:{title:t('SHOWS','ESPECTÁCULOS'),rows:[['Temptation','2017'],['Pole Doll','2017'],['Palmira','2017'],['Revolution','2018'],['ZHARA','2018']]},
+  judging:{title:t('JUDGING & POLECON','JURADO Y POLECON'),rows:[['International Pole Convention',t('Teacher','Profesora')]]}
+ };
+ const {title,rows}=topics[topic]||topics.championships;
+ return '<h3>'+esc(title)+'</h3><ul class="home-experience-list">'+rows.map(([name,result])=>'<li><strong>'+esc(name)+'</strong><span>'+esc(state.lang==='es'?result.replaceAll('1st','1.º').replaceAll('3rd','3.º'):result)+'</span></li>').join('')+'</ul>';
+}
 function home(){
  const heroVideo=state.media?.home_hero_video,heroPoster=state.media?.home_hero_poster;
  const heroMedia=heroVideo?.url&&!matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -288,7 +300,7 @@ function home(){
   ['02',t('A turning point','Un punto de inflexión'),t('Shoulder injuries led her to explore floor waves and new ways to move.','Las lesiones de hombro la llevaron a explorar las ondas en el suelo y nuevas formas de moverse.')],
   ['03',t('Her own technique','Una técnica propia'),t('From that exploration came original elements and the Flexi Legs method.','De esa exploración surgieron elementos originales y el método Flexi Legs.')],
   ['04',t('Beyond the studio','Más allá del estudio'),t('Performances, competitions and workshops shaped her work as a dancer.','Las actuaciones, competiciones y talleres marcaron su trayectoria como bailarina.')],
-  ['05',t('Teaching online','Enseñar online'),t('Today she shares her approach through structured lessons and personal guidance.','Hoy comparte su enfoque a través de clases estructuradas y orientación personal.')]
+  ['05',t('Teaching online','Enseñar online'),t('By 2026: 14 years of pole dance, 11 in exo style and 13 years of teaching.','En 2026: 14 años de pole dance, 11 de estilo exo y 13 de enseñanza.')]
  ];
  const journey=timeline.map(([number,title,description],i)=>{
   const key='home_timeline_'+(i+1);
@@ -327,7 +339,7 @@ function home(){
   '<section class="section home-section home-story"><div class="section-inner"><div class="home-story-head"><div><p class="home-section-note">'+t('THE STORY','LA HISTORIA')+'</p><h2>'+t('My story','Mi historia')+'</h2></div><p class="home-intro-lead">'+t('Every technique has a story. This one started long before an online school.','Cada técnica tiene una historia. Esta comenzó mucho antes de la escuela online.')+'</p></div><ol class="home-journey">'+journey+'</ol></div></section>'+
   '<section class="section home-section home-method"><div class="section-inner"><div class="home-method-head"><p class="home-section-note">'+t('THE APPROACH','EL ENFOQUE')+'</p><h2>'+t('Why my courses','Por qué mis cursos')+'</h2></div><div class="home-method-grid">'+benefits+'</div></div></section>'+
   '<section class="section home-section home-courses"><div class="section-inner"><div class="home-courses-head"><div><p class="home-section-note">'+t('OUR COURSES','NUESTROS CURSOS')+'</p><h2>'+t('Courses','Cursos')+'</h2></div><a class="btn btn-outline" href="#/courses">'+t('All courses','Todos los cursos')+'</a></div>'+homeCoursePrograms()+'</div></section>'+
-  '<section class="section home-section home-recognition"><div class="section-inner"><div class="home-proof-grid"><div><p class="home-section-note">'+t('ON STAGE AND IN THE STUDIO','EN EL ESCENARIO Y EL ESTUDIO')+'</p><h2>'+t('Titles & awards','Títulos y premios')+'</h2><p class="proof-intro">'+t('Dance, performance and teaching all inform the method.','La danza, la interpretación y la enseñanza forman parte del método.')+'</p><div class="home-proof-list"><p>Exotic Dancer of the Year · 2016</p><p>TOP-15 · UPA</p><p>Ukraine’s Got Talent · semifinalist</p><p>'+t('Creator of the YURCHAK apparel brand','Creadora de la marca de ropa YURCHAK')+'</p></div></div><div><p class="home-section-note">'+t('COMPETITIONS, SHOWS & JUDGING','COMPETICIONES, ESPECTÁCULOS Y JURADO')+'</p><div class="home-experience-tabs"><div class="home-tabs" role="tablist" aria-label="'+t('Experience','Experiencia')+'"><button type="button" id="home-tab-championships" class="active" data-showtab="championships" role="tab" aria-controls="showsPanel" aria-selected="true">'+t('Competitions','Competiciones')+'</button><button type="button" id="home-tab-shows" data-showtab="shows" role="tab" aria-controls="showsPanel" aria-selected="false">'+t('Shows','Espectáculos')+'</button><button type="button" id="home-tab-judging" data-showtab="judging" role="tab" aria-controls="showsPanel" aria-selected="false">'+t('Teaching & judging','Enseñar y evaluar')+'</button></div><div class="home-tab-panel" id="showsPanel" role="tabpanel" aria-labelledby="home-tab-championships"><h3>'+t('Competitions','Competiciones')+'</h3><p>'+t('Experience on the competitive and international pole dance stage.','Experiencia en competiciones y escenarios internacionales de pole dance.')+'</p></div></div></div></div></div></section>'+
+  '<section class="section home-section home-recognition"><div class="section-inner"><div class="home-proof-grid"><div><p class="home-section-note">'+t('ON STAGE AND IN THE STUDIO','EN EL ESCENARIO Y EL ESTUDIO')+'</p><h2>'+t('Titles & awards','Títulos y premios')+'</h2><p class="proof-intro">'+t('Dance, performance and teaching all inform the method.','La danza, la interpretación y la enseñanza forman parte del método.')+'</p><div class="home-proof-list"><p>Exotic Dancer of the Year · 2016</p><p>TOP-15 · UPA</p><p>Ukraine’s Got Talent · 2021 · '+t('Semifinalist','Semifinalista')+'</p><p>'+t('Creator of the YURCHAK apparel brand','Creadora de la marca de ropa YURCHAK')+'</p></div></div><div><p class="home-section-note">'+t('COMPETITIONS, SHOWS & JUDGING','COMPETICIONES, ESPECTÁCULOS Y JURADO')+'</p><div class="home-experience-tabs"><div class="home-tabs" role="tablist" aria-label="'+t('Experience','Experiencia')+'"><button type="button" id="home-tab-championships" class="active" data-showtab="championships" role="tab" aria-controls="showsPanel" aria-selected="true">'+t('Competitions','Competiciones')+'</button><button type="button" id="home-tab-shows" data-showtab="shows" role="tab" aria-controls="showsPanel" aria-selected="false" tabindex="-1">'+t('Shows','Espectáculos')+'</button><button type="button" id="home-tab-judging" data-showtab="judging" role="tab" aria-controls="showsPanel" aria-selected="false" tabindex="-1">'+t('Teaching & judging','Enseñar y evaluar')+'</button></div><div class="home-tab-panel" id="showsPanel" role="tabpanel" aria-labelledby="home-tab-championships">'+homeExperienceContent('championships')+'</div></div></div></div></div></section>'+
   gallery+reviews+freeInvite+connections+bookInvite+
    section('Your questions, answered',faq([
     ['Do I need dance experience to start?','No. Legwork Lab includes introductory technique, and each individual class lists its level.'],
@@ -376,11 +388,11 @@ function course(){
   ['Professional','Refine lines, control and movement detail.']
  ];
  const outcomes=[
-  ['Cleaner leg lines','Understand the relationship between knees, ankles and feet.'],
-  ['Smoother transitions','Join movements without losing your balance.'],
-  ['More body awareness','Recognize weight shifts and stable support.'],
-  ['Stronger technique','Build precision without relying on extreme stretching.'],
-  ['Your own flow','Turn individual elements into fluid combinations.']
+  [t('Cleaner leg waves','Ondas de piernas más limpias'),t('Refine the coordination of knees, ankles and feet.','Perfecciona la coordinación de rodillas, tobillos y pies.')],
+  [t('Splits in choreography','Aperturas en coreografía'),t('Explore split shapes without needing a full split.','Explora figuras de apertura sin necesitar un split completo.')],
+  [t('Knee circles in different positions','Círculos de rodilla en distintas posiciones'),t('Practise control and stable support in each variation.','Practica el control y el apoyo estable en cada variación.')],
+  [t('Handstand and shoulder mount technique','Técnica de vertical y shouldermount'),t('Build precision and strength progressively.','Desarrolla precisión y fuerza de manera progresiva.')],
+  [t('Core control and your own flow','Control del core y tu propio flow'),t('Develop strength and turn elements into fluid combinations.','Desarrolla fuerza y conecta los elementos en combinaciones fluidas.')]
  ];
  const steps=[
   ['01','Prepare','Warm up and learn the fundamentals.'],
@@ -1270,7 +1282,10 @@ async function adminLaunchPanel(){
  const legalCount=legal.filter(key=>media[key]?.url).length;
  const offerCount=Array.isArray(o?.offers)?o.offers.filter(x=>x.published&&Number(x.price_usd_cents)>0&&Number(x.turnaround_business_days)>0).length:null;
  const configured=t('Configured','Configurado'),missing=t('Not configured','Sin configurar'),unknown=t('Unable to check','No se pudo verificar');
+ const flagship=state.courses.find(c=>c.slug==='legwork-lab');
+ const sourcePriceMatch=!!flagship&&Number(flagship.price)===16000&&Number(flagship.guru_price)===48000;
  const checks=[
+  [t('Legwork Lab source pricing','Precios originales de Legwork Lab'),flagship?sourcePriceMatch?t('Matches source','Coincide con el documento'):t('Review prices','Revisar precios'):unknown,sourcePriceMatch,t('November 2026 source: Independent $160, Guru $480. Review current catalog and confirm before accepting payments.','Documento de noviembre de 2026: Independiente $160, Guru $480. Revisa el catálogo y confirma antes de cobrar.')],
   [t('Online checkout','Pago en línea'),p?p.enabled?configured:pd?.checkout_paused?t('Paused','En pausa'):missing:unknown,p?.enabled===true,t('Verify an actual test payment and webhook before launch.','Verifica un pago de prueba y su webhook antes del lanzamiento.')],
   ...Object.entries({merchant_account:t('Merchant account','Cuenta del comercio'),secret_key:t('Merchant secret','Clave del comercio'),merchant_domain:t('Merchant domain','Dominio del comercio'),site_origin:t('Public HTTPS origin','Origen HTTPS público'),conversion_rate:t('Approved conversion rate','Tipo de cambio aprobado')}).map(([key,label])=>[label,pd?.checks?pd.checks[key]?configured:missing:unknown,pd?.checks?.[key]===true,t('Local configuration only. No credential values are displayed.','Solo configuración local. No se muestran credenciales.')]),
   [t('Signed payment callbacks','Notificaciones de pago firmadas'),pd?pd.callbacks_enabled?configured:missing:unknown,pd?.callbacks_enabled===true,t('Provider delivery has not been verified by this check.','Esta comprobación no verifica la entrega del proveedor.')],
@@ -1780,7 +1795,7 @@ if(target.id==='shopFilterShade'){e.preventDefault();document.querySelector('#sh
   return
  }
  if(button.dataset.shopClear){clearTimeout(shopSearchTimer);const search=$('#shopSearch');if(search)search.value='';refreshShopFilter(new URLSearchParams(),button);return}
-if(button.dataset.showtab){e.preventDefault();document.querySelectorAll('[data-showtab]').forEach(el=>{const selected=el===button;el.classList.toggle('active',selected);el.setAttribute('aria-selected',String(selected))});const topics={championships:['CHAMPIONSHIPS','Competitions and performances across the international pole community.'],shows:['SHOWS','Stage performances and international dance appearances.'],judging:['JUDGING & POLECON','Experience teaching and judging at international events.']};const [title,body]=topics[button.dataset.showtab]||topics.championships;const panel=$('#showsPanel');if(panel){panel.innerHTML='<h3>'+title+'</h3><p>'+body+'</p>';panel.setAttribute('aria-labelledby',button.id)}return}
+if(button.dataset.showtab){e.preventDefault();document.querySelectorAll('[data-showtab]').forEach(el=>{const selected=el===button;el.classList.toggle('active',selected);el.setAttribute('aria-selected',String(selected));el.tabIndex=selected?0:-1});const panel=$('#showsPanel');if(panel){panel.innerHTML=homeExperienceContent(button.dataset.showtab);panel.setAttribute('aria-labelledby',button.id)}return}
  if(button.dataset.message){e.preventDefault();notice(button.dataset.message)}
 if(button.dataset.libraryFilter||button.dataset.libraryReset){state.libraryFilter=button.dataset.libraryFilter||'all';if(button.dataset.libraryReset)state.libraryCourse=null;refreshStudentLibrary(button.dataset.libraryFilter||'all');return}
 if(button.dataset.reviewFilter){
@@ -1892,6 +1907,13 @@ document.addEventListener('keydown',e=>{
   if(e.shiftKey&&(document.activeElement===first||!modal.contains(document.activeElement))){e.preventDefault();last.focus()}
   else if(!e.shiftKey&&(document.activeElement===last||!modal.contains(document.activeElement))){e.preventDefault();first.focus()}
  }
+});
+document.addEventListener('keydown',e=>{
+ const tab=e.target.closest?.('.home-tabs [role="tab"]');
+ if(!tab||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+ const tabs=[...tab.closest('[role="tablist"]').querySelectorAll('[role="tab"]')],index=tabs.indexOf(tab);
+ const next=e.key==='Home'?0:e.key==='End'?tabs.length-1:(index+(e.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length;
+ e.preventDefault();tabs[next]?.click();tabs[next]?.focus();
 });
 const mobileFiltersQuery=matchMedia('(max-width:820px)');
 mobileFiltersQuery.addEventListener('change',e=>{if(!e.matches)closeShopFilters(false)});

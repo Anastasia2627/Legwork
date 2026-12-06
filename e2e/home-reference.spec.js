@@ -47,3 +47,15 @@ test('Homepage stays in viewport with the restored premium sections',async({page
   expect(size.html,'document at '+width).toBeLessThanOrEqual(size.view+2);
  }
 });
+
+test('Source championship history is visible and keyboard tabs move focus',async({page})=>{
+ await page.goto('/#/');
+ await expect(page.locator('#showsPanel')).toContainText('Stripper Style Exotic Pole Dance');
+ const first=page.locator('[data-showtab="championships"]');
+ await first.focus();await first.press('ArrowRight');
+ await expect(page.locator('[data-showtab="shows"]')).toBeFocused();
+ await expect(page.locator('#showsPanel')).toContainText('ZHARA');
+ await page.locator('[data-showtab="shows"]').press('End');
+ await expect(page.locator('[data-showtab="judging"]')).toBeFocused();
+ await expect(page.locator('#showsPanel')).toContainText('International Pole Convention');
+});
