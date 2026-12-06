@@ -1762,12 +1762,15 @@ if(button.id==='requestCart'){
  try{
  const prices=[...items.map(id=>({kind:'lesson',id,amount:state.lessons.find(l=>l.id===id)?.price})),...packages.map(id=>({kind:'bundle',id,amount:state.bundles.find(b=>b.id===id)?.price}))];
  const user=state.user;
+ const before=cartOwnership();
+ const partialCounts=packages.map(id=>state.bundles.find(b=>b.id===id)?.lesson_ids.filter(id=>before.owns(state.lessons.find(l=>Number(l.id)===Number(id)))).length||0);
  const [dashboard]=await Promise.all([api('/dashboard'),refreshPublicCatalog()]);
- if(user!==state.user||!$('#cartDrawer').classList.contains('open'))return;
+ if(user!==state.user||!$('#cartDrawer').classList.contains('open')||JSON.stringify(items)!==JSON.stringify(state.cart)||JSON.stringify(packages)!==JSON.stringify(state.bundleCart))return;
  state.dashboard=dashboard;
  const {owns,ownedBundle}=cartOwnership();
  const changed=prices.some(ref=>{const current=(ref.kind==='lesson'?state.lessons:state.bundles).find(item=>item.id===ref.id);return !current||current.price!==ref.amount||(ref.kind==='lesson'?owns(current):ownedBundle(current))});
- if(changed){showCart();notice(t('Your bag has changed. Review current prices and access before confirming.','Tu cesta ha cambiado. Revisa los precios y el acceso antes de confirmar.'));return}
+ const ownershipChanged=packages.some((id,i)=>state.bundles.find(b=>b.id===id)?.lesson_ids.filter(id=>owns(state.lessons.find(l=>Number(l.id)===Number(id)))).length!==partialCounts[i]);
+ if(changed||ownershipChanged){showCart();notice(t('Your bag has changed. Review current prices and access before confirming.','Tu cesta ha cambiado. Revisa los precios y el acceso antes de confirmar.'));return}
  const result=await api('/orders/batch','POST',{lesson_ids:items,bundle_ids:packages,expected_prices:prices});state.cart=state.cart.filter(id=>!items.includes(id));state.bundleCart=state.bundleCart.filter(id=>!packages.includes(id));updateCart();closeCart();notice(result.message);state.tab='overview';location.hash='#/account'}
  catch(error){if(/catalog prices changed/i.test(error.message)){await refreshPublicCatalog();if($('#cartDrawer').classList.contains('open'))showCart()}throw error}
  finally{button.disabled=false}
