@@ -52,7 +52,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
  background:#e8e8e8;padding:0;overflow:hidden;isolation:isolate}
 .home-hero .ref-wrap{max-width:1240px;display:block;width:100%;margin:0 auto;padding:clamp(60px,9vh,110px) 0;position:relative;z-index:3}
 .home-hero .hero-copy{width:min(100%,780px);max-width:780px;padding:0;display:block;position:relative;z-index:3}
-.home-hero h1{font:800 clamp(55px,6.5vw,100px)/.89 var(--font-display);text-transform:uppercase;
+.home-hero h1{font:800 clamp(43px,5vw,72px)/.96 var(--font-display);text-transform:uppercase;
  letter-spacing:.003em;color:#171719;max-width:870px;margin:0 0 25px;overflow-wrap:normal}
 .home-hero .hero-copy>.hero-kicker{font:700 11px var(--font-body);letter-spacing:.12em;color:#48484a;margin:0 0 28px}
 .home-hero .hero-copy>p:not(.hero-kicker){font:500 clamp(15px,1.5vw,18px)/1.5 var(--font-body);
@@ -218,7 +218,8 @@ body:has(.ref-mentor-hero) .ref-prices .price-card.featured{border:2px solid var
 .ref-mentor-form{max-width:760px;background:#fff}
 .mentor-request-stages{display:flex;justify-content:center;gap:7px;flex-wrap:wrap;margin:0 auto 23px}
 .mentor-request-stages span{border:1px solid #d8d8d8;border-radius:20px;background:#fff;padding:8px 16px;font:600 12px var(--font-body)}
-.mentor-request-stages span:first-child{background:#202022;border-color:#202022;color:#fff}
+.mentor-request-stages:not(.is-wizard) span:first-child,.mentor-request-stages span[aria-current='step']{background:#202022;border-color:#202022;color:#fff}
+.mentor-request-stages .is-complete{border-color:#b9b9bc;color:#444}
 .mentor-upload-note{border:1px dashed #b8b8b8;border-radius:5px;padding:14px;color:#666;font-size:13px}
 .mentor-input-group{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .mentor-step-title{font:700 13px var(--font-body);letter-spacing:.07em;color:#555;margin:18px 0 6px}
@@ -254,7 +255,7 @@ body:has(.ref-mentor-hero) .ref-prices .price-card.featured{border:2px solid var
  .header nav{top:66px;background:#fff}
  .ref-hero.home-hero{min-height:540px}
  .home-hero .ref-wrap{padding:75px 5%}
- .home-hero h1{font-size:clamp(52px,10vw,74px);max-width:620px}
+ .home-hero h1{font-size:clamp(43px,8vw,64px);max-width:620px}
  .home-hero .hero-copy{padding:0}
  .home-hero-media{min-height:0}
  .home-hero-media .home-hero-photo,.home-hero-media .home-hero-video{min-height:0}
@@ -283,7 +284,7 @@ body:has(.ref-mentor-hero) .ref-prices .price-card.featured{border:2px solid var
 }
 @media(max-width:480px){
  h1{font-size:49px}
- .home-hero h1{font-size:clamp(48px,12vw,65px)}
+ .home-hero h1{font-size:clamp(39px,9.5vw,54px)}
  .ref-hero.home-hero{min-height:480px}
  .home-hero .ref-wrap{padding:60px 5%}
  .home-journey{grid-template-columns:1fr}
@@ -432,3 +433,48 @@ body:has(.ref-mentor-hero) .ref-prices .price-card.featured{border:2px solid var
 .header-course-menu .course-menu-popup{max-height:min(60vh,420px);overflow:auto;overscroll-behavior:contain}
 .header-course-menu .course-menu-popup .course-menu-all{border-top:1px solid #e2e2e2;margin-top:4px;font-weight:600}
 @media(max-width:760px){.header-course-menu .course-menu-popup{max-height:42vh}.home-program-grid .home-program-links{grid-auto-rows:minmax(130px,auto)}}
+
+/* Signature lockup: provisional type treatment; replace with approved vector artwork when supplied. */
+.legwork-lockup{
+ display:inline-grid;grid-template-rows:1fr 1fr 1.4fr;align-content:center;
+ width:min(100%,270px);aspect-ratio:1;line-height:.78;
+ font-family:var(--font-display);font-weight:800;text-transform:uppercase;
+ letter-spacing:-.025em;color:var(--ink);container-type:inline-size;
+}
+.legwork-lockup>span{display:flex;align-items:center;justify-content:center;white-space:nowrap}
+.legwork-lockup .lockup-legwork{font-size:clamp(30px,24cqi,64px);color:#277d94}
+.legwork-lockup .lockup-like{font-size:clamp(36px,31cqi,84px)}
+.legwork-lockup .lockup-boss{font-size:clamp(52px,45cqi,122px);color:var(--red)}
+.legwork-signature-hero h1{font-size:clamp(32px,4.1vw,56px);line-height:1;max-width:920px;margin-bottom:clamp(20px,3vw,40px)}
+.legwork-signature-hero .course-hero-layout{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);align-items:center}
+.legwork-signature-hero .course-hero-copy{min-width:0}
+.legwork-signature-hero .course-hero-copy>.legwork-lockup{margin-bottom:20px}
+.home-program-primary .program-name .legwork-lockup{display:inline-grid;width:min(100%,210px);vertical-align:middle;margin-block:12px}
+.course-inline-join{display:flex;justify-content:center;margin-top:24px}
+.course-plan-comparison{margin:28px auto 0;max-width:920px;border:1px solid var(--border);border-radius:6px;background:#fff}
+.course-plan-comparison summary{padding:16px 20px;cursor:pointer;font-weight:700}
+.course-plan-comparison table{width:100%;border-collapse:collapse;font-size:14px;table-layout:fixed}
+.course-plan-comparison th,.course-plan-comparison td{padding:12px 15px;border-top:1px solid var(--border);text-align:center;overflow-wrap:anywhere}
+.course-plan-comparison th:first-child{width:54%;text-align:left;font-weight:600}
+.course-plan-comparison td{font-weight:700;color:var(--ink)}
+.course-plan-comparison .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.course-final-action{background:var(--ink);color:white;padding:clamp(30px,5vw,70px) max(20px,5vw)}
+.course-final-action .ref-wrap{display:flex;align-items:center;justify-content:space-between;gap:20px}
+.course-final-action h2{color:white;margin:0;font:800 clamp(33px,5vw,62px)/1 var(--font-display);text-transform:uppercase}
+.course-final-action .eyebrow{color:#d7d7d9;margin-bottom:8px}
+.mentor-wizard-panel{display:grid;gap:14px;min-width:0}
+.mentor-wizard-panel[hidden],.mentor-wizard-nav [hidden]{display:none!important}
+.mentor-wizard-panel .mentor-step-title{margin:0 0 8px}
+.mentor-wizard-nav{display:flex;align-items:center;gap:10px;border-top:1px solid var(--border);padding-top:18px}
+.mentor-wizard-status{margin:0 auto;color:var(--muted);font-size:12px;white-space:nowrap}
+.mentor-wizard-nav .btn{min-height:44px}
+@media(max-width:820px){
+ .legwork-signature-hero .course-hero-layout{grid-template-columns:1fr}
+ .legwork-signature-hero .course-hero-copy>.legwork-lockup{width:min(100%,220px)}
+ .course-final-action .ref-wrap{align-items:flex-start;flex-direction:column}
+}
+@media(max-width:420px){
+ .course-plan-comparison th,.course-plan-comparison td{padding:10px 6px;font-size:12px}
+ .mentor-wizard-nav{gap:6px}
+ .mentor-wizard-nav .btn{padding-inline:12px}
+}
