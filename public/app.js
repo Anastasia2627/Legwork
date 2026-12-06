@@ -871,6 +871,7 @@ async function adminPanel(){try{const mount=$('#adminMount'),user=state.user;con
   }],
   ['Private PDFs',()=>adminMaterialsPanel(a)],
   ['Bundles',()=>adminBundlePanel(a)],
+  ['Commercial launch',()=>adminLaunchPanel()],
   ['Payment status',()=>adminPaymentPanel()],
   ['Mail health',()=>adminMailPanel()],
   ['Certificates',()=>adminCertificatePanel()],
@@ -892,7 +893,7 @@ async function adminPanel(){try{const mount=$('#adminMount'),user=state.user;con
    if(mount)mount.insertAdjacentHTML('beforeend','<section class="admin-section-unavailable" role="status"><strong>'+esc(name)+' temporarily unavailable</strong><p>Other admin tools are still accessible. Reload the page to retry this section.</p></section>');
   }
   if(mount!==$('#adminMount')||state.user!==user||state.tab!=='admin')return;
-  const panelGroup=({'Mentorship queue':'students','Mentorship offers':'business','Course and lesson editors':'school','Material readiness':'school','Lesson content':'school','Private PDFs':'school','Bundles':'school','Payment status':'business','Mail health':'business','Certificates':'students','Page content':'website','Public media':'website','Privacy':'students','Security':'system','Recovery':'system','Portable backup':'system','Operations':'system','Two-factor authentication':'system'})[name]||'overview';
+  const panelGroup=({'Mentorship queue':'students','Mentorship offers':'business','Course and lesson editors':'school','Material readiness':'school','Lesson content':'school','Private PDFs':'school','Bundles':'school','Commercial launch':'business','Payment status':'business','Mail health':'business','Certificates':'students','Page content':'website','Public media':'website','Privacy':'students','Security':'system','Recovery':'system','Portable backup':'system','Operations':'system','Two-factor authentication':'system'})[name]||'overview';
   // Translate only newly appended panels; never detach an active editor while the rest loads.
   for(const node of [...mount.children])if(!node.matches('.admin-studio-index,.admin-studio-group'))translatePage(node,state.lang);
   organizeAdminStudio(mount,panelGroup);
@@ -1213,6 +1214,26 @@ async function adminMailPanel(){
    '<div class="stack">'+rows+'</div></section>');
  }
 
+}
+async function adminLaunchPanel(){
+ const root=$('#adminMount'),user=state.user;if(!root)return;
+ const [payments,email,offers]=await Promise.allSettled([api('/payments/config'),api('/email/config'),api('/admin/mentorship/offers')]);
+ if(root!==$('#adminMount')||user!==state.user||state.tab!=='admin')return;
+ const value=r=>r.status==='fulfilled'?r.value:null;
+ const p=value(payments),e=value(email),o=value(offers);
+ const media=state.media||{},legal=['school_contact','school_privacy','school_terms','school_refunds'];
+ const legalCount=legal.filter(key=>media[key]?.url).length;
+ const offerCount=Array.isArray(o?.offers)?o.offers.filter(x=>x.published&&Number(x.price_usd_cents)>0&&Number(x.turnaround_business_days)>0).length:null;
+ const configured=t('Configured','Configurado'),missing=t('Not configured','Sin configurar'),unknown=t('Unable to check','No se pudo verificar');
+ const checks=[
+  [t('Online checkout','Pago en línea'),p?p.enabled?configured:missing:unknown,p?.enabled===true,t('Verify an actual test payment and webhook before launch.','Verifica un pago de prueba y su webhook antes del lanzamiento.')],
+  [t('Email delivery','Envío de correo'),e?e.enabled?configured:missing:unknown,e?.enabled===true,t('Send a real verification email and password reset.','Envía un correo de verificación y de recuperación reales.')],
+  [t('Public registration','Registro público'),e?e.registration_open?t('Open','Abierto'):t('Closed','Cerrado'):unknown,e?.registration_open===true,t('Keep closed until email verification works.','Mantén cerrado hasta comprobar la verificación por correo.')],
+  [t('Mentorship terms','Condiciones de mentoría'),offerCount===null?unknown:offerCount+' / 2',offerCount===2,t('Publish only approved package prices and response times.','Publica solo precios y plazos aprobados.')],
+  [t('Contact and legal pages','Contacto y páginas legales'),legalCount+' / 4',legalCount===4,t('Check that each link leads to an approved current document.','Comprueba que cada enlace lleva a un documento vigente y aprobado.')],
+  [t('Independent backup','Copia de seguridad independiente'),t('Manual verification','Verificación manual'),false,t('Export an encrypted copy and verify restoration separately.','Exporta una copia cifrada y verifica la restauración por separado.')]
+ ];
+ root.insertAdjacentHTML('beforeend','<section class="admin-release-check"><h3>'+t('COMMERCIAL LAUNCH CHECK','REVISIÓN DEL LANZAMIENTO COMERCIAL')+'</h3><p class="description">'+t('Live configuration checks, not a launch approval. A configured service still needs end-to-end verification. No settings are changed here.','Comprobaciones de configuración, no una aprobación del lanzamiento. Los servicios configurados requieren pruebas completas. Aquí no se cambia ninguna configuración.')+'</p><div class="admin-release-rows">'+checks.map(([label,status,ok,detail])=>'<div class="admin-release-row"><div><strong>'+esc(label)+'</strong><p>'+esc(detail)+'</p></div><span class="account-state '+(ok?'positive':'pending')+'">'+esc(status)+'</span></div>').join('')+'</div></section>');
 }
 async function adminPaymentPanel(){
  const response=await api('/admin/payments');
