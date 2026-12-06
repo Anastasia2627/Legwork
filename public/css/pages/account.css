@@ -257,3 +257,6 @@
 .account-skeleton span:nth-child(2){min-height:190px}
 @keyframes account-placeholder{from{background-position:200% 0}to{background-position:0 0}}
 @media(prefers-reduced-motion:reduce){.account-skeleton span{animation:none;background-image:none}}
+
+/* Owner workspace: keyboard-friendly quick jump and visible pending writes. */
+.admin-tool-finder{display:grid;gap:.4rem;margin:0 0 1.25rem;max-width:34rem;font-size:.86rem;font-weight:600}.admin-tool-finder select{width:100%;max-width:100%}.admin-school-tools [aria-busy='true']{cursor:progress}.admin-school-tools form[aria-busy='true'] button[type='submit'],.admin-school-tools form[aria-busy='true'] button:not([type]),.admin-school-tools button[aria-busy='true']{opacity:.65;cursor:progress}.admin-studio-group [data-admin-jump]{scroll-margin-top:100px}.admin-studio-group [data-admin-jump]:focus-visible{outline:2px solid currentColor;outline-offset:4px}@media(max-width:640px){.admin-tool-finder{max-width:none}.admin-studio-group [data-admin-jump]{scroll-margin-top:84px}}

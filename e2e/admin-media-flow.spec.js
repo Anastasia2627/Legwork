@@ -44,3 +44,34 @@ test('Admin filters structured lessons and saves one public media field without 
  await expect(page.locator('#admin-lesson-detail-711 [name="title"]')).toHaveValue('Unsaved working title');
  expect(writes).toBe(1);
 });
+
+
+test('Owner tool finder and promo search retain draft forms and suppress duplicate submission',async({page})=>{
+ const expires=Date.now()+86400000;
+ const codes=[{id:1,code:'SAVE20',kind:'percent',value:20,scope:'all',enabled:1,expires_at:expires,max_uses:5,used:0,assigned_user_id:null},{id:2,code:'PRIVATE10',kind:'percent',value:10,scope:'all',enabled:0,expires_at:expires,max_uses:1,used:0,assigned_user_id:123}];
+ let creates=0,release;const gate=new Promise(resolve=>{release=resolve});
+ await page.route('**/api/**',async route=>{
+  const url=new URL(route.request().url()),path=url.pathname,method=route.request().method();
+  if(path==='/api/admin/promos'&&method==='GET'){const q=(url.searchParams.get('q')||'').toUpperCase(),promos=codes.filter(p=>p.code.includes(q));return route.fulfill({json:{promos,total:promos.length,has_more:false,offset:0}})}
+  if(path==='/api/admin/promos'&&method==='POST'){creates++;await gate;return route.fulfill({status:201,json:{id:3,enabled:false}})}
+  const data={'/api/me':{user:{id:900,role:'admin',name:'Owner'}},'/api/courses':{courses:[]},'/api/lessons':{lessons:[]},'/api/bundles':{bundles:[]},'/api/content':{},'/api/media':{assets:{}},'/api/admin/overview':{counts:{users:1234,pending_orders:101,paid_mentorships:0},users:[],orders:[],mentorships:[],courses:[],lessons:[]}};
+  return Object.hasOwn(data,path)?route.fulfill({json:data[path]}):route.fulfill({status:503,json:{error:'Unavailable in isolated UI fixture'}});
+ });
+ await page.goto('/#/account');await page.locator('[data-tab="admin"]').click();
+ const promo=page.locator('#studio-business .admin-school-tools').filter({has:page.locator('[data-promos]')});
+ await expect(promo.locator('[data-promos]')).toContainText('PRIVATE10');
+ await expect(promo.locator('[data-promos]')).toContainText('Private account #123');
+ await expect(page.locator('#adminMount')).toContainText('1234 USERS');
+ await page.locator('#courseForm [name="title"]').fill('Unsaved course');
+ await page.locator('.admin-tool-finder select').selectOption({label:'PROMO CODES'});
+ await expect(promo.locator('h3')).toBeFocused();
+ await expect(page.locator('#courseForm [name="title"]')).toHaveValue('Unsaved course');
+ await promo.locator('[name="q"]').fill('save');await promo.locator('form').filter({has:promo.locator('[name="q"]')}).locator('button').click();
+ await expect(promo.locator('[data-promos]')).toContainText('SAVE20');
+ await expect(promo.locator('[data-promos]')).not.toContainText('PRIVATE10');
+ const form=promo.locator('form').filter({has:promo.locator('[name="code"]')});
+ await form.locator('[name="code"]').fill('NEWCODE');await form.locator('[name="value"]').fill('15');await form.locator('[name="expires"]').fill('2027-01-01T12:00');
+ try{await form.dispatchEvent('submit');await expect.poll(()=>creates).toBe(1);await form.dispatchEvent('submit');await expect(form).toHaveAttribute('aria-busy','true');}finally{release()}
+ await expect(form).not.toHaveAttribute('aria-busy','true');expect(creates).toBe(1);
+ await expect(form.locator('[name="code"]')).toHaveValue('');
+});
