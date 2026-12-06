@@ -552,3 +552,21 @@ body:has(.ref-mentor-hero) .ref-prices .price-card.featured{border:2px solid var
  .admin-studio-group{padding:13px}
  .admin-studio-group .grid{grid-template-columns:minmax(0,1fr)}
 }
+
+.student-library-progress{display:flex;align-items:center;gap:14px;margin:-4px 0 16px}
+.student-library-progress .progress-bar{height:5px;max-width:240px;width:100%;margin:0;background:#e8e8e9;border-radius:4px;overflow:hidden}
+.student-library-progress .progress-bar i{display:block;height:100%;background:var(--red)}
+.student-library-progress small{font-size:11px;color:var(--muted)}
+.student-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:24px 0 30px}
+.student-metric{border:1px solid var(--border);border-radius:6px;padding:20px;background:#fff;min-width:0}
+.student-metric-icon{display:grid;place-items:center;border-radius:5px;background:#f2f2f3;width:32px;height:32px;font-size:17px;color:var(--ink);margin-bottom:18px}
+.student-metric>strong{font:700 32px/1.1 var(--font-body);display:block;letter-spacing:-.04em}
+.student-metric>span:not(.student-metric-icon){font-size:14px;font-weight:600}
+.student-metric p{font-size:12px;line-height:1.5;color:var(--muted);margin:8px 0 0}
+.student-badge-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}
+.student-earned-badge{display:flex;align-items:center;gap:14px;border:1px solid var(--border);border-radius:6px;padding:16px;background:white}
+.student-earned-badge>span{display:grid;place-items:center;flex:none;border-radius:50%;width:42px;height:42px;background:#fbebef;color:var(--red);font-size:21px}
+.student-earned-badge>div{display:grid;gap:5px;min-width:0}
+.student-earned-badge strong{font-size:14px;overflow-wrap:anywhere}
+.student-earned-badge small{font-size:11px;color:var(--muted)}
+@media(max-width:600px){.student-metrics{grid-template-columns:1fr;gap:8px}.student-metric{padding:14px;display:grid;grid-template-columns:40px minmax(0,1fr);column-gap:12px;align-items:center}.student-metric-icon{grid-row:1/3;margin:0}.student-metric>strong{font-size:26px}.student-metric p{grid-column:2;margin:4px 0 0}}
