@@ -50,6 +50,12 @@ if(!db.pragma('table_info(lessons)').some(column=>column.name==='cover_url'))db.
 if(!db.pragma('table_info(lessons)').some(column=>column.name==='published'))db.exec('ALTER TABLE lessons ADD COLUMN published INTEGER NOT NULL DEFAULT 1 CHECK(published IN (0,1))');
 db.prepare('INSERT OR IGNORE INTO courses(slug,title,description,price) VALUES(?,?,?,?)').run('legwork-lab','Legwork Lab','Improve your legwork without exhausting stretching.',16000);
 const c=db.prepare('SELECT id FROM courses WHERE slug=?').get('legwork-lab');if(!db.prepare('SELECT COUNT(*) n FROM lessons').get().n){const add=db.prepare('INSERT INTO lessons(course_id,title,category,kind,level,duration,price,free,sort_order) VALUES(?,?,?,?,?,?,?,?,?)');['Prestart · The basics','Warm-up for ankles','Flexi Legs foundation','Point your feet','Knee Circle','Leg Wave','Hip mobility','Floorwork fundamentals','Beautiful transitions','Knee balance','Extended lines','Power and control','Advanced leg circles','Wave combinations','Floor flow','Musicality','Choreography practice','Signature movement','Final routine','Recovery','Technique notes','Practice checklist','Final challenge'].forEach((name,i)=>add.run(c.id,name,i<4?'Warm-up':i<14?'Legwork':'Floor work',i<4?'Warm-up':'Element',i<7?'Beginner':i<17?'Intermediate':'Advanced',10+i%8,1500,i===0?1:0,i+1))}
+// Public teaser clips are intentionally separate from every private lesson source.
+db.exec("CREATE TABLE IF NOT EXISTS lesson_public_previews (lesson_id INTEGER PRIMARY KEY REFERENCES lessons(id) ON DELETE CASCADE, clip_url TEXT NOT NULL DEFAULT '', revision INTEGER NOT NULL DEFAULT 0)");
+const validPublicClip=value=>{
+ if(typeof value!=='string'||value.length>1000||!safeExternalUrl(value))return false;
+ try{const u=new URL(value);return !u.username&&!u.password&&!u.port&&!u.hash&&/\.(mp4|webm)$/i.test(u.pathname)&&!youtubeVideoId(value)}catch{return false}
+};
 initPayments(db);
 initMentorshipCommerce(db);
 const secret=process.env.ADMIN_PASSWORD;if(secret&&secret.length>=12&&!secret.startsWith('REPLACE_')&&!db.prepare("SELECT 1 FROM users WHERE role='admin'").get())db.prepare('INSERT INTO users(email,name,password_hash,role) VALUES(?,?,?,?)').run('admin@legwork.local','Admin',hashPassword(secret),'admin');else if(!secret)console.warn('Set ADMIN_PASSWORD in environment to create admin');
@@ -167,7 +173,7 @@ app.post('/api/account/sessions/revoke-others',auth,(req,res)=>{
  res.json({ok:true,revoked_sessions:removed,message:'Other devices have been signed out.'});
 });
 app.get('/api/courses',(req,res)=>res.json({courses:db.prepare('SELECT id,slug,title,description,price,guru_price FROM courses WHERE active=1').all()}));
-app.get('/api/lessons',(req,res)=>res.json({lessons:db.prepare("SELECT l.id,l.course_id,l.title,l.category,l.kind,l.level,l.duration,l.price,l.free,l.sort_order,l.cover_url,l.tags,l.equipment,l.focus,l.teacher,c.slug,COALESCE(lc.curriculum_group,'unassigned') AS curriculum_group FROM lessons l JOIN courses c ON c.id=l.course_id LEFT JOIN lesson_content lc ON lc.lesson_id=l.id WHERE c.active=1 AND l.published=1 ORDER BY l.course_id,l.sort_order,l.id").all()}));
+app.get('/api/lessons',(req,res)=>res.json({lessons:db.prepare("SELECT l.id,l.course_id,l.title,l.category,l.kind,l.level,l.duration,l.price,l.free,l.sort_order,l.cover_url,l.tags,l.equipment,l.focus,l.teacher,c.slug,COALESCE(lc.curriculum_group,'unassigned') AS curriculum_group,COALESCE(lp.clip_url,'') AS public_preview_url FROM lessons l JOIN courses c ON c.id=l.course_id LEFT JOIN lesson_content lc ON lc.lesson_id=l.id LEFT JOIN lesson_public_previews lp ON lp.lesson_id=l.id WHERE c.active=1 AND l.published=1 ORDER BY l.course_id,l.sort_order,l.id").all()}));
 const access=(u,l)=>{
  if(!u)return false;
  if(u.role==='admin')return true;
@@ -426,6 +432,28 @@ registerImageUploads(app,db,{auth,admin,dbPath});
 registerCertificateRoutes(app,db,{auth,admin,mail});
 registerEditorialRoutes(app,db,{auth,admin});
 registerLearningRoutes(app,db,{auth,admin});
+app.get('/api/admin/lessons/:id/public-preview',auth,admin,(req,res)=>{
+ const id=Number(req.params.id);
+ if(!Number.isSafeInteger(id)||id<1||!db.prepare('SELECT id FROM lessons WHERE id=?').get(id))return res.status(404).json({error:'Lesson not found'});
+ const row=db.prepare('SELECT clip_url,revision FROM lesson_public_previews WHERE lesson_id=?').get(id);
+ res.json({url:row?.clip_url||'',revision:row?.revision||0});
+});
+app.put('/api/admin/lessons/:id/public-preview',auth,admin,(req,res)=>{
+ const id=Number(req.params.id),body=req.body||{};
+ if(!Number.isSafeInteger(id)||id<1||!db.prepare('SELECT id FROM lessons WHERE id=?').get(id))return res.status(404).json({error:'Lesson not found'});
+ if(typeof body.url!=='string'||!Number.isSafeInteger(body.expected_revision)||body.expected_revision<0)return res.status(400).json({error:'Invalid preview or revision'});
+ const url=body.url.trim();
+ if(url&&(!validPublicClip(url)||body.confirm_public!==true))return res.status(400).json({error:'Use an approved public HTTPS MP4 or WebM teaser and confirm public sharing'});
+ const saved=db.transaction(()=>{
+  const previous=db.prepare('SELECT revision FROM lesson_public_previews WHERE lesson_id=?').get(id);
+  const revision=previous?.revision||0;
+  if(revision!==body.expected_revision)return null;
+  db.prepare('INSERT INTO lesson_public_previews(lesson_id,clip_url,revision) VALUES(?,?,?) ON CONFLICT(lesson_id) DO UPDATE SET clip_url=excluded.clip_url,revision=excluded.revision').run(id,url,revision+1);
+  return {url,revision:revision+1};
+ })();
+ if(!saved)return res.status(409).json({error:'Preview changed. Reload before saving.'});
+ res.json(saved);
+});
 registerPrivateLearningRoutes(app,db,{auth,admin,mail});
 registerBundleRoutes(app,db,{auth,admin,cleanText,mail});
 registerPaymentRoutes(app,db,{auth,admin,mail});
