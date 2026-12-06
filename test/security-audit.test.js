@@ -4,21 +4,21 @@ import {spawn} from 'node:child_process';
 import {mkdtemp,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
-import net from 'node:net';
-
-const choosePort=()=>new Promise(resolve=>{const s=net.createServer();s.listen(0,'127.0.0.1',()=>{const port=s.address().port;s.close(()=>resolve(port))})});
 async function request(base,url,{cookie,method='GET',data}={}){
  const response=await fetch(base+url,{method,headers:{...(cookie?{Cookie:cookie}:{}),...(data?{'Content-Type':'application/json'}:{})},body:data?JSON.stringify(data):undefined});
  return {status:response.status,body:await response.json().catch(()=>({})),cookie:response.headers.get('set-cookie')?.split(';')[0],headers:response.headers};
 }
 test('privileged actions and sensitive account changes are audited without leaking secrets',async()=>{
  const dir=await mkdtemp(path.join(tmpdir(),'legwork-audit-'));
- const port=await choosePort(),base='http://127.0.0.1:'+port;
+ let base;
  const adminPass='Strong-Audit-Admin-Password-2026',studentPass='Strong-Audit-Student-Password-2026';
- const env={...process.env,PORT:String(port),NODE_ENV:'test',DATABASE_PATH:path.join(dir,'school.sqlite'),SITE_ORIGIN:base,ADMIN_PASSWORD:adminPass,SESSION_SECRET:'audit-specific-test-session-secret-2026-very-long',PAYMENT_PROVIDER:'disabled'};
+ const env={...process.env,PORT:'0',NODE_ENV:'test',DATABASE_PATH:path.join(dir,'school.sqlite'),SITE_ORIGIN:'http://127.0.0.1',ADMIN_PASSWORD:adminPass,SESSION_SECRET:'audit-specific-test-session-secret-2026-very-long',PAYMENT_PROVIDER:'disabled'};
  const server=spawn(process.execPath,['server.js'],{cwd:process.cwd(),env,stdio:['ignore','pipe','pipe']});
- let errors='';server.stderr.on('data',part=>errors+=part.toString());
+ let errors='',output='';server.stderr.on('data',part=>errors+=part.toString());server.stdout.on('data',part=>output+=part.toString());
  try{
+  // Ask the OS to bind a free port atomically, then use this child's reported address.
+  for(let i=0;i<95;i++){const match=output.match(/Legwork listening on (\d+)/);if(match){base='http://127.0.0.1:'+match[1];break}if(server.exitCode!==null)break;await new Promise(done=>setTimeout(done,70))}
+  assert.ok(base,'Audit server did not bind: '+errors);
   let ready=false;for(let i=0;i<95;i++){try{ready=(await fetch(base+'/health')).ok;if(ready)break}catch{}await new Promise(done=>setTimeout(done,70))}
   assert.ok(ready,'Test server failed to start: '+errors);
   assert.equal((await request(base,'/api/admin/security-audit')).status,401,'Guest cannot read activity');
@@ -30,7 +30,7 @@ test('privileged actions and sensitive account changes are audited without leaki
   const badAdmin=await request(base,'/api/auth/login',{method:'POST',data:{email:'Admin',password:'wrong-password'}});
   assert.equal(badAdmin.status,401);
   const admin=await request(base,'/api/auth/login',{method:'POST',data:{email:'Admin',password:adminPass}});
-  assert.equal(admin.status,200);
+  assert.equal(admin.status,200,'Fresh isolated admin login should succeed');
   const granted=await request(base,'/api/admin/enroll',{method:'POST',cookie:admin.cookie,data:{user_id:student.body.user.id,course_id:1,tier:'guru',password:'NEVER_STORE_ME'}});
   assert.equal(granted.status,200);
   const payer=await request(base,'/api/auth/register',{method:'POST',data:{email:'audit-payer@example.org',name:'Audit Payer',password:'SeparateStrongPayerPassword-2026'}});

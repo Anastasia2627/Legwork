@@ -96,7 +96,8 @@ Last updated: 2026-12-06. This is the single operational backlog for the researc
 | P01–P06 consolidation | 05610eb85a6692034cb272939628d4255435000e + 1af52dc85f98f92b816cc9353c95577a2635b88e | quality 47703740615, Docker 47703740571 — success; Verify 47703740629 success |
 | Notes failure recovery | a4bd8d19f73a084c61f63592ad55943531dcb7d9 | Verify 47704210856, availability 47704210831, Docker 47704210791, quality 47704210787 — success |
 | Study navigation and shelf controls audit | 87d7d7c0dd73784da7247a22599a5e6418e0922a | Verify 47705384445, Docker 47705384556, quality 47705384458, availability 47705384433 — success |
-| Progress and homework action separation | current commit | CI pending |
+| Progress and homework action separation | b549e617b67c6a69d3e4ff84e953541bc763ef73 | Docker 47706884847 and availability 47706884764 passed; Verify 47706884878 failed on old toast assertion; quality 47706884857 failed on admin login fixture (401) |
+| Final audit test corrections | current commit | pending full verification |
 
 ## Next action
 
@@ -113,3 +114,5 @@ P01–P06 implemented and prior candidate checks passed. Verify the consolidatio
 - Navigation audit: invalidate pending study renders when navigation, account or language changes; ignore late errors; show a loading state instead of stale study content; idempotent cleanup; rebind saved shelf controls without duplicate listeners or IDs. Browser regression covers leaving and returning to the same lesson with a delayed response.
 
 - Progress audit: separate partial completion and homework writes in the authorized endpoint; completion never submits unsaved homework or removes an existing private attachment, and homework submission preserves completion. Return actual persisted fields, reject invalid updates, retain certificate/entitlement/expiry checks. Ignore stale completion messages on navigation. Added regression coverage for attachment preservation and unsaved homework text.
+
+- Final audit gate remains closed until full verification succeeds. Align browser assertion with the intentional homework-specific success message and verify the submitted link after reload. An intermittent audit-test admin login failure occurred in one CI run while the other integration job passed; eliminate the free-port selection race in that test using an OS-assigned listening port and the actual child startup message. Authentication, permissions and password checks remain unchanged.

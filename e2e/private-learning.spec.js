@@ -41,6 +41,8 @@ test('Learning workspace shows notes and only Guru file uploader, without breaki
  await expect(page.locator('.study-homework')).toContainText('Guru plan');
  await page.locator('#homeworkUrl').fill('https://example.org/secure-practice-video');
  await page.locator('#studyHomeworkForm button').click();
- await expect(page.locator('#toast')).toContainText('Progress saved');
+ await expect(page.locator('#toast')).toContainText('Homework link saved');
+ await expect(page.locator('#homeworkUrl')).toHaveValue('https://example.org/secure-practice-video');
+ await page.reload();
  await expect(page.locator('#homeworkUrl')).toHaveValue('https://example.org/secure-practice-video');
 });

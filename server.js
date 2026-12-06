@@ -617,7 +617,7 @@ app.get(['/', '/courses','/course','/course/:slug','/shop','/mentorship','/es','
 });
 app.get('*',(req,res)=>res.status(404).set('X-Robots-Tag','noindex, nofollow').type('text/plain').send('Page not found'));
 app.use((err,req,res,next)=>{if(res.headersSent)return next(err);if(err.type==='entity.too.large')return res.status(413).json({error:'Request body too large'});if(err.type==='entity.parse.failed')return res.status(400).json({error:'Invalid request body'});console.error('API error:',err.code||err.name||'unknown');res.status(500).json({error:'Internal server error'})});
-const server=app.listen(port,()=>console.log('Legwork listening on '+port));
+const server=app.listen(port,()=>console.log('Legwork listening on '+server.address().port));
 function shutdown(signal){
  console.log('Shutting down Legwork after '+signal);
  server.close(()=>{try{db.pragma('wal_checkpoint(TRUNCATE)')}catch{}db.close();process.exit(0)});
