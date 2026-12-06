@@ -857,3 +857,7 @@ body:has(.ref-mentor-hero) .ref-prices .price-card.featured{border:2px solid var
 .admin-release-row p{font-size:12px;line-height:1.5;color:var(--muted);margin:4px 0 0}
 .admin-release-row .account-state{flex-shrink:0;white-space:normal;text-align:right;max-width:40%}
 @media(max-width:520px){.admin-release-row{flex-wrap:wrap;gap:8px}.admin-release-row .account-state{max-width:100%;text-align:left}}
+
+.cart-item-cover{position:relative;overflow:hidden}
+.cart-item-info .cart-ownership{display:block;font-size:11px;line-height:1.45;color:#805923;margin:5px 0;white-space:normal;overflow-wrap:anywhere}
+.cart-unavailable .btn{white-space:normal;max-width:100%}
