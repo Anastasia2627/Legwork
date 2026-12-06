@@ -57,6 +57,13 @@ try {
   const home = await fetch(origin+'/',{redirect:'manual'});
   const html=await home.text();
   assert(home.ok && html.includes('/css/premium.css') && html.includes('/app.js?v='), 'Static homepage shell missing; HTTP '+home.status+'; content type '+home.headers.get('content-type')+'; redirect '+(home.headers.get('location')||'none')+'; body length '+html.length);
+  assert(home.headers.get('X-Legwork-Public-Shell')==='route-v2','Unexpected public shell version');
+  const tracked=await fetch(origin+'/?utm_source=release-smoke',{redirect:'manual'});
+  assert(tracked.ok&&(await tracked.text()).includes('/app.js?v='),'Tracking query must not break the public homepage');
+  const head=await fetch(origin+'/',{method:'HEAD',redirect:'manual'});
+  assert(head.ok&&(await head.text())==='', 'Public homepage HEAD request failed');
+  const internal=await fetch(origin+'/internal/public-seo?path=%2F');
+  assert(internal.status===404,'Internal metadata route must not be externally reachable');
   const css=await fetch(origin+'/css/reference-2026.css');
   assert(css.ok && (css.headers.get('content-type')||'').includes('text/css') && (await css.text()).includes('.home-hero'), 'Public stylesheet asset unavailable');
   for(const route of ['/course','/shop','/mentorship','/es']){
