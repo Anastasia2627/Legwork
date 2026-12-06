@@ -58,6 +58,9 @@ test('student isolation, order amount, reviews, admin rules and password rotatio
   const createdBundle=await request(base,'/api/admin/bundles',{method:'POST',cookie:staff,data:{title:'Legwork Essentials',slug:'legwork-essentials',description:'Three practice classes',direction:'Legwork',price:3400,original_price:4500,lesson_ids:[4,5,6]}});
   assert.equal(createdBundle.status,201);
   const bundleId=createdBundle.body.id;
+  const changedCart=await request(base,'/api/orders/batch',{method:'POST',cookie:student,data:{lesson_ids:[7],bundle_ids:[bundleId],expected_prices:[{kind:'lesson',id:7,amount:1},{kind:'bundle',id:bundleId,amount:1}]}});
+  assert.equal(changedCart.status,409);
+  assert.match(changedCart.body.error,/Catalog prices changed/);
   const mixedCart=await request(base,'/api/orders/batch',{method:'POST',cookie:student,data:{lesson_ids:[7],bundle_ids:[bundleId],amount:1}});
   assert.equal(mixedCart.status,201);
   assert.equal(mixedCart.body.total,4900,'Mixed cart total must be calculated from the database');
