@@ -2,7 +2,7 @@
  * Student lesson workspace: two-column desktop player, collapsible mobile syllabus.
  * Lesson metadata and individual playback grants are issued by separate authorized APIs.
  */
-import {mountPracticeTools} from './practice-tools.js?v=2';
+import {mountPracticeTools} from './practice-tools.js?v=3';
 import {mountPracticeMode} from './practice-mode.js?v=1';
 const htmlEscape=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const el=(tag,attrs,children)=>{

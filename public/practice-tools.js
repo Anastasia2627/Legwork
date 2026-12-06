@@ -12,6 +12,27 @@ export function practiceClock(now=()=>performance.now()){
  const pause=()=>{snapshot();if(phase==='ready'){phase='idle'}else if(phase==='running'){remaining=Math.max(0,(deadline-now())/1000);phase='paused'}return snapshot()};
  return {snapshot,reset,start,pause};
 }
+// Autosave only edits from this view. An untouched note must not overwrite a newer tab's data.
+export function noteAutosave({initial='',write,onState=()=>{},schedule=setTimeout,cancel=clearTimeout,delay=350}){
+ let value=initial,persisted=initial,timer=null,state='idle',closed=false;
+ const report=next=>{if(state!==next){state=next;onState(next)}};
+ const stop=()=>{if(timer!==null){cancel(timer);timer=null}};
+ const flush=()=>{
+  stop();if(closed)return false;
+  if(value===persisted){report('saved');return true}
+  let ok=false;try{ok=write(value)===true}catch{}
+  if(ok){persisted=value;report('saved')}else report('error');
+  return ok;
+ };
+ const edit=next=>{
+  if(closed||typeof next!=='string'||next.length>1000)return;
+  value=next;stop();
+  if(value===persisted){report('saved');return}
+  report('pending');timer=schedule(()=>{timer=null;flush()},delay);
+ };
+ const close=()=>{if(closed)return;stop();if(value!==persisted)flush();closed=true};
+ return {edit,flush,close,state:()=>state};
+}
 const node=(tag,props={},text='')=>{const n=document.createElement(tag);for(const [k,v] of Object.entries(props))n.setAttribute(k,String(v));n.textContent=text;return n};
 export function mountPracticeTools(root,{label,practice,lessonId}){
  if(!root)return ()=>{};
@@ -47,10 +68,26 @@ export function mountPracticeTools(root,{label,practice,lessonId}){
  const textarea=node('textarea',{id:'practicePersonalNote',class:'field',maxlength:1000,rows:4,placeholder:label('What worked? What should you repeat?','¿Qué salió bien? ¿Qué debes repasar?')});
  textarea.value=practice?.note(lessonId)||'';
  const save=node('button',{type:'button',class:'btn btn-outline btn-small'},label('Save note','Guardar nota'));
- const noteStatus=node('span',{role:'status',class:'practice-tool-status'},label('Only on this device. Do not enter sensitive information.','Solo en este dispositivo. No introduzcas información sensible.'));
- textarea.addEventListener('input',()=>{noteStatus.textContent=label('Unsaved changes','Cambios sin guardar')});
- save.onclick=()=>{noteStatus.textContent=practice?.saveNote(lessonId,textarea.value)?label('Saved on this device','Guardada en este dispositivo'):label('Could not save. Browser storage may be full or disabled.','No se pudo guardar. El almacenamiento puede estar lleno o desactivado.')};
- notePanel.append(noteLabel,textarea,save,noteStatus);
+ const noteStatus=node('span',{role:'status',class:'practice-tool-status','data-note-state':'idle'},label('Changes are saved automatically on this device.','Los cambios se guardan automáticamente en este dispositivo.'));
+ const privacy=node('small',{class:'practice-note-privacy'},label('Private to this browser. Avoid sensitive information.','Privadas en este navegador. Evita información sensible.'));
+ const noteActions=node('div',{class:'practice-tool-row'});
+ const erase=node('button',{type:'button',class:'btn btn-outline btn-small','data-practice-note-clear':'1'},label('Clear note','Borrar nota'));
+ const undo=node('button',{type:'button',class:'btn btn-outline btn-small'},label('Undo clear','Deshacer borrado'));undo.hidden=true;
+ let clearedText=null;
+ const autosave=noteAutosave({initial:textarea.value,write:value=>practice?.saveNote(lessonId,value)===true,onState:phase=>{
+  noteStatus.dataset.noteState=phase;
+  noteStatus.textContent=({pending:label('Saving…','Guardando…'),saved:label('Saved on this device','Guardada en este dispositivo'),error:label('Not saved. Browser storage may be full or disabled. Copy your note or retry before leaving.','No se guardó. El almacenamiento puede estar lleno o desactivado. Copia tu nota o reintenta antes de salir.')})[phase]||'';
+ }});
+ const updateNoteControls=()=>{erase.disabled=!textarea.value;undo.hidden=clearedText===null};
+ textarea.addEventListener('input',()=>{clearedText=null;autosave.edit(textarea.value);updateNoteControls()});
+ textarea.addEventListener('blur',()=>{if(['pending','error'].includes(autosave.state()))autosave.flush()});
+ save.onclick=()=>autosave.flush();
+ erase.onclick=()=>{if(!textarea.value)return;clearedText=textarea.value;textarea.value='';autosave.edit('');autosave.flush();updateNoteControls();textarea.focus({preventScroll:true})};
+ undo.onclick=()=>{if(clearedText===null)return;textarea.value=clearedText;clearedText=null;autosave.edit(textarea.value);autosave.flush();updateNoteControls();textarea.focus({preventScroll:true})};
+ updateNoteControls();noteActions.append(save,erase,undo);
+ const flushNote=()=>{if(['pending','error'].includes(autosave.state()))autosave.flush()};
+ window.addEventListener('pagehide',flushNote);
+ notePanel.append(noteLabel,textarea,noteActions,noteStatus,privacy);
  const self=node('section',{class:'practice-tool-panel'});
  self.append(node('h3',{},label('How did this feel?','¿Cómo te sentiste?')),node('p',{class:'description'},label('A personal reflection, not a teacher assessment.','Una reflexión personal, no una evaluación de la profesora.')));
  const choices=node('div',{class:'practice-tool-row','role':'group','aria-label':label('Self-assessment','Autoevaluación')});
@@ -84,9 +121,9 @@ export function mountPracticeTools(root,{label,practice,lessonId}){
  reset.onclick=()=>{clock.reset(Number(duration.value));update()};
  duration.onchange=()=>{clock.reset(Number(duration.value));update()};
  const pause=()=>{clock.pause();update()};
- const visibility=()=>{if(document.hidden)pause()};
+ const visibility=()=>{if(document.hidden){pause();flushNote()}};
  document.addEventListener('visibilitychange',visibility);
  details.addEventListener('toggle',()=>{if(!details.open)pause()});
  update();
- return ()=>{disposed=true;clearInterval(interval);document.removeEventListener('visibilitychange',visibility)};
+ return ()=>{disposed=true;autosave.close();clearInterval(interval);document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pagehide',flushNote)};
 }

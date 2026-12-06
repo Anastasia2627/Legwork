@@ -25,3 +25,10 @@ test('Personal reflections persist independently from repeat list and other acco
  assert.equal(practiceLibrary(1,storage).rating(4),'difficult');
  assert.equal(a.setRating(4,'invalid'),false);assert.equal(a.setRating(4,''),true);assert.equal(a.rating(4),'');
 });
+
+test('Notes persist per account, can be cleared, and reject oversized content',()=>{
+ const map=new Map(),storage={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v)};
+ const a=practiceLibrary(1,storage);assert.equal(a.saveNote(9,'practice'),true);assert.equal(practiceLibrary(1,storage).note(9),'practice');assert.equal(practiceLibrary(2,storage).note(9),'');
+ assert.equal(a.saveNote(9,'x'.repeat(1001)),false);assert.equal(a.note(9),'practice');
+ assert.equal(a.saveNote(9,''),true);assert.equal(practiceLibrary(1,storage).note(9),'');
+});
