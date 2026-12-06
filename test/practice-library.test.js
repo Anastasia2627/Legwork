@@ -54,3 +54,21 @@ test('Saved capacity does not silently discard existing favorites; clearing stor
  assert.equal(a.toggle('saved',201),false);assert.equal(a.listState(),'full');assert.equal(a.has('saved',1),true);assert.equal(a.list('saved').length,200);
  map.clear();assert.deepEqual(a.list('saved'),[]);
 });
+
+test('A failed note write retains the current-session draft without changing the saved text',()=>{
+ const map=new Map();let fail=false;
+ const storage={getItem:k=>map.get(k)??null,setItem:(k,v)=>{if(fail)throw Error('quota');map.set(k,v)}};
+ const a=practiceLibrary(1,storage);a.saveNote(9,'old');fail=true;
+ assert.equal(a.saveNote(9,'draft','old'),false);assert.equal(a.note(9),'old');
+ assert.deepEqual(a.noteDraft(9),{value:'draft',expected:'old'});
+ assert.equal(practiceLibrary(2,storage).noteDraft(9),null);
+ fail=false;assert.equal(a.saveNote(9,'draft','old'),true);assert.equal(a.noteDraft(9),null);assert.equal(a.note(9),'draft');
+});
+test('Stale tab cannot silently replace a newer note, including an intentional clear',()=>{
+ const map=new Map(),storage={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v)};
+ const a=practiceLibrary(1,storage),b=practiceLibrary(1,storage);a.saveNote(9,'old');
+ b.saveNote(9,'new','old');assert.equal(a.saveNote(9,'','old'),false);
+ assert.equal(a.note(9),'new');assert.deepEqual(a.noteDraft(9),{value:'',expected:'old'});
+ a.discardNoteDraft(9);assert.equal(a.noteDraft(9),null);
+ assert.equal(a.saveNote(9,'','new'),true);assert.equal(a.note(9),'');
+});

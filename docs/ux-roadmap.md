@@ -93,7 +93,8 @@ Last updated: 2026-12-06. This is the single operational backlog for the researc
 | Focused practice mode | 632d58ea012eec91bdb577fada5be18e9a2d4cf4 | Verify 47702522123, Docker 47702522040, main Verify 47703025252 — success |
 | Notes autosave | 4ba6a3598389d794f5b3a4174d7c6c1c5639d762 | Docker 47702727638, Verify 47702727586 — success |
 | Daily practice plan | 62bd9902a47b1c2f8219646d3d154fdf729cbae7 | Verify 47702988688, Docker 47702988585 — success |
-| P01–P06 consolidation | audit commit | pending CI and deployed verification |
+| P01–P06 consolidation | 05610eb85a6692034cb272939628d4255435000e + 1af52dc85f98f92b816cc9353c95577a2635b88e | quality 47703740615, Docker 47703740571 — success; Verify 47703740629 success |
+| Notes failure recovery | follow-up candidate | pending CI and deployed verification |
 
 ## Next action
 
@@ -104,3 +105,5 @@ P01–P06 implemented and prior candidate checks passed. Verify the consolidatio
 - Preserve temporary list/plan changes if browser writes fail; show honest persistence feedback, enforce bounded lists without silently discarding old favorites, clear in-memory account references on sign-out. Show all saved/repeat items rather than only the first six; restore empty catalog copy.
 - Preserve toolkit and syllabus state across focus-mode exit; timer uses a quiet accessible timer and avoids redundant DOM writes. Notes clarify shared-device visibility; exact text persists until explicit clear.
 - Balanced practice selects a fitting new/review pair when possible. Storage failures shown separately; goal focus action uses a real button instead of navigation. No new teacher work or features.
+
+- Follow-up audit: retain failed note edits in the current account's in-memory store during route changes, prevent stale-tab writes using the last known saved value, explicitly allow reverting to the saved version. Drafts do not survive refresh/sign-out when storage is unavailable; the UI warns about this. Pause practice timer on pagehide as well as visibility change.

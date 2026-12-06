@@ -27,3 +27,9 @@ test('Autosave reports failure accurately, retries and allows an explicit clear'
  fail=false;assert.equal(a.flush(),true);assert.equal(a.state(),'saved');
  a.edit('');assert.equal(a.flush(),true);assert.deepEqual(writes,['new','new','']);a.close();
 });
+
+test('Autosave forwards the last known persisted value and can adopt a newer saved version without writing',()=>{
+ const calls=[];const a=noteAutosave({initial:'old',write:(value,expected)=>{calls.push([value,expected]);return false}});
+ a.edit('draft');assert.equal(a.flush(),false);assert.deepEqual(calls,[['draft','old']]);
+ a.adopt('new');assert.equal(a.state(),'idle');a.close();assert.equal(calls.length,1);
+});

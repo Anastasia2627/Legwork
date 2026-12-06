@@ -15,15 +15,25 @@ export function practiceLibrary(userId,storage){
  // Notes are personal device data, never submitted to the school.
  const noteKey=key+'_notes';
  const cleanNotes=value=>Object.fromEntries(Object.entries(value&&typeof value==='object'&&!Array.isArray(value)?value:{}).filter(([id,v])=>/^\d{1,16}$/.test(id)&&validId(Number(id))&&typeof v==='string'&&v.length<=1000).slice(0,100));
- let notesMemory={};
+ let notesMemory={};const noteDrafts=new Map();
  const readNotes=()=>{try{const raw=storage.getItem(noteKey);notesMemory=raw===null?{}:cleanNotes(JSON.parse(raw))}catch{}return notesMemory};
  const note=id=>validId(id)?readNotes()[id]||'':'';
- const saveNote=(id,value)=>{
-  if(!validId(id)||typeof value!=='string'||value.length>1000)return false;
-  const data={...readNotes()};if(value!=='')data[id]=value;else delete data[id];
-  if(Object.keys(data).length>100)return false;
-  try{storage.setItem(noteKey,JSON.stringify(data));notesMemory=data;return true}catch{return false}
+ const noteDraft=id=>validId(id)?noteDrafts.get(id)||null:null;
+ const retainDraft=(id,value,expected)=>{
+  if(noteDrafts.size>=100&&!noteDrafts.has(id))return;
+  noteDrafts.set(id,{value,expected});
  };
+ const saveNote=(id,value,expected)=>{
+  if(!validId(id)||typeof value!=='string'||value.length>1000)return false;
+  const data={...readNotes()},current=data[id]||'';
+  // A draft from another tab must not silently replace a newer saved note.
+  if(typeof expected==='string'&&expected!==current&&value!==current){retainDraft(id,value,expected);return false}
+  if(value!=='')data[id]=value;else delete data[id];
+  if(Object.keys(data).length>100){retainDraft(id,value,expected??current);return false}
+  try{storage.setItem(noteKey,JSON.stringify(data));notesMemory=data;noteDrafts.delete(id);return true}
+  catch{retainDraft(id,value,expected??current);return false}
+ };
+ const discardNoteDraft=id=>noteDrafts.delete(id);
  const ratingKey=key+'_ratings',ratings=['comfortable','repeat','difficult'];
  let ratingMemory={};
  const readRatings=()=>{try{const raw=storage.getItem(ratingKey);if(raw===null)ratingMemory={};else{const data=JSON.parse(raw);ratingMemory=Object.fromEntries(Object.entries(data&&typeof data==='object'&&!Array.isArray(data)?data:{}).filter(([id,v])=>/^\d{1,16}$/.test(id)&&validId(Number(id))&&ratings.includes(v)).slice(0,200));}}catch{}return ratingMemory};
@@ -39,5 +49,5 @@ export function practiceLibrary(userId,storage){
  const normalizePlan=value=>({budget:[10,20,40,60].includes(value?.budget)?value.budget:20,goal:['balanced','continue','repeat'].includes(value?.goal)?value.goal:'balanced'});
  const planOptions=()=>{if(!planDirty)try{const raw=storage.getItem(planKey);planMemory=normalizePlan(raw===null?null:JSON.parse(raw))}catch{}return {...planMemory}};
  const savePlanOptions=value=>{planMemory=normalizePlan(value);try{storage.setItem(planKey,JSON.stringify(planMemory));planDirty=false;return true}catch{planDirty=true;return false}};
- return {list,toggle,visit,listState:()=>lastListState,has:(k,id)=>list(k).includes(id),note,saveNote,rating,setRating,planOptions,savePlanOptions};
+ return {list,toggle,visit,listState:()=>lastListState,has:(k,id)=>list(k).includes(id),note,saveNote,noteDraft,discardNoteDraft,rating,setRating,planOptions,savePlanOptions};
 }

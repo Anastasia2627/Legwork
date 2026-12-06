@@ -20,7 +20,7 @@ export function noteAutosave({initial='',write,onState=()=>{},schedule=setTimeou
  const flush=()=>{
   stop();if(closed)return false;
   if(value===persisted){report('saved');return true}
-  let ok=false;try{ok=write(value)===true}catch{}
+  let ok=false;try{ok=write(value,persisted)===true}catch{}
   if(ok){persisted=value;report('saved')}else report('error');
   return ok;
  };
@@ -31,7 +31,8 @@ export function noteAutosave({initial='',write,onState=()=>{},schedule=setTimeou
   report('pending');timer=schedule(()=>{timer=null;flush()},delay);
  };
  const close=()=>{if(closed)return;stop();if(value!==persisted)flush();closed=true};
- return {edit,flush,close,state:()=>state};
+ const adopt=next=>{if(closed||typeof next!=='string'||next.length>1000)return;stop();value=next;persisted=next;report('idle')};
+ return {edit,flush,close,adopt,state:()=>state};
 }
 const node=(tag,props={},text='')=>{const n=document.createElement(tag);for(const [k,v] of Object.entries(props))n.setAttribute(k,String(v));n.textContent=text;return n};
 export function mountPracticeTools(root,{label,practice,lessonId}){
@@ -66,7 +67,7 @@ export function mountPracticeTools(root,{label,practice,lessonId}){
  const notePanel=node('section',{class:'practice-tool-panel'});
  const noteLabel=node('label',{for:'practicePersonalNote'},label('Personal notes','Notas personales'));
  const textarea=node('textarea',{id:'practicePersonalNote',class:'field',maxlength:1000,rows:4,placeholder:label('What worked? What should you repeat?','¿Qué salió bien? ¿Qué debes repasar?')});
- textarea.value=practice?.note(lessonId)||'';textarea.setAttribute('aria-describedby','practiceNotePrivacy');
+ const savedNote=practice?.note(lessonId)||'',restoredDraft=practice?.noteDraft(lessonId);textarea.value=restoredDraft?.value??savedNote;textarea.setAttribute('aria-describedby','practiceNotePrivacy');
  const save=node('button',{type:'button',class:'btn btn-outline btn-small'},label('Save note','Guardar nota'));
  const noteStatus=node('span',{role:'status',class:'practice-tool-status','data-note-state':'idle'},label('Changes are saved automatically on this device.','Los cambios se guardan automáticamente en este dispositivo.'));
  const privacy=node('small',{id:'practiceNotePrivacy',class:'practice-note-privacy'},label('Stored in this browser, not sent to your teacher. Other people with access to this browser may see them.','Se guardan en este navegador, no se envían a tu profesora. Otras personas con acceso a este navegador podrían verlas.'));
@@ -74,19 +75,24 @@ export function mountPracticeTools(root,{label,practice,lessonId}){
  const erase=node('button',{type:'button',class:'btn btn-outline btn-small','data-practice-note-clear':'1'},label('Clear note','Borrar nota'));
  const undo=node('button',{type:'button',class:'btn btn-outline btn-small'},label('Undo clear','Deshacer borrado'));undo.hidden=true;
  let clearedText=null;
- const autosave=noteAutosave({initial:textarea.value,write:value=>practice?.saveNote(lessonId,value)===true,onState:phase=>{
+ const recover=node('button',{type:'button',class:'btn btn-outline btn-small'},label('Use saved version','Usar versión guardada'));recover.hidden=true;
+ const autosave=noteAutosave({initial:restoredDraft?.expected??savedNote,write:(value,expected)=>practice?.saveNote(lessonId,value,expected)===true,onState:phase=>{
   noteStatus.dataset.noteState=phase;
-  noteStatus.textContent=({pending:label('Saving…','Guardando…'),saved:label('Saved on this device','Guardada en este dispositivo'),error:label('Not saved. Browser storage may be full or disabled. Copy your note or retry before leaving.','No se guardó. El almacenamiento puede estar lleno o desactivado. Copia tu nota o reintenta antes de salir.')})[phase]||'';
+  recover.hidden=phase!=='error';
+  noteStatus.textContent=({idle:label('Changes are saved automatically on this device.','Los cambios se guardan automáticamente en este dispositivo.'),pending:label('Saving…','Guardando…'),saved:label('Saved on this device','Guardada en este dispositivo'),error:label('Not saved. Storage may be unavailable, or another tab changed this note. Copy your text before reloading or signing out. You can retry or use the saved version.','No se guardó. El almacenamiento puede no estar disponible u otra pestaña cambió la nota. Copia el texto antes de recargar o cerrar sesión. Puedes reintentar o usar la versión guardada.')})[phase]||'';
  }});
  const updateNoteControls=()=>{erase.disabled=!textarea.value;undo.hidden=clearedText===null};
  textarea.addEventListener('input',()=>{clearedText=null;autosave.edit(textarea.value);updateNoteControls()});
  textarea.addEventListener('blur',()=>{if(['pending','error'].includes(autosave.state()))autosave.flush()});
  save.onclick=()=>autosave.flush();
+ recover.onclick=()=>{const current=practice?.note(lessonId)||'';practice?.discardNoteDraft(lessonId);textarea.value=current;clearedText=null;autosave.adopt(current);updateNoteControls();textarea.focus({preventScroll:true})};
  erase.onclick=()=>{if(!textarea.value)return;clearedText=textarea.value;textarea.value='';autosave.edit('');autosave.flush();updateNoteControls();textarea.focus({preventScroll:true})};
  undo.onclick=()=>{if(clearedText===null)return;textarea.value=clearedText;clearedText=null;autosave.edit(textarea.value);autosave.flush();updateNoteControls();textarea.focus({preventScroll:true})};
- updateNoteControls();noteActions.append(save,erase,undo);
+ updateNoteControls();noteActions.append(save,erase,undo,recover);
+ if(restoredDraft){autosave.edit(textarea.value);autosave.flush()}
  const flushNote=()=>{if(['pending','error'].includes(autosave.state()))autosave.flush()};
- window.addEventListener('pagehide',flushNote);
+ const hidePractice=()=>{flushNote();clock.pause();update()};
+ window.addEventListener('pagehide',hidePractice);
  notePanel.append(noteLabel,textarea,noteActions,noteStatus,privacy);
  const self=node('section',{class:'practice-tool-panel'});
  self.append(node('h3',{},label('How did this feel?','¿Cómo te sentiste?')),node('p',{class:'description'},label('A personal reflection, not a teacher assessment.','Una reflexión personal, no una evaluación de la profesora.')));
@@ -125,5 +131,5 @@ export function mountPracticeTools(root,{label,practice,lessonId}){
  document.addEventListener('visibilitychange',visibility);
  details.addEventListener('toggle',()=>{if(!details.open)pause()});
  update();
- return ()=>{disposed=true;autosave.close();clearInterval(interval);document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pagehide',flushNote)};
+ return ()=>{disposed=true;autosave.close();clearInterval(interval);document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pagehide',hidePractice)};
 }
