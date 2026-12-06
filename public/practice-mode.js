@@ -26,7 +26,7 @@ export function mountPracticeMode(screen,{label,toolkit}){
  const wake=document.createElement('button');wake.type='button';wake.id='studyKeepAwake';wake.className='btn btn-outline btn-small';wake.hidden=true;wake.setAttribute('aria-pressed','false');
  const status=document.createElement('p');status.className='study-mode-status';status.setAttribute('role','status');status.hidden=true;
  toolbar.append(mode,wake,status);screen.querySelector('.study-practice-tools')?.before(toolbar);
- let enabled=false,disposed=false;
+ let enabled=false,disposed=false,wasOpen=false,sidebarWasOpen=false;
  const supported=typeof navigator.wakeLock?.request==='function';
  const controller=wakeLockController(supported?()=>navigator.wakeLock.request('screen'):null,phase=>{
   if(disposed)return;
@@ -40,7 +40,9 @@ export function mountPracticeMode(screen,{label,toolkit}){
   mode.setAttribute('aria-pressed',String(value));mode.textContent=value?label('Exit practice mode','Salir del modo de práctica'):label('Practice mode','Modo de práctica');
   wake.hidden=!value;status.hidden=!value;
   controller.disable();
-  if(value){const details=toolkit?.querySelector('details');if(details)details.open=true;document.getElementById('studySidebar')?.classList.remove('open');document.getElementById('toggleSyllabus')?.setAttribute('aria-expanded','false')}
+  const details=toolkit?.querySelector('details'),sidebar=document.getElementById('studySidebar'),toggle=document.getElementById('toggleSyllabus');
+  if(value){wasOpen=!!details?.open;sidebarWasOpen=!!sidebar?.classList.contains('open');if(details)details.open=true;sidebar?.classList.remove('open');toggle?.setAttribute('aria-expanded','false')}
+  else{if(details&&!wasOpen)details.open=false;if(sidebarWasOpen){sidebar?.classList.add('open');toggle?.setAttribute('aria-expanded','true')}}
  };
  mode.onclick=()=>setMode(!enabled);
  wake.onclick=()=>{if(!enabled||disposed||document.hidden)return;if(controller.state()==='active')controller.disable();else void controller.enable()};

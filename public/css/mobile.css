@@ -174,3 +174,5 @@ form[aria-busy="true"] button:disabled,button[aria-busy="true"]{cursor:progress}
 .daily-practice-item small,.daily-practice-duration{font-size:12px;color:#646464}
 .daily-practice>.description{font-size:12px;margin:12px 0 0}
 @media(max-width:480px){.daily-practice-options{width:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr)}.daily-practice-options .field{width:100%;min-width:0}.daily-practice-item{gap:8px}}
+
+.daily-practice-persistence{font-size:12px;color:#a41432;margin:6px 0 0}.daily-practice-persistence[hidden]{display:none!important}

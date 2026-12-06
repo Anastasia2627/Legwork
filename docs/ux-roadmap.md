@@ -24,9 +24,9 @@ Last updated: 2026-12-06. This is the single operational backlog for the researc
 - [x] P01 Saved lessons, public recently viewed, recently opened authorized lessons, repeat queue and personal library filters (45, 49, 58, 63, 75, 76). Commit 07ac5c5d71789adbe996e96f89dd42e89da89115. Device-local, account-separated.
 - [x] P02 Collapsible practice toolkit: 3s preparation, 30–180s timer, pause/resume/reset, manual reps, personal notes (23, 26, 29, 50). Commit a1502225f12af959fd824a4329797b502545da3e. Manual inputs, no verified claims.
 - [x] P03 Three-option self-assessment, clear selection, difficulty filter, update saved shelf in place (44, 49, 104). Acceptance: survives reload, isolated by account, does not change completion, updates all visible save buttons without loss of focus. Commit fe12b3d62ee7c1100898b05d9535239dcd8a32b4; quality/Docker/availability passed, Verify 47702191602 passed.
-- [ ] P04 Practice mode (implemented on candidate branch; pending main): large controls, no distractions, optional screen wake lock when supported; no overlays or altered YouTube controls (15, 21, 34, 35). Acceptance: user explicitly enables, release on exit/background, keyboard alternative. Implemented in P04 commit; wake lock is optional, unsupported/denied browsers show an explanation, no automatic reacquire, no video player changes.
-- [ ] P05 Personal notes autosave (implemented on candidate branch; pending main) with clear saved/error/unsaved state, bounded data and no teacher sharing (106). Acceptance: recover draft after reload, no false saved indicator, explicit clear. Debounced autosave, flush on blur/pagehide/background/route cleanup, explicit manual retry and clear/undo; no writes when untouched. Storage errors are visible.
-- [ ] P06 Personal daily practice plan (implemented on candidate branch; pending main) from accessible lessons, time budget, repeat queue, user-selected goals (36, 52–55, 57, 61–64). Acceptance: explain selection, no unsupported technique ranking; empty library directs to free/owned lessons. Local preferences (10/20/40/60 min; continue, review, balanced). At most three authorized classes, listed duration within budget; longer/unknown duration clearly separate. No new server writes.
+- [x] P04 Practice mode: large controls, no distractions, optional screen wake lock when supported; no overlays or altered YouTube controls (15, 21, 34, 35). Acceptance: user explicitly enables, release on exit/background, keyboard alternative. Implemented in P04 commit; wake lock is optional, unsupported/denied browsers show an explanation, no automatic reacquire, no video player changes.
+- [x] P05 Personal notes autosave with clear saved/error/unsaved state, bounded data and no teacher sharing (106). Acceptance: recover draft after reload, no false saved indicator, explicit clear. Debounced autosave, flush on blur/pagehide/background/route cleanup, explicit manual retry and clear/undo; no writes when untouched. Storage errors are visible.
+- [x] P06 Personal daily practice plan from accessible lessons, time budget, repeat queue, user-selected goals (36, 52–55, 57, 61–64). Acceptance: explain selection, no unsupported technique ranking; empty library directs to free/owned lessons. Local preferences (10/20/40/60 min; continue, review, balanced). At most three authorized classes, listed duration within budget; longer/unknown duration clearly separate. No new server writes.
 - [ ] P07 Activity calendar and weekly recap, separate opened/completed/manual practice, no mandatory streak or inflated minutes (40–42, 47, 56). Acceptance: local timezone, no invented history, no shame copy.
 - [ ] P08 Personal collections and training calendar (59, 147). Acceptance: rename/delete, local isolation, accessible lessons only for practice.
 - [ ] P09 Optional rhythm aid/metronome and eight-count (24, 25); explicit start, volume/mute, background pause, no claims about soundtrack BPM.
@@ -88,12 +88,19 @@ Last updated: 2026-12-06. This is the single operational backlog for the researc
 |---|---|---|
 | Motor UX and in-place study progress | d1bfa2fa61dc8cb938f536ad66508770ee9c16b1 | Verify 47700672090, quality 47700672126, Docker 47700672104, availability 47700672130 — success |
 | Personal practice lists | 07ac5c5d71789adbe996e96f89dd42e89da89115 | quality 47701608771, Docker 47701608731, availability 47701608774 — success; full Verify superseded |
-| Practice toolkit | a1502225f12af959fd824a4329797b502545da3e | quality 47701835069, Docker 47701835013, availability 47701835126 — success; full Verify not confirmed at roadmap creation |
+| Practice toolkit | a1502225f12af959fd824a4329797b502545da3e | quality 47701835069, Docker 47701835013, availability 47701835126 — success; Verify 47701835083 success |
 | Self-assessment + saved shelf | fe12b3d62ee7c1100898b05d9535239dcd8a32b4 | quality 47702191594, Docker 47702191666, availability 47702191685, Verify 47702191602 — success |
-| Focused practice mode | 632d58ea012eec91bdb577fada5be18e9a2d4cf4 | Verify 47702522123; Docker 47702522040; check before merge |
-| Notes autosave | 4ba6a3598389d794f5b3a4174d7c6c1c5639d762 | Docker 47702727638 success; Verify 47702727586 pending |
-| Daily practice plan | P06 candidate commit | pending CI and deployed verification |
+| Focused practice mode | 632d58ea012eec91bdb577fada5be18e9a2d4cf4 | Verify 47702522123, Docker 47702522040, main Verify 47703025252 — success |
+| Notes autosave | 4ba6a3598389d794f5b3a4174d7c6c1c5639d762 | Docker 47702727638, Verify 47702727586 — success |
+| Daily practice plan | 62bd9902a47b1c2f8219646d3d154fdf729cbae7 | Verify 47702988688, Docker 47702988585 — success |
+| P01–P06 consolidation | audit commit | pending CI and deployed verification |
 
 ## Next action
 
-Verify P04 and P05 fully before merging; verify P06 on its candidate branch. P07 follows only after these are green. V01 is a parallel research gate, not permission to weaken the policy. Update checkboxes and evidence in this file in the same commit as each completed batch. Keep deferred ideas visible instead of silently dropping them.
+P01–P06 implemented and prior candidate checks passed. Verify the consolidation commit before any P07 work. No new features until audit is green. V01 is a parallel research gate, not permission to weaken the policy. Update checkboxes and evidence in this file in the same commit as each completed batch. Keep deferred ideas visible instead of silently dropping them.
+
+### P01–P06 consolidation audit
+
+- Preserve temporary list/plan changes if browser writes fail; show honest persistence feedback, enforce bounded lists without silently discarding old favorites, clear in-memory account references on sign-out. Show all saved/repeat items rather than only the first six; restore empty catalog copy.
+- Preserve toolkit and syllabus state across focus-mode exit; timer uses a quiet accessible timer and avoids redundant DOM writes. Notes clarify shared-device visibility; exact text persists until explicit clear.
+- Balanced practice selects a fitting new/review pair when possible. Storage failures shown separately; goal focus action uses a real button instead of navigation. No new teacher work or features.

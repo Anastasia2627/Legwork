@@ -1,6 +1,6 @@
 import {translatePage,translateText} from './i18n.js';
-import {practiceLibrary} from './practice-library.js?v=5';
-import {mountDailyPractice} from './daily-practice.js?v=1';
+import {practiceLibrary} from './practice-library.js?v=6';
+import {mountDailyPractice} from './daily-practice.js?v=2';
 import {catalogSearch,exactCatalogFacet} from './catalog-search.js';
 import {MEDIA,mediaFigure} from './media.js';
 import {EDITORIAL_DEFAULTS} from './editorial-fallback.js';
@@ -8,7 +8,7 @@ import {accessibleLessons,learningProgress,courseLearningProgress,studentLearnin
 import {updateAdminLessonPreview,releaseAdminLessonPreviews} from './admin-lesson-preview.js';
 const loadEditorialEditor=()=>import('./editorial-admin.js');
 import {studentCertificatesMarkup,adminCertificatesMarkup,verifyCertificateView} from './certificates.js';
-const renderStudy=(...args)=>import('./learning.js?v=20261206-note-autosave').then(m=>m.renderStudy(...args));
+const renderStudy=(...args)=>import('./learning.js?v=20261206-practice-polish').then(m=>m.renderStudy(...args));
 import {beginCheckout,resumeCheckout,renderPaymentStatus,orderSelectionMarkup,paymentHistoryMarkup} from './checkout.js?v=20261126-payment-safety';
 const $=s=>document.querySelector(s),app=$('#app');
 const readCart=()=>{try{const v=JSON.parse(localStorage.getItem('legwork_cart')||'[]');return Array.isArray(v)?[...new Set(v.filter(Number.isSafeInteger))].slice(0,30):[]}catch{return []}};
@@ -22,9 +22,9 @@ const practice=()=>{const owner=state.user?.id||null;if(!practiceStore||practice
 const savedButton=(id)=>{const active=practice().has('saved',Number(id));return '<button type="button" class="practice-save'+(active?' is-saved':'')+'" data-practice-save="'+Number(id)+'" aria-pressed="'+active+'" aria-label="'+t('Save class','Guardar clase')+'"><span aria-hidden="true">'+(active?'♥':'♡')+'</span><span>'+ (active?t('Saved','Guardada'):t('Save','Guardar'))+'</span></button>'};
 const ratingText=value=>({comfortable:t('Comfortable','Me resulta fácil'),repeat:t('Needs practice','Necesita práctica'),difficult:t('Challenging','Difícil')})[value]||'';
 const savedState=(button,active)=>{button.classList.toggle('is-saved',active);button.setAttribute('aria-pressed',String(active));button.innerHTML='<span aria-hidden="true">'+(active?'♥':'♡')+'</span><span>'+(active?t('Saved','Guardada'):t('Save','Guardar'))+'</span>'};
-const practiceRows=(kind,items,study=false)=>practice().list(kind).map(id=>items.find(l=>Number(l.id)===id)).filter(Boolean).slice(0,6).map(l=>lessonCard(l,study)).join('');
+const practiceRows=(kind,items,study=false)=>practice().list(kind).map(id=>items.find(l=>Number(l.id)===id)).filter(Boolean).slice(0,kind==='saved'||kind==='review'?200:6).map(l=>lessonCard(l,study)).join('');
 const practiceShelf=(title,rows)=>rows?'<section class="practice-shelf"><div class="shop-shelf-title"><h3>'+title+'</h3></div><div class="shop-lesson-rail">'+rows+'</div></section>':'';
-const clearAccountState=()=>{if(state.user){for(const id of ['courseForm','lessonForm'])try{sessionStorage.removeItem('legwork_creation_draft_v1_'+state.user.id+'_'+id)}catch{}}state.user=null;state.dashboard=null;state.admin=null;state.tab='overview';state.libraryFilter='all';state.libraryCourse=null;};
+const clearAccountState=()=>{practiceStore=null;practiceOwner=null;if(state.user){for(const id of ['courseForm','lessonForm'])try{sessionStorage.removeItem('legwork_creation_draft_v1_'+state.user.id+'_'+id)}catch{}}state.user=null;state.dashboard=null;state.admin=null;state.tab='overview';state.libraryFilter='all';state.libraryCourse=null;};
 const api=async(url,method='GET',data,{signal}={})=>{
  const previousUser=state.user;
  let r;
@@ -590,7 +590,7 @@ function shop(){
   '<div class="shop-catalog"><div class="shop-search-row"><label class="sr-only" for="shopSearch">Search classes by name or hashtag</label><input class="field" id="shopSearch" type="search" placeholder="Search a lesson or #hashtag (#kneecircle, #legwave)" value="'+esc(query.search)+'"><button type="button" id="shopSearchApply" aria-label="Search classes">Search</button><button type="button" id="shopFiltersToggle" aria-controls="shopFilterPanel" aria-expanded="false">Filters <span aria-hidden="true">☷</span></button></div>'+
   '<nav class="shop-category-links" aria-label="Class directions"><a href="#/shop" '+(!query.category?'aria-current="page"':'')+'>All</a>'+categoryLinks+'</nav><div class="shop-catalog-tools"><span class="shop-catalog-count" role="status">'+entries.length+' '+t('classes & bundles','clases y paquetes')+'</span>'+sortControl+'</div>'+
   (active?'<div class="shop-results-head"><div><p class="shop-overline">FILTERED CLASSES</p><h2>Search results</h2></div><div class="shop-results-meta">'+(lessons.length+bundles.length)+' '+t('found','resultados')+'</div></div><div class="shop-active-filters">'+activeChips+'<button type="button" class="shop-clear" data-shop-clear="1">Clear all</button></div><div class="shop-results-grid">'+(results||'<div class="shop-empty"><h3>'+t('No matching classes','No hay clases coincidentes')+'</h3><p>'+t('Try fewer search words or remove a filter.','Prueba con menos palabras o elimina un filtro.')+'</p><button type="button" class="btn btn-outline" data-shop-clear="1">'+t('Clear all filters','Borrar filtros')+'</button></div>')+'</div>':
-  ('<div id="shopSavedShelf">'+practiceShelf(t('Saved classes','Clases guardadas'),practiceRows('saved',state.lessons))+'</div>'+practiceShelf(t('Recently viewed','Vistas recientemente'),practiceRows('recent',state.lessons))+categories.map(shelf).join(''))||'<p class="shop-empty">Classes will appear here once the school library is published.</p>')+
+  '<div id="shopSavedShelf">'+practiceShelf(t('Saved classes','Clases guardadas'),practiceRows('saved',state.lessons))+'</div>'+practiceShelf(t('Recently viewed','Vistas recientemente'),practiceRows('recent',state.lessons))+(categories.map(shelf).join('')||'<p class="shop-empty">Classes will appear here once the school library is published.</p>'))+
   (state.courses.length?'<div class="shop-course-link"><div><span>'+t('FULL COURSES','CURSOS COMPLETOS')+'</span><h2>'+t('EXPLORE THE FULL PROGRAMS','EXPLORA LOS PROGRAMAS COMPLETOS')+'</h2></div><a class="btn btn-red" href="#/'+courseEntryRoute()+'">'+t('See courses','Ver cursos')+'</a></div>':'')+
   '<section class="shop-faq"><p class="shop-overline">QUESTIONS</p><h2>Good to know</h2>'+editableFaq('shop',[
    ['How do I access a class?','Purchased lessons appear in your account after payment has been verified.'],
@@ -2080,7 +2080,8 @@ if(button.dataset.showtab){e.preventDefault();document.querySelectorAll('[data-s
 if(button.dataset.practiceSave){
  const id=Number(button.dataset.practiceSave);
  if(!Number.isSafeInteger(id)||id<1)return;
- const active=practice().toggle('saved',id);
+ const active=practice().toggle('saved',id),storageState=practice().listState();
+ if(storageState==='full'){notice(t('Saved list is full. Remove a class first.','La lista está llena. Elimina una clase primero.'));return}
  document.querySelectorAll('[data-practice-save="'+id+'"]').forEach(control=>savedState(control,active));
  const shelf=$('#shopSavedShelf');
  if(shelf){
@@ -2089,7 +2090,7 @@ if(button.dataset.practiceSave){
   const rail=shelf.querySelector('.shop-lesson-rail');if(rail)rail.scrollLeft=scroll;
   if(inside){const replacement=[...document.querySelectorAll('[data-practice-save="'+id+'"]')].find(control=>!shelf.contains(control));(replacement||shelf.querySelector('[data-practice-save]')||$('#shopSearch'))?.focus({preventScroll:true})}
  }
- notice(active?t('Class saved on this device','Clase guardada en este dispositivo'):t('Class removed from saved','Clase eliminada de guardadas'));
+ notice(storageState==='temporary'?t('Updated for this visit only. Browser storage is unavailable.','Actualizada solo para esta visita. El almacenamiento no está disponible.'):active?t('Class saved on this device','Clase guardada en este dispositivo'):t('Class removed from saved','Clase eliminada de guardadas'));
  if(state.tab==='lessons'&&state.libraryFilter==='saved'&&$('#studentLibraryMount'))refreshStudentLibrary('saved');
  return;
 }

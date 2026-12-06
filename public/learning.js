@@ -2,8 +2,8 @@
  * Student lesson workspace: two-column desktop player, collapsible mobile syllabus.
  * Lesson metadata and individual playback grants are issued by separate authorized APIs.
  */
-import {mountPracticeTools} from './practice-tools.js?v=3';
-import {mountPracticeMode} from './practice-mode.js?v=1';
+import {mountPracticeTools} from './practice-tools.js?v=4';
+import {mountPracticeMode} from './practice-mode.js?v=2';
 const htmlEscape=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const el=(tag,attrs,children)=>{
  const element=document.createElement(tag);
@@ -86,7 +86,7 @@ export async function renderStudy(id,{api,layout,notice,lang,practice}){
  '</article></div>';
  layout(container);
  const study=document.querySelector('.study-content');
- study?.querySelector('#studyRepeat')?.addEventListener('click',event=>{const button=event.currentTarget,active=practice?.toggle('review',Number(l.id))===true;button.setAttribute('aria-pressed',String(active));button.textContent=active?label('✓ Marked for repeat','✓ Marcada para repasar'):label('↻ Repeat later','↻ Repasar después');notice(active?label('Added to your repeat list','Añadida a tu lista de repaso'):label('Removed from repeat list','Eliminada de la lista de repaso'))});
+ study?.querySelector('#studyRepeat')?.addEventListener('click',event=>{const button=event.currentTarget,active=practice?.toggle('review',Number(l.id))===true,storageState=practice?.listState();if(storageState==='full'){notice(label('Repeat list is full. Remove a class first.','La lista está llena. Elimina una clase primero.'));return}button.setAttribute('aria-pressed',String(active));button.textContent=active?label('✓ Marked for repeat','✓ Marcada para repasar'):label('↻ Repeat later','↻ Repasar después');notice(storageState==='temporary'?label('Updated for this visit only. Browser storage is unavailable.','Actualizada solo para esta visita. El almacenamiento no está disponible.'):active?label('Added to your repeat list','Añadida a tu lista de repaso'):label('Removed from repeat list','Eliminada de la lista de repaso'))});
  if(hasStructured&&study){
   const sections=[...study.querySelectorAll(':scope > .study-content-block,:scope > .study-materials,:scope > .study-homework,:scope > #studyVideoHost')];
   const jump=el('nav',{className:'study-section-nav','aria-label':label('In this lesson','En esta clase')});

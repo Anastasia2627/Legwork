@@ -57,6 +57,8 @@ test('Student account shows true owned progress and clear lesson completion',asy
  await page.locator('#studyPracticeMode').press('Enter');
  await expect(page.locator('.study-shell')).not.toHaveClass(/is-practice-mode/);
  await expect(page.locator('#studyKeepAwake')).not.toBeVisible();
+ await expect(page.locator('.practice-toolbox')).toHaveJSProperty('open',true);
+ await expect(page.getByRole('timer')).toHaveAttribute('aria-live','off');
  await page.locator('.study-content').evaluate(node=>node.dataset.testPreserved='yes');
  await page.locator('#studyComplete').click();
  await expect(page.locator('#studyComplete')).toContainText(/Completed|Completada/);

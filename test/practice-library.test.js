@@ -40,3 +40,17 @@ test('Daily practice preferences are bounded and isolated per account',()=>{
  assert.deepEqual(practiceLibrary(2,storage).planOptions(),{budget:20,goal:'balanced'});
  a.savePlanOptions({budget:0,goal:'bad'});assert.deepEqual(a.planOptions(),{budget:20,goal:'balanced'});
 });
+
+test('Read-only storage preserves the current visit without falsely claiming persistence',()=>{
+ const map=new Map([['legwork_practice_v1_1','{"saved":[1]}'],['legwork_practice_v1_1_plan','{"budget":20,"goal":"balanced"}']]);
+ const storage={getItem:k=>map.get(k)??null,setItem(){throw Error('quota')}};
+ const a=practiceLibrary(1,storage);assert.equal(a.toggle('saved',2),true);assert.equal(a.listState(),'temporary');assert.deepEqual(a.list('saved'),[2,1]);
+ assert.equal(a.savePlanOptions({budget:60,goal:'repeat'}),false);assert.deepEqual(a.planOptions(),{budget:60,goal:'repeat'});
+ assert.deepEqual(practiceLibrary(1,storage).list('saved'),[1]);
+});
+test('Saved capacity does not silently discard existing favorites; clearing storage resets persisted lists',()=>{
+ const map=new Map(),storage={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v)};
+ const a=practiceLibrary(1,storage);for(let i=1;i<=200;i++)a.toggle('saved',i);
+ assert.equal(a.toggle('saved',201),false);assert.equal(a.listState(),'full');assert.equal(a.has('saved',1),true);assert.equal(a.list('saved').length,200);
+ map.clear();assert.deepEqual(a.list('saved'),[]);
+});

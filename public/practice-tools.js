@@ -46,7 +46,7 @@ export function mountPracticeTools(root,{label,practice,lessonId}){
  timer.append(node('h3',{},label('Practice timer','Temporizador')));
  const duration=node('select',{class:'field','aria-label':label('Practice duration','Duración de práctica')});
  for(const seconds of [30,60,120,180]){const option=node('option',{value:seconds},seconds<60?seconds+' s':seconds/60+' min');if(seconds===60)option.selected=true;duration.append(option)}
- const time=node('output',{class:'practice-time','aria-label':label('Remaining time','Tiempo restante')},'01:00');
+ const time=node('output',{class:'practice-time',role:'timer','aria-live':'off','aria-label':label('Remaining time','Tiempo restante')},'01:00');
  const status=node('p',{class:'practice-tool-status',role:'status'});
  const row=node('div',{class:'practice-tool-row'});
  const start=node('button',{type:'button',class:'btn btn-dark btn-small','data-practice-timer':'start'},label('Start','Empezar'));
@@ -66,10 +66,10 @@ export function mountPracticeTools(root,{label,practice,lessonId}){
  const notePanel=node('section',{class:'practice-tool-panel'});
  const noteLabel=node('label',{for:'practicePersonalNote'},label('Personal notes','Notas personales'));
  const textarea=node('textarea',{id:'practicePersonalNote',class:'field',maxlength:1000,rows:4,placeholder:label('What worked? What should you repeat?','¿Qué salió bien? ¿Qué debes repasar?')});
- textarea.value=practice?.note(lessonId)||'';
+ textarea.value=practice?.note(lessonId)||'';textarea.setAttribute('aria-describedby','practiceNotePrivacy');
  const save=node('button',{type:'button',class:'btn btn-outline btn-small'},label('Save note','Guardar nota'));
  const noteStatus=node('span',{role:'status',class:'practice-tool-status','data-note-state':'idle'},label('Changes are saved automatically on this device.','Los cambios se guardan automáticamente en este dispositivo.'));
- const privacy=node('small',{class:'practice-note-privacy'},label('Private to this browser. Avoid sensitive information.','Privadas en este navegador. Evita información sensible.'));
+ const privacy=node('small',{id:'practiceNotePrivacy',class:'practice-note-privacy'},label('Stored in this browser, not sent to your teacher. Other people with access to this browser may see them.','Se guardan en este navegador, no se envían a tu profesora. Otras personas con acceso a este navegador podrían verlas.'));
  const noteActions=node('div',{class:'practice-tool-row'});
  const erase=node('button',{type:'button',class:'btn btn-outline btn-small','data-practice-note-clear':'1'},label('Clear note','Borrar nota'));
  const undo=node('button',{type:'button',class:'btn btn-outline btn-small'},label('Undo clear','Deshacer borrado'));undo.hidden=true;
@@ -107,12 +107,12 @@ export function mountPracticeTools(root,{label,practice,lessonId}){
  const update=()=>{
   if(disposed)return;
   const {phase,seconds}=clock.snapshot();
-  time.textContent=phase==='ready'?String(seconds):String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
+  const display=phase==='ready'?String(seconds):String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');if(time.textContent!==display)time.textContent=display;
   if(phase!==lastPhase){
    status.textContent=({idle:label('Ready when you are','Cuando estés lista'),ready:label('Get into position','Colócate en posición'),running:label('Practice in progress','Práctica en curso'),paused:label('Paused','En pausa'),done:label('Time is up. Rest if you need to.','Tiempo terminado. Descansa si lo necesitas.')})[phase];
    lastPhase=phase;
   }
-  start.textContent=phase==='running'||phase==='ready'?label('Pause','Pausar'):phase==='paused'?label('Resume','Continuar'):label('Start','Empezar');
+  const action=phase==='running'||phase==='ready'?label('Pause','Pausar'):phase==='paused'?label('Resume','Continuar'):label('Start','Empezar');if(start.textContent!==action)start.textContent=action;
   duration.disabled=phase==='running'||phase==='ready'||phase==='paused';
   if(!['ready','running'].includes(phase)&&interval!==null){clearInterval(interval);interval=null}
  };
