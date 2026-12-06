@@ -50,8 +50,15 @@ try {
   assert(lessons.ok && lessonBody.lessons?.length, 'Cloudflare lost lesson catalog');
   assert(!JSON.stringify(lessonBody).includes('video_url'), 'Public catalog exposes private video URL');
 
-  const home = await fetch(origin+'/');
-  assert(home.ok && (await home.text()).includes('/css/premium.css'), 'Static homepage styles missing');
+  const home = await fetch(origin+'/',{redirect:'manual'});
+  const html=await home.text();
+  assert(home.ok && html.includes('/css/premium.css') && html.includes('/app.js?v='), 'Static homepage shell missing; HTTP '+home.status+'; content type '+home.headers.get('content-type')+'; redirect '+(home.headers.get('location')||'none')+'; body length '+html.length);
+  const css=await fetch(origin+'/css/reference-2026.css');
+  assert(css.ok && (css.headers.get('content-type')||'').includes('text/css') && (await css.text()).includes('.home-hero'), 'Public stylesheet asset unavailable');
+  for(const route of ['/course','/shop','/mentorship','/es']){
+    const page=await fetch(origin+route,{redirect:'manual'});
+    assert(page.ok&&(await page.text()).includes('/app.js?v='),'Public HTML route '+route+' failed: HTTP '+page.status);
+  }
 
   const privatePage = await fetch(origin+'/api/dashboard');
   assert(privatePage.status === 401, 'Private dashboard accessible without authentication');
