@@ -915,7 +915,7 @@ function renderAdminContentReadiness(a){
   [t('Course reviews','Opiniones del curso'),Array.from({length:10},(_,i)=>'course_review_'+(i+1))],
   [t('Mentorship example','Ejemplo de mentoría'),['mentorship_example']]
  ];
- const checklist='<div class="admin-launch-checklist"><h4>'+t('PUBLIC CONTENT CHECK','REVISIÓN DEL CONTENIDO PÚBLICO')+'</h4>'+checks.map(([label,keys])=>{const filled=keys.filter(key=>media[key]?.url||(key==='mentorship_example'&&media.mentorship_example_video?.url)||(/^(home_workshop|home_review|course_review|mentorship_review)_\d+$/.test(key)&&media[key.replace(/_(\d+)$/,'_video_$1')]?.url)).length;return '<div class="admin-launch-check-row"><span>'+esc(label)+'</span><strong class="'+(filled===keys.length?'is-filled':'')+'">'+filled+' / '+keys.length+'</strong></div>'}).join('')+'<p class="description">'+t('Counts configured slots, not verified permissions or successful playback. Manage them in Website & media.','Cuenta los campos configurados, no los permisos ni la reproducción verificada. Edítalos en Sitio y medios.')+'</p></div>';
+ const checklist='<div class="admin-launch-checklist"><h4>'+t('PUBLIC CONTENT CHECK','REVISIÓN DEL CONTENIDO PÚBLICO')+'</h4>'+checks.map(([label,keys])=>{const filled=keys.filter(key=>media[key]?.url||(key==='mentorship_example'&&media.mentorship_example_video?.url)||(/^(home_workshop|home_review|course_review|mentorship_review)_\d+$/.test(key)&&media[key.replace(/_(\d+)$/,'_video_$1')]?.url)).length;return '<div class="admin-launch-check-row" data-check-slots="'+esc(keys.join(','))+'"><span>'+esc(label)+'</span><strong class="'+(filled===keys.length?'is-filled':'')+'">'+filled+' / '+keys.length+'</strong></div>'}).join('')+'<p class="description">'+t('Counts configured slots, not verified permissions or successful playback. Manage them in Website & media.','Cuenta los campos configurados, no los permisos ni la reproducción verificada. Edítalos en Sitio y medios.')+'</p></div>';
  const hasVideo=l=>Number(l.structured_video_count)>0||Boolean(String(l.video_url||'').trim());
  const videos=lessons.filter(l=>!hasVideo(l));
  const covers=lessons.filter(l=>!String(l.cover_url||'').trim());
@@ -1064,7 +1064,7 @@ async function adminMediaPanel(){
  const root=$('#adminMount'),data=await api('/admin/media');
  if(!root||root!==$('#adminMount'))return;
  const slots=data.slots.map(asset=>{
-  const preview=asset.url?'<p class="description">Current: <a href="'+esc(asset.url)+'" target="_blank" rel="noopener noreferrer">Open approved media</a></p>':'<p class="description">No asset set. The website uses its current fallback.</p>';
+  const preview=asset.url?'<p class="description media-current-preview">Current: <a href="'+esc(asset.url)+'" target="_blank" rel="noopener noreferrer">Open approved media</a></p>':'<p class="description media-current-preview">No asset set. The website uses its current fallback.</p>';
   return '<details class="item-row media-admin-row" data-media-type="'+esc(asset.type)+'" data-media-filled="'+(asset.url?'yes':'no')+'" data-media-search="'+esc((asset.label+' '+asset.key).toLowerCase())+'"><summary><strong>'+esc(asset.label)+'</strong> <span class="badge-label">'+(asset.url?'SET':'EMPTY')+'</span></summary>'+
     '<form class="form" data-media-slot="'+esc(asset.key)+'">'+
     '<p class="description">Only publish media you own or have permission to use. This is a public '+esc(asset.type)+' slot; never paste private lesson recordings here.</p>'+preview+
@@ -1072,12 +1072,12 @@ async function adminMediaPanel(){
     '<label>Alternative text (required for images)<input class="field" name="alt" maxlength="160" value="'+esc(asset.alt||'')+'"></label>'+
     '<label>Photographer / source credit<input class="field" name="credit" maxlength="150" value="'+esc(asset.credit||'')+'"></label>'+
     '<label>Credit link (optional)<input class="field" type="url" name="source_url" value="'+esc(asset.source_url||'')+'"></label>'+
-    '<button class="btn btn-dark" type="submit">Save media</button></form></details>';
+    '<div class="media-save-actions"><button class="btn btn-dark" type="submit">Save media</button><button class="btn btn-outline" type="button" data-clear-media="'+esc(asset.key)+'">'+t('Remove media','Eliminar medio')+'</button></div><p class="description media-save-result" role="status"></p></form></details>';
  }).join('');
  root.insertAdjacentHTML('beforeend','<h3>PUBLIC MEDIA LIBRARY</h3><p class="description">Manage approved photographs, promotional videos, social profiles and legal links without editing code. Blank link slots are hidden on the public site. Lesson covers are edited separately under Edit Full Lesson Details.</p><div class="admin-media-browser"><div class="admin-media-toolbar"><label>'+t('Search media','Buscar medios')+'<input class="field" type="search" id="adminMediaSearch" placeholder="'+t('Page, slot or keyword','Página, campo o palabra clave')+'"></label><label>'+t('Type','Tipo')+'<select class="field" id="adminMediaType"><option value="all">'+t('All types','Todos los tipos')+'</option><option value="image">'+t('Images','Imágenes')+'</option><option value="video">'+t('Videos','Vídeos')+'</option><option value="link">'+t('Links','Enlaces')+'</option></select></label><label>'+t('Status','Estado')+'<select class="field" id="adminMediaStatus"><option value="all">'+t('All slots','Todos los campos')+'</option><option value="no">'+t('Missing','Sin contenido')+'</option><option value="yes">'+t('Configured','Configurados')+'</option></select></label></div><p class="description" role="status" id="adminMediaCount"></p><div class="stack">'+slots+'</div></div>');
  const browser=root.querySelector('.admin-media-browser'),search=browser.querySelector('#adminMediaSearch'),type=browser.querySelector('#adminMediaType'),status=browser.querySelector('#adminMediaStatus');
  const update=()=>{const words=search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);let visible=0;for(const row of browser.querySelectorAll('.media-admin-row')){const match=words.every(word=>row.dataset.mediaSearch.includes(word))&&(type.value==='all'||type.value===row.dataset.mediaType)&&(status.value==='all'||status.value===row.dataset.mediaFilled);row.hidden=!match;if(match)visible++}browser.querySelector('#adminMediaCount').textContent=visible+' / '+data.slots.length+' '+t('media slots','campos de medios')};
- search.addEventListener('input',update);type.addEventListener('change',update);status.addEventListener('change',update);update();
+ search.addEventListener('input',update);type.addEventListener('change',update);status.addEventListener('change',update);browser.addEventListener('media-updated',update);update();
 }
 async function adminExtras(a){
  const status=state.homeworkQueueStatus||'pending',page=Number(state.homeworkQueuePage)||0,limit=15;
@@ -1526,7 +1526,35 @@ else if(form.dataset.feedback){
  const submit=form.querySelector('button[type="submit"]');if(submit?.disabled)return;if(submit)submit.disabled=true;
  try{await api('/admin/mentorships/'+form.dataset.feedback,'PATCH',{feedback:data.feedback,...(recommendations?{recommendations}:{})});notice('Feedback sent to student account');await adminPanel()}finally{if(submit)submit.disabled=false}
 }
-else if(form.dataset.mediaSlot){const selected=form.querySelector('[name="upload_image"]')?.files?.[0];if(selected?.size)data.url=await uploadPublicImage(selected);delete data.upload_image;const result=await api('/admin/media/'+encodeURIComponent(form.dataset.mediaSlot),'PATCH',data);state.media=(await api('/media')).assets;notice('Media updated');await adminPanel();return}
+else if(form.dataset.mediaSlot){
+ const submit=form.querySelector('button[type="submit"]');if(submit.disabled)return;
+ submit.disabled=true;const user=state.user,key=form.dataset.mediaSlot;
+ try{
+  const selected=form.querySelector('[name="upload_image"]')?.files?.[0];if(selected?.size)data.url=await uploadPublicImage(selected);delete data.upload_image;
+  const result=await api('/admin/media/'+encodeURIComponent(key),'PATCH',data);
+  if(state.user!==user)return;
+  if(result.asset)state.media[key]=result.asset;else delete state.media[key];
+  if(form.isConnected){
+   const row=form.closest('.media-admin-row'),asset=result.asset,preview=form.querySelector('.media-current-preview'),badge=row.querySelector('summary .badge-label');
+   row.dataset.mediaFilled=asset?'yes':'no';badge.textContent=asset?'SET':'EMPTY';
+   for(const name of ['url','alt','credit','source_url'])form.elements[name].value=asset?.[name]||'';
+   if(form.elements.upload_image)form.elements.upload_image.value='';
+   preview.replaceChildren();
+   if(asset){const link=document.createElement('a');link.href=asset.url;link.target='_blank';link.rel='noopener noreferrer';link.textContent=t('Open approved media','Abrir medio aprobado');preview.append(t('Current: ','Actual: '),link)}
+   else preview.textContent=t('No asset set. The website uses its current fallback.','Sin medio asignado. El sitio utiliza la alternativa actual.');
+   form.querySelector('.media-save-result').textContent=t('Saved','Guardado');
+   // Keep the saved card visible even when the missing-media filter no longer matches.
+   const browser=row.closest('.admin-media-browser');if(browser.querySelector('#adminMediaStatus').value!=='all'&&browser.querySelector('#adminMediaStatus').value!==row.dataset.mediaFilled)browser.querySelector('#adminMediaStatus').value='all';
+   browser.dispatchEvent(new Event('media-updated'));
+  }
+  for(const check of document.querySelectorAll('[data-check-slots]')){
+   const keys=check.dataset.checkSlots.split(','),filled=keys.filter(k=>state.media[k]?.url||(k==='mentorship_example'&&state.media.mentorship_example_video?.url)||(/^(home_workshop|home_review|course_review|mentorship_review)_\d+$/.test(k)&&state.media[k.replace(/_(\d+)$/,'_video_$1')]?.url)).length;
+   const count=check.querySelector('strong');count.textContent=filled+' / '+keys.length;count.classList.toggle('is-filled',filled===keys.length);
+  }
+  notice('Media updated');
+ }finally{submit.disabled=false}
+ return
+}
 else if(form.dataset.courseEdit){const editorContext=captureAdminEditorContext(form);await api('/admin/courses/'+form.dataset.courseEdit,'PATCH',{...data,price:Number(data.price),guru_price:Number(data.guru_price)});await refreshPublicCatalog();await refreshAdminEditor(editorContext);notice('Course updated')}
 else if(form.dataset.lessonFull){const editorContext=captureAdminEditorContext(form);const selected=form.querySelector('[name="upload_image"]')?.files?.[0];if(selected?.size)data.cover_url=await uploadPublicImage(selected);delete data.upload_image;await api('/admin/lessons/'+form.dataset.lessonFull+'/full','PATCH',{...data,price:Number(data.price),duration:Number(data.duration),sort_order:Number(data.sort_order),free:form.querySelector('[name=free]').checked});state.lessons=(await api('/lessons')).lessons;await refreshAdminEditor(editorContext);notice('Lesson details updated')}
 else if(form.id==='bundleCreateForm'||form.dataset.bundleEdit){
@@ -1647,6 +1675,13 @@ if(target.id==='shopFilterShade'){e.preventDefault();document.querySelector('#sh
    notice(t('Course published','Curso publicado'));
   }finally{button.disabled=false;}
   return;
+ }
+ if(button.dataset.clearMedia){
+ const form=button.closest('form');if(!form||form.querySelector('button[type="submit"]').disabled)return;
+ if(!askConfirmation(t('Remove this public media from the website? This does not delete the original file.','¿Eliminar este medio del sitio? No se borra el archivo original.')))return;
+ for(const name of ['url','alt','credit','source_url'])form.elements[name].value='';
+ if(form.elements.upload_image)form.elements.upload_image.value='';
+ form.requestSubmit();return
  }
  if(button.dataset.jumpAdmin){
   e.preventDefault();
