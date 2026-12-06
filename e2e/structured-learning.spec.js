@@ -10,6 +10,9 @@ test('Structured classroom displays source sections and opens clips only on requ
  await page.goto('/#/study/2');
  await expect(page.locator('.study-title')).toContainText(lesson.title);
  await expect(page.locator('.study-group-heading')).toHaveCount(2);
+ await expect(page.getByRole('progressbar',{name:'Course progress'})).toHaveAttribute('aria-valuenow','0');
+ await page.locator('.study-section-nav').getByRole('button',{name:'Main tutorial',exact:true}).click();
+ await expect(page.locator('.study-main-tutorial h2')).toBeFocused();
  await expect(page.locator('.study-instruction')).toContainText(['Welcome to the class.','Watch closely.','Practise the move.','See you next time.']);
  await expect(page.locator('.study-video-card')).toHaveCount(4);
  await expect(page.locator('.study-content iframe')).toHaveCount(0);
