@@ -14,7 +14,7 @@ export function mountLessonContentEditor(root,lessons,{api,notice,lang}){
  const heading=el('h3',{text:t('LESSON CONTENT','CONTENIDO DE LA CLASE')});
  const description=el('p',{className:'description',text:t('Build the private lesson in sections. Paid video links are never included in the public catalog.','Organiza la clase privada por secciones. Los enlaces de pago no aparecen en el catálogo público.')});
  const select=el('select',{className:'field','aria-label':t('Choose a lesson','Elige una clase')});
- for(const lesson of lessons)select.append(el('option',{value:lesson.id,text:lesson.title}));
+ for(const lesson of lessons)select.append(el('option',{value:lesson.id,text:lesson.title+' · #'+lesson.id+(lesson.published===0?' · '+t('Draft','Borrador'):'')}));
  const status=el('p',{className:'description',role:'status'});
  const body=el('div',{className:'lesson-content-editor-body'});
  root.append(heading,description,el('label',{text:t('Select lesson','Seleccionar clase')},[select]),status,body);
@@ -53,10 +53,29 @@ export function mountLessonContentEditor(root,lessons,{api,notice,lang}){
  const source=el('select',{className:'field','aria-label':t('Source lesson','Clase de origen')});
  const apply=el('button',{type:'button',className:'btn btn-outline',text:t('Load into selected lesson editor','Cargar en el editor seleccionado')});apply.disabled=true;
  const importStatus=el('p',{role:'status',className:'description'});
- importPanel.append(el('summary',{text:t('Import private lesson content','Importar contenido privado')}),el('p',{className:'description',text:t('Choose a private JSON file and review the target lesson before saving. This will not change lesson titles, prices or enrollment.','Elige un JSON privado y revisa la clase de destino antes de guardar. No cambia títulos, precios ni matrículas.')}),file,source,apply,importStatus);
+ const matchInfo=el('p',{className:'description',role:'status'});
+ const importProgress=el('p',{className:'description',role:'status'});
+ const matchButton=el('button',{type:'button',className:'btn btn-outline btn-small',text:t('Select matching lesson','Seleccionar clase coincidente')});
+ matchButton.disabled=true;
+ const savedSources=new Map();
+ let pendingSource=null;
+ const normalized=value=>String(value||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+ const updateImport=()=>{
+  const index=Number(source.value),row=imported[index];
+  importProgress.textContent=imported.length?t('Saved from this file: ','Guardadas de este archivo: ')+savedSources.size+' / '+imported.length:'';
+  if(!row){matchInfo.textContent='';matchButton.disabled=true;return}
+  const matches=lessons.filter(lesson=>normalized(lesson.title)===normalized(row.title));
+  const target=lessons.find(lesson=>Number(lesson.id)===active);
+  matchInfo.textContent=t('Current target: ','Destino actual: ')+(target?.title||'')+' · #'+active+' — '+(matches.length===1?t('One exact title match found.','Una coincidencia exacta de título.'):matches.length>1?t('Several matching titles; select manually.','Varios títulos coinciden; selecciona manualmente.'):t('No exact title match; select the correct lesson manually.','Sin coincidencia exacta; selecciona la clase correcta.'));
+  if(savedSources.has(index))matchInfo.textContent+=' '+t('Already saved to lesson #','Ya guardada en la clase #')+savedSources.get(index)+'.';
+  matchButton.disabled=matches.length!==1||Number(matches[0].id)===active||saving||previewSaving;
+  matchButton.onclick=()=>{if(matchButton.disabled)return;const previous=select.value;select.value=String(matches[0].id);select.dispatchEvent(new Event('change'));if(select.value===previous)updateImport()};
+ };
+ source.addEventListener('change',updateImport);
+ importPanel.append(el('summary',{text:t('Import private lesson content','Importar contenido privado')}),el('p',{className:'description',text:t('Choose a private JSON file and review the target lesson before saving. This will not change lesson titles, prices or enrollment.','Elige un JSON privado y revisa la clase de destino antes de guardar. No cambia títulos, precios ni matrículas.')}),file,source,matchInfo,matchButton,apply,importStatus,importProgress);
  root.insertBefore(importPanel,body);
  file.addEventListener('change',async()=>{
-  const selected=file.files?.[0];imported=[];source.replaceChildren();apply.disabled=true;
+  const selected=file.files?.[0];imported=[];savedSources.clear();pendingSource=null;source.replaceChildren();apply.disabled=true;updateImport();
   if(!selected)return;
   try{
    if(selected.size>1024*1024)throw Error(t('File exceeds 1 MiB','El archivo supera 1 MiB'));
@@ -64,15 +83,16 @@ export function mountLessonContentEditor(root,lessons,{api,notice,lang}){
    if(parsed.schema!=='legwork-lesson-content-v1'||!Array.isArray(parsed.lessons)||parsed.lessons.length>100||!parsed.lessons.length)throw Error(t('Unsupported import file','Archivo de importación no compatible'));
    const texts=['intro','preparation_notes','tutorial_notes','homework','closing'];const videoKeys=['intro_videos','preparation','tutorials','examples','closing_videos'];
    for(const row of parsed.lessons){if(!row||typeof row.title!=='string'||!row.content||!['prestart','tutorial','unassigned'].includes(row.content.group)||texts.some(key=>typeof row.content[key]!=='string')||videoKeys.some(key=>!Array.isArray(row.content[key])||row.content[key].length>12||row.content[key].some(video=>!video||typeof video.title!=='string'||typeof video.url!=='string')))throw Error(t('Invalid lesson content in file','Contenido de clase inválido en el archivo'))}
-   imported=parsed.lessons;imported.forEach((row,i)=>source.append(el('option',{value:i,text:row.title})));
+   imported=parsed.lessons;imported.forEach((row,i)=>source.append(el('option',{value:i,text:String(i+1).padStart(2,'0')+' · '+row.title})));updateImport();
    apply.disabled=loadedRevision===null||saving;importStatus.textContent=imported.length+' '+t('source lessons ready for review','clases de origen listas para revisar');
   }catch(error){importStatus.textContent=error.message}
  });
  apply.addEventListener('click',()=>{
-  const row=imported[Number(source.value)];if(!row||loadedRevision===null||saving)return;
+  const row=imported[Number(source.value)];if(!row||loadedRevision===null||saving||previewSaving)return;
   const target=lessons.find(lesson=>Number(lesson.id)===active);
   if(!window.confirm(t('Load source: ','Cargar origen: ')+row.title+' → '+(target?.title||active)+t('? This replaces the editor fields only, until you explicitly save.','? Solo reemplaza los campos del editor hasta que guardes.')))return;
-  render({...row.content,revision:loadedRevision});dirty=true;status.textContent=t('Imported into editor · not saved','Importado al editor · sin guardar');
+  if(target?.published===1&&!window.confirm(t('This lesson is published. Saving will immediately replace its private content for authorized students. Continue editing?','Esta clase está publicada. Guardar sustituirá inmediatamente su contenido privado para estudiantes autorizados. ¿Continuar?')))return;
+  render({...row.content,revision:loadedRevision});pendingSource=Number(source.value);dirty=true;status.textContent=t('Imported into editor · not saved','Importado al editor · sin guardar');
  });
  const render=content=>{
   const form=el('form',{className:'form lesson-content-editor-form'});
@@ -136,19 +156,19 @@ export function mountLessonContentEditor(root,lessons,{api,notice,lang}){
    const controls=[...form.querySelectorAll('input,textarea,select,button')].filter(node=>!node.disabled);controls.forEach(node=>node.disabled=true);
    try{
     const result=await api('/admin/lessons/'+active+'/content','PUT',{expected_revision:revision,content:data});
-    content.revision=result.content.revision;loadedRevision=content.revision;dirty=false;status.textContent=t('Saved · revision ','Guardado · versión ')+content.revision;notice(t('Private lesson content saved','Contenido privado guardado'));
+    content.revision=result.content.revision;loadedRevision=content.revision;dirty=false;if(pendingSource!==null){savedSources.set(pendingSource,active);pendingSource=null;updateImport()}status.textContent=t('Saved · revision ','Guardado · versión ')+content.revision;notice(t('Private lesson content saved','Contenido privado guardado'));
    }catch(error){status.textContent=error.message;notice(error.message)}
    finally{saving=false;save.disabled=false;select.disabled=previewSaving;file.disabled=false;apply.disabled=!imported.length||loadedRevision===null;controls.forEach(node=>node.disabled=false)}
   });
   body.replaceChildren(form);dirty=false;
  };
  const load=async id=>{
-  const current=++request;active=id;loadPreview(id);loadedRevision=null;apply.disabled=true;body.replaceChildren();status.textContent=t('Loading lesson…','Cargando clase…');
+  const current=++request;active=id;pendingSource=null;updateImport();loadPreview(id);loadedRevision=null;apply.disabled=true;body.replaceChildren();status.textContent=t('Loading lesson…','Cargando clase…');
   try{const response=await api('/admin/lessons/'+id+'/content');if(current!==request||!root.isConnected)return;loadedRevision=response.content.revision;render(response.content);apply.disabled=!imported.length;status.textContent=t('Revision ','Versión ')+response.content.revision}
   catch(error){if(current!==request)return;status.textContent=error.message}
  };
  select.addEventListener('change',()=>{
-  if((dirty||previewDirty)&&!window.confirm(t('Discard unsaved lesson changes?','¿Descartar cambios sin guardar?'))){select.value=String(active);return}
+  if(saving||previewSaving){select.value=String(active);return}if((dirty||previewDirty)&&!window.confirm(t('Discard unsaved lesson changes?','¿Descartar cambios sin guardar?'))){select.value=String(active);return}
   load(Number(select.value));
  });
  load(active);
