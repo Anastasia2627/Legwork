@@ -14,6 +14,11 @@ test('Public navigation and catalog filters',async({page},info)=>{
  await page.locator('#filterCategory').selectOption('Legwork');
  await expect(page).toHaveURL(/category=Legwork/);
  await expect(page.locator('.lesson-card').first()).toBeVisible();
+ if(info.project.name==='mobile-chromium'){
+  await expect(page.locator('#shopFilterPanel')).toHaveClass(/is-open/);
+  await page.locator('#shopFiltersClose').click();
+  await expect(page.locator('.shop-catalog')).not.toHaveAttribute('inert','');
+ }
  await page.locator('#shopSearch').fill('Knee Circle');
  await page.locator('#shopSearch').press('Enter');
  await expect(page.locator('.lesson-card')).toHaveCount(1);

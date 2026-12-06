@@ -15,3 +15,10 @@ test('EN/ES language function preserves source labels, numbers and stable values
  assert.equal(translateText('An unexpected teacher-written remark','es'),'An unexpected teacher-written remark');
  assert.equal(translateText('Clases personalizadas','en'),'Clases personalizadas');
 });
+
+ test('Catalog UI translates stable Spanish labels while preserving course content',()=>{
+ assert.equal(translateText('Search classes','es'),'Buscar clases');
+ assert.equal(translateText('Pole','es'),'Barra');
+ assert.equal(translateText('IN YOUR LIBRARY','es'),'EN TU BIBLIOTECA');
+ assert.equal(translateText('Leg Wave Flow','es'),'Leg Wave Flow');
+ });

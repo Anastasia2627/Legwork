@@ -11,6 +11,7 @@ export async function sendResendEmail({apiKey,from,to,subject,text,idempotencyKe
  }
  const response=await fetchImpl('https://api.resend.com/emails',{
   method:'POST',
+  signal:AbortSignal.timeout(20000),
   headers:{'Authorization':'Bearer '+apiKey,'Content-Type':'application/json','Idempotency-Key':idempotencyKey},
   body:JSON.stringify({from,to:[to],subject,text})
  });

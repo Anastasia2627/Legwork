@@ -1262,17 +1262,20 @@ async function adminMailPanel(){
 }
 async function adminLaunchPanel(){
  const root=$('#adminMount'),user=state.user;if(!root)return;
- const [payments,email,offers]=await Promise.allSettled([api('/payments/config'),api('/email/config'),api('/admin/mentorship/offers')]);
+ const [payments,email,offers,paymentDetails,mailDetails]=await Promise.allSettled([api('/payments/config'),api('/email/config'),api('/admin/mentorship/offers'),api('/admin/payments/readiness'),api('/admin/email-outbox')]);
  if(root!==$('#adminMount')||user!==state.user||state.tab!=='admin')return;
  const value=r=>r.status==='fulfilled'?r.value:null;
- const p=value(payments),e=value(email),o=value(offers);
+ const p=value(payments),e=value(email),o=value(offers),pd=value(paymentDetails),md=value(mailDetails);
  const media=state.media||{},legal=['school_contact','school_privacy','school_terms','school_refunds'];
  const legalCount=legal.filter(key=>media[key]?.url).length;
  const offerCount=Array.isArray(o?.offers)?o.offers.filter(x=>x.published&&Number(x.price_usd_cents)>0&&Number(x.turnaround_business_days)>0).length:null;
  const configured=t('Configured','Configurado'),missing=t('Not configured','Sin configurar'),unknown=t('Unable to check','No se pudo verificar');
  const checks=[
-  [t('Online checkout','Pago en línea'),p?p.enabled?configured:missing:unknown,p?.enabled===true,t('Verify an actual test payment and webhook before launch.','Verifica un pago de prueba y su webhook antes del lanzamiento.')],
+  [t('Online checkout','Pago en línea'),p?p.enabled?configured:pd?.checkout_paused?t('Paused','En pausa'):missing:unknown,p?.enabled===true,t('Verify an actual test payment and webhook before launch.','Verifica un pago de prueba y su webhook antes del lanzamiento.')],
+  ...Object.entries({merchant_account:t('Merchant account','Cuenta del comercio'),secret_key:t('Merchant secret','Clave del comercio'),merchant_domain:t('Merchant domain','Dominio del comercio'),site_origin:t('Public HTTPS origin','Origen HTTPS público'),conversion_rate:t('Approved conversion rate','Tipo de cambio aprobado')}).map(([key,label])=>[label,pd?.checks?pd.checks[key]?configured:missing:unknown,pd?.checks?.[key]===true,t('Local configuration only. No credential values are displayed.','Solo configuración local. No se muestran credenciales.')]),
+  [t('Signed payment callbacks','Notificaciones de pago firmadas'),pd?pd.callbacks_enabled?configured:missing:unknown,pd?.callbacks_enabled===true,t('Provider delivery has not been verified by this check.','Esta comprobación no verifica la entrega del proveedor.')],
   [t('Email delivery','Envío de correo'),e?e.enabled?configured:missing:unknown,e?.enabled===true,t('Send a real verification email and password reset.','Envía un correo de verificación y de recuperación reales.')],
+  [t('Resend delivery webhook','Webhook de entrega de Resend'),md?md.provider==='resend'?(md.webhook_configured?configured:missing):t('Not applicable','No aplicable'):unknown,md?.provider==='resend'&&md.webhook_configured===true,t('Verify actual delivery events in the provider dashboard.','Verifica los eventos de entrega en el panel del proveedor.')],
   [t('Public registration','Registro público'),e?e.registration_open?t('Open','Abierto'):t('Closed','Cerrado'):unknown,e?.registration_open===true,t('Keep closed until email verification works.','Mantén cerrado hasta comprobar la verificación por correo.')],
   [t('Mentorship terms','Condiciones de mentoría'),offerCount===null?unknown:offerCount+' / 2',offerCount===2,t('Publish only approved package prices and response times.','Publica solo precios y plazos aprobados.')],
   [t('Contact and legal pages','Contacto y páginas legales'),legalCount+' / 4',legalCount===4,t('Check that each link leads to an approved current document.','Comprueba que cada enlace lleva a un documento vigente y aprobado.')],
@@ -1467,14 +1470,14 @@ async function refreshAdminEditor(context){
 }
 async function action(e){const target=e.target,form=target.closest('form'),button=target.closest('button,a');try{
 if(form&&e.type==='submit'){e.preventDefault();const data=formData(form);
-if(form.id==='forgotPasswordForm'){const response=await api('/auth/forgot-password','POST',{email:data.email});notice(response.message);form.reset();return}
+if(form.id==='forgotPasswordForm'){const response=await api('/auth/forgot-password','POST',{email:data.email,language:state.lang});notice(response.message);form.reset();return}
 else if(form.id==='resetPasswordForm'){
  if(data.password!==data.confirm_password){notice('Passwords do not match');return}
  const token=location.hash.split('/').pop();
  const response=await api('/auth/reset-password','POST',{token,password:data.password});
  clearAccountState();location.hash='#/login';await navigate();notice(response.message);return
 }
-else if(form.id==='authForm'){const r=await api('/auth/'+data.mode,'POST',data);clearAccountState();state.user=r.user;if(r.user?.role==='admin'){loginDestination=null;mentorshipDraft=null;selectedCoursePlan=null;sessionStorage.removeItem('legwork_return_to_bag');location.hash='#/account';return}if(loginDestination){const destination=loginDestination;loginDestination=null;if(destination.plan)selectedCoursePlan=destination.plan;if(location.hash===destination.hash)await navigate();else location.hash=destination.hash;return}if(mentorshipDraft){location.hash='#/mentorship#request';return}if(sessionStorage.getItem('legwork_return_to_bag')==='1'){sessionStorage.removeItem('legwork_return_to_bag');location.hash='#/shop';returnToBag=true;return}if(location.hash==='#/account')await navigate();else location.hash='#/account'}
+else if(form.id==='authForm'){const r=await api('/auth/'+data.mode,'POST',{...data,language:state.lang});clearAccountState();state.user=r.user;if(r.user?.role==='admin'){loginDestination=null;mentorshipDraft=null;selectedCoursePlan=null;sessionStorage.removeItem('legwork_return_to_bag');location.hash='#/account';return}if(loginDestination){const destination=loginDestination;loginDestination=null;if(destination.plan)selectedCoursePlan=destination.plan;if(location.hash===destination.hash)await navigate();else location.hash=destination.hash;return}if(mentorshipDraft){location.hash='#/mentorship#request';return}if(sessionStorage.getItem('legwork_return_to_bag')==='1'){sessionStorage.removeItem('legwork_return_to_bag');location.hash='#/shop';returnToBag=true;return}if(location.hash==='#/account')await navigate();else location.hash='#/account'}
 else if(form.id==='mentorshipForm'){
  if(!state.user){loginDestination=null;sessionStorage.removeItem('legwork_return_to_bag');mentorshipDraft=Object.fromEntries(mentorDraftFields.map(key=>[key,String(data[key]||'')]));location.hash='#/login';notice(t('Log in to review and send your saved draft','Inicia sesión para revisar y enviar tu borrador'));return}
  if(form.dataset.sending==='true')return;
@@ -1791,7 +1794,7 @@ if(button.dataset.reviewClosure){const result=await api('/admin/deletion-request
 if(button.dataset.cancelOrder){if(!askConfirmation('Cancel this unpaid order request?'))return;const r=await api('/orders/'+Number(button.dataset.cancelOrder)+'/cancel','POST',{});notice(r.message);await account();return}
 if(button.dataset.cancelMentorship){if(!askConfirmation('Cancel this mentorship request before payment?'))return;const r=await api('/mentorships/'+Number(button.dataset.cancelMentorship)+'/cancel','POST',{});notice(r.message);await account();return}
 if(button.id==='retryEmailDelivery'){if(!askConfirmation('Retry failed emails after verifying the sender and delivery settings?'))return;const result=await api('/admin/email-outbox/retry','POST',{});notice(result.message);await adminPanel();return}
-if(button.id==='resendVerification'){const answer=await api('/auth/resend-verification','POST',{});notice(answer.message);return}
+if(button.id==='resendVerification'){const answer=await api('/auth/resend-verification','POST',{language:state.lang});notice(answer.message);return}
 if(button.id==='logout'){await api('/auth/logout','POST');loginDestination=null;mentorshipDraft=null;selectedCoursePlan=null;sessionStorage.removeItem('legwork_return_to_bag');clearAccountState();location.hash='#/';await navigate()}
 if(button.dataset.resumePayment){button.disabled=true;try{if(!await resumeCheckout(Number(button.dataset.resumePayment),{api}))await account();}finally{button.disabled=false;}return}
 if(button.id==='beginPayment'){const ids=[...document.querySelectorAll('[data-pay-order]:checked')].map(el=>Number(el.value));if(!ids.length){notice('Select at least one pending order');return}button.disabled=true;try{if(!await beginCheckout(ids,{api}))await account();}finally{button.disabled=false;}return}

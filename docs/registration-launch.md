@@ -67,3 +67,7 @@ Official references:
 - https://developers.cloudflare.com/workers/configuration/environment-variables/
 - https://resend.com/docs
 - https://resend.com/docs/webhooks/verify-webhooks-requests
+
+### Language and commercial checks
+
+Registration, resend verification and password recovery requests use the student's active interface language (English or Spanish). The authentication links retain their original expiration, one-time use and security semantics. Purchase and instructor notification copy remains English until reviewed templates are available. The Commercial launch panel shows independent credential and callback configuration checks plus the Resend webhook status, without revealing secret values. These checks do not prove provider activation, a real inbox delivery or a successful payment. Real registration and payments remain disabled until separately approved.
