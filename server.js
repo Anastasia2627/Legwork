@@ -20,6 +20,7 @@ import {registerLearningRoutes} from './lib/learning.js';
 import {registerPlaybackProtection} from './lib/playback-protection.js';
 import {registerSchoolManagement} from './lib/school-management.js';
 import {initDiscounts,registerDiscountRoutes,quoteDiscount,reserveDiscount} from './lib/discounts.js';
+import {initReferrals,referralSource,recordReferral,registerReferralRoutes} from './lib/referrals.js';
 import {registerPrivateLearningRoutes,homeworkFilePath} from './lib/private-learning.js';
 import {registerBundleRoutes} from './lib/bundles.js';
 import {initMentorshipCommerce,registerMentorshipCommerceRoutes,createMentorshipWithQuote,verifyMentorshipManualPayment,mentorshipPaymentUnderReview} from './lib/mentorship-commerce.js';
@@ -135,11 +136,13 @@ app.post('/api/auth/register',(req,res)=>{
  if(prod&&!mail.registrationOpen)return res.status(503).json({error:'Student registration is not yet open. Email delivery must be verified first.'});
  const body=req.body||{},name=typeof body.name==='string'?body.name.trim():'',email=typeof body.email==='string'?body.email.trim().toLowerCase():'',password=body.password;
  if(!name||name.length>80||email.length>254||!emailPattern.test(email)||typeof password!=='string'||password.length<12||password.length>128)return res.status(400).json({error:'Name, valid email and 12–128 character password required'});
- let user;
+ let user,invitation;
+ try{invitation=referralSource(db,body.referral_code)}catch(e){return res.status(400).json({error:e.message})}
  try{
   user=db.transaction(()=>{
    const result=db.prepare('INSERT INTO users(email,name,password_hash) VALUES(?,?,?)').run(email,name,hashPassword(password));
    const created={id:Number(result.lastInsertRowid),email,name,role:'student'};
+   recordReferral(db,created.id,invitation);
    mail.signup(created,true,body.language);
    return created;
   })();
@@ -503,6 +506,7 @@ registerPaymentRoutes(app,db,{auth,admin,mail});
 registerAccountDataRoutes(app,db,{auth,admin,verifyPassword,mail});
 registerOperationsRoutes(app,db,{auth,admin,mail});
 initDiscounts(db);registerDiscountRoutes(app,db,{auth,admin,mail});
+initReferrals(db);registerReferralRoutes(app,db,{auth,admin,mail});
 registerSchoolManagement(app,db,{auth,admin});
  // Match common catalog and private account query patterns without changing data.
  db.exec([

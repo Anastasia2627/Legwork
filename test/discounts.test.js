@@ -17,3 +17,5 @@ test('promo usage is reserved once per group and released only if all discounted
  db.exec("UPDATE promo_codes SET enabled=0");assert.throws(()=>quoteDiscount(db,2,'SAVE20',items));
  }finally{db.close()}
 });
+
+test('assigned promo cannot be redeemed by another account',()=>{const db=new Database(':memory:');try{db.exec("CREATE TABLE users(id INTEGER PRIMARY KEY);CREATE TABLE orders(id INTEGER PRIMARY KEY,status TEXT);INSERT INTO users VALUES(1),(2)");initDiscounts(db);db.prepare("INSERT INTO promo_codes(code,kind,value,scope,enabled,expires_at,max_uses,per_user,created_at,assigned_user_id) VALUES('PRIVATE10','percent',10,'all',1,?,1,1,?,1)").run(Date.now()+60000,Date.now());const rows=[{kind:'lesson',id:1,amount:1000}];assert.equal(quoteDiscount(db,1,'PRIVATE10',rows).total,900);assert.throws(()=>quoteDiscount(db,2,'PRIVATE10',rows));}finally{db.close()}});
