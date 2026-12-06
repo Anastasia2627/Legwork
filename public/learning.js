@@ -14,12 +14,13 @@ const el=(tag,attrs,children)=>{
  if(children)for(const child of children)element.append(child);
  return element;
 };
-export async function renderStudy(id,{api,layout,notice,lang}){
+export async function renderStudy(id,{api,layout,notice,lang,practice}){
  document.querySelector('.study-content')?._releasePlayback?.();
  const [model,attachmentData]=await Promise.all([api('/learning/'+encodeURIComponent(id)),api('/learning/'+encodeURIComponent(id)+'/materials')]);
  const materials=Array.isArray(attachmentData?.materials)?attachmentData.materials:[];
  if(window.location.hash!=='#/study/'+id)return;
  const l=model.lesson,course=model.course,lessons=model.syllabus;
+ practice?.visit('studied',Number(l.id));
  const index=lessons.findIndex(x=>x.id===l.id);
  const accessible=lessons.filter(x=>x.accessible);
  const done=accessible.filter(x=>x.completed).length;
@@ -63,6 +64,7 @@ export async function renderStudy(id,{api,layout,notice,lang}){
  '<p class="eyebrow">'+htmlEscape(course.title)+' · '+(index+1)+' / '+lessons.length+'</p>'+
  '<div class="study-mobile-progress"><span data-study-progress-label>'+done+' / '+accessible.length+' '+label('lessons completed','clases completadas')+'</span><div class="progress-bar" role="progressbar" aria-label="'+label('Course progress','Progreso del curso')+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+percent+'"><i style="width:'+percent+'%"></i></div></div>'+
  '<h1 class="study-title">'+htmlEscape(l.title)+'</h1><div class="study-meta">'+metadata+'<span class="study-current-state'+(l.completed?' is-complete':'')+'">'+(l.completed?label('✓ Completed','✓ Completada'):label('To complete','Por completar'))+'</span></div>'+
+ '<div class="study-practice-tools"><button type="button" class="btn btn-outline btn-small" id="studyRepeat" aria-pressed="'+Boolean(practice?.has('review',Number(l.id)))+'">'+(practice?.has('review',Number(l.id))?label('✓ Marked for repeat','✓ Marcada para repasar'):label('↻ Repeat later','↻ Repasar después'))+'</button><small>'+label('Your repeat list is saved on this device.','Tu lista de repaso se guarda en este dispositivo.')+'</small></div>'+
  intro+prep+main+tasks+
 '<section class="study-materials"><p class="eyebrow">'+(spanish?'MATERIALES':'STUDY MATERIALS')+'</p><h2>'+(spanish?'Guías de esta clase':'Lesson PDF notes')+'</h2>'+
  (materials.length?'<div class="study-material-list">'+materials.map(m=>'<a class="study-material-link" href="/api/learning/materials/'+m.id+'/download" download><span><strong>'+htmlEscape(m.title)+'</strong><small>PDF · '+Math.ceil(m.bytes/1024)+' KB</small></span><span>↓ '+(spanish?'Descargar':'Download')+'</span></a>').join('')+'</div>':
@@ -82,6 +84,7 @@ export async function renderStudy(id,{api,layout,notice,lang}){
  '</article></div>';
  layout(container);
  const study=document.querySelector('.study-content');
+ study?.querySelector('#studyRepeat')?.addEventListener('click',event=>{const button=event.currentTarget,active=practice?.toggle('review',Number(l.id))===true;button.setAttribute('aria-pressed',String(active));button.textContent=active?label('✓ Marked for repeat','✓ Marcada para repasar'):label('↻ Repeat later','↻ Repasar después');notice(active?label('Added to your repeat list','Añadida a tu lista de repaso'):label('Removed from repeat list','Eliminada de la lista de repaso'))});
  if(hasStructured&&study){
   const sections=[...study.querySelectorAll(':scope > .study-content-block,:scope > .study-materials,:scope > .study-homework,:scope > #studyVideoHost')];
   const jump=el('nav',{className:'study-section-nav','aria-label':label('In this lesson','En esta clase')});
@@ -168,7 +171,7 @@ export async function renderStudy(id,{api,layout,notice,lang}){
  const refreshAtSamePosition=async()=>{
   if(!screen.isConnected||window.location.hash!=='#/study/'+l.id)return;
   const scroll=window.scrollY,open=document.getElementById('studySidebar')?.classList.contains('open');
-  await renderStudy(l.id,{api,layout,notice,lang});
+  await renderStudy(l.id,{api,layout,notice,lang,practice});
   if(window.location.hash!=='#/study/'+l.id)return;
   if(open){document.getElementById('studySidebar')?.classList.add('open');document.getElementById('toggleSyllabus')?.setAttribute('aria-expanded','true')}
   window.scrollTo({top:scroll,behavior:'instant'});

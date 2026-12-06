@@ -22,6 +22,10 @@ test('Student account shows true owned progress and clear lesson completion',asy
 
  await page.goto('/#/study/1');
  await expect(page.locator('#studyComplete')).toBeVisible();
+ await page.locator('#studyRepeat').click();
+ await expect(page.locator('#studyRepeat')).toHaveAttribute('aria-pressed','true');
+ await page.reload();
+ await expect(page.locator('#studyRepeat')).toHaveAttribute('aria-pressed','true');
  await page.locator('.study-content').evaluate(node=>node.dataset.testPreserved='yes');
  await page.locator('#studyComplete').click();
  await expect(page.locator('#studyComplete')).toContainText(/Completed|Completada/);

@@ -74,3 +74,7 @@ Cloudflare redeploy or owner approval of the final creative.
 ## Motor interaction refinement
 
 The approved visual identity is unchanged. Cart redraws preserve scroll position, promo input and the nearest remaining removal action; toast messages never intercept pointer input. The live-search debounce cannot replace the page or steal focus after a user moves to another control. Common account and recovery forms prevent duplicate in-flight submissions and release controls on failure. Small mobile controls and interactive FAQ rows receive 44px minimum hit heights. Network errors are translated into actionable messages. These changes are covered by browser regressions and still require deployed-device verification.
+
+## Personal practice library
+
+Device-local saved classes, recently viewed public classes, recently opened authorized lessons and a personal repeat list work without new instructor content or hosting. Lists are bounded, store only lesson IDs, and are partitioned by account (guest separate). They are not synchronized across devices and are never used to decide access, course completion or certificates. Catalog and owned-library rendering only uses currently available/authorized lesson metadata.
