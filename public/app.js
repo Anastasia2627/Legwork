@@ -847,7 +847,7 @@ const lessonPreviewMarkup='<section class="admin-lesson-preview" data-preview-ro
  '<p class="admin-preview-image-status" data-preview-image-status role="status"></p>'+
  '<div class="admin-preview-video"><span data-preview-video>No video yet</span><a data-preview-video-link href="#" hidden target="_blank" rel="noopener noreferrer">Check on YouTube ↗</a></div>'+
  '<p class="admin-preview-note">Preview only. Video playback, ownership and access are checked separately. Save the lesson to publish these changes.</p></section>';
-const schoolToolsModule=()=>import('./admin-school-tools.js?v=20261206-documents');
+const schoolToolsModule=()=>import('./admin-school-tools.js?v=20261206-offers');
 async function schoolTool(name){const {schoolTools}=await schoolToolsModule();return schoolTools({api,esc,t,money,notice,state,askConfirmation})[name]();}
 function organizeAdminStudio(root,defaultGroup='overview'){
  if(!root)return;
@@ -862,7 +862,7 @@ function organizeAdminStudio(root,defaultGroup='overview'){
  const category=heading=>{
   const h=heading.toLowerCase();
   if(/student directory|directorio de alumnas|homework|mentorship review|mentorship queue|give a student|certificate|closure|privacy/.test(h))return 'students';
-  if(/business analytics|análisis del negocio|promo codes|códigos promocionales|purchase requests|payment|mentorship.*(?:package|offer)|waitlist|email delivery|mail health|bounced|complaint/.test(h))return 'business';
+  if(/3\+1|payment review cases|casos de revisión de pagos|business analytics|análisis del negocio|promo codes|códigos promocionales|purchase requests|payment|mentorship.*(?:package|offer)|waitlist|email delivery|mail health|bounced|complaint/.test(h))return 'business';
   if(/faq and policies|preguntas y políticas|public media|page content|editorial|website|site copy/.test(h))return 'website';
   if(/security|recovery|backup|operations|infrastructure|two.factor|authenticator/.test(h))return 'system';
   if(/course|lesson|material|bundle|readiness/.test(h))return 'school';
@@ -898,6 +898,8 @@ async function adminPanel(){try{const mount=$('#adminMount'),user=state.user;con
   ['Student directory',()=>schoolTool('directory')],
   ['Business analytics',()=>schoolTool('metrics')],
   ['Promo codes',()=>schoolTool('promos')],
+  ['3+1 offers',()=>schoolTool('offers')],
+  ['Payment cases',()=>schoolTool('paymentCases')],
   ['Mentorship queue',()=>adminMentorshipQueuePanel()],
   ['Mentorship offers',()=>adminMentorshipOffersPanel()],
   ['Course and lesson editors',()=>adminExtras(a)],
@@ -935,7 +937,7 @@ async function adminPanel(){try{const mount=$('#adminMount'),user=state.user;con
    if(mount)mount.insertAdjacentHTML('beforeend','<section class="admin-section-unavailable" role="status"><strong>'+esc(name)+' temporarily unavailable</strong><p>Other admin tools are still accessible. Reload the page to retry this section.</p></section>');
   }
   if(mount!==$('#adminMount')||state.user!==user||state.tab!=='admin')return;
-  const panelGroup=({'Student directory':'students','Business analytics':'business','Promo codes':'business','Mentorship queue':'students','Mentorship offers':'business','Course and lesson editors':'school','Material readiness':'school','Lesson content':'school','Private PDFs':'school','Bundles':'school','Commercial launch':'business','Payment status':'business','Mail health':'business','Certificates':'students','Page content':'website','FAQ and policies':'website','Public media':'website','Privacy':'students','Security':'system','Content protection':'system','Recovery':'system','Portable backup':'system','Operations':'system','Two-factor authentication':'system'})[name]||'overview';
+  const panelGroup=({'Student directory':'students','Business analytics':'business','Promo codes':'business','3+1 offers':'business','Payment cases':'business','Mentorship queue':'students','Mentorship offers':'business','Course and lesson editors':'school','Material readiness':'school','Lesson content':'school','Private PDFs':'school','Bundles':'school','Commercial launch':'business','Payment status':'business','Mail health':'business','Certificates':'students','Page content':'website','FAQ and policies':'website','Public media':'website','Privacy':'students','Security':'system','Content protection':'system','Recovery':'system','Portable backup':'system','Operations':'system','Two-factor authentication':'system'})[name]||'overview';
   // Translate only newly appended panels; never detach an active editor while the rest loads.
   for(const node of [...mount.children])if(!node.matches('.admin-studio-index,.admin-studio-group'))translatePage(node,state.lang);
   organizeAdminStudio(mount,panelGroup);
