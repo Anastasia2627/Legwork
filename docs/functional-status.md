@@ -181,3 +181,6 @@ Admin overview totals now count all records, independent of bounded recent lists
 
 ## Focused Admin Studio navigation
 The owner lands on Overview and can switch between Courses & classes, Students & feedback, Orders & business, Website & media, and System & security. The selected section is remembered per account in the current browser session. All tools remains an explicit overview of all sections. Switching sections preserves mounted forms, files and filters; the global tool finder opens the corresponding group before moving focus. Existing data refresh after a save may still rebuild the workspace; true lazy loading and individual tool routes are deferred. Dashboard quick actions navigate to the relevant section. No backend authorization or commercial data is changed.
+
+## Global owner search
+Admin-only, bounded search across students, courses, classes and order records. Search uses parameterized SQL, returns no credentials or private lesson videos, and supports exact IDs and partial text. Search opens mounted course or lesson editors and student profiles without destroying other forms. Order hits open the associated student profile (not a standalone order editor). Search runs only on explicit submission, with stale-response protection. No public endpoints or payment permissions changed.

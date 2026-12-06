@@ -24,6 +24,8 @@ export function schoolTools({api,esc,t,money,notice,state,askConfirmation,root})
   };
   bind(view.querySelector('form'),'submit',async e=>{e.preventDefault();e.stopPropagation();q=String(new FormData(e.currentTarget).get('q')||'');offset=0;detailRequest++;detail.replaceChildren();await load()});
   bind(list,'click',async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.studentId)await open(Number(b.dataset.studentId));if(b.dataset.page){offset=Math.max(0,offset+25*Number(b.dataset.page));await load()}});
+  view.dataset.studentDirectory='true';
+  view._openStudent=async id=>{await open(id);detail.scrollIntoView({block:'start',behavior:'auto'});detail.tabIndex=-1;detail.focus({preventScroll:true})};
   await load();
  }
  async function metrics(){

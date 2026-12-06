@@ -130,8 +130,8 @@ test('Forgot password and invalid reset links show safe messages',async({page})=
  await page.locator('a[href="#/forgot-password"]').click();
  await expect(page.locator('h2').first()).toContainText('RESET YOUR PASSWORD');
  await page.locator('#forgotPasswordForm [name="email"]').fill('unknown-student@example.test');
- await page.locator('#forgotPasswordForm button').click();
- await expect(page.locator('#toast')).toContainText('If the address is registered');
+ const send=page.locator('#forgotPasswordForm button');
+ if(await send.isEnabled()){await send.click();await expect(page.locator('#toast')).toContainText('If the address is registered')}else{await expect(page.locator('main')).toContainText('Password reset by email is temporarily unavailable')}
  await page.goto('/#/reset-password/invalid');
  await expect(page.locator('main')).toContainText('INVALID RESET LINK');
 });

@@ -10,6 +10,7 @@ test('Only authorized users can load a YouTube iframe for a paid lesson',async({
  await page.locator('#authForm button[type="submit"]').click();
  await expect(page).toHaveURL(/#\/account/);
  await page.locator('[data-tab="admin"]').click();
+ await page.locator('[data-studio-tab="school"]').click();
  const editor=page.locator('[data-lesson-full="2"]');
  await editor.locator('xpath=..').locator('summary').click();
  await editor.locator('[name="video_url"]').fill('https://youtu.be/'+id);
@@ -26,6 +27,7 @@ test('Only authorized users can load a YouTube iframe for a paid lesson',async({
  await expect(iframe).toHaveCount(0);
  await page.goto('/#/account');
  await page.locator('[data-tab="admin"]').click();
+ await page.locator('[data-studio-tab="school"]').click();
  const cleanup=page.locator('[data-lesson-full="2"]');
  await cleanup.locator('xpath=..').locator('summary').click();
  await cleanup.locator('[name="video_url"]').fill('');
