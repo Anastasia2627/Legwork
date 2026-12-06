@@ -555,6 +555,9 @@ function lesson(route){
   (suggested.length?section('More moves to explore','<div class="grid grid-3">'+suggested.map(item=>lessonCard(item)).join('')+'</div>','RELATED CLASSES'):'')
  );
 }
+// Keep a guest's draft only in memory during the sign-in flow, not in browser storage.
+let mentorshipDraft=null;
+const mentorDraftFields=['package','video_url','instagram','goals','experience','training_frequency','teaching'];
 function mentorship(){
  const reviewKeys=Array.from({length:4},(_,i)=>'mentorship_review_'+(i+1)).filter(key=>state.media?.[key]?.url);
  const offerText=pack=>{
@@ -573,12 +576,14 @@ function mentorship(){
  section('Questions',faq([['Which video links work?','Use an HTTPS link from a video platform that lets Svitlana view the video. Check its sharing permissions first.'],['Can I upload a file directly?','Not yet. Secure video-file storage is being prepared; for now, submit a private or unlisted link.'],['When will I receive feedback?','Your response time and exact price are confirmed before payment.'],['Who can see my video?','Authorized school staff can view the submitted link. The hosting platform has its own sharing settings.'],['Where will I receive the review?','The written review appears in your personal account after Svitlana responds. An email notification is sent when mail delivery is configured.']]),'','muted-section')+
  '<section class="course-final-action"><div class="ref-wrap"><div><p class="eyebrow">'+t('PERSONAL FEEDBACK','ASESORÍA PERSONAL')+'</p><h2>'+t('Ready to level up?','¿Lista para mejorar?')+'</h2></div><a class="btn btn-red" href="#/mentorship#request">'+t('Get my mentorship','Solicitar mentoría')+'</a></div></section>'
  );
- const chosen=sessionStorage.getItem('legwork_package')||'Basic';
+ const chosen=mentorshipDraft?.package||sessionStorage.getItem('legwork_package')||'Basic';
  const sel=$('#mentorshipPackage');
  if(sel){sel.value=chosen;$('#deepFields')?.classList.toggle('hidden',chosen!=='Deep');document.querySelectorAll('.mentor-plan-toggle [data-package]').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.package===chosen)))}
- setupMentorWizard();
+ const form=$('#mentorshipForm');const restored=!!mentorshipDraft&&!!state.user;
+ if(restored&&form){for(const key of mentorDraftFields)if(key!=='package'&&form.elements[key])form.elements[key].value=mentorshipDraft[key]||'';mentorshipDraft=null;}
+ setupMentorWizard(restored);
 }
-function setupMentorWizard(){
+function setupMentorWizard(restored=false){
  const form=document.getElementById('mentorshipForm');
  const stageBar=document.querySelector('.mentor-request-stages');
  if(!form||!stageBar)return;
@@ -600,11 +605,21 @@ function setupMentorWizard(){
  const next=document.createElement('button');next.type='button';next.className='btn btn-red';next.textContent=t('Continue','Continuar');
  const status=document.createElement('p');status.className='mentor-wizard-status';status.setAttribute('role','status');
  nav.append(back,status,next);form.append(nav);
+ const review=document.createElement('dl');review.className='mentor-review-summary';
+ titles[3].after(review);
+ const renderReview=()=>{
+  const data=formData(form),offer=state.mentorshipOffers.find(o=>o.package===data.package&&o.published);
+  const rows=[[t('Selected package','Paquete seleccionado'),data.package],[t('Price','Precio'),offer?money(offer.price_usd_cents)+' USD':t('To be confirmed','Por confirmar')],[t('Feedback time','Plazo de respuesta'),offer?offer.turnaround_business_days+' '+t('business days after payment','días hábiles tras el pago'):t('To be confirmed','Por confirmar')],[t('Video link','Enlace del vídeo'),data.video_url],[t('Your focus','Tu objetivo'),data.goals||t('Not specified','Sin especificar')]];
+  if(data.package==='Deep')rows.push([t('Experience','Experiencia'),data.experience||t('Not specified','Sin especificar')],[t('Training frequency','Frecuencia de entrenamiento'),data.training_frequency||t('Not specified','Sin especificar')],[t('Teaching','Docencia'),data.teaching||t('Not specified','Sin especificar')]);
+  review.replaceChildren(...rows.map(([label,value])=>{const row=document.createElement('div'),dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;dd.textContent=value;row.append(dt,dd);return row}));
+  const submit=form.querySelector('button[type="submit"]');submit.textContent=state.user?t('Send review request','Enviar solicitud de revisión'):t('Log in to continue','Inicia sesión para continuar');
+ };
  let step=0;
  const show=(n,focus=false)=>{
   step=n;panels.forEach((p,i)=>{p.hidden=i!==step});
   stageItems.forEach((p,i)=>{if(i===step)p.setAttribute('aria-current','step');else p.removeAttribute('aria-current');p.classList.toggle('is-complete',i<step)});
   back.hidden=step===0;next.hidden=step===panels.length-1;
+  if(step===3)renderReview();
   status.textContent=t('Step ','Paso ')+(step+1)+' / '+panels.length;
   if(focus)titles[step].focus({preventScroll:true});
  };
@@ -617,7 +632,9 @@ function setupMentorWizard(){
  form.addEventListener('keydown',event=>{if(event.key==='Enter'&&step<3&&event.target.matches('input')){event.preventDefault();advance()}});
  form.addEventListener('submit',event=>{if(step<3){event.preventDefault();event.stopImmediatePropagation();advance()}});
  form.addEventListener('invalid',event=>{const i=panels.findIndex(p=>p.contains(event.target));if(i>=0&&i!==step)show(i)},true);
- stageBar.classList.add('is-wizard');show(0);
+ stageBar.classList.add('is-wizard');show(restored?3:0);
+ form.addEventListener('change',()=>{if(step===3)renderReview()});
+ form.addEventListener('mentor-package-changed',()=>{if(step===3)renderReview()});
 }
 function authPage(register=false){
  // Real production registrations require verified email delivery; local tests
@@ -1318,8 +1335,14 @@ else if(form.id==='resetPasswordForm'){
  const response=await api('/auth/reset-password','POST',{token,password:data.password});
  clearAccountState();location.hash='#/login';await navigate();notice(response.message);return
 }
-else if(form.id==='authForm'){const r=await api('/auth/'+data.mode,'POST',data);clearAccountState();state.user=r.user;if(sessionStorage.getItem('legwork_return_to_bag')==='1'){sessionStorage.removeItem('legwork_return_to_bag');location.hash='#/shop';returnToBag=true;return}if(location.hash==='#/account')await navigate();else location.hash='#/account'}
-else if(form.id==='mentorshipForm'){if(!state.user){location.hash='#/login';notice('Log in before sending a mentorship request');return}const r=await api('/mentorships','POST',data);notice(r.message);location.hash='#/account'}
+else if(form.id==='authForm'){const r=await api('/auth/'+data.mode,'POST',data);clearAccountState();state.user=r.user;if(mentorshipDraft){location.hash='#/mentorship#request';return}if(sessionStorage.getItem('legwork_return_to_bag')==='1'){sessionStorage.removeItem('legwork_return_to_bag');location.hash='#/shop';returnToBag=true;return}if(location.hash==='#/account')await navigate();else location.hash='#/account'}
+else if(form.id==='mentorshipForm'){
+ if(!state.user){mentorshipDraft=Object.fromEntries(mentorDraftFields.map(key=>[key,String(data[key]||'')]));location.hash='#/login';notice(t('Log in to review and send your saved draft','Inicia sesión para revisar y enviar tu borrador'));return}
+ if(form.dataset.sending==='true')return;
+ const submit=form.querySelector('button[type="submit"]');form.dataset.sending='true';submit.disabled=true;
+ try{const r=await api('/mentorships','POST',data);mentorshipDraft=null;notice(r.message);state.tab='overview';location.hash='#/account'}
+ finally{delete form.dataset.sending;submit.disabled=false}
+}
 else if((form.id==='subscribeForm'||form.id==='footerSubscribeForm'||form.id==='bookSubscribeForm')){const r=await api('/subscribe','POST',{email:data.email,purpose:data.purpose,consent:form.elements.consent?.checked===true});notice(r.message);form.reset();if(data.purpose==='free-lesson'){const free=state.lessons.find(l=>l.free);if(free){const current=$('#freeLessonNext');current?.remove();form.insertAdjacentHTML('afterend','<p id="freeLessonNext" role="status" class="free-lesson-next"><a href="#/lesson/'+free.id+'">Open your free lesson →</a></p>')}}}
 else if(form.id==='unsubscribeForm'){const result=await api('/subscriptions/unsubscribe','POST',{token:data.token});layout(section('EMAIL PREFERENCES','<p>'+esc(result.message)+'</p>'+btn('Return to the school',''),'','','muted-section'));notice(result.message);return}
 else if(form.id==='revokeSessionsForm'){const r=await api('/account/sessions/revoke-others','POST',{password:data.password});notice(r.message);await account();return}
@@ -1614,6 +1637,7 @@ if(button.dataset.category){location.hash='#/shop?category='+encodeURIComponent(
    select.value=button.dataset.package;
    $('#deepFields')?.classList.toggle('hidden',button.dataset.package!=='Deep');
    document.querySelectorAll('.mentor-plan-toggle [data-package]').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.package===button.dataset.package)));
+   select.form?.dispatchEvent(new Event('mentor-package-changed'));
   }
  }
 if(button.id==='requestCart'){
