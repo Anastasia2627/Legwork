@@ -36,6 +36,8 @@ test('role and entitlement matrix denies cross-account access and stale or dupli
   assert.match(alice.headers.get('set-cookie')||'',/Max-Age=604800/);
   const studentPaths=['/api/admin/overview','/api/admin/media','/api/admin/security-audit','/api/admin/certificates','/api/admin/homework','/api/admin/bundles','/api/admin/deletion-requests','/api/admin/payments','/api/admin/staff','/api/staff/work','/api/staff/mfa/status'];
   for(const url of studentPaths)assert.equal((await request(base,url,{cookie:alice.cookie})).status,403,url+' should reject non-admin');
+  assert.equal((await request(base,'/api/admin/search?q=Alice')).status,401);
+  assert.equal((await request(base,'/api/admin/search?q=Alice',{cookie:alice.cookie})).status,403);
   assert.equal((await request(base,'/api/admin/enroll',{cookie:alice.cookie,method:'POST',data:{user_id:alice.body.user.id,course_id:1}})).status,403);
   assert.equal((await request(base,'/api/admin/lessons/2/full',{cookie:alice.cookie,method:'PATCH',data:{video_url:'https://youtu.be/dQw4w9WgXcQ'}})).status,403);
   assert.equal((await request(base,'/api/learning/2',{cookie:alice.cookie})).status,403);
@@ -58,6 +60,9 @@ test('role and entitlement matrix denies cross-account access and stale or dupli
   const promos=await request(base,'/api/admin/promos?q=NONEXISTENT&offset=0',{cookie:admin.cookie});assert.equal(promos.status,200);assert.equal(promos.body.total,0);assert.equal(promos.body.has_more,false);
   assert.equal((await request(base,'/api/admin/promos?offset=-1',{cookie:admin.cookie})).status,400);
   assert.equal((await request(base,'/api/admin/promos',{cookie:alice.cookie})).status,403);
+  const search=await request(base,'/api/admin/search?q=alice-matrix',{cookie:admin.cookie});assert.equal(search.status,200);assert.equal(search.body.students.length,1);assert.equal(search.body.students[0].id,alice.body.user.id);assert.equal(search.body.orders.length,2);assert.ok(!JSON.stringify(search.body).includes('password_hash'));assert.match(search.headers.get('cache-control'),/no-store/);
+  const byId=await request(base,'/api/admin/search?q='+encodeURIComponent('#'+orderCourse.body.id),{cookie:admin.cookie});assert.ok(byId.body.orders.some(o=>o.id===orderCourse.body.id));
+  assert.equal((await request(base,'/api/admin/search?q=x',{cookie:admin.cookie})).status,400);
   const approved=await request(base,'/api/admin/orders/'+orderCourse.body.id+'/approve',{cookie:admin.cookie,method:'POST',data:{}});
   assert.equal(approved.status,200);
   assert.equal((await request(base,'/api/learning/2',{cookie:alice.cookie})).status,200);

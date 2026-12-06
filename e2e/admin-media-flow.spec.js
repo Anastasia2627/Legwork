@@ -14,7 +14,7 @@ test('Admin filters structured lessons and saves one public media field without 
    '/api/courses':{courses},'/api/lessons':{lessons},'/api/bundles':{bundles:[]},
    '/api/content':{},'/api/media':{assets:{}},
    '/api/admin/overview':{users:[],orders:[],mentorships:[],courses,lessons},
-   '/api/admin/media':{slots:[slot]}
+   '/api/admin/media':{slots:[slot]},'/api/admin/search':{students:[],courses:[],lessons:[{id:712,title:'Unfilled class',published:1,course:'Second program'}],orders:[]}
   };
   if(path==='/api/admin/media/school_contact'&&route.request().method()==='PATCH'){
    writes++;const body=route.request().postDataJSON();Object.assign(slot,body);
@@ -48,6 +48,12 @@ test('Admin filters structured lessons and saves one public media field without 
  await expect(page.locator('#adminLessonCourse')).toHaveValue('701');
  await expect(page.locator('#admin-lesson-detail-711 [name="title"]')).toHaveValue('Unsaved working title');
  expect(writes).toBe(1);
+ await page.locator('.studio-search [name="q"]').fill('Unfilled');
+ await page.locator('.studio-search button[type="submit"]').click();
+ await page.locator('[data-search-kind="lessons"][data-search-id="712"]').click();
+ await expect(page.locator('#admin-lesson-detail-712')).toHaveAttribute('open','');
+ await expect(page.locator('#adminLessonCourse')).toHaveValue('all');
+ await expect(page.locator('#admin-lesson-detail-711 [name="title"]')).toHaveValue('Unsaved working title');
 });
 
 
@@ -84,4 +90,7 @@ test('Owner tool finder and promo search retain draft forms and suppress duplica
  try{await form.dispatchEvent('submit');await expect.poll(()=>creates).toBe(1);await form.dispatchEvent('submit');await expect(form).toHaveAttribute('aria-busy','true');}finally{release()}
  await expect(form).not.toHaveAttribute('aria-busy','true');expect(creates).toBe(1);
  await expect(form.locator('[name="code"]')).toHaveValue('');
+ await page.reload();await page.locator('[data-tab="admin"]').click();await page.locator('[data-studio-tab="school"]').click();
+ await expect(page.locator('#courseForm [name="title"]')).toHaveValue('Unsaved course');
+ await expect(page.locator('#courseForm .studio-draft-status')).toContainText('Restored unsaved draft');
 });

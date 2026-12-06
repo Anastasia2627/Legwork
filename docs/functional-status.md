@@ -184,3 +184,6 @@ The owner lands on Overview and can switch between Courses & classes, Students &
 
 ## Global owner search
 Admin-only, bounded search across students, courses, classes and order records. Search uses parameterized SQL, returns no credentials or private lesson videos, and supports exact IDs and partial text. Search opens mounted course or lesson editors and student profiles without destroying other forms. Order hits open the associated student profile (not a standalone order editor). Search runs only on explicit submission, with stale-response protection. No public endpoints or payment permissions changed.
+
+## Creation draft recovery
+New course and lesson forms automatically save allowlisted basic metadata in per-owner session storage. Drafts survive reloads in the same tab, and are removed after successful creation, explicit discard, or account logout. Private video/cover URLs, file contents, credentials and student records are excluded. Other editors remain mounted across section changes but are not yet recoverable across reloads. Drafts are local only, not cross-device or server-side.
