@@ -26,7 +26,7 @@ export function secureCloudflareResponse(response,extra={}){
  headers.set('Referrer-Policy','strict-origin-when-cross-origin');
  headers.set('X-Frame-Options','DENY');
  headers.set('Strict-Transport-Security','max-age=31536000');
- headers.set('Permissions-Policy','camera=(), microphone=(), geolocation=()');
+ headers.set('Permissions-Policy','camera=(), microphone=(), geolocation=(), display-capture=()');
  if((headers.get('Content-Type')||'').toLowerCase().includes('text/html'))headers.set('X-Robots-Tag','noindex, nofollow');
  for(const [name,value] of Object.entries(extra))headers.set(name,value);
  return new Response(response.body,{status:response.status,statusText:response.statusText,headers});

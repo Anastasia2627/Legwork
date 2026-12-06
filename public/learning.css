@@ -111,3 +111,6 @@
 .study-playback-marker{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:8px 10px;margin:0 0 12px;border:1px solid #dedede;border-radius:5px;font-size:11px;overflow-wrap:anywhere}
 .study-playback-marker span{max-width:100%;letter-spacing:.02em}
 .study-playback-marker .btn{min-height:36px}
+
+/* Print suppression is a deterrent, not screenshot/recording protection. */
+@media print{body:has(.study-shell) .study-shell{display:none!important}body:has(.study-shell) #app::after{content:'Private lesson / Clase privada · Printing is unavailable';display:block;padding:24px;font-size:14pt}}

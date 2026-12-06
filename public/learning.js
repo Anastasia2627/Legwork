@@ -99,40 +99,51 @@ export async function renderStudy(id,{api,layout,notice,lang}){
  }
  const screen=document.querySelector('.study-content');
  const playButton=(title)=>el('button',{type:'button',className:'study-play-button','aria-label':label('Play ','Reproducir ')+title},[el('span',{'aria-hidden':'true',text:'▶'}),el('span',{text:label('Play video','Reproducir vídeo')})]);
- let current=null,busy=false,disposed=false,timer=null;
+ let current=null,busy=false,disposed=false,timer=null,watchdog=null,pendingStart=null;
+ const validTtl=value=>Number.isSafeInteger(value)&&value>0&&value<=120000;
+ const timedApi=async(url,data,controller,ms=15000)=>{const timeout=setTimeout(()=>controller.abort(),ms);try{return await api(url,'POST',data,{signal:controller.signal})}finally{clearTimeout(timeout)}};
+ const stamp=()=>({wall:Date.now(),mono:performance.now()});
+ const setDeadline=(entry,started,ttl)=>{entry.wallDeadline=started.wall+ttl;entry.monoDeadline=started.mono+ttl};
+ const isExpired=entry=>Date.now()>=entry.wallDeadline||performance.now()>=entry.monoDeadline;
  const clientId=crypto.randomUUID().replaceAll('-','');
  const release=lease=>fetch('/api/learning/playback/stop',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({lease_id:lease}),keepalive:true}).catch(()=>{});
  const reset=(send=true)=>{
-  clearInterval(timer);timer=null;
+  clearInterval(timer);timer=null;clearInterval(watchdog);watchdog=null;
   const old=current;current=null;
-  if(old){old.host.replaceChildren(old.trigger);old.marker?.remove();if(send)release(old.lease)}
+  if(old){old.controller?.abort();old.host.replaceChildren(old.trigger);old.marker?.remove();if(send)release(old.lease)}
  };
- const cleanup=()=>{disposed=true;reset();window.removeEventListener('hashchange',cleanup);window.removeEventListener('pagehide',cleanup)};
- window.addEventListener('hashchange',cleanup);window.addEventListener('pagehide',cleanup);
+ const expire=()=>{if(current&&isExpired(current)){reset();notice(label('Playback expired. Start the video again.','La reproducción ha caducado. Inicia el vídeo de nuevo.'))}};
+ const onVisibility=()=>{if(document.hidden){pendingStart?.abort();reset()}else expire()};
+ const onPageHide=e=>{pendingStart?.abort();reset();if(!e.persisted)cleanup()};
+ const cleanup=()=>{disposed=true;pendingStart?.abort();reset();window.removeEventListener('hashchange',cleanup);window.removeEventListener('pagehide',onPageHide);document.removeEventListener('visibilitychange',onVisibility)};
+ window.addEventListener('hashchange',cleanup);window.addEventListener('pagehide',onPageHide);document.addEventListener('visibilitychange',onVisibility);
  if(screen)screen._releasePlayback=cleanup;
  const start=async(host,clip,title,trigger)=>{
   if(disposed||busy||!screen?.isConnected)return;
-  busy=true;trigger.disabled=true;
+  busy=true;trigger.disabled=true;const controller=new AbortController();pendingStart=controller;const started=stamp();
   try{
-   const result=await api('/learning/'+l.id+'/playback','POST',{clip,client_id:clientId});
+   const result=await timedApi('/learning/'+l.id+'/playback',{clip,client_id:clientId},controller);
    if(!/^[a-f0-9]{32}$/.test(result.lease_id||'')||!/^LGW-[A-F0-9]{20}$/.test(result.watermark||'')||result.provider!=='youtube'||! /^[a-zA-Z0-9_-]{11}$/.test(result.video_id||''))throw Error(label('Invalid playback response','Respuesta de vídeo no válida'));
-   if(disposed||!screen.isConnected){release(result.lease_id);return}
+   if(!validTtl(result.ttl_ms)){release(result.lease_id);throw Error(label('Invalid playback expiry','Caducidad de reproducción no válida'))}
+   if(disposed||controller.signal.aborted||document.hidden||!screen.isConnected||Date.now()-started.wall>=result.ttl_ms||performance.now()-started.mono>=result.ttl_ms){release(result.lease_id);return}
    reset(false); // The server atomically replaced the same-tab lease.
    const frame=el('iframe',{src:'https://www.youtube-nocookie.com/embed/'+result.video_id+'?rel=0&playsinline=1',title:title+' · Legwork',loading:'lazy',referrerpolicy:'strict-origin-when-cross-origin',allow:'accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen',allowfullscreen:'true'});
    const marker=el('div',{className:'study-playback-marker'},[el('span',{text:label('Private playback · ','Reproducción privada · ')+result.watermark}),el('button',{type:'button',className:'btn btn-small btn-outline',text:label('Stop video','Detener vídeo')})]);
    marker.querySelector('button').addEventListener('click',()=>{reset();trigger.focus()});
-   host.replaceChildren(frame);host.after(marker);current={host,trigger,marker,lease:result.lease_id};
+   host.replaceChildren(frame);host.after(marker);current={host,trigger,marker,lease:result.lease_id,controller:null};setDeadline(current,started,result.ttl_ms);
+   watchdog=setInterval(expire,1000);
    frame.focus({preventScroll:true});
    let checking=false;
    timer=setInterval(async()=>{
     if(checking)return;if(disposed||!screen.isConnected){cleanup();return}
-    checking=true;const lease=current?.lease;
-    try{await api('/learning/playback/heartbeat','POST',{lease_id:lease})}
-    catch{if(current?.lease===lease){reset();notice(label('Playback stopped. Start the video again.','Reproducción detenida. Inicia el vídeo de nuevo.'))}}
-    finally{checking=false}
+    const entry=current;if(!entry)return;if(isExpired(entry)){expire();return}
+    checking=true;const heartbeat=new AbortController();entry.controller=heartbeat;const requested=stamp();
+    try{const result=await timedApi('/learning/playback/heartbeat',{lease_id:entry.lease},heartbeat,10000);if(current!==entry)return;if(!result.ok||!validTtl(result.ttl_ms)||isExpired(entry))throw Error('Playback expired');setDeadline(entry,requested,result.ttl_ms);expire()}
+    catch{if(current===entry){reset();notice(label('Playback stopped. Start the video again.','Reproducción detenida. Inicia el vídeo de nuevo.'))}}
+    finally{checking=false;entry.controller=null}
    },30000);
-  }catch(error){notice(error.message)}
-  finally{busy=false;trigger.disabled=false}
+  }catch(error){if(!disposed&&!document.hidden)notice(error.name==='AbortError'?label('Playback connection timed out. Try again.','Se agotó el tiempo de conexión. Inténtalo de nuevo.'):error.message)}
+  finally{if(pendingStart===controller)pendingStart=null;busy=false;trigger.disabled=false}
  };
  const mainHost=document.getElementById('studyVideoHost');
  if(mainHost){

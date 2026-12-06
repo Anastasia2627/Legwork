@@ -7,7 +7,7 @@ test('Structured classroom displays source sections and opens clips only on requ
  await page.route('**/api/learning/2/materials',route=>route.fulfill({json:{materials:[]}}));
  await page.route('**/api/learning/2/playback',async route=>{
   const clip=route.request().postDataJSON().clip;
-  await route.fulfill({json:{provider:'youtube',lease_id:'a'.repeat(32),watermark:'LGW-'+'A'.repeat(20),video_id:clip==='tutorials-1'?'zyxwvutsrqp':'abcdefghijk'}});
+  await route.fulfill({json:{provider:'youtube',ttl_ms:120000,lease_id:'a'.repeat(32),watermark:'LGW-'+'A'.repeat(20),video_id:clip==='tutorials-1'?'zyxwvutsrqp':'abcdefghijk'}});
  });
  await page.route('**/api/learning/playback/stop',route=>route.fulfill({json:{ok:true}}));
  await page.route('**/api/account/activity',route=>route.fulfill({json:{ok:true}}));

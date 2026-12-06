@@ -6,7 +6,7 @@ import {accessibleLessons,learningProgress,courseLearningProgress,studentLearnin
 import {updateAdminLessonPreview,releaseAdminLessonPreviews} from './admin-lesson-preview.js';
 const loadEditorialEditor=()=>import('./editorial-admin.js');
 import {studentCertificatesMarkup,adminCertificatesMarkup,verifyCertificateView} from './certificates.js';
-const renderStudy=(...args)=>import('./learning.js?v=20261206-guru-terms').then(m=>m.renderStudy(...args));
+const renderStudy=(...args)=>import('./learning.js?v=20261206-lease-watchdog').then(m=>m.renderStudy(...args));
 import {beginCheckout,resumeCheckout,renderPaymentStatus,orderSelectionMarkup,paymentHistoryMarkup} from './checkout.js?v=20261126-payment-safety';
 const $=s=>document.querySelector(s),app=$('#app');
 const readCart=()=>{try{const v=JSON.parse(localStorage.getItem('legwork_cart')||'[]');return Array.isArray(v)?[...new Set(v.filter(Number.isSafeInteger))].slice(0,30):[]}catch{return []}};
@@ -16,9 +16,9 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const money=c=>Number.isSafeInteger(c)&&c>=0?String.fromCharCode(36)+(c/100).toFixed(c%100===0?0:2):'—';
 const t=(en,es)=>state.lang==='es'?es:en;
 const clearAccountState=()=>{state.user=null;state.dashboard=null;state.admin=null;state.tab='overview';state.libraryFilter='all';state.libraryCourse=null;};
-const api=async(url,method='GET',data)=>{
+const api=async(url,method='GET',data,{signal}={})=>{
  const previousUser=state.user;
- const r=await fetch('/api'+url,{method,headers:{...(data?{'Content-Type':'application/json'}:{})},body:data?JSON.stringify(data):undefined,credentials:'same-origin'});
+ const r=await fetch('/api'+url,{method,headers:{...(data?{'Content-Type':'application/json'}:{})},body:data?JSON.stringify(data):undefined,credentials:'same-origin',signal});
  const d=await r.json();
  if(!r.ok){
   if(r.status===401&&previousUser&&state.user===previousUser&&!url.startsWith('/auth/')){

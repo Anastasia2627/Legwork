@@ -81,6 +81,7 @@ test('Production origin checks cover every browser write and email verification 
   const order=await request('/api/orders',{method:'POST',cookie:student,data:{kind:'course',item_id:course.id},headers:same});
   assert.equal(order.status,403);assert.equal(order.body.code,'EMAIL_UNVERIFIED');
   assert.match((await request('/api/me')).cache,/no-store/);
+  assert.match((await fetch(base+'/health')).headers.get('permissions-policy')||'',/display-capture=\(\)/);
   assert.match((await request('/api/courses')).cache,/no-store/);
   const malformed=await request('/api/auth/login',{method:'POST',raw:'{"password":"private-body-test"',headers:same});
   assert.equal(malformed.status,400);assert.equal(malformed.body.error,'Invalid request body');

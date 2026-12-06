@@ -81,7 +81,8 @@ test('Paid YouTube video links stay inside entitled API responses; students cont
   assert.equal(begin.status,200);assert.equal(begin.data.video_id,videoId);
   assert.match(begin.data.watermark,/^LGW-[A-F0-9]{20}$/);
   assert.equal((await req(base,'/api/learning/2/playback',{method:'POST',cookie,data:{clip:'main',client_id:'b'.repeat(32)}})).status,409);
-  assert.equal((await req(base,'/api/learning/playback/heartbeat',{method:'POST',cookie,data:{lease_id:begin.data.lease_id}})).status,200);
+  assert.equal(begin.data.ttl_ms,120000);
+  const renewed=await req(base,'/api/learning/playback/heartbeat',{method:'POST',cookie,data:{lease_id:begin.data.lease_id}});assert.equal(renewed.status,200);assert.equal(renewed.data.ttl_ms,120000);assert.ok(renewed.data.expires_at>=begin.data.expires_at);
   assert.equal(JSON.stringify(authorized.data.syllabus).includes(videoId),false);
   assert.equal(authorized.headers.get('cache-control'),'private, no-store');
   const watch=await req(base,'/api/lessons/2/watch',{cookie});
