@@ -885,3 +885,8 @@ body:has(.ref-mentor-hero) .ref-prices .price-card.featured{border:2px solid var
 .import-plan-copy .import-plan-reason{color:#89651e}
 .import-plan-row:has(input:disabled){opacity:.75}
 .lesson-content-import-plan .public-preview-consent{display:flex;align-items:flex-start;gap:8px;font-size:12px;margin:12px 0}
+
+.import-plan-copy{flex:1}
+.import-target-select{width:100%;max-width:100%;min-width:0;margin-top:4px;font-size:12px}
+.import-plan-rows:empty{display:none}
+.import-plan-row:has(input:disabled) .import-target-select:not(:disabled){opacity:1}
