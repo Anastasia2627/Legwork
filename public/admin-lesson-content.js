@@ -80,35 +80,53 @@ export function mountLessonContentEditor(root,lessons,{api,notice,lang,courses=[
  const batchApply=el('button',{type:'button',className:'btn btn-red',text:t('Import selected lessons','Importar clases seleccionadas')});batchApply.disabled=true;
  const selectMatches=el('button',{type:'button',className:'btn btn-outline btn-small',text:t('Select all safe matches','Seleccionar coincidencias seguras')});
  const batchConsent=el('input',{type:'checkbox'});
- const mapping=()=>imported.map((row,index)=>{
-  const matches=lessons.filter(lesson=>(batchCourse.value==='all'||String(lesson.course_id)===batchCourse.value)&&normalized(lesson.title)===normalized(row.title));
-  const target=matches.length===1?matches[0]:null;
-  return {index,row,target,reason:!target?(matches.length?t('Ambiguous title','Título ambiguo'):t('No matching lesson','Sin coincidencia')):savedSources.has(index)?t('Already imported','Ya importada'):Number(target.structured_content_revision)>0?t('Existing structured content','Contenido estructurado existente'):''};
- });
+ const manualTargets=new Map();
+ const eligibleTargets=()=>lessons.filter(lesson=>batchCourse.value==='all'||String(lesson.course_id)===batchCourse.value);
+ const mapping=()=>{
+  const targets=eligibleTargets();
+  const entries=imported.map((row,index)=>{
+   const matches=targets.filter(lesson=>normalized(lesson.title)===normalized(row.title));
+   const manual=manualTargets.has(index);
+   const target=manual?targets.find(lesson=>String(lesson.id)===manualTargets.get(index))||null:matches.length===1?matches[0]:null;
+   return {index,row,target,manual,reason:savedSources.has(index)?t('Already imported','Ya importada'):!target?(matches.length>1?t('Ambiguous title','Título ambiguo'):t('Choose a target lesson','Elige una clase de destino')):Number(target.structured_content_revision)>0?t('Existing structured content','Contenido estructurado existente'):''};
+  });
+  const counts=new Map();
+  for(const entry of entries)if(entry.target&&!entry.reason)counts.set(entry.target.id,(counts.get(entry.target.id)||0)+1);
+  for(const entry of entries)if(entry.target&&counts.get(entry.target.id)>1)entry.reason=t('Multiple sources match this target','Varios orígenes coinciden con el destino');
+  return entries;
+ };
  const syncBatch=()=>{
-  const selected=[...batchRows.querySelectorAll('input:checked')];
-  batchApply.disabled=!selected.length||selected.length>25||batchSaving||saving||previewSaving;
-  batchStatus.textContent=selected.length+' '+t('selected; up to 25 per atomic import.','seleccionadas; hasta 25 por importación atómica.');
+  const selected=[...batchRows.querySelectorAll('input:checked:not(:disabled)')];
+  const bytes=new TextEncoder().encode(JSON.stringify(mapping().filter(entry=>selected.some(check=>Number(check.dataset.importIndex)===entry.index)).map(entry=>({lesson_id:Number(entry.target?.id),content:entry.row.content})))).length;
+  batchApply.disabled=!selected.length||selected.length>25||bytes>90000||batchSaving||saving||previewSaving;
+  batchStatus.textContent=selected.length+' '+t('selected','seleccionadas')+' · '+Math.ceil(bytes/1024)+' / 88 KiB · '+t('25 lessons maximum','máximo 25 clases');
  };
  const renderBatch=()=>{
-  const entries=mapping(),counts=new Map();
-  for(const entry of entries)if(entry.target)counts.set(entry.target.id,(counts.get(entry.target.id)||0)+1);
-  batchRows.replaceChildren(...entries.map(({index,row,target,reason})=>{
-   if(target&&counts.get(target.id)>1)reason=t('Multiple sources match this target','Varios orígenes coinciden con el destino');
-   const check=el('input',{type:'checkbox','data-import-index':index});check.disabled=!!reason||batchSaving;
-   const copy=el('span',{className:'import-plan-copy'},[el('strong',{text:row.title}),el('small',{text:target?'→ '+target.title+' · #'+target.id+(target.published===1?' · '+t('Published','Publicada'):' · '+t('Draft','Borrador')):t('Manual mapping needed','Requiere asignación manual')}),...(reason?[el('small',{className:'import-plan-reason',text:reason})]:[])]);
-   const label=el('label',{className:'import-plan-row'},[check,copy]);check.addEventListener('change',syncBatch);return label;
+  const previous=new Set([...batchRows.querySelectorAll('input:checked:not(:disabled)')].map(check=>Number(check.dataset.importIndex)));
+  const entries=mapping();
+  batchRows.replaceChildren(...entries.map(({index,row,target,reason,manual})=>{
+   const check=el('input',{type:'checkbox','data-import-index':index,'aria-label':t('Include ','Incluir ')+row.title});check.disabled=!!reason||batchSaving;check.checked=!check.disabled&&previous.has(index);
+   const selector=el('select',{className:'field import-target-select','aria-label':t('Target for ','Destino de ')+row.title});
+   selector.append(el('option',{value:'',text:t('Choose target lesson','Elige una clase de destino')}));
+   for(const lesson of eligibleTargets()){
+    const option=el('option',{value:lesson.id,text:lesson.title+' · #'+lesson.id+(Number(lesson.structured_content_revision)>0?' · '+t('Already filled','Con contenido'):'')});
+    option.disabled=Number(lesson.structured_content_revision)>0;selector.append(option);
+   }
+   selector.value=target?String(target.id):'';selector.disabled=savedSources.has(index)||batchSaving;
+   selector.addEventListener('change',()=>{check.checked=false;manualTargets.set(index,selector.value);renderBatch();batchRows.querySelectorAll('.import-target-select')[index]?.focus()});
+   const copy=el('div',{className:'import-plan-copy'},[el('strong',{text:row.title}),el('small',{text:target?(manual?t('Manual mapping','Asignación manual'):t('Exact title match','Coincidencia exacta'))+' · '+(target.published===1?t('Published','Publicada'):t('Draft','Borrador')):t('Manual mapping needed','Requiere asignación manual')}),selector,...(reason?[el('small',{className:'import-plan-reason',text:reason})]:[])]);
+   const label=el('div',{className:'import-plan-row'},[check,copy]);check.addEventListener('change',syncBatch);return label;
   }));
   selectMatches.disabled=!batchRows.querySelector('input:not(:disabled)');batchConsent.checked=false;syncBatch();
  };
- batchCourse.addEventListener('change',renderBatch);
+ batchCourse.addEventListener('change',()=>{manualTargets.clear();batchRows.replaceChildren();renderBatch()});
  selectMatches.onclick=()=>{const checks=[...batchRows.querySelectorAll('input:not(:disabled)')];checks.forEach((check,i)=>check.checked=i<25);syncBatch()};
  batchApply.onclick=async()=>{
   if(batchSaving||saving||previewSaving)return;
   if(dirty||previewDirty){notice(t('Save or discard the current editor changes first.','Guarda o descarta los cambios del editor antes.'));return}
   const indices=[...batchRows.querySelectorAll('input:checked:not(:disabled)')].map(check=>Number(check.dataset.importIndex));
   const entries=mapping().filter(entry=>indices.includes(entry.index)&&entry.target&&!entry.reason);
-  if(!entries.length||entries.length>25)return;
+  if(!entries.length||entries.length>25||entries.length!==indices.length)return;
   const confirmPublished=batchConsent.checked;
   if(entries.some(entry=>entry.target.published===1)&&!confirmPublished){notice(t('Confirm updating published lessons first.','Confirma primero la actualización de clases publicadas.'));return}
   const items=entries.map(entry=>({lesson_id:Number(entry.target.id),content:entry.row.content}));
@@ -128,12 +146,12 @@ export function mountLessonContentEditor(root,lessons,{api,notice,lang,courses=[
    if(root.isConnected)await load(active);
   }
  };
- batch.append(el('summary',{text:t('Review and import multiple lessons','Revisar e importar varias clases')}),el('p',{className:'description',text:t('Only unique title matches without existing structured content can be imported in bulk. Review every target below. Unmatched lessons can still be imported individually.','Solo se importan en grupo coincidencias únicas sin contenido estructurado. Revisa cada destino. Las demás clases pueden importarse individualmente.')}),batchCourse,selectMatches,batchRows,el('label',{className:'public-preview-consent'},[batchConsent,document.createTextNode(t(' I confirm updates to published lessons in this selection.',' Confirmo cambios en las clases publicadas seleccionadas.'))]),batchApply,batchStatus);
+ batch.append(el('summary',{text:t('Review and import multiple lessons','Revisar e importar varias clases')}),el('p',{className:'description',text:t('Exact titles are matched automatically. Choose a target manually when names differ. Review every selection; existing structured content will never be overwritten.','Los títulos exactos se asignan automáticamente. Elige el destino manualmente si los nombres difieren. Revisa cada selección; no se sobrescribirá el contenido existente.')}),batchCourse,selectMatches,batchRows,el('label',{className:'public-preview-consent'},[batchConsent,document.createTextNode(t(' I confirm updates to published lessons in this selection.',' Confirmo cambios en las clases publicadas seleccionadas.'))]),batchApply,batchStatus);
  source.addEventListener('change',updateImport);
  importPanel.append(el('summary',{text:t('Import private lesson content','Importar contenido privado')}),el('p',{className:'description',text:t('Choose a private JSON file and review the target lesson before saving. This will not change lesson titles, prices or enrollment.','Elige un JSON privado y revisa la clase de destino antes de guardar. No cambia títulos, precios ni matrículas.')}),file,source,matchInfo,matchButton,apply,importStatus,importProgress,batch);
  root.insertBefore(importPanel,body);
  file.addEventListener('change',async()=>{
-  const ticket=++fileRequest,selected=file.files?.[0];imported=[];savedSources.clear();pendingSource=null;source.replaceChildren();apply.disabled=true;updateImport();renderBatch();
+  const ticket=++fileRequest,selected=file.files?.[0];imported=[];savedSources.clear();manualTargets.clear();batchRows.replaceChildren();pendingSource=null;source.replaceChildren();apply.disabled=true;updateImport();renderBatch();
   if(!selected)return;
   try{
    if(selected.size>1024*1024)throw Error(t('File exceeds 1 MiB','El archivo supera 1 MiB'));
