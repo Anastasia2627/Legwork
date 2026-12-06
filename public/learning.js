@@ -73,10 +73,10 @@ export async function renderStudy(id,{api,layout,notice,lang}){
  const tasks=content.homework||examples.length?section(label('Your assignment','Tu tarea'),paragraph(content.homework)+videoList(examples,'examples')):'';
  const finish=content.closing||closingVideos.length?section(label('Before the next lesson','Antes de la próxima clase'),paragraph(content.closing)+videoList(closingVideos,'closingVideos')):'';
  const container='<div class="study-shell">'+
- '<aside class="study-sidebar" id="studySidebar"><div class="study-sidebar-head"><a href="#/account" class="study-back">← '+(spanish?'Mis cursos':'My courses')+'</a><h3>'+htmlEscape(course.title)+'</h3><span class="badge-label">'+htmlEscape(course.tier==='guru'?'GURU':course.tier==='self'?'SELF-PACED':'SINGLE LESSON')+'</span><p class="meta">'+done+' / '+accessible.length+' '+(spanish?'clases completadas':'lessons completed')+'</p><div class="progress-bar"><i style="width:'+percent+'%"></i></div></div><nav class="study-outline" aria-label="Course curriculum">'+nav+'</nav></aside>'+
+ '<aside class="study-sidebar" id="studySidebar"><div class="study-sidebar-head"><a href="#/account" class="study-back">← '+(spanish?'Mis cursos':'My courses')+'</a><h3>'+htmlEscape(course.title)+'</h3><span class="badge-label">'+htmlEscape(course.tier==='guru'?'GURU':course.tier==='self'?'SELF-PACED':'SINGLE LESSON')+'</span><p class="meta">'+done+' / '+accessible.length+' '+(spanish?'clases completadas':'lessons completed')+'</p><div class="progress-bar" role="progressbar" aria-label="'+label('Course progress','Progreso del curso')+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+percent+'"><i style="width:'+percent+'%"></i></div></div><nav class="study-outline" aria-label="'+label('Course curriculum','Programa del curso')+'">'+nav+'</nav></aside>'+
  '<article class="study-content"><div class="study-topline"><a href="#/account">← '+(spanish?'Volver al perfil':'Back to dashboard')+'</a><button class="btn btn-small btn-outline study-toggle" id="toggleSyllabus" type="button" aria-controls="studySidebar" aria-expanded="false">'+(spanish?'Programa':'Curriculum')+' ☰</button></div>'+
  '<p class="eyebrow">'+htmlEscape(course.title)+' · '+(index+1)+' / '+lessons.length+'</p>'+
- '<h1 class="study-title">'+htmlEscape(l.title)+'</h1><div class="study-meta">'+metadata+'</div>'+
+ '<h1 class="study-title">'+htmlEscape(l.title)+'</h1><div class="study-meta">'+metadata+'<span class="study-current-state'+(l.completed?' is-complete':'')+'">'+(l.completed?label('✓ Completed','✓ Completada'):label('To complete','Por completar'))+'</span></div>'+
  intro+prep+main+tasks+
 '<section class="study-materials"><p class="eyebrow">'+(spanish?'MATERIALES':'STUDY MATERIALS')+'</p><h2>'+(spanish?'Guías de esta clase':'Lesson PDF notes')+'</h2>'+
  (materials.length?'<div class="study-material-list">'+materials.map(m=>'<a class="study-material-link" href="/api/learning/materials/'+m.id+'/download" download><span><strong>'+htmlEscape(m.title)+'</strong><small>PDF · '+Math.ceil(m.bytes/1024)+' KB</small></span><span>↓ '+(spanish?'Descargar':'Download')+'</span></a>').join('')+'</div>':
@@ -94,6 +94,22 @@ export async function renderStudy(id,{api,layout,notice,lang}){
  '<p class="study-note">'+(spanish?'El acceso a esta página se comprueba con tu cuenta. Los enlaces de YouTube no pueden protegerse completamente contra compartirlos o grabar la pantalla.':'Course access on this website is tied to your account. YouTube links cannot be fully protected from sharing or screen recording.')+'</p>'+
  '</article></div>';
  layout(container);
+ const study=document.querySelector('.study-content');
+ if(hasStructured&&study){
+  const sections=[...study.querySelectorAll(':scope > .study-content-block,:scope > .study-materials,:scope > .study-homework,:scope > #studyVideoHost')];
+  const jump=el('nav',{className:'study-section-nav','aria-label':label('In this lesson','En esta clase')});
+  jump.append(el('span',{className:'study-section-nav-label',text:label('IN THIS LESSON','EN ESTA CLASE')}));
+  const controls=el('div',{className:'study-section-nav-controls'});
+  for(const [i,section] of sections.entries()){
+   const heading=section.querySelector('h2')||section;
+   if(!section.id)section.id='study-section-'+i;
+   heading.tabIndex=-1;
+   const control=el('button',{type:'button','aria-controls':section.id,text:section.querySelector('h2')?.textContent||label('Main video','Vídeo principal')});
+   control.addEventListener('click',()=>{section.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});heading.focus({preventScroll:true})});
+   controls.append(control);
+  }
+  jump.append(controls);study.querySelector('.study-meta')?.after(jump);
+ }
  const renderVideo=(host,url,title)=>{
  if(!host)return;
  const idYouTube=url?youtubeId(url):null;
@@ -121,10 +137,17 @@ export async function renderStudy(id,{api,layout,notice,lang}){
   });
  }
  if(hasStructured)document.querySelector('.study-content')?.classList.add('has-structured-content');
+ let savingProgress=false;
  const save=async(completed,homework_url)=>{
-  await api('/progress/'+l.id,'POST',{completed,homework_url});
-  notice(spanish?'Progreso guardado':'Progress saved');
-  await renderStudy(l.id,{api,layout,notice,lang});
+  if(savingProgress)return;
+  savingProgress=true;
+  const buttons=[document.getElementById('studyComplete'),document.querySelector('#studyHomeworkForm button[type="submit"]')].filter(Boolean);
+  buttons.forEach(button=>button.disabled=true);
+  try{
+   await api('/progress/'+l.id,'POST',{completed,homework_url});
+   notice(spanish?'Progreso guardado':'Progress saved');
+   await renderStudy(l.id,{api,layout,notice,lang});
+  }finally{savingProgress=false;buttons.forEach(button=>button.disabled=false)}
  };
  const syllabusToggle=document.getElementById('toggleSyllabus'),sidebar=document.getElementById('studySidebar');
  syllabusToggle?.addEventListener('click',()=>{
