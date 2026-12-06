@@ -16,11 +16,16 @@ const el=(tag,attrs,children)=>{
  if(children)for(const child of children)element.append(child);
  return element;
 };
-export async function renderStudy(id,{api,layout,notice,lang,practice}){
+let studyRenderSequence=0;
+export async function renderStudy(id,{api,layout,notice,lang,practice,isCurrent=()=>true}){
+ if(!isCurrent()||window.location.hash!=='#/study/'+id)return;
+ const version=++studyRenderSequence;
+ const currentView=()=>version===studyRenderSequence&&isCurrent()&&window.location.hash==='#/study/'+id;
  document.querySelector('.study-content')?._releasePlayback?.();
- const [model,attachmentData]=await Promise.all([api('/learning/'+encodeURIComponent(id)),api('/learning/'+encodeURIComponent(id)+'/materials')]);
+ let model,attachmentData;
+ try{[model,attachmentData]=await Promise.all([api('/learning/'+encodeURIComponent(id)),api('/learning/'+encodeURIComponent(id)+'/materials')])}catch(error){if(currentView())throw error;return}
+ if(!currentView())return;
  const materials=Array.isArray(attachmentData?.materials)?attachmentData.materials:[];
- if(window.location.hash!=='#/study/'+id)return;
  const l=model.lesson,course=model.course,lessons=model.syllabus;
  practice?.visit('studied',Number(l.id));
  const index=lessons.findIndex(x=>x.id===l.id);
@@ -123,7 +128,7 @@ export async function renderStudy(id,{api,layout,notice,lang,practice}){
  const expire=()=>{if(current&&isExpired(current)){reset();notice(label('Playback expired. Start the video again.','La reproducción ha caducado. Inicia el vídeo de nuevo.'))}};
  const onVisibility=()=>{if(document.hidden){pendingStart?.abort();reset()}else expire()};
  const onPageHide=e=>{pendingStart?.abort();reset();if(!e.persisted)cleanup()};
- const cleanup=()=>{disposed=true;releasePracticeMode();releasePractice();pendingStart?.abort();reset();window.removeEventListener('hashchange',cleanup);window.removeEventListener('pagehide',onPageHide);document.removeEventListener('visibilitychange',onVisibility)};
+ const cleanup=()=>{if(disposed)return;disposed=true;releasePracticeMode();releasePractice();pendingStart?.abort();reset();window.removeEventListener('hashchange',cleanup);window.removeEventListener('pagehide',onPageHide);document.removeEventListener('visibilitychange',onVisibility)};
  window.addEventListener('hashchange',cleanup);window.addEventListener('pagehide',onPageHide);document.addEventListener('visibilitychange',onVisibility);
  if(screen)screen._releasePlayback=cleanup;
  const start=async(host,clip,title,trigger)=>{
@@ -174,10 +179,10 @@ export async function renderStudy(id,{api,layout,notice,lang,practice}){
   return ()=>controls.forEach((button,i)=>{button.disabled=prior[i];button.removeAttribute('aria-busy')});
  };
  const refreshAtSamePosition=async()=>{
-  if(!screen.isConnected||window.location.hash!=='#/study/'+l.id)return;
+  if(!screen.isConnected||!currentView())return;
   const scroll=window.scrollY,open=document.getElementById('studySidebar')?.classList.contains('open');
-  await renderStudy(l.id,{api,layout,notice,lang,practice});
-  if(window.location.hash!=='#/study/'+l.id)return;
+  await renderStudy(l.id,{api,layout,notice,lang,practice,isCurrent});
+  if(!isCurrent()||window.location.hash!=='#/study/'+l.id)return;
   if(open){document.getElementById('studySidebar')?.classList.add('open');document.getElementById('toggleSyllabus')?.setAttribute('aria-expanded','true')}
   window.scrollTo({top:scroll,behavior:'instant'});
  };

@@ -94,7 +94,8 @@ Last updated: 2026-12-06. This is the single operational backlog for the researc
 | Notes autosave | 4ba6a3598389d794f5b3a4174d7c6c1c5639d762 | Docker 47702727638, Verify 47702727586 — success |
 | Daily practice plan | 62bd9902a47b1c2f8219646d3d154fdf729cbae7 | Verify 47702988688, Docker 47702988585 — success |
 | P01–P06 consolidation | 05610eb85a6692034cb272939628d4255435000e + 1af52dc85f98f92b816cc9353c95577a2635b88e | quality 47703740615, Docker 47703740571 — success; Verify 47703740629 success |
-| Notes failure recovery | follow-up candidate | pending CI and deployed verification |
+| Notes failure recovery | a4bd8d19f73a084c61f63592ad55943531dcb7d9 | Verify 47704210856, availability 47704210831, Docker 47704210791, quality 47704210787 — success |
+| Study navigation and shelf controls audit | current commit | CI pending |
 
 ## Next action
 
@@ -107,3 +108,5 @@ P01–P06 implemented and prior candidate checks passed. Verify the consolidatio
 - Balanced practice selects a fitting new/review pair when possible. Storage failures shown separately; goal focus action uses a real button instead of navigation. No new teacher work or features.
 
 - Follow-up audit: retain failed note edits in the current account's in-memory store during route changes, prevent stale-tab writes using the last known saved value, explicitly allow reverting to the saved version. Drafts do not survive refresh/sign-out when storage is unavailable; the UI warns about this. Pause practice timer on pagehide as well as visibility change.
+
+- Navigation audit: invalidate pending study renders when navigation, account or language changes; ignore late errors; show a loading state instead of stale study content; idempotent cleanup; rebind saved shelf controls without duplicate listeners or IDs. Browser regression covers leaving and returning to the same lesson with a delayed response.

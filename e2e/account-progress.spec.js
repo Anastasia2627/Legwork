@@ -26,8 +26,26 @@ test('Student account shows true owned progress and clear lesson completion',asy
  await expect(cards.first().locator('.card-body .row')).toContainText('Study');
  await expect(cards.first().locator('a[href="#/study/1"]')).toHaveCount(3);
 
+ // Hold the first response, navigate away and back to the same route, then release it.
+ let releaseFirst,firstSeen;
+ const first=new Promise(resolve=>{firstSeen=resolve});
+ const held=new Promise(resolve=>{releaseFirst=resolve});
+ let requests=0;
+ await page.route('**/api/learning/1',async route=>{
+  if(++requests===1){firstSeen();await held}
+  await route.continue();
+ });
+ await page.goto('/#/study/1');
+ await first;
+ await page.goto('/#/account');
+ await expect(page.locator('#studentLibraryMount')).toBeVisible();
  await page.goto('/#/study/1');
  await expect(page.locator('#studyComplete')).toBeVisible();
+ await page.locator('.study-content').evaluate(node=>node.dataset.racePreserved='yes');
+ const lateResponse=page.waitForResponse(response=>response.url().endsWith('/api/learning/1'));
+ releaseFirst();await lateResponse;
+ await page.unroute('**/api/learning/1');
+ await expect(page.locator('.study-content')).toHaveAttribute('data-race-preserved','yes');
  await page.locator('#studyRepeat').click();
  await expect(page.locator('#studyRepeat')).toHaveAttribute('aria-pressed','true');
  await page.reload();
