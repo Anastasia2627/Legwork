@@ -102,3 +102,33 @@ test('Guest free lesson opens entitled classroom after login',async({page})=>{
  await expect(page).toHaveURL(/#\/study\/1/);
  await expect(page.locator('.study-title')).toHaveText('Leg Wave Flow');
 });
+
+test('Changed cart price needs a second confirmation and owned classes can be removed',async({page})=>{
+ await setup(page);
+ let price=1599,owned=[],orders=0,confirmedPrices=[];
+ await page.route('**/api/me',r=>r.fulfill({json:{user:{id:99,name:'Student',role:'student'}}}));
+ await page.route('**/api/lessons',r=>r.fulfill({json:{lessons:lessons.map(l=>l.id===1?{...l,price}:l)}}));
+ await page.route('**/api/dashboard',r=>r.fulfill({json:{enrollments:[],lessonAccess:owned,progress:[],mentorships:[],orders:[]}}));
+ await page.route('**/api/orders/batch',r=>{orders++;confirmedPrices=r.request().postDataJSON().expected_prices;return r.fulfill({json:{message:'Request saved'}})});
+ await page.goto('/#/shop');
+ await page.locator('[data-cart="1"]').first().click();
+ await page.locator('#cartBtn').click();
+ await expect(page.locator('.cart-item-price')).toHaveText('$15.99');
+ price=1999;
+ await page.locator('#requestCart').click();
+ await expect(page.locator('.cart-item-price')).toHaveText('$19.99');
+ expect(orders).toBe(0);
+ owned=[1];
+ await page.locator('#requestCart').click();
+ await expect(page.locator('#cartRemoveOwned')).toBeVisible();
+ await expect(page.locator('#requestCart')).toBeDisabled();
+ expect(orders).toBe(0);
+ await page.locator('#cartRemoveOwned').click();
+ await expect(page.locator('.cart-empty')).toBeVisible();
+ await page.locator('#closeCart').click();
+ await page.locator('[data-cart="3"]').first().click();
+ await page.locator('#cartBtn').click();
+ await page.locator('#requestCart').click();
+ await expect.poll(()=>orders).toBe(1);
+ expect(confirmedPrices).toEqual([{kind:'lesson',id:3,amount:1299}]);
+});
