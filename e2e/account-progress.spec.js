@@ -14,7 +14,7 @@ test('Student account shows true owned progress and clear lesson completion',asy
  await page.locator('#dailyPracticeBudget').selectOption('60');
  await expect(page.locator('#dailyPracticeMount a[href="#/study/1"]')).toHaveCount(1);
  await page.locator('#dailyPracticeGoal').selectOption('repeat');
- await expect(page.locator('#dailyPracticeMount [role="status"]')).toContainText('No classes match this goal yet');
+ await expect(page.locator('#dailyPracticeMount .daily-practice-status')).toContainText('No classes match this goal yet');
  await page.locator('#dailyPracticeGoal').selectOption('continue');
 
  await page.locator('.cabinet-nav [data-tab="lessons"]').click();
