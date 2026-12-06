@@ -110,7 +110,17 @@ test('student isolation, order amount, reviews, admin rules and password rotatio
   const overview=await request(base,'/api/admin/overview',{cookie:staff});assert.equal(overview.body.mentorships[0].training_frequency,'2-3 times a week');
   assert.equal((await request(base,'/api/admin/mentorships/'+deep.body.id+'/verify-payment',{method:'POST',cookie:staff})).status,200);
   assert.equal((await request(base,'/api/admin/mentorships/'+deep.body.id,{method:'PATCH',cookie:staff,data:{feedback:'Practice your lines'}})).status,200);
+  assert.equal((await request(base,'/api/admin/mentorships/'+deep.body.id,{method:'PATCH',cookie:staff,data:{feedback:'Practice your lines',recommendations:[{kind:'lesson',id:999999}]}})).status,400);
+  assert.equal((await request(base,'/api/admin/mentorships/'+deep.body.id,{method:'PATCH',cookie:staff,data:{feedback:'Practice your lines',recommendations:[{kind:'lesson',id:2},{kind:'lesson',id:2}]}})).status,400);
+  const recommendations=[{kind:'lesson',id:2},{kind:'bundle',id:bundleId}];
+  assert.equal((await request(base,'/api/admin/mentorships/'+deep.body.id,{method:'PATCH',cookie:staff,data:{feedback:'Practice your lines',recommendations}})).status,200);
   const reviewed=await request(base,'/api/dashboard',{cookie:student});assert.equal(reviewed.body.mentorships[0].feedback,'Practice your lines');
+  assert.deepEqual(reviewed.body.mentorships[0].recommendations,recommendations);
+  assert.equal((await request(base,'/api/lessons/2/watch',{cookie:student})).status,403,'Recommendations never grant access');
+  const otherDashboard=await request(base,'/api/dashboard',{cookie:stranger});assert.equal(otherDashboard.body.mentorships.some(m=>m.id===deep.body.id),false,'Other students cannot read private recommendations');
+  assert.equal((await request(base,'/api/admin/mentorships/'+deep.body.id,{method:'PATCH',cookie:staff,data:{feedback:'Practice your lines'}})).status,200);
+  assert.deepEqual((await request(base,'/api/dashboard',{cookie:student})).body.mentorships[0].recommendations,recommendations,'Older clients preserve recommendations if omitted');
+
   const changedCourse=await request(base,'/api/admin/courses/1',{method:'PATCH',cookie:staff,data:{title:'Legwork Lab',slug:'legwork-lab',description:'New overview',price:17000,guru_price:39000}});assert.equal(changedCourse.status,200);
   const newPricing=await request(base,'/api/courses');assert.equal(newPricing.body.courses[0].guru_price,39000);
   const lessonEdit=await request(base,'/api/admin/lessons/2/full',{method:'PATCH',cookie:staff,data:{title:'Warm-up for ankles',category:'Waving',kind:'Element',level:'Intermediate',price:1500,duration:14,teacher:'Svitlana Yurchak',equipment:'Pole',focus:'Feet,Knees',tags:'#legwave'}});assert.equal(lessonEdit.status,200);
