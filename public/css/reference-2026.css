@@ -478,3 +478,22 @@ body:has(.ref-mentor-hero) .ref-prices .price-card.featured{border:2px solid var
  .mentor-wizard-nav{gap:6px}
  .mentor-wizard-nav .btn{padding-inline:12px}
 }
+
+/* Accessible scroll rails: native swipe/scroll remains available alongside arrow buttons. */
+.content-rail-controls{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin:6px 0 0}
+.content-rail-controls[hidden]{display:none!important}
+.rail-arrow{display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid var(--border);background:white;color:var(--ink);border-radius:50%;font:600 19px/1 var(--font-body);cursor:pointer}
+.rail-arrow:hover:not(:disabled){background:var(--ink);color:white;border-color:var(--ink)}
+.rail-arrow:disabled{opacity:.38;cursor:default}
+.rail-position{font:600 12px var(--font-body);color:var(--muted);font-variant-numeric:tabular-nums}
+.home-approved-reviews{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:12px;min-width:0}
+.home-approved-reviews .home-review-frame{flex:0 0 min(32%,360px);min-width:0;scroll-snap-align:start}
+.home-approved-reviews img{width:100%;height:auto;display:block;object-fit:contain}
+.ref-course-bar{position:fixed;left:0;right:0;top:66px}
+#prices{scroll-margin-top:125px}
+@media(max-width:700px){
+ .ref-course-bar{top:auto;bottom:0}
+ #prices{scroll-margin-top:74px}
+ .home-approved-reviews .home-review-frame{flex-basis:min(82%,320px)}
+ .home-gallery-grid .gallery-frame{flex-basis:min(82%,340px)}
+}
