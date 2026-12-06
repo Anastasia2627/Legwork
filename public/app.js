@@ -573,6 +573,12 @@ function lesson(route){
 }
 // Keep a guest's draft only in memory during the sign-in flow, not in browser storage.
 let mentorshipDraft=null;
+let loginDestination=null;
+let selectedCoursePlan=null;
+function beginLogin(destination){
+ mentorshipDraft=null;sessionStorage.removeItem('legwork_return_to_bag');
+ loginDestination=destination;location.hash='#/login';
+}
 const mentorDraftFields=['package','video_url','instagram','goals','experience','training_frequency','teaching'];
 function mentorship(){
  const reviewKeys=approvedMediaKeys('mentorship_review',4);
@@ -1280,7 +1286,12 @@ async function loadOptionalPublic(key){
  publicOptionalLoads[key]=promise;
  return promise;
 }
-async function navigate(){releaseAdminLessonPreviews();closeCart(false);closeShopFilters(false);setMobileMenu(false);window.scrollTo(0,0);const route=currentRoute().split('?')[0];try{if(route==='')home();else if(route==='course'||route.startsWith('course#')||route.split('#')[0]==='course/legwork-lab')course();else if(route==='courses')courseDirectory();else if(route.startsWith('course/'))dynamicCourse(route.split('#')[0]);else if(route==='shop'){shop();if(returnToBag){returnToBag=false;showCart()}}else if(route.startsWith('lesson/'))lesson(route);else if(route.startsWith('bundle/'))bundlePage(route);else if(route.startsWith('verify-certificate/'))await verifyCertificateView(route.split('/')[1],{api,layout});else if(route.startsWith('payment/')){if(!state.user)authPage(false);else await renderPaymentStatus(Number(route.split('/')[1]),{api,layout,notice})}else if(route.startsWith('study/')){if(!state.user)authPage(false);else await renderStudy(Number(route.split('/')[1]),{api,layout,notice,lang:state.lang})}else if(route.startsWith('mentorship')){const hash=location.hash;await loadOptionalPublic('mentorship');if(location.hash===hash)mentorship();}else if(route==='forgot-password')forgotPasswordPage();else if(route.startsWith('reset-password/'))resetPasswordPage(route.split('/')[1]);else if(route.startsWith('verify-email/'))await verifyEmailPage(route.split('/')[1]);else if(route.startsWith('unsubscribe/'))unsubscribePage(route.split('/')[1]);else if(route==='login')authPage();else if(route==='register'){const hash=location.hash;await loadOptionalPublic('registration');if(location.hash===hash)authPage(true);}else if(route==='account')await account();else home();if(location.hash.includes('#prices')||location.hash.includes('#request'))setTimeout(()=>document.getElementById(location.hash.split('#').pop())?.scrollIntoView({behavior:'smooth'}),50)}catch(e){if(location.hash==='#/'+route||location.hash.startsWith('#/'+route+'?'))layout(section('Unable to load',esc(e.message)));}}
+async function navigate(){releaseAdminLessonPreviews();closeCart(false);closeShopFilters(false);setMobileMenu(false);window.scrollTo(0,0);const route=currentRoute().split('?')[0];try{if(route==='')home();else if(route==='course'||route.startsWith('course#')||route.split('#')[0]==='course/legwork-lab')course();else if(route==='courses')courseDirectory();else if(route.startsWith('course/'))dynamicCourse(route.split('#')[0]);else if(route==='shop'){shop();if(returnToBag){returnToBag=false;showCart()}}else if(route.startsWith('lesson/'))lesson(route);else if(route.startsWith('bundle/'))bundlePage(route);else if(route.startsWith('verify-certificate/'))await verifyCertificateView(route.split('/')[1],{api,layout});else if(route.startsWith('payment/')){if(!state.user){loginDestination={hash:'#/payment/'+Number(route.split('/')[1])};authPage(false)}else await renderPaymentStatus(Number(route.split('/')[1]),{api,layout,notice})}else if(route.startsWith('study/')){if(!state.user){loginDestination={hash:'#/study/'+Number(route.split('/')[1])};authPage(false)}else await renderStudy(Number(route.split('/')[1]),{api,layout,notice,lang:state.lang})}else if(route.startsWith('mentorship')){const hash=location.hash;await loadOptionalPublic('mentorship');if(location.hash===hash)mentorship();}else if(route==='forgot-password')forgotPasswordPage();else if(route.startsWith('reset-password/'))resetPasswordPage(route.split('/')[1]);else if(route.startsWith('verify-email/'))await verifyEmailPage(route.split('/')[1]);else if(route.startsWith('unsubscribe/'))unsubscribePage(route.split('/')[1]);else if(route==='login')authPage();else if(route==='register'){const hash=location.hash;await loadOptionalPublic('registration');if(location.hash===hash)authPage(true);}else if(route==='account')await account();else home();if(selectedCoursePlan&&route.startsWith('course')){
+ const selection=selectedCoursePlan;selectedCoursePlan=null;
+ const chosen=app.querySelector('[data-order="course"][data-id="'+selection.id+'"][data-plan="'+selection.plan+'"]');
+ if(chosen){chosen.closest('.price-card')?.classList.add('is-resumed-plan');chosen.focus({preventScroll:true});notice(t('Your selected plan is ready. Confirm it to send a purchase request.','Tu plan está seleccionado. Confírmalo para enviar una solicitud de compra.'))}
+ }
+ if(location.hash.includes('#prices')||location.hash.includes('#request'))setTimeout(()=>document.getElementById(location.hash.split('#').pop())?.scrollIntoView({behavior:'smooth'}),50)}catch(e){if(location.hash==='#/'+route||location.hash.startsWith('#/'+route+'?'))layout(section('Unable to load',esc(e.message)));}}
 async function init(){
  if(!location.hash.startsWith('#/'))state.lang=/^\/es(?:\/|$)/.test(location.pathname)?'es':'en';
  // A partial outage (including missing deployment secrets) must never hide
@@ -1382,9 +1393,9 @@ else if(form.id==='resetPasswordForm'){
  const response=await api('/auth/reset-password','POST',{token,password:data.password});
  clearAccountState();location.hash='#/login';await navigate();notice(response.message);return
 }
-else if(form.id==='authForm'){const r=await api('/auth/'+data.mode,'POST',data);clearAccountState();state.user=r.user;if(mentorshipDraft){location.hash='#/mentorship#request';return}if(sessionStorage.getItem('legwork_return_to_bag')==='1'){sessionStorage.removeItem('legwork_return_to_bag');location.hash='#/shop';returnToBag=true;return}if(location.hash==='#/account')await navigate();else location.hash='#/account'}
+else if(form.id==='authForm'){const r=await api('/auth/'+data.mode,'POST',data);clearAccountState();state.user=r.user;if(loginDestination){const destination=loginDestination;loginDestination=null;if(destination.plan)selectedCoursePlan=destination.plan;if(location.hash===destination.hash)await navigate();else location.hash=destination.hash;return}if(mentorshipDraft){location.hash='#/mentorship#request';return}if(sessionStorage.getItem('legwork_return_to_bag')==='1'){sessionStorage.removeItem('legwork_return_to_bag');location.hash='#/shop';returnToBag=true;return}if(location.hash==='#/account')await navigate();else location.hash='#/account'}
 else if(form.id==='mentorshipForm'){
- if(!state.user){mentorshipDraft=Object.fromEntries(mentorDraftFields.map(key=>[key,String(data[key]||'')]));location.hash='#/login';notice(t('Log in to review and send your saved draft','Inicia sesión para revisar y enviar tu borrador'));return}
+ if(!state.user){loginDestination=null;sessionStorage.removeItem('legwork_return_to_bag');mentorshipDraft=Object.fromEntries(mentorDraftFields.map(key=>[key,String(data[key]||'')]));location.hash='#/login';notice(t('Log in to review and send your saved draft','Inicia sesión para revisar y enviar tu borrador'));return}
  if(form.dataset.sending==='true')return;
  const submit=form.querySelector('button[type="submit"]');form.dataset.sending='true';submit.disabled=true;
  try{const r=await api('/mentorships','POST',data);mentorshipDraft=null;notice(r.message);state.tab='overview';location.hash='#/account'}
@@ -1664,18 +1675,32 @@ if(button.dataset.cancelOrder){if(!askConfirmation('Cancel this unpaid order req
 if(button.dataset.cancelMentorship){if(!askConfirmation('Cancel this mentorship request before payment?'))return;const r=await api('/mentorships/'+Number(button.dataset.cancelMentorship)+'/cancel','POST',{});notice(r.message);await account();return}
 if(button.id==='retryEmailDelivery'){if(!askConfirmation('Retry failed emails after verifying the sender and delivery settings?'))return;const result=await api('/admin/email-outbox/retry','POST',{});notice(result.message);await adminPanel();return}
 if(button.id==='resendVerification'){const answer=await api('/auth/resend-verification','POST',{});notice(answer.message);return}
-if(button.id==='logout'){await api('/auth/logout','POST');clearAccountState();location.hash='#/';await navigate()}
+if(button.id==='logout'){await api('/auth/logout','POST');loginDestination=null;mentorshipDraft=null;selectedCoursePlan=null;sessionStorage.removeItem('legwork_return_to_bag');clearAccountState();location.hash='#/';await navigate()}
 if(button.dataset.resumePayment){button.disabled=true;try{if(!await resumeCheckout(Number(button.dataset.resumePayment),{api}))await account();}finally{button.disabled=false;}return}
 if(button.id==='beginPayment'){const ids=[...document.querySelectorAll('[data-pay-order]:checked')].map(el=>Number(el.value));if(!ids.length){notice('Select at least one pending order');return}button.disabled=true;try{if(!await beginCheckout(ids,{api}))await account();}finally{button.disabled=false;}return}
 if(button.dataset.paymentRefresh){await renderPaymentStatus(Number(button.dataset.paymentRefresh),{api,layout,notice});return}
-if(button.dataset.order){if(!state.user){location.hash='#/login';notice('Log in before requesting course access');return}const result=await api('/orders','POST',{kind:button.dataset.order,item_id:Number(button.dataset.id),plan:button.dataset.plan||'self'});notice(result.message);state.tab='overview';location.hash='#/account';await navigate();return}
+if(button.dataset.order){
+ const id=Number(button.dataset.id),plan=button.dataset.plan||'self',course=state.courses.find(c=>Number(c.id)===id);
+ if(!state.user){
+  if(button.dataset.order==='course'&&course)beginLogin({hash:'#/'+courseRoute(course)+'#prices',plan:{id,plan}});
+  else beginLogin({hash:'#/account'});
+  notice(t('Log in to continue. Your purchase will not be submitted automatically.','Inicia sesión para continuar. La compra no se enviará automáticamente.'));return;
+ }
+ if(button.disabled)return;button.disabled=true;
+ try{const result=await api('/orders','POST',{kind:button.dataset.order,item_id:id,plan});notice(result.message);state.tab='overview';location.hash='#/account'}finally{button.disabled=false}
+ return
+}
 if(button.dataset.cart){const id=Number(button.dataset.cart);const item=state.lessons.find(l=>l.id===id);if(!item||item.free){notice(t('This class is not available for purchase','Esta clase no está disponible para compra'));return}if(state.cart.length+state.bundleCart.length>=30&&!state.cart.includes(id)){notice(t('Maximum 30 items per purchase request','Máximo 30 artículos por solicitud'));return}if(state.bundleCart.some(bid=>state.bundles.find(b=>b.id===bid)?.lesson_ids.includes(id))){notice('This lesson is already included in a bundle in your bag');return}if(state.cart.includes(id)){notice(t('This class is already in your bag','Esta clase ya está en tu cesta'));return}state.cart.push(id);updateCart();notice('Lesson added to bag')}
 if(button.dataset.cartBundle){const id=Number(button.dataset.cartBundle),b=state.bundles.find(x=>x.id===id);if(!b){notice('Bundle unavailable');return}if(state.bundleCart.includes(id)){showCart();return}if(state.bundleCart.some(bid=>state.bundles.find(x=>x.id===bid)?.lesson_ids.some(lid=>b.lesson_ids.includes(lid)))){notice('This bundle overlaps another bundle already in your bag');return}const remaining=state.cart.filter(lid=>!b.lesson_ids.includes(lid));if(remaining.length+state.bundleCart.length>=30){notice(t('Maximum 30 items per purchase request','Máximo 30 artículos por solicitud'));return}state.cart=remaining;state.bundleCart.push(id);updateCart();notice('Complete bundle added to bag')}
 if(button.id==='cartExplore'||button.classList.contains('cart-item-cover')){closeCart(false);return}
 if(button.id==='cartRemoveUnavailable'){state.cart=state.cart.filter(id=>state.lessons.some(l=>l.id===id));state.bundleCart=state.bundleCart.filter(id=>state.bundles.some(b=>b.id===id));updateCart();showCart();return}
 if(button.dataset.removeBundle){state.bundleCart=state.bundleCart.filter(id=>id!==Number(button.dataset.removeBundle));updateCart();showCart()}
 if(button.dataset.remove){state.cart=state.cart.filter(id=>id!==Number(button.dataset.remove));updateCart();showCart()}
-if(button.dataset.watch){if(!state.user){location.hash='#/login';notice('Create a free account or log in to watch lessons.');return}location.hash='#/study/'+Number(button.dataset.watch);return}
+if(button.dataset.watch){
+ const id=Number(button.dataset.watch),item=state.lessons.find(l=>Number(l.id)===id);
+ if(!state.user){beginLogin({hash:'#/'+(item?.free?'study':'lesson')+'/'+id});notice(t('Create a free account or log in to watch lessons.','Crea una cuenta gratuita o inicia sesión para ver las clases.'));return}
+ location.hash='#/study/'+id;return
+}
 
 if(button.dataset.homeworkApproval){const [uid,lid]=button.dataset.homeworkApproval.split('-');const approved=button.dataset.approved==='true';if(!approved||askConfirmation('Confirm that this homework was personally reviewed and accepted?')){await api('/admin/homework/'+uid+'/'+lid+'/approve','POST',{approved});notice(approved?'Homework approved':'Approval withdrawn');await adminPanel()}return}
 if(button.dataset.issueCertificate){const [user_id,course_id]=button.dataset.issueCertificate.split('-');if(askConfirmation('Issue a permanent certificate for this student? All lesson requirements have been approved.')){const result=await api('/admin/certificates/issue','POST',{user_id:Number(user_id),course_id:Number(course_id)});notice('Certificate issued: '+result.certificate.serial);await adminPanel()}return}
@@ -1694,7 +1719,8 @@ if(button.dataset.category){location.hash='#/shop?category='+encodeURIComponent(
   }
  }
 if(button.id==='requestCart'){
- if(!state.user){sessionStorage.setItem('legwork_return_to_bag','1');location.hash='#/login';notice('Log in to request purchase');return}
+ if(!state.user){loginDestination=null;mentorshipDraft=null;sessionStorage.setItem('legwork_return_to_bag','1');location.hash='#/login';notice('Log in to request purchase');return}
+ if(button.disabled)return;
  const items=state.cart.slice(),packages=state.bundleCart.slice();
  if(!items.length&&!packages.length){notice('Your bag is empty');return}
  button.disabled=true;
