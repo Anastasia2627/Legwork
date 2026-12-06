@@ -20,6 +20,34 @@ export function mountLessonContentEditor(root,lessons,{api,notice,lang}){
  root.append(heading,description,el('label',{text:t('Select lesson','Seleccionar clase')},[select]),status,body);
  if(!lessons.length){select.disabled=true;status.textContent=t('Create a lesson first.','Crea una clase primero.');return}
  let active=Number(select.value),request=0,dirty=false,saving=false,loadedRevision=null,imported=[];
+ // Independent public teaser editor: no private lesson URL is copied into it.
+ const preview=el('details',{className:'lesson-content-import admin-public-preview'});
+ const previewForm=el('form',{className:'form'});
+ const previewUrl=el('input',{className:'field',type:'url',maxlength:1000,placeholder:'https://cdn.example.com/teaser.mp4'});
+ const approved=el('input',{type:'checkbox'});
+ const previewStatus=el('p',{role:'status',className:'description'});
+ const previewSave=el('button',{type:'submit',className:'btn btn-outline',text:t('Save public teaser','Guardar avance público')});
+ previewSave.disabled=true;
+ previewForm.append(el('p',{className:'description',text:t('Use a separate, approved 15–30 second MP4 or WebM clip. This link will be public. Never paste a paid lesson video here. Leave blank to remove the teaser.','Usa un vídeo MP4 o WebM separado y aprobado de 15–30 segundos. El enlace será público. Nunca pegues aquí el vídeo de pago. Déjalo vacío para eliminar el avance.')}),el('label',{text:t('Public video URL','Enlace del vídeo público')},[previewUrl]),el('label',{className:'public-preview-consent'},[approved,document.createTextNode(t(' I approve this clip for public viewing.',' Autorizo la visualización pública de este vídeo.'))]),previewSave,previewStatus);
+ preview.append(el('summary',{text:t('Public class teaser','Avance público de la clase')}),previewForm);root.insertBefore(preview,body);
+ let previewRevision=null,previewRequest=0,previewSaving=false,previewDirty=false;
+ const loadPreview=async id=>{
+  const ticket=++previewRequest;previewRevision=null;previewSave.disabled=true;previewUrl.disabled=true;approved.disabled=true;previewUrl.value='';approved.checked=false;previewDirty=false;
+  previewStatus.textContent=t('Loading teaser…','Cargando avance…');
+  try{const result=await api('/admin/lessons/'+id+'/public-preview');if(ticket!==previewRequest||!root.isConnected)return;previewUrl.value=result.url||'';previewRevision=result.revision;previewStatus.textContent=result.url?t('Public teaser configured','Avance público configurado'):t('No public teaser configured','Sin avance público');previewSave.disabled=false;previewUrl.disabled=false;approved.disabled=false}
+  catch(error){if(ticket===previewRequest)previewStatus.textContent=error.message}
+ };
+ previewForm.addEventListener('input',()=>{previewDirty=true;previewStatus.textContent=t('Unsaved changes','Cambios sin guardar')});
+ previewForm.addEventListener('submit',async event=>{
+  event.preventDefault();event.stopPropagation();if(previewRevision===null||previewSaving)return;
+  const url=previewUrl.value.trim();
+  if(url&&!approved.checked){previewStatus.textContent=t('Confirm that the teaser can be public.','Confirma que el avance puede ser público.');return}
+  previewSaving=true;previewSave.disabled=true;previewUrl.disabled=true;approved.disabled=true;select.disabled=true;
+  try{const result=await api('/admin/lessons/'+active+'/public-preview','PUT',{url,expected_revision:previewRevision,confirm_public:approved.checked});previewRevision=result.revision;previewUrl.value=result.url;approved.checked=false;previewDirty=false;previewStatus.textContent=t('Saved. Reload the public catalog to see changes.','Guardado. Recarga el catálogo público para ver los cambios.');notice(t('Public teaser saved','Avance público guardado'))}
+  catch(error){previewStatus.textContent=error.message}
+  finally{previewSaving=false;previewSave.disabled=false;previewUrl.disabled=false;approved.disabled=false;select.disabled=saving}
+ });
+
  const importPanel=el('details',{className:'lesson-content-import'});
  const file=el('input',{type:'file',accept:'.json,application/json',className:'field'});
  const source=el('select',{className:'field','aria-label':t('Source lesson','Clase de origen')});
@@ -99,7 +127,7 @@ export function mountLessonContentEditor(root,lessons,{api,notice,lang}){
   const save=el('button',{type:'submit',className:'btn btn-dark',text:t('Save private lesson content','Guardar contenido privado')});form.append(save);
   form.addEventListener('input',mark);form.addEventListener('change',mark);
   form.addEventListener('submit',async event=>{
-   event.preventDefault();event.stopPropagation();if(saving)return;
+   event.preventDefault();event.stopPropagation();if(saving||previewSaving)return;
    const data={group:group.value};
    for(const [key,field] of Object.entries(fields))data[key]=field.value;
    for(const [key,rows] of Object.entries(lists))data[key]=[...rows.children].map(row=>({title:row.querySelector('[data-video-title]').value,url:row.querySelector('[data-video-url]').value}));
@@ -110,17 +138,17 @@ export function mountLessonContentEditor(root,lessons,{api,notice,lang}){
     const result=await api('/admin/lessons/'+active+'/content','PUT',{expected_revision:revision,content:data});
     content.revision=result.content.revision;loadedRevision=content.revision;dirty=false;status.textContent=t('Saved · revision ','Guardado · versión ')+content.revision;notice(t('Private lesson content saved','Contenido privado guardado'));
    }catch(error){status.textContent=error.message;notice(error.message)}
-   finally{saving=false;save.disabled=false;select.disabled=false;file.disabled=false;apply.disabled=!imported.length||loadedRevision===null;controls.forEach(node=>node.disabled=false)}
+   finally{saving=false;save.disabled=false;select.disabled=previewSaving;file.disabled=false;apply.disabled=!imported.length||loadedRevision===null;controls.forEach(node=>node.disabled=false)}
   });
   body.replaceChildren(form);dirty=false;
  };
  const load=async id=>{
-  const current=++request;active=id;loadedRevision=null;apply.disabled=true;body.replaceChildren();status.textContent=t('Loading lesson…','Cargando clase…');
+  const current=++request;active=id;loadPreview(id);loadedRevision=null;apply.disabled=true;body.replaceChildren();status.textContent=t('Loading lesson…','Cargando clase…');
   try{const response=await api('/admin/lessons/'+id+'/content');if(current!==request||!root.isConnected)return;loadedRevision=response.content.revision;render(response.content);apply.disabled=!imported.length;status.textContent=t('Revision ','Versión ')+response.content.revision}
   catch(error){if(current!==request)return;status.textContent=error.message}
  };
  select.addEventListener('change',()=>{
-  if(dirty&&!window.confirm(t('Discard unsaved lesson changes?','¿Descartar cambios sin guardar?'))){select.value=String(active);return}
+  if((dirty||previewDirty)&&!window.confirm(t('Discard unsaved lesson changes?','¿Descartar cambios sin guardar?'))){select.value=String(active);return}
   load(Number(select.value));
  });
  load(active);
