@@ -12,6 +12,10 @@ This is an additive classroom migration. Existing lesson IDs, enrollment, pricin
 6. Save the content. The server verifies the selected lesson, validates HTTPS YouTube URLs, limits input size and rejects an outdated revision (409). For a published lesson, saving makes the new content available immediately to authorized students; review it first.
 7. Use the existing lesson publication controls for drafts, then check the classroom with an eligible student account.
 
+### Import all first-time lesson content together
+
+Under **Import private lesson content**, open **Review and import multiple lessons**. Select the course, review exact title matches, and manually choose targets when titles differ. Check only intended targets. Duplicate targets and already-filled structured lessons are blocked. Select at most 25 lessons and keep the request below 90 KB. For existing published lessons, explicitly confirm that enrolled students will see the changes immediately. The server validates and saves the complete batch atomically, or saves nothing. Review imported lessons before enabling sales; this operation does not publish drafts or change prices.
+
 The source export is intentionally not committed: it includes paid videos. Keep the file in private storage; never copy it into public/ or preview/. The supplied main-program export includes 17 lessons; the full Prestart material is separate. The free preview is a copy of lesson 8 in the source, but creation/exclusion from progress is not automated in this migration.
 
 ## Import schema
