@@ -83,6 +83,10 @@ test('Mentorship follows the four-step reference, shows Deep questionnaire, does
  await expect(page.locator('[name="goals"]')).toHaveValue('Improve transitions');
  await next.click();
  await expect(page.locator('#mentorshipForm button[type="submit"]')).toBeVisible();
+ await expect(page.locator('.mentor-review-summary')).toContainText('Deep');
+ await expect(page.locator('.mentor-review-summary')).toContainText('Improve transitions');
+ await expect(page.locator('.mentor-review-summary')).toContainText('https://example.org/dance');
+ await expect(page.locator('#mentorshipForm button[type="submit"]')).toContainText('Log in to continue');
  await expect(page.locator('#mentorshipForm')).toContainText('Direct file upload is not available yet');
  await expect(page.locator('#mentorshipForm')).toContainText('does not charge you');
 });
@@ -126,4 +130,29 @@ test('Program section filters work in grid and carousel without exposing private
  await expect(page.locator('.course-program-card:visible')).toHaveCount(total-1);
  await page.locator('[data-program-group="all"]').click();
  await expect(page.locator('.course-program-card:visible')).toHaveCount(total);
+});
+
+test('Guest mentorship draft survives sign-in without sending a request automatically',async({page})=>{
+ let submissions=0;
+ await page.route('**/api/me',r=>r.fulfill({json:{user:null}}));
+ await page.route('**/api/auth/login',r=>r.fulfill({json:{user:{id:99,name:'Demo student',email:'demo@example.org',role:'student'}}}));
+ await page.route('**/api/mentorships',r=>{submissions++;return r.fulfill({json:{message:'Request saved'}})});
+ await page.goto('/#/mentorship');
+ const form=page.locator('#mentorshipForm'),next=form.locator('.mentor-wizard-nav .btn-red');
+ await next.click();
+ await form.locator('[name="video_url"]').fill('https://example.org/practice');
+ await next.click();
+ await form.locator('[name="goals"]').fill('Improve balance');
+ await next.click();
+ await form.locator('button[type="submit"]').click();
+ await expect(page).toHaveURL(/#\/login/);
+ await page.locator('#authForm [name="email"]').fill('demo@example.org');
+ await page.locator('#authForm [name="password"]').fill('synthetic-login-fixture');
+ await page.locator('#authForm button[type="submit"]').click();
+ await expect(page).toHaveURL(/#\/mentorship#request/);
+ await expect(page.locator('.mentor-review-summary')).toBeVisible();
+ await expect(page.locator('.mentor-review-summary')).toContainText('Improve balance');
+ await expect(page.locator('.mentor-review-summary')).toContainText('https://example.org/practice');
+ await expect(page.locator('#mentorshipForm button[type="submit"]')).toContainText('Send review request');
+ expect(submissions).toBe(0);
 });
