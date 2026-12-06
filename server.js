@@ -123,7 +123,7 @@ registerResendWebhooks(app,db,{secret:process.env.RESEND_WEBHOOK_SECRET});
 registerResendSuppressionAdminRoutes(app,db,{auth,admin,verifyPassword});
 registerMentorshipCommerceRoutes(app,db,{auth,admin});
 audit.registerRoutes(auth,admin);
-if(prod&&!mail.registrationOpen)console.warn('Public registration closed until email delivery is verified and REGISTRATION_OPEN=true');
+if(prod&&!mail.registrationOpen)console.warn('New account registration is paused by configuration');
 db.exec('CREATE INDEX IF NOT EXISTS sessions_user_expiry_idx ON sessions(user_id,expires_at DESC)');
 const login=(u,res)=>{
  const token=newToken(),digest=tokenHash(token),ttlSeconds=u.role==='admin'||staffAssignment(db,u.id)||staffMfaActive(db,u.id)?43200:604800;
@@ -138,7 +138,7 @@ const login=(u,res)=>{
 };
 app.get('/api/me',(req,res)=>res.json({user:current(req)||null}));
 app.post('/api/auth/register',(req,res)=>{
- if(prod&&!mail.registrationOpen)return res.status(503).json({error:'Student registration is not yet open. Email delivery must be verified first.'});
+ if(prod&&!mail.registrationOpen)return res.status(503).json({error:'New account registration is temporarily unavailable. Please try again later.'});
  const body=req.body||{},name=typeof body.name==='string'?body.name.trim():'',email=typeof body.email==='string'?body.email.trim().toLowerCase():'',password=body.password;
  if(!name||name.length>80||email.length>254||!emailPattern.test(email)||typeof password!=='string'||password.length<12||password.length>128)return res.status(400).json({error:'Name, valid email and 12–128 character password required'});
  let user,invitation;

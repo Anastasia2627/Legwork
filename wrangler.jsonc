@@ -44,7 +44,8 @@
   "vars": {
     "PAYMENT_PROVIDER": "disabled",
     "PUBLIC_INDEXING_ENABLED": "false",
-    "DEPLOYMENT_STAGE": "production"
+    "DEPLOYMENT_STAGE": "production",
+    "REGISTRATION_OPEN": "true"
   },
   "observability": {
     "enabled": true

@@ -72,11 +72,11 @@ test('Production opt-in sitemap contains only public pages and uses the configur
 },{timeout:30000});
 
 
-test('Production registrations require a separate manual launch after email setup',async()=>{
+test('Production registration can be paused independently of email; unverified accounts cannot purchase',async()=>{
  const dir=await mkdtemp(path.join(tmpdir(),'legwork-register-release-'));
  const instances=[];
  try{
-  // Even with mail SMTP variables, production must not open registration by accident.
+  // An explicit pause remains authoritative even with configured email.
   const configured=await start({directory:await mkdtemp(path.join(dir,'case-with-mail-')),indexing:false,mode:'production',smtpEnabled:true,registrationFlag:false});
   instances.push(configured);
   const config=await fetch(configured.url+'/api/email/config').then(r=>r.json());
@@ -87,20 +87,29 @@ test('Production registrations require a separate manual launch after email setu
    body:JSON.stringify({name:'Preview Student',email:'preview@example.org',password:'LongPassword-Preview-1234'})
   });
   assert.equal(attempt.status,503);
-  assert.match((await attempt.json()).error,/not yet open/);
+  assert.match((await attempt.json()).error,/temporarily unavailable/);
 
-  // A launch flag without working mail must still fail closed.
+  // Open account creation is allowed without mail; purchase permissions fail closed.
   const noMail=await start({directory:await mkdtemp(path.join(dir,'case-no-mail-')),indexing:false,mode:'production',registrationFlag:true});
   instances.push(noMail);
   const config2=await fetch(noMail.url+'/api/email/config').then(r=>r.json());
   assert.equal(config2.enabled,false);
-  assert.equal(config2.registration_open,false);
+  assert.equal(config2.registration_open,true);
+  assert.equal(config2.verification_required,true);
   const attempt2=await fetch(noMail.url+'/api/auth/register',{
    method:'POST',headers:{'Content-Type':'application/json',Origin:'https://legwork.example'},
    body:JSON.stringify({name:'Preview Student',email:'another@example.org',password:'LongPassword-Preview-1234'})
   });
-  assert.equal(attempt2.status,503);
-  // Existing administrator login must remain possible during the closed launch.
+  assert.equal(attempt2.status,200);const created=await attempt2.json();assert.equal(created.user.email,'another@example.org');assert.equal(created.user.role,'student');
+  const cookie=attempt2.headers.get('set-cookie').split(';')[0];const headers={Cookie:cookie,Origin:'https://legwork.example','Content-Type':'application/json'};
+  const me=await fetch(noMail.url+'/api/me',{headers}).then(r=>r.json());assert.equal(me.user.id,created.user.id);
+  const emailStatus=await fetch(noMail.url+'/api/account/email-status',{headers}).then(r=>r.json());assert.equal(emailStatus.verified,false);assert.equal(emailStatus.delivery_enabled,false);
+  const order=await fetch(noMail.url+'/api/orders',{method:'POST',headers,body:JSON.stringify({kind:'course',item_id:1})});assert.equal(order.status,403);assert.equal((await order.json()).code,'EMAIL_UNVERIFIED');
+  const forbidden=await fetch(noMail.url+'/api/admin/overview',{headers});assert.equal(forbidden.status,403);
+  assert.equal((await fetch(noMail.url+'/api/auth/logout',{method:'POST',headers,body:'{}'})).status,200);
+  const signin=await fetch(noMail.url+'/api/auth/login',{method:'POST',headers:{Origin:'https://legwork.example','Content-Type':'application/json'},body:JSON.stringify({email:'another@example.org',password:'LongPassword-Preview-1234'})});assert.equal(signin.status,200);assert.equal((await signin.json()).user.id,created.user.id);
+  const duplicate=await fetch(noMail.url+'/api/auth/register',{method:'POST',headers:{Origin:'https://legwork.example','Content-Type':'application/json'},body:JSON.stringify({name:'Duplicate',email:'another@example.org',password:'OtherPassword-2026-1234'})});assert.equal(duplicate.status,409);
+  // Administrator login remains independent.
   const login=await fetch(noMail.url+'/api/auth/login',{
    method:'POST',headers:{'Content-Type':'application/json',Origin:'https://legwork.example'},
    body:JSON.stringify({email:'admin',password:'Ephemeral-Testing-Only-Secret-456789'})

@@ -39,7 +39,7 @@ export class LegworkStore extends DurableObject {
         WAYFORPAY_DOMAIN: this.env.WAYFORPAY_DOMAIN || '',
         WAYFORPAY_CHECKOUT_PAUSED: this.env.WAYFORPAY_CHECKOUT_PAUSED || '',
         PAYMENT_PROVIDER: this.env.PAYMENT_PROVIDER || 'disabled',
-        REGISTRATION_OPEN: this.env.REGISTRATION_OPEN || 'false',
+        REGISTRATION_OPEN: this.env.REGISTRATION_OPEN || 'true',
         PUBLIC_INDEXING_ENABLED: deployment.stage==='production'&&this.env.PUBLIC_INDEXING_ENABLED==='true'?'true':'false',
         TRUST_PROXY_HOPS: '1',
         DEPLOYMENT_STAGE: deployment.stage,
