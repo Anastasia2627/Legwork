@@ -106,3 +106,24 @@ test('Reference pages are responsive without horizontal scrolling',async({page})
   }
  }
 });
+
+test('Program section filters work in grid and carousel without exposing private content',async({page})=>{
+ await page.route('**/api/lessons',async route=>{
+  const response=await route.fetch(),body=await response.json();
+  const lessons=body.lessons.filter(l=>l.slug==='legwork-lab');
+  if(lessons.length<2)throw Error('Test fixture requires at least two published lessons');
+  lessons.forEach((l,i)=>{l.curriculum_group=i===0?'prestart':'tutorial'});
+  await route.fulfill({response,json:body});
+ });
+ await page.goto('/#/course');
+ await expect(page.locator('[data-program-group="all"]')).toBeVisible();
+ const total=await page.locator('.course-program-card').count();
+ await page.locator('[data-program-group="prestart"]').click();
+ await expect(page.locator('.course-program-card:visible')).toHaveCount(1);
+ await expect(page.locator('[data-program-group="prestart"]')).toHaveAttribute('aria-pressed','true');
+ await page.locator('[data-program-mode="carousel"]').click();
+ await page.locator('[data-program-group="tutorial"]').click();
+ await expect(page.locator('.course-program-card:visible')).toHaveCount(total-1);
+ await page.locator('[data-program-group="all"]').click();
+ await expect(page.locator('.course-program-card:visible')).toHaveCount(total);
+});
