@@ -50,6 +50,10 @@ try {
   assert(lessons.ok && lessonBody.lessons?.length, 'Cloudflare lost lesson catalog');
   assert(!JSON.stringify(lessonBody).includes('video_url'), 'Public catalog exposes private video URL');
 
+  const seo=await fetch(origin+'/api/public-seo?path=%2F');
+  assert(seo.ok&&(await seo.json()).path==='/', 'Public SEO route is missing or shadowed by API fallback: HTTP '+seo.status);
+  const missing=await fetch(origin+'/course/unknown-smoke-test-course');
+  assert(missing.status===404,'Unknown course should remain HTTP 404');
   const home = await fetch(origin+'/',{redirect:'manual'});
   const html=await home.text();
   assert(home.ok && html.includes('/css/premium.css') && html.includes('/app.js?v='), 'Static homepage shell missing; HTTP '+home.status+'; content type '+home.headers.get('content-type')+'; redirect '+(home.headers.get('location')||'none')+'; body length '+html.length);
