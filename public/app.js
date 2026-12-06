@@ -83,7 +83,7 @@ function syncCourseNavigation(){
  if(toggle)toggle.setAttribute('aria-label',t('Show course list','Mostrar cursos'));
  const start=document.querySelector('.header-cta');if(start)start.href='#/'+courseEntryRoute();
 }
-function legworkLockup(){return '<span class="legwork-lockup" role="img" aria-label="Legwork Like a Boss"><span aria-hidden="true" class="lockup-legwork">LEGWORK</span><span aria-hidden="true" class="lockup-like">LIKE A</span><span aria-hidden="true" class="lockup-boss">BOSS</span></span>'}
+function legworkLockup(signature=false){return '<span class="legwork-lockup'+(signature?' course-identity':'')+'" role="img" aria-label="Legwork Like a Boss"><span aria-hidden="true" class="lockup-legwork">LEGWORK</span><span aria-hidden="true" class="lockup-like">LIKE A</span><span aria-hidden="true" class="lockup-boss">BOSS</span></span>'}
 function homeCoursePrograms(){
  const courses=orderedPublicCourses();
  if(!courses.length)return '<p class="description">'+t('No courses are on sale right now. Explore the class library or check your account.','No hay cursos a la venta. Explora las clases o consulta tu cuenta.')+'</p>'+btn(t('Explore classes','Explorar clases'),'shop','btn-outline');
@@ -340,7 +340,7 @@ function course(){
  ];
  layout(
   '<div class="ref-course-bar" id="courseSticky"><div class="ref-wrap"><span class="course-sticky-title">LEGWORK LIKE A BOSS</span><span>from '+price+'</span><a class="btn btn-red" href="#/course#prices">Join the course</a></div></div>'+
-  '<section class="ref-course-hero legwork-signature-hero"><div class="ref-wrap"><p class="course-kicker" data-no-i18n>'+editorial('course','eyebrow')+'</p><h1 data-no-i18n>'+editorial('course','headline')+'</h1><div class="course-hero-layout"><div class="course-hero-copy">'+legworkLockup()+'<p data-no-i18n>'+editorial('course','intro')+'</p><div class="course-hero-actions"><a href="#/course#prices" class="btn btn-red" data-no-i18n>'+editorial('course','cta')+'</a>'+(freeLesson?'<a class="btn btn-outline" href="#/lesson/'+freeLesson.id+'">Try a free lesson</a>':'')+'</div></div>' +mediaPicture('course_hero','course-photo',mediaFigure('stage','course-photo'))+'</div></div></section>'+
+  '<section class="ref-course-hero legwork-signature-hero"><div class="ref-wrap"><p class="course-kicker" data-no-i18n>'+editorial('course','eyebrow')+'</p><h1 data-no-i18n>'+editorial('course','headline')+'</h1><div class="course-hero-layout"><div class="course-hero-copy">'+legworkLockup(true)+'<p data-no-i18n>'+editorial('course','intro')+'</p><div class="course-hero-actions"><a href="#/course#prices" class="btn btn-red" data-no-i18n>'+editorial('course','cta')+'</a>'+(freeLesson?'<a class="btn btn-outline" href="#/lesson/'+freeLesson.id+'">Try a free lesson</a>':'')+'</div></div>' +mediaPicture('course_hero','course-photo',mediaFigure('stage','course-photo'))+'</div></div></section>'+
   section('Who is this for?','<div class="course-fit-list">'+audience.map(([title,desc],i)=>'<div class="course-fit-item"><span>'+String(i+1).padStart(2,'0')+'</span><div><h3>'+title+'</h3><p>'+desc+'</p></div></div>').join('')+'</div>'+courseJoin(),'EVERY STAGE HAS A STARTING POINT')+
   section('What will change?','<div class="course-results">'+outcomes.map(([title,desc])=>'<div class="course-result"><span aria-hidden="true">↗</span><div><h3>'+title+'</h3><p>'+desc+'</p></div></div>').join('')+'</div>','MORE THAN JUST MORE MOVES','muted-section')+
   '<section class="course-author"><div class="ref-wrap"><div><span class="eyebrow">YOUR COACH</span><strong>Svitlana Yurchak</strong><p>Exotic pole artist and creator of the Flexi Legs technique.</p></div><a class="course-text-link" href="#/">More about Svitlana →</a></div></section>'+
@@ -681,7 +681,7 @@ function organizeAdminStudio(root){
   const h=heading.toLowerCase();
   if(/homework|mentorship review|give a student|certificate|closure|privacy/.test(h))return 'students';
   if(/purchase requests|payment reconciliation|mentorship.*package|waitlist|email delivery|bounced|complaint/.test(h))return 'business';
-  if(/public media|page content|editorial|website/.test(h))return 'website';
+  if(/public media|page content|editorial|website|site copy/.test(h))return 'website';
   if(/security|recovery|backup|operations|infrastructure|two.factor|authenticator/.test(h))return 'system';
   if(/course|lesson|material|bundle|readiness/.test(h))return 'school';
   return 'overview';
