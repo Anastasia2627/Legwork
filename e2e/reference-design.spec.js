@@ -156,3 +156,17 @@ test('Guest mentorship draft survives sign-in without sending a request automati
  await expect(page.locator('#mentorshipForm button[type="submit"]')).toContainText('Send review request');
  expect(submissions).toBe(0);
 });
+
+test('Approved video-only reviews appear on the correct public pages without autoplay',async({page})=>{
+ const clip='https://media.example.org/approved-public-clip.mp4';
+ await page.route('**/api/media',route=>route.fulfill({json:{assets:{home_workshop_video_7:{type:'video',url:clip,alt:'Workshop demonstration'},home_review_video_2:{type:'video',url:clip,alt:'Student review'},course_review_video_10:{type:'video',url:clip,alt:'Course review'},mentorship_review_video_1:{type:'video',url:clip,alt:'Mentorship review'}}}}));
+ await page.route('https://media.example.org/**',route=>route.abort());
+ await page.goto('/#/');
+ await expect(page.locator('.home-gallery-grid video')).toHaveCount(1);
+ await expect(page.locator('.home-approved-reviews video')).toHaveAttribute('preload','none');
+ await expect(page.locator('.home-approved-reviews video')).not.toHaveAttribute('autoplay','');
+ await page.goto('/#/course');
+ await expect(page.locator('.course-review-track video')).toHaveAttribute('aria-label','Course review');
+ await page.goto('/#/mentorship');
+ await expect(page.locator('.mentor-review-track video')).toHaveAttribute('aria-label','Mentorship review');
+});
