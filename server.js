@@ -6,7 +6,7 @@ import Database from 'better-sqlite3';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import {hashPassword,verifyPassword,newToken,tokenHash,cleanText,safeExternalUrl,youtubeVideoId,sessionToken} from './lib/security.js';
+import {hashPassword,verifyPassword,newToken,tokenHash,cleanText,safeExternalUrl,youtubeVideoId,sessionToken,createAccountLoginGuard} from './lib/security.js';
 import {registerSecurityAudit} from './lib/security-audit.js';
 import {registerOperationsRoutes} from './lib/operations.js';
 import {registerAdminMfa} from './lib/admin-mfa.js';
@@ -158,19 +158,25 @@ app.post('/api/auth/register',(req,res)=>{
  login(user,res);
 });
 const dummyLoginHash=hashPassword('not-an-actual-login-account','0123456789abcdef0123456789abcdef');
+const accountLoginGuard=createAccountLoginGuard(db);
 app.post('/api/auth/login',(req,res)=>{
  const id=cleanText(req.body?.email,254).toLowerCase(),p=req.body?.password;
  if(typeof p!=='string'||p.length>128||!p.length)return res.status(401).json({error:'Invalid credentials'});
  const u=id==='admin'?db.prepare("SELECT * FROM users WHERE role='admin'").get():db.prepare('SELECT * FROM users WHERE email=?').get(id);
+ const retryAfter=u?accountLoginGuard.retryAfter(u.id):0;
+ if(retryAfter)return res.set('Retry-After',String(retryAfter)).status(429).json({error:'Too many sign-in attempts. Please try again in a moment.'});
  const valid=verifyPassword(p,u?.password_hash||dummyLoginHash);
  if(valid&&u){
   if((u.role==='admin'||staffMfaActive(db,u.id))&&!mfa.verifyLogin(u,req.body?.otp)){
+   if(typeof req.body?.otp==='string'&&req.body.otp.trim())accountLoginGuard.fail(u.id);
    audit.record({actorId:u.id,action:'auth.mfa_rejected',targetType:'account',targetId:String(u.id),outcome:'denied',status:401});
    return res.status(401).json({error:'Admin authenticator or backup code required',mfa_required:true});
   }
+  accountLoginGuard.clear(u.id);
   audit.record({actorId:u.id,action:'auth.login',targetType:'account',targetId:String(u.id),outcome:'success',status:200});
   return login(u,res);
  }
+ if(u)accountLoginGuard.fail(u.id);
  audit.record({actorId:u?.id||null,action:'auth.login_rejected',targetType:'account',targetId:u?String(u.id):'',outcome:'denied',status:401});
  return res.status(401).json({error:'Invalid credentials'});
 });

@@ -77,3 +77,5 @@ This is a targeted security review, not a penetration-test certification. Before
 - Auth mail dispatch checks the current recipient and exact unconsumed, unexpired token before sending. Invalidated queued messages are cancelled and their encrypted payload cleared; manual retry cannot revive them. The Cloudflare dispatch is deferred until synchronous database writes commit.
 - Staff MFA routes share the same rate limit as administrator MFA routes.
 - These checks do not prove actual email delivery or enforce MFA on an administrator who has not enrolled an authenticator. Both require a production readiness check.
+
+- The IP limiter is supplemented by a SQLite-backed known-account login guard: twelve failed credentials or submitted MFA codes in a fixed fifteen-minute window trigger a temporary cooldown. A successful login clears the counter. Repeated requests during cooldown do not prolong it. This reduces distributed guessing and survives Durable Object eviction; targeted temporary lockout remains a trade-off, so monitor abuse and retain a secure recovery process.
