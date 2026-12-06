@@ -213,7 +213,29 @@ function setupRailControls(){
   railObserver?.observe(rail);update();
  });
 }
-function layout(markup){closeShopFilters(false);const offline=state.serviceIssue?'<div class="site-service-notice" role="status">'+t('Some school services are temporarily unavailable. You can still explore the school; account and purchase features may need attention.','Algunos servicios no están disponibles temporalmente. Puedes explorar la escuela; el acceso y las compras pueden verse afectados.')+'</div>':'';app.innerHTML=offline+markup;syncHeader();translatePage(app,state.lang);translatePage(document.querySelector('footer'),state.lang);refreshMeta();setupRailControls()}
+function schoolPublicLinks(){
+ const links=[
+  ['school_instagram',t('School Instagram','Instagram de la escuela'),'Instagram'],
+  ['artist_instagram',t('Svitlana on Instagram','Svitlana en Instagram'),'Instagram'],
+  ['school_youtube','YouTube','YouTube'],
+  ['school_contact',t('Contact','Contacto'),'Contact'],
+  ['school_privacy',t('Privacy policy','Privacidad'),'Privacy'],
+  ['school_terms',t('Terms of service','Condiciones'),'Terms'],
+  ['school_refunds',t('Refund policy','Reembolsos'),'Refunds']
+ ];
+ return links.flatMap(([key,label,category])=>{
+  const asset=state.media?.[key];
+  if(asset?.type!=='link'||!asset.url)return [];
+  try{const url=new URL(asset.url);if(url.protocol!=='https:'||url.username||url.password)return [];return [{key,label,category,url:url.href}]}catch{return []}
+ });
+}
+function syncFooterLinks(){
+ const target=document.querySelector('#footerPublicLinks');if(!target)return;
+ const links=schoolPublicLinks();
+ target.innerHTML=links.map(({url,label})=>'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(label)+'</a>').join('');
+ target.hidden=!links.length;
+}
+function layout(markup){closeShopFilters(false);const offline=state.serviceIssue?'<div class="site-service-notice" role="status">'+t('Some school services are temporarily unavailable. You can still explore the school; account and purchase features may need attention.','Algunos servicios no están disponibles temporalmente. Puedes explorar la escuela; el acceso y las compras pueden verse afectados.')+'</div>':'';app.innerHTML=offline+markup;syncHeader();syncFooterLinks();translatePage(app,state.lang);translatePage(document.querySelector('footer'),state.lang);refreshMeta();setupRailControls()}
 function section(title,content,kicker='',cls=''){return '<section class="section '+cls+'"><div class="section-inner">'+(kicker?'<p class="eyebrow">'+kicker+'</p>':'')+(title?'<h2>'+title+'</h2>':'')+content+'</div></section>'}
 
 function home(){
@@ -256,6 +278,10 @@ function home(){
   :'';
  const freeLesson=state.lessons.find(l=>l.free);
  const signup=(id,purpose,label)=>'<form class="home-signup-form" id="'+id+'"><input type="hidden" name="purpose" value="'+purpose+'"><div class="home-signup-line"><label class="sr-only" for="'+id+'Email">'+t('Email address','Correo electrónico')+'</label><input id="'+id+'Email" class="field" type="email" name="email" placeholder="'+t('Your email','Tu correo electrónico')+'" autocomplete="email" required maxlength="254"><button class="btn btn-dark" type="submit">'+label+'</button></div><label class="home-signup-consent"><input type="checkbox" name="consent" required> '+t('I agree to receive emails about this offer.','Acepto recibir correos sobre esta oferta.')+'</label></form>';
+ const interview=state.media?.home_interview;
+ const interviewUrl=interview?.type==='link'&&/^https:\/\//.test(interview.url)?interview.url:MEDIA.portrait.source;
+ const socialLinks=schoolPublicLinks().filter(link=>['Instagram','YouTube'].includes(link.category));
+ const connections='<section class="section home-section home-connections"><div class="section-inner"><p class="home-section-note">'+t('BEYOND THE SCHOOL','MÁS ALLÁ DE LA ESCUELA')+'</p><h2>'+t('Interviews & social media','Entrevistas y redes sociales')+'</h2><div class="home-connection-grid"><a class="home-connection-card" href="'+esc(interviewUrl)+'" target="_blank" rel="noopener noreferrer">'+mediaInline('home_interview_cover','home-connection-image')+'<span>'+t('INTERVIEW','ENTREVISTA')+'</span><strong>'+t('Meet Svitlana','Conoce a Svitlana')+'</strong><small>'+t('Read the interview','Leer la entrevista')+' ↗</small></a>'+socialLinks.map(link=>'<a class="home-connection-card" href="'+esc(link.url)+'" target="_blank" rel="noopener noreferrer"><span>'+esc(link.category.toUpperCase())+'</span><strong>'+esc(link.label)+'</strong><small>'+t('Open profile','Abrir perfil')+' ↗</small></a>').join('')+'</div></div></section>';
  const bookInvite='<section class="section home-section home-book"><div class="section-inner"><div><p class="eyebrow">'+t('COMING SOON','PRÓXIMAMENTE')+'</p><h2>'+t('My book','Mi libro')+'</h2><p>'+t('Join the waiting list for updates when the book is ready.','Únete a la lista de espera para recibir noticias cuando el libro esté listo.')+'</p></div>'+signup('bookSubscribeForm','book',t('Join the waitlist','Unirme a la lista'))+'</div></section>';
  const freeInvite='<section class="home-free-invite"><div class="ref-wrap"><div><p class="eyebrow">'+t('01 / YOUR FIRST CLASS','01 / TU PRIMERA CLASE')+'</p><h2>'+t('GET YOUR FREE LESSON','RECIBE TU CLASE GRATIS')+'</h2><p class="home-free-description">'+t('Explore a free class before choosing a full course. A free account is needed to watch.','Prueba una clase gratuita antes de elegir un curso. Necesitas una cuenta gratuita para verla.')+'</p></div><div class="home-free-actions">'+(freeLesson?signup('subscribeForm','free-lesson',t('Get free lesson','Recibir clase gratis'))+'<a class="free-lesson-direct" href="#/lesson/'+freeLesson.id+'">'+t('Already have an account? Open the free lesson','¿Ya tienes una cuenta? Abre la clase gratuita')+' →</a>':'<a class="btn btn-dark" href="#/'+courseEntryRoute()+'">'+t('Explore courses','Explorar cursos')+' →</a>')+'</div></div></section>';
 
@@ -265,7 +291,7 @@ function home(){
   '<section class="section home-section home-method"><div class="section-inner"><div class="home-method-head"><p class="home-section-note">'+t('THE APPROACH','EL ENFOQUE')+'</p><h2>'+t('Why my courses','Por qué mis cursos')+'</h2></div><div class="home-method-grid">'+benefits+'</div></div></section>'+
   '<section class="section home-section home-courses"><div class="section-inner"><div class="home-courses-head"><div><p class="home-section-note">'+t('OUR COURSES','NUESTROS CURSOS')+'</p><h2>'+t('Courses','Cursos')+'</h2></div><a class="btn btn-outline" href="#/courses">'+t('All courses','Todos los cursos')+'</a></div>'+homeCoursePrograms()+'</div></section>'+
   '<section class="section home-section home-recognition"><div class="section-inner"><div class="home-proof-grid"><div><p class="home-section-note">'+t('ON STAGE AND IN THE STUDIO','EN EL ESCENARIO Y EL ESTUDIO')+'</p><h2>'+t('Titles & awards','Títulos y premios')+'</h2><p class="proof-intro">'+t('Dance, performance and teaching all inform the method.','La danza, la interpretación y la enseñanza forman parte del método.')+'</p><div class="home-proof-list"><p>Exotic Dancer of the Year · 2016</p><p>TOP-15 · UPA</p><p>Ukraine’s Got Talent · semifinalist</p><p>'+t('Creator of the YURCHAK apparel brand','Creadora de la marca de ropa YURCHAK')+'</p></div></div><div><p class="home-section-note">'+t('COMPETITIONS, SHOWS & JUDGING','COMPETICIONES, ESPECTÁCULOS Y JURADO')+'</p><div class="home-experience-tabs"><div class="home-tabs" role="tablist" aria-label="'+t('Experience','Experiencia')+'"><button type="button" id="home-tab-championships" class="active" data-showtab="championships" role="tab" aria-controls="showsPanel" aria-selected="true">'+t('Competitions','Competiciones')+'</button><button type="button" id="home-tab-shows" data-showtab="shows" role="tab" aria-controls="showsPanel" aria-selected="false">'+t('Shows','Espectáculos')+'</button><button type="button" id="home-tab-judging" data-showtab="judging" role="tab" aria-controls="showsPanel" aria-selected="false">'+t('Teaching & judging','Enseñar y evaluar')+'</button></div><div class="home-tab-panel" id="showsPanel" role="tabpanel" aria-labelledby="home-tab-championships"><h3>'+t('Competitions','Competiciones')+'</h3><p>'+t('Experience on the competitive and international pole dance stage.','Experiencia en competiciones y escenarios internacionales de pole dance.')+'</p></div></div></div></div></div></section>'+
-  gallery+reviews+freeInvite+bookInvite+
+  gallery+reviews+freeInvite+connections+bookInvite+
    section('Your questions, answered',faq([
     ['Do I need dance experience to start?','No. Legwork Lab includes introductory technique, and each individual class lists its level.'],
     ['Can I try a class before buying?','Yes. A selected class is free after creating a school account.'],
@@ -949,7 +975,7 @@ async function adminMediaPanel(){
     '<label>Credit link (optional)<input class="field" type="url" name="source_url" value="'+esc(asset.source_url||'')+'"></label>'+
     '<button class="btn btn-dark" type="submit">Save media</button></form></details>';
  }).join('');
- root.insertAdjacentHTML('beforeend','<h3>PUBLIC MEDIA LIBRARY</h3><p class="description">Replace site photos, promo video and gallery visuals here without editing code. Leave a slot blank for its designed placeholder. Lesson covers are edited separately under Edit Full Lesson Details.</p><div class="stack">'+slots+'</div>');
+ root.insertAdjacentHTML('beforeend','<h3>PUBLIC MEDIA LIBRARY</h3><p class="description">Manage approved photographs, promotional videos, social profiles and legal links without editing code. Blank link slots are hidden on the public site. Lesson covers are edited separately under Edit Full Lesson Details.</p><div class="stack">'+slots+'</div>');
 }
 async function adminExtras(a){
  const status=state.homeworkQueueStatus||'pending',page=Number(state.homeworkQueuePage)||0,limit=15;
