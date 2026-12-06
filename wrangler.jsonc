@@ -85,5 +85,14 @@
         "enabled": true
       }
     }
+  },
+  "build": {
+    "command": "npm run cloudflare:build",
+    "watch_dir": [
+      "server.js",
+      "lib",
+      "scripts/build-cloudflare.mjs",
+      "scripts/patch-iconv-cloudflare.mjs"
+    ]
   }
 }
