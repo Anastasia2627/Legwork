@@ -904,22 +904,25 @@ function renderAdminContentReadiness(a){
   [t('Workshop gallery','Galería de talleres'),Array.from({length:7},(_,i)=>'home_workshop_'+(i+1))],
   [t('Student reviews','Opiniones del alumnado'),Array.from({length:6},(_,i)=>'home_review_'+(i+1))],
   [t('Contact and legal links','Contacto y enlaces legales'),['school_contact','school_privacy','school_terms','school_refunds']],
-  [t('Social profiles','Perfiles sociales'),['school_instagram','artist_instagram','school_youtube']]
+  [t('Social profiles','Perfiles sociales'),['school_instagram','artist_instagram','school_youtube']],
+  [t('Course reviews','Opiniones del curso'),Array.from({length:10},(_,i)=>'course_review_'+(i+1))],
+  [t('Mentorship example','Ejemplo de mentoría'),['mentorship_example']]
  ];
- const checklist='<div class="admin-launch-checklist"><h4>'+t('PUBLIC CONTENT CHECK','REVISIÓN DEL CONTENIDO PÚBLICO')+'</h4>'+checks.map(([label,keys])=>{const filled=keys.filter(key=>media[key]?.url||(/^(home_workshop|home_review|course_review|mentorship_review)_\d+$/.test(key)&&media[key.replace(/_(\d+)$/,'_video_$1')]?.url)).length;return '<div class="admin-launch-check-row"><span>'+esc(label)+'</span><strong class="'+(filled===keys.length?'is-filled':'')+'">'+filled+' / '+keys.length+'</strong></div>'}).join('')+'<p class="description">'+t('Counts configured slots, not verified permissions or successful playback. Manage them in Website & media.','Cuenta los campos configurados, no los permisos ni la reproducción verificada. Edítalos en Sitio y medios.')+'</p></div>';
- const videos=lessons.filter(l=>!String(l.video_url||'').trim());
+ const checklist='<div class="admin-launch-checklist"><h4>'+t('PUBLIC CONTENT CHECK','REVISIÓN DEL CONTENIDO PÚBLICO')+'</h4>'+checks.map(([label,keys])=>{const filled=keys.filter(key=>media[key]?.url||(key==='mentorship_example'&&media.mentorship_example_video?.url)||(/^(home_workshop|home_review|course_review|mentorship_review)_\d+$/.test(key)&&media[key.replace(/_(\d+)$/,'_video_$1')]?.url)).length;return '<div class="admin-launch-check-row"><span>'+esc(label)+'</span><strong class="'+(filled===keys.length?'is-filled':'')+'">'+filled+' / '+keys.length+'</strong></div>'}).join('')+'<p class="description">'+t('Counts configured slots, not verified permissions or successful playback. Manage them in Website & media.','Cuenta los campos configurados, no los permisos ni la reproducción verificada. Edítalos en Sitio y medios.')+'</p></div>';
+ const hasVideo=l=>Number(l.structured_video_count)>0||Boolean(String(l.video_url||'').trim());
+ const videos=lessons.filter(l=>!hasVideo(l));
  const covers=lessons.filter(l=>!String(l.cover_url||'').trim());
  const descriptions=courses.filter(c=>!String(c.description||'').trim());
  const summary=(missing,total,unit)=>missing?missing+' of '+total+' '+unit+' need attention':'All '+total+' '+unit+' filled';
  const hasField=value=>Boolean(String(value||'').trim());
- const pending=lessons.filter(l=>!hasField(l.video_url)||!hasField(l.cover_url));
+ const pending=lessons.filter(l=>!hasVideo(l)||!hasField(l.cover_url));
  const perCourse=courses.map(course=>{
   const items=lessons.filter(l=>Number(l.course_id)===Number(course.id));
-  const missingVideos=items.filter(l=>!hasField(l.video_url)).length;
+  const missingVideos=items.filter(l=>!hasVideo(l)).length;
   const missingCovers=items.filter(l=>!hasField(l.cover_url)).length;
-  const complete=items.filter(l=>hasField(l.video_url)&&hasField(l.cover_url)).length;
+  const complete=items.filter(l=>hasVideo(l)&&hasField(l.cover_url)).length;
   const noDescription=!hasField(course.description);
-  const next=items.find(l=>!hasField(l.video_url)||!hasField(l.cover_url))||items[0];
+  const next=items.find(l=>!hasVideo(l)||!hasField(l.cover_url))||items[0];
   const target=!items.length?'lessonForm':noDescription?'admin-course-detail-'+Number(course.id):'admin-lesson-detail-'+Number(next.id);
   const action=!items.length?t('ADD LESSON','AÑADIR CLASE'):noDescription?t('EDIT COURSE','EDITAR CURSO'):complete<items.length?t('COMPLETE','COMPLETAR'):t('REVIEW','REVISAR');
   const status=!items.length?t('No lessons yet','Todavía no hay clases'):complete+' / '+items.length+' '+t('lessons with materials','clases con materiales');
@@ -927,7 +930,7 @@ function renderAdminContentReadiness(a){
   return '<button type="button" class="admin-readiness-row" data-readiness-course="'+Number(course.id)+'" data-jump-admin="'+target+'"><span><strong>'+esc(course.title)+'</strong><small>'+esc(status)+(issues?' · '+esc(issues):'')+'</small></span><span class="admin-readiness-open">'+esc(action)+'</span></button>';
  }).join('');
  const priority=pending.slice(0,12).map(l=>{
-  const flags=[!hasField(l.video_url)?'Video':null,!hasField(l.cover_url)?'Cover':null].filter(Boolean).join(' + ');
+  const flags=[!hasVideo(l)?'Video':null,!hasField(l.cover_url)?'Cover':null].filter(Boolean).join(' + ');
   return '<button type="button" class="admin-readiness-row" data-jump-admin="admin-lesson-detail-'+Number(l.id)+'" aria-label="Edit '+esc(l.title)+'; missing '+flags+'"><span><strong>'+esc(l.title)+'</strong><small>'+esc(l.category||'Class')+' · '+esc(flags)+' missing</small></span><span class="admin-readiness-open">EDIT ↗</span></button>';
  }).join('');
  const missingCourses=descriptions.slice(0,6).map(course=>
@@ -943,7 +946,7 @@ function renderAdminContentReadiness(a){
   checklist+
   '<div class="admin-readiness-list" id="adminCourseReadiness"><h4>'+t('MATERIALS BY COURSE','MATERIALES POR CURSO')+'</h4>'+(perCourse||'<p class="description">'+t('No courses yet. Add a course to begin.','Todavía no hay cursos. Añade un curso para empezar.')+'</p>')+'</div>'+
   (pending.length?'<div class="admin-readiness-list"><h4>LESSONS TO COMPLETE <span>'+pending.length+' TOTAL</span></h4>'+priority+(pending.length>12?'<p class="description">Showing the first 12 lessons. Use All lesson editors to review the rest.</p>':'')+'</div>':
-   '<p class="description">'+(lessons.length?'Every lesson has a video field and cover field filled. Check playback, image rights and access before publishing.':'No lessons have been added. Add lessons before preparing the catalog for publication.')+'</p>')+
+   '<p class="description">'+(lessons.length?'Every lesson has a video source (including structured tutorials) and a cover. Check playback, image rights and access before publishing.':'No lessons have been added. Add lessons before preparing the catalog for publication.')+'</p>')+
   (descriptions.length?'<div class="admin-readiness-list"><h4>COURSES NEEDING A DESCRIPTION</h4>'+missingCourses+
    (descriptions.length>6?'<button type="button" class="admin-readiness-link" data-jump-admin="adminCourseEditor">Review all course descriptions</button>':'')+'</div>':'')+
   '<p class="description">This checklist checks fields only. Video permissions, licensing, email, payments and legal pages require separate verification.</p>'+
