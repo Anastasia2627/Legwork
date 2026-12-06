@@ -1,5 +1,5 @@
 import {translatePage,translateText} from './i18n.js';
-import {practiceLibrary} from './practice-library.js?v=2';
+import {practiceLibrary} from './practice-library.js?v=3';
 import {catalogSearch,exactCatalogFacet} from './catalog-search.js';
 import {MEDIA,mediaFigure} from './media.js';
 import {EDITORIAL_DEFAULTS} from './editorial-fallback.js';
@@ -7,7 +7,7 @@ import {accessibleLessons,learningProgress,courseLearningProgress,studentLearnin
 import {updateAdminLessonPreview,releaseAdminLessonPreviews} from './admin-lesson-preview.js';
 const loadEditorialEditor=()=>import('./editorial-admin.js');
 import {studentCertificatesMarkup,adminCertificatesMarkup,verifyCertificateView} from './certificates.js';
-const renderStudy=(...args)=>import('./learning.js?v=20261206-practice-tools').then(m=>m.renderStudy(...args));
+const renderStudy=(...args)=>import('./learning.js?v=20261206-practice-rating').then(m=>m.renderStudy(...args));
 import {beginCheckout,resumeCheckout,renderPaymentStatus,orderSelectionMarkup,paymentHistoryMarkup} from './checkout.js?v=20261126-payment-safety';
 const $=s=>document.querySelector(s),app=$('#app');
 const readCart=()=>{try{const v=JSON.parse(localStorage.getItem('legwork_cart')||'[]');return Array.isArray(v)?[...new Set(v.filter(Number.isSafeInteger))].slice(0,30):[]}catch{return []}};
@@ -19,6 +19,7 @@ const t=(en,es)=>state.lang==='es'?es:en;
 let practiceOwner,practiceStore;
 const practice=()=>{const owner=state.user?.id||null;if(!practiceStore||practiceOwner!==owner){practiceOwner=owner;practiceStore=practiceLibrary(owner,localStorage)}return practiceStore};
 const savedButton=(id)=>{const active=practice().has('saved',Number(id));return '<button type="button" class="practice-save'+(active?' is-saved':'')+'" data-practice-save="'+Number(id)+'" aria-pressed="'+active+'" aria-label="'+t('Save class','Guardar clase')+'"><span aria-hidden="true">'+(active?'♥':'♡')+'</span><span>'+ (active?t('Saved','Guardada'):t('Save','Guardar'))+'</span></button>'};
+const ratingText=value=>({comfortable:t('Comfortable','Me resulta fácil'),repeat:t('Needs practice','Necesita práctica'),difficult:t('Challenging','Difícil')})[value]||'';
 const savedState=(button,active)=>{button.classList.toggle('is-saved',active);button.setAttribute('aria-pressed',String(active));button.innerHTML='<span aria-hidden="true">'+(active?'♥':'♡')+'</span><span>'+(active?t('Saved','Guardada'):t('Save','Guardar'))+'</span>'};
 const practiceRows=(kind,items,study=false)=>practice().list(kind).map(id=>items.find(l=>Number(l.id)===id)).filter(Boolean).slice(0,6).map(l=>lessonCard(l,study)).join('');
 const practiceShelf=(title,rows)=>rows?'<section class="practice-shelf"><div class="shop-shelf-title"><h3>'+title+'</h3></div><div class="shop-lesson-rail">'+rows+'</div></section>':'';
@@ -469,7 +470,7 @@ function course(){
   :l.free
    ?'<a class="btn btn-small btn-outline" href="#/lesson/'+l.id+'">View lesson</a>'
    :'<button class="btn btn-small btn-dark" type="button" data-cart="'+l.id+'">Add to bag</button>';
- return '<article class="card lesson-card'+(done?' is-complete':'')+'"><a class="lesson-cover '+(cover?'has-image':'')+'" href="#/'+destination+'/'+l.id+'" aria-label="View '+esc(l.title)+'">'+cover+(studyMode?'':previewBadge(l))+'<span class="lesson-cover-top">'+esc(l.category||'LEGWORK')+'</span><span class="lesson-cover-index">'+(l.free?t('FREE CLASS','CLASE GRATIS'):t('LESSON ','CLASE ')+String(l.sort_order||l.id).padStart(2,'0'))+'</span></a><div class="card-body"><h3><a href="#/'+destination+'/'+l.id+'">'+esc(l.title)+'</a></h3><p class="meta">'+esc(translateText(l.level,state.lang))+' · '+Number(l.duration||0)+' min · '+esc(translateText(l.equipment||t('Any support','Cualquier apoyo'),state.lang))+'</p>'+(l.teacher?'<p class="lesson-card-teacher">'+esc(l.teacher)+'</p>':'')+'<div class="row"><b>'+accessLabel+'</b>'+action+'</div><div class="practice-card-actions">'+savedButton(l.id)+(studyMode&&practice().has('review',Number(l.id))?'<span class="practice-repeat-label">'+t('Repeat','Repasar')+'</span>':'')+'</div></div></article>';
+ return '<article class="card lesson-card'+(done?' is-complete':'')+'"><a class="lesson-cover '+(cover?'has-image':'')+'" href="#/'+destination+'/'+l.id+'" aria-label="View '+esc(l.title)+'">'+cover+(studyMode?'':previewBadge(l))+'<span class="lesson-cover-top">'+esc(l.category||'LEGWORK')+'</span><span class="lesson-cover-index">'+(l.free?t('FREE CLASS','CLASE GRATIS'):t('LESSON ','CLASE ')+String(l.sort_order||l.id).padStart(2,'0'))+'</span></a><div class="card-body"><h3><a href="#/'+destination+'/'+l.id+'">'+esc(l.title)+'</a></h3><p class="meta">'+esc(translateText(l.level,state.lang))+' · '+Number(l.duration||0)+' min · '+esc(translateText(l.equipment||t('Any support','Cualquier apoyo'),state.lang))+'</p>'+(l.teacher?'<p class="lesson-card-teacher">'+esc(l.teacher)+'</p>':'')+'<div class="row"><b>'+accessLabel+'</b>'+action+'</div><div class="practice-card-actions">'+savedButton(l.id)+(studyMode&&practice().has('review',Number(l.id))?'<span class="practice-repeat-label">'+t('Repeat','Repasar')+'</span>':'')+(studyMode&&ratingText(practice().rating(Number(l.id)))?'<span class="practice-rating-label">'+esc(ratingText(practice().rating(Number(l.id))))+'</span>':'')+'</div></div></article>';
 }
 function bundleArtwork(bundle){
  const covers=bundle.lesson_ids.map(id=>state.lessons.find(l=>Number(l.id)===Number(id))).filter(l=>l?.cover_url).slice(0,4);
@@ -588,7 +589,7 @@ function shop(){
   '<div class="shop-catalog"><div class="shop-search-row"><label class="sr-only" for="shopSearch">Search classes by name or hashtag</label><input class="field" id="shopSearch" type="search" placeholder="Search a lesson or #hashtag (#kneecircle, #legwave)" value="'+esc(query.search)+'"><button type="button" id="shopSearchApply" aria-label="Search classes">Search</button><button type="button" id="shopFiltersToggle" aria-controls="shopFilterPanel" aria-expanded="false">Filters <span aria-hidden="true">☷</span></button></div>'+
   '<nav class="shop-category-links" aria-label="Class directions"><a href="#/shop" '+(!query.category?'aria-current="page"':'')+'>All</a>'+categoryLinks+'</nav><div class="shop-catalog-tools"><span class="shop-catalog-count" role="status">'+entries.length+' '+t('classes & bundles','clases y paquetes')+'</span>'+sortControl+'</div>'+
   (active?'<div class="shop-results-head"><div><p class="shop-overline">FILTERED CLASSES</p><h2>Search results</h2></div><div class="shop-results-meta">'+(lessons.length+bundles.length)+' '+t('found','resultados')+'</div></div><div class="shop-active-filters">'+activeChips+'<button type="button" class="shop-clear" data-shop-clear="1">Clear all</button></div><div class="shop-results-grid">'+(results||'<div class="shop-empty"><h3>'+t('No matching classes','No hay clases coincidentes')+'</h3><p>'+t('Try fewer search words or remove a filter.','Prueba con menos palabras o elimina un filtro.')+'</p><button type="button" class="btn btn-outline" data-shop-clear="1">'+t('Clear all filters','Borrar filtros')+'</button></div>')+'</div>':
-  (practiceShelf(t('Saved classes','Clases guardadas'),practiceRows('saved',state.lessons))+practiceShelf(t('Recently viewed','Vistas recientemente'),practiceRows('recent',state.lessons))+categories.map(shelf).join(''))||'<p class="shop-empty">Classes will appear here once the school library is published.</p>')+
+  ('<div id="shopSavedShelf">'+practiceShelf(t('Saved classes','Clases guardadas'),practiceRows('saved',state.lessons))+'</div>'+practiceShelf(t('Recently viewed','Vistas recientemente'),practiceRows('recent',state.lessons))+categories.map(shelf).join(''))||'<p class="shop-empty">Classes will appear here once the school library is published.</p>')+
   (state.courses.length?'<div class="shop-course-link"><div><span>'+t('FULL COURSES','CURSOS COMPLETOS')+'</span><h2>'+t('EXPLORE THE FULL PROGRAMS','EXPLORA LOS PROGRAMAS COMPLETOS')+'</h2></div><a class="btn btn-red" href="#/'+courseEntryRoute()+'">'+t('See courses','Ver cursos')+'</a></div>':'')+
   '<section class="shop-faq"><p class="shop-overline">QUESTIONS</p><h2>Good to know</h2>'+editableFaq('shop',[
    ['How do I access a class?','Purchased lessons appear in your account after payment has been verified.'],
@@ -765,11 +766,11 @@ function studentFeedbackCard(review){
 }
 function studentLibraryMarkup(model,progress,courseNames){
  const filter=state.libraryFilter||'all',course=model.groups.has(Number(state.libraryCourse))?state.libraryCourse:null;
- const filters=[['all',t('All classes','Todas')],['unfinished',t('To complete','Por completar')],['done',t('Completed','Completadas')],['purchased',t('Purchased','Compradas')],['free',t('Free previews','Clases gratis')],['saved',t('Saved','Guardadas')],['repeat',t('Repeat','Repasar')]];
+ const filters=[['all',t('All classes','Todas')],['unfinished',t('To complete','Por completar')],['done',t('Completed','Completadas')],['purchased',t('Purchased','Compradas')],['free',t('Free previews','Clases gratis')],['saved',t('Saved','Guardadas')],['repeat',t('Repeat','Repasar')],['challenging',t('Needs practice','Necesita práctica')]];
  const isDone=l=>[1,true].includes(model.progress.get(Number(l.id))?.completed);
  const purchased=new Set(model.purchased.map(l=>Number(l.id)));
  const options=[...model.groups.keys()].map(id=>'<option value="'+id+'" '+(Number(course)===id?'selected':'')+'>'+esc(courseNames.get(id)||t('Class library','Biblioteca'))+'</option>').join('');
- const rows=model.ordered.filter(l=>(!course||Number(l.course_id)===Number(course))&&(filter==='all'||(filter==='unfinished'&&!isDone(l))||(filter==='done'&&isDone(l))||(filter==='purchased'&&purchased.has(Number(l.id)))||(filter==='free'&&!purchased.has(Number(l.id)))||(filter==='saved'&&practice().has('saved',Number(l.id)))||(filter==='repeat'&&practice().has('review',Number(l.id)))));
+ const rows=model.ordered.filter(l=>(!course||Number(l.course_id)===Number(course))&&(filter==='all'||(filter==='unfinished'&&!isDone(l))||(filter==='done'&&isDone(l))||(filter==='purchased'&&purchased.has(Number(l.id)))||(filter==='free'&&!purchased.has(Number(l.id)))||(filter==='saved'&&practice().has('saved',Number(l.id)))||(filter==='repeat'&&practice().has('review',Number(l.id)))||(filter==='challenging'&&['repeat','difficult'].includes(practice().rating(Number(l.id))))));
  const groups=[...model.groups.keys()].map(id=>{const lessons=rows.filter(l=>Number(l.course_id)===id);if(!lessons.length)return '';const stats=learningProgress(model.groups.get(id),progress);const enrollment=model.enrollments.get(id);return '<section class="student-library-group"><div class="account-section-head"><h3>'+esc(courseNames.get(id)||t('Class library','Biblioteca'))+'</h3><span class="meta">'+stats.completed+' / '+stats.total+' · '+stats.percent+'%</span></div><div class="student-library-progress"><div class="progress-bar" role="progressbar" aria-label="'+esc(courseNames.get(id)||t('Class library','Biblioteca'))+' '+t('progress','progreso')+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+stats.percent+'"><i style="width:'+stats.percent+'%"></i></div><small>'+ (enrollment?(enrollment.tier==='guru'?'GURU':t('Self-paced course','Curso a tu ritmo')):t('Individual classes & previews','Clases individuales y gratuitas'))+'</small></div><div class="grid grid-3">'+lessons.map(l=>lessonCard(l,true)).join('')+'</div></section>';}).join('');
  return '<h2>'+t('MY LESSONS','MIS CLASES')+'</h2><div class="student-library-tools"><div class="student-library-filters" role="group" aria-label="'+t('Filter lessons','Filtrar clases')+'">'+filters.map(([key,label])=>'<button type="button" class="btn btn-small '+(filter===key?'btn-dark':'btn-outline')+'" data-library-filter="'+key+'" aria-pressed="'+(filter===key)+'">'+label+'</button>').join('')+'</div><label>'+t('Course','Curso')+'<select id="studentLibraryCourse" class="field"><option value="">'+t('All courses','Todos los cursos')+'</option>'+options+'</select></label></div><p class="description" role="status">'+rows.length+' / '+model.ordered.length+' '+t('classes shown','clases visibles')+'</p>'+(groups||'<div class="account-library-empty"><p>'+t('No classes match this view.','No hay clases en esta vista.')+'</p><button type="button" class="btn btn-outline" data-library-reset="1">'+t('Show all classes','Ver todas las clases')+'</button> <a href="#/shop">'+t('Explore classes','Explorar clases')+'</a></div>');
 }
@@ -2079,6 +2080,13 @@ if(button.dataset.practiceSave){
  if(!Number.isSafeInteger(id)||id<1)return;
  const active=practice().toggle('saved',id);
  document.querySelectorAll('[data-practice-save="'+id+'"]').forEach(control=>savedState(control,active));
+ const shelf=$('#shopSavedShelf');
+ if(shelf){
+  const inside=shelf.contains(button),scroll=shelf.querySelector('.shop-lesson-rail')?.scrollLeft||0;
+  shelf.innerHTML=practiceShelf(t('Saved classes','Clases guardadas'),practiceRows('saved',state.lessons));
+  const rail=shelf.querySelector('.shop-lesson-rail');if(rail)rail.scrollLeft=scroll;
+  if(inside){const replacement=[...document.querySelectorAll('[data-practice-save="'+id+'"]')].find(control=>!shelf.contains(control));(replacement||shelf.querySelector('[data-practice-save]')||$('#shopSearch'))?.focus({preventScroll:true})}
+ }
  notice(active?t('Class saved on this device','Clase guardada en este dispositivo'):t('Class removed from saved','Clase eliminada de guardadas'));
  if(state.tab==='lessons'&&state.libraryFilter==='saved'&&$('#studentLibraryMount'))refreshStudentLibrary('saved');
  return;

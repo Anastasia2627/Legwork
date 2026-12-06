@@ -16,3 +16,12 @@ test('Practice lists still work when browser storage is unavailable',()=>{
  const storage={getItem(){throw Error('disabled')},setItem(){throw Error('disabled')}};
  const a=practiceLibrary(1,storage);a.toggle('review',5);assert.equal(a.has('review',5),true);
 });
+
+test('Personal reflections persist independently from repeat list and other accounts',()=>{
+ const map=new Map(),storage={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v)};
+ const a=practiceLibrary(1,storage);
+ assert.equal(a.setRating(4,'difficult'),true);assert.equal(a.rating(4),'difficult');
+ assert.equal(a.has('review',4),false);assert.equal(practiceLibrary(2,storage).rating(4),'');
+ assert.equal(practiceLibrary(1,storage).rating(4),'difficult');
+ assert.equal(a.setRating(4,'invalid'),false);assert.equal(a.setRating(4,''),true);assert.equal(a.rating(4),'');
+});

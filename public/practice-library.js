@@ -24,5 +24,15 @@ export function practiceLibrary(userId,storage){
   if(Object.keys(data).length>100)return false;
   try{storage.setItem(noteKey,JSON.stringify(data));notesMemory=data;return true}catch{return false}
  };
- return {list,toggle,visit,has:(k,id)=>list(k).includes(id),note,saveNote};
+ const ratingKey=key+'_ratings',ratings=['comfortable','repeat','difficult'];
+ let ratingMemory={};
+ const readRatings=()=>{try{const raw=storage.getItem(ratingKey);if(raw!==null){const data=JSON.parse(raw);ratingMemory=Object.fromEntries(Object.entries(data&&typeof data==='object'&&!Array.isArray(data)?data:{}).filter(([id,v])=>/^\d{1,15}$/.test(id)&&validId(Number(id))&&ratings.includes(v)).slice(0,200));}}catch{}return ratingMemory};
+ const rating=id=>validId(id)?readRatings()[id]||'':'';
+ const setRating=(id,value)=>{
+  if(!validId(id)||!(value===''||ratings.includes(value)))return false;
+  const data={...readRatings()};if(value)data[id]=value;else delete data[id];
+  if(Object.keys(data).length>200)return false;
+  try{storage.setItem(ratingKey,JSON.stringify(data));ratingMemory=data;return true}catch{return false}
+ };
+ return {list,toggle,visit,has:(k,id)=>list(k).includes(id),note,saveNote,rating,setRating};
 }

@@ -1,0 +1,96 @@
+# LEGWORK — UX/UI roadmap
+
+Last updated: 2026-12-06. This is the single operational backlog for the research list of 150 ideas. Work in ascending order within a phase, with dependencies and release gates taking precedence. No teacher content, ongoing moderation, new paid service, or owner action is required for the approved core scope. Do not invent lesson content, outcomes, reviews, ratings or discounts. Keep the established white/black/red editorial identity and EN/ES UI.
+
+## Status and release rules
+
+- [x] = implemented in main; **not** a claim of production deployment or end-to-end verification.
+- [ ] = not done. `BLOCKED` = requires a separate technical/terms/privacy decision; `DEFERRED` = outside the approved no-owner-work scope.
+- Each task must include acceptance criteria, responsive EN/ES behavior, keyboard and touch support, empty/error/loading states as applicable, and tests. No extra permission requests for ordinary work inside this scope.
+- Prefer one coherent, small batch per commit; run unit, browser, security and production smoke checks. Do not repeatedly cancel the full suite by stacking unchecked commits. Fix regressions before starting another batch. Record commit and workflow links; production verification is independent of CI.
+- Do not weaken authorization, payment reconciliation, MFA, playback leases, CSP or privacy for cosmetic features. Local preferences are not evidence of skill, payment, completion or eligibility for certificates. Do not collect camera/video/voice data or personal analytics without privacy design.
+- Device-local data must be account-separated, bounded, safely parsed and explicitly labelled; private text must never go to the instructor or logs. Add sync only with account-scoped authorization, deletion/export and migration tests.
+- Reference research: original idea IDs in the discussion map to the groups below. Inspiration: STEEZY, Coursera, edX, LinkedIn Learning, Skillshare, MasterClass, Duolingo, Khan Academy, Peloton, Onform, Yousician; Baymard e-learning UX research, NN/g usability heuristics, motor learning and distributed practice. These are design hypotheses, not proven Legwork outcomes.
+
+## Phase 0 — foundations (existing, keep regression tests)
+
+- [x] F00 Mobile hit areas, cart input/focus preservation, non-blocking toast, network errors, duplicate form submission protection. Acceptance: 320–1280 px; keyboard and touch; no unexpected re-render. Commit d1bfa2fa61dc8cb938f536ad66508770ee9c16b1 (Verify and Docker passed).
+- [x] F01 In-place lesson completion and actual course progress; no video restart on ordinary progress update. Same commit.
+- [x] F02 Catalog filters for focus, duration, equipment and level, live search, sorting; verify existing rather than rebuild (68–70, 111).
+- [x] F03 Existing purchase requests, safe payment states, saved cart after login, Self/Guru plans, owned lesson library and certificate requirements (72, 83, 84, 43: partial; improve presentation below).
+
+## Phase 1 — personal practice, zero new owner work
+
+- [x] P01 Saved lessons, public recently viewed, recently opened authorized lessons, repeat queue and personal library filters (45, 49, 58, 63, 75, 76). Commit 07ac5c5d71789adbe996e96f89dd42e89da89115. Device-local, account-separated.
+- [x] P02 Collapsible practice toolkit: 3s preparation, 30–180s timer, pause/resume/reset, manual reps, personal notes (23, 26, 29, 50). Commit a1502225f12af959fd824a4329797b502545da3e. Manual inputs, no verified claims.
+- [x] P03 Three-option self-assessment, clear selection, difficulty filter, update saved shelf in place (44, 49, 104). Acceptance: survives reload, isolated by account, does not change completion, updates all visible save buttons without loss of focus. Implementation in this roadmap commit; CI pending.
+- [ ] P04 Practice mode: large controls, no distractions, optional screen wake lock when supported; no overlays or altered YouTube controls (15, 21, 34, 35). Acceptance: user explicitly enables, release on exit/background, keyboard alternative.
+- [ ] P05 Personal notes autosave with clear saved/error/unsaved state, bounded data and no teacher sharing (106). Acceptance: recover draft after reload, no false saved indicator, explicit clear.
+- [ ] P06 Personal daily practice plan from accessible lessons, time budget, repeat queue, user-selected goals (36, 52–55, 57, 61–64). Acceptance: explain selection, no unsupported technique ranking; empty library directs to free/owned lessons.
+- [ ] P07 Activity calendar and weekly recap, separate opened/completed/manual practice, no mandatory streak or inflated minutes (40–42, 47, 56). Acceptance: local timezone, no invented history, no shame copy.
+- [ ] P08 Personal collections and training calendar (59, 147). Acceptance: rename/delete, local isolation, accessible lessons only for practice.
+- [ ] P09 Optional rhythm aid/metronome and eight-count (24, 25); explicit start, volume/mute, background pause, no claims about soundtrack BPM.
+- [ ] P10 Review progress map based on real completion and clearly labelled self-assessment (37–39, 45, 46, 48). No automatically inferred skill percentage.
+
+## Phase 2 — video experience (dependency gate)
+
+- [ ] V01 BLOCKED pending technical review: YouTube official IFrame Player API feasibility, CSP and commercial-policy compatibility, no third-party script trust changes without review. Preserve current lease lifecycle, entitlement and standard player UI; do not use undocumented postMessage or scrape iframe.
+- [ ] V02 Actual current position/duration and remaining time, accessible external read-only progress indicator (1, 14). Requires V01. No pretend time estimate, no player overlay. Browser test against mock and real provider.
+- [ ] V03 Explicit resume position per clip, progress on lesson card based on known clips, separate watched vs completed; no video IDs in local storage, avoid stale clip mappings (3–5). Requires V02 and identity/version design. No treating seek position as watched.
+- [ ] V04 Speed controls, previous 5/10 seconds, keyboard shortcuts, opt-in settings persistence (7, 8, 17, 117). Respect provider-supported rates and controls, do not hijack text inputs.
+- [ ] V05 Repeat A–B, bookmarks/timestamped notes and personal difficult moments (6, 11, 12, 20). Requires V02/V04, explicit user start/stop, no persistence of provider URLs.
+- [ ] V06 Section-level progress based on existing structured lesson clips, not invented chapter timestamps (2, 28, 79). Requires V02; real metadata only.
+- [ ] V07 Suggest next available clip after completion (19). No autoplay without consent, no auto-completion.
+- [ ] V08 DEFERRED: interactive transcript, practice-only edits, multiple angles, mirrored/pokeframe playback, mini-player, voice playback control (9, 10, 13, 16, 18, 27, 32, 148). Content/provider/accessibility/permission constraints; no teacher work unless separately approved.
+
+## Phase 3 — catalog and purchase UX
+
+- [ ] C01 Added-to-bag state, owned/free badge when server confirms, consistent action across duplicate cards, undo removal without creating order (74, 105). Acceptance: no duplicates; no client-only ownership; promo preserved.
+- [ ] C02 Restore search/scroll after returning from lesson detail; stable filter state, mobile results count (108, 111, 113). Acceptance: back/forward and refresh, no jump when changing focus.
+- [ ] C03 Card metadata and clear purchase information; free, price, level, duration, equipment; accurate plan comparison (65–72, 82). Use existing metadata/approved teaser only, no invented outcome.
+- [ ] C04 Bundle suggestion and savings based on current server prices, exclude overlaps and owned items (73). No auto-add, no fake discount.
+- [ ] C05 Quick preview using available public teaser, no extra video request (65–67, 112). Keep normal detail link, native player, keyboard/mobile fallback.
+- [ ] C06 Course finder and time/skill filters using existing published metadata, no unsupported results (68–70, 81, 64).
+- [ ] C07 Clear order timeline and next step after confirmed payment, link to first accessible lesson (84, 85). Server status only; manual request is not payment.
+- [ ] C08 Free introduction path from existing free lessons, no extra content (80).
+- [ ] C09 Mobile sticky purchase action if it does not obscure content; bottom action panels, undo, reduced-motion microinteractions (101, 103, 109, 110, 114, 119, 120).
+- [ ] C10 DEFERRED: new testimonials, level-tagged reviews, student gallery or previews that do not already exist (65, 66, 77, 78). No fake content or teacher work.
+
+## Phase 4 — student account and polish
+
+- [ ] A01 Meaningful certificate requirements checklist from server (43), not a cosmetic score.
+- [ ] A02 Skeleton/empty/error states, inline feedback, clear current section and retained state (102, 107, 113, 115, 119).
+- [ ] A03 Accessible subtle completion and bag animations, honor reduced motion (101, 114). No required animation delays.
+- [ ] A04 Upload progress for existing private files (118). Preserve limits, role checks, error/retry and progress semantics.
+- [ ] A05 Study theme option only if every contrast/state tested (116); do not redesign public site.
+- [ ] A06 PWA install and offline shell only, not cached private lessons or account data (146). Security review, no stale auth.
+- [ ] A07 Optional user-controlled reminders (60): browser/local first; no marketing enrollment, no owner work.
+- [ ] A08 Personal achievement/share cards and yearly recap using actual data (143–145, 150), opt-in and no private data by default.
+
+## Phase 5 — existing mentorship workflow and owner dashboard
+
+- [ ] M01 Better status of existing feedback, deadline only from approved package, clear student history (95, 96, 98). No new teacher workflow.
+- [ ] M02 Optional student self-description in existing form only if already supported by schema (97); no required extra action.
+- [ ] M03 DEFERRED: timestamped teacher annotations, drawing, audio/video reply, attempt review, criteria, clarification, public gallery, assigned recommendations (86–94, 99, 100). Adds teacher work/moderation/storage.
+- [ ] O01 Aggregate existing progress/order stats, free-to-paid funnel and course completion (123, 125–127, 130, 133, 134). Verify event semantics and actual data; no invented metrics.
+- [ ] O02 DEFERRED until privacy + V02: watch heatmap, exits, difficult movement aggregation, search queries, wishlist, segmentation and retention (121, 122, 124, 128, 129, 131, 132). Minimize collection and retention; opt-in where required.
+
+## Explicitly outside the current zero-owner-work scope
+
+- [ ] X01 DEFERRED: camera mirror, recording/split comparison, pose analysis, visual anatomy, AI assistant, skill dictionary/atlas, choreography builder (22, 30, 31, 33, 135–140, 149). Needs separate privacy/hosting/content/accuracy review.
+- [ ] X02 DEFERRED: social training, challenges and peer publishing (141, 142); moderation, safety and ongoing workload.
+- [ ] X03 DEFERRED: teacher-created milestones, structured new clips, exact segment metadata or content production that does not already exist (2, 10, 13, 27, 79).
+- [ ] X04 DEFERRED: cross-device sync of personal practice data; requires backend auth, export/delete, privacy and migration testing, no automatic migration of guest data across accounts.
+
+## Verification log
+
+| Batch | Commit | Evidence |
+|---|---|---|
+| Motor UX and in-place study progress | d1bfa2fa61dc8cb938f536ad66508770ee9c16b1 | Verify 47700672090, quality 47700672126, Docker 47700672104, availability 47700672130 — success |
+| Personal practice lists | 07ac5c5d71789adbe996e96f89dd42e89da89115 | quality 47701608771, Docker 47701608731, availability 47701608774 — success; full Verify superseded |
+| Practice toolkit | a1502225f12af959fd824a4329797b502545da3e | quality 47701835069, Docker 47701835013, availability 47701835126 — success; full Verify not confirmed at roadmap creation |
+| Self-assessment + saved shelf | current roadmap commit | pending CI and deployed verification |
+
+## Next action
+
+Verify Phase 1 P03 fully, then P04. V01 is a parallel research gate, not permission to weaken the policy. Update checkboxes and evidence in this file in the same commit as each completed batch. Keep deferred ideas visible instead of silently dropping them.

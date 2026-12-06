@@ -29,12 +29,15 @@ test('Student account shows true owned progress and clear lesson completion',asy
  await page.locator('.practice-toolbox summary').click();
  await page.getByRole('button',{name:'Add one repetition'}).click();
  await expect(page.locator('[data-practice-count]')).toHaveText('1');
+ await page.locator('[data-rating="difficult"]').click();
+ await expect(page.locator('[data-rating="difficult"]')).toHaveAttribute('aria-pressed','true');
  await page.locator('#practicePersonalNote').fill('Repeat slowly');
  await page.getByRole('button',{name:'Save note',exact:true}).click();
  await expect(page.locator('.practice-toolbox')).toContainText('Saved on this device');
  await page.reload();
  await page.locator('.practice-toolbox summary').click();
  await expect(page.locator('#practicePersonalNote')).toHaveValue('Repeat slowly');
+ await expect(page.locator('[data-rating="difficult"]')).toHaveAttribute('aria-pressed','true');
  await page.locator('.study-content').evaluate(node=>node.dataset.testPreserved='yes');
  await page.locator('#studyComplete').click();
  await expect(page.locator('#studyComplete')).toContainText(/Completed|Completada/);
@@ -49,5 +52,8 @@ test('Student account shows true owned progress and clear lesson completion',asy
  await expect(page.locator('.account-continue .btn')).toHaveText('REVISIT');
  await page.locator('.cabinet-nav [data-tab="lessons"]').click();
  await expect(page.locator('.lesson-card.is-complete .lesson-library-status')).toHaveText('COMPLETED');
- await expect(page.locator('.lesson-card.is-complete .btn')).toHaveText('Revisit');
+ await expect(page.locator('.student-library-group .lesson-card.is-complete .btn')).toHaveText('Revisit');
+ await page.locator('[data-library-filter="challenging"]').click();
+ await expect(page.locator('#studentLibraryMount [role="status"]')).toContainText('1 / 1 classes shown');
+ await expect(page.locator('.practice-rating-label')).toHaveText('Challenging');
 });

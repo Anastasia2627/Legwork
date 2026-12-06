@@ -50,7 +50,22 @@ export function mountPracticeTools(root,{label,practice,lessonId}){
  const noteStatus=node('span',{role:'status',class:'practice-tool-status'},label('Only on this device. Do not enter sensitive information.','Solo en este dispositivo. No introduzcas información sensible.'));
  textarea.addEventListener('input',()=>{noteStatus.textContent=label('Unsaved changes','Cambios sin guardar')});
  save.onclick=()=>{noteStatus.textContent=practice?.saveNote(lessonId,textarea.value)?label('Saved on this device','Guardada en este dispositivo'):label('Could not save. Browser storage may be full or disabled.','No se pudo guardar. El almacenamiento puede estar lleno o desactivado.')};
- notePanel.append(noteLabel,textarea,save,noteStatus);inner.append(desc,grid,notePanel);details.append(inner);root.append(details);
+ notePanel.append(noteLabel,textarea,save,noteStatus);
+ const self=node('section',{class:'practice-tool-panel'});
+ self.append(node('h3',{},label('How did this feel?','¿Cómo te sentiste?')),node('p',{class:'description'},label('A personal reflection, not a teacher assessment.','Una reflexión personal, no una evaluación de la profesora.')));
+ const choices=node('div',{class:'practice-tool-row','role':'group','aria-label':label('Self-assessment','Autoevaluación')});
+ const feedback=node('p',{class:'practice-tool-status',role:'status'});
+ const options=[['comfortable',label('Comfortable','Me resulta fácil')],['repeat',label('Needs practice','Necesita práctica')],['difficult',label('Challenging','Difícil')]];
+ const draw=()=>{const current=practice?.rating(lessonId)||'';for(const control of choices.querySelectorAll('button')){const selected=control.dataset.rating===current;control.setAttribute('aria-pressed',String(selected));control.classList.toggle('btn-dark',selected);control.classList.toggle('btn-outline',!selected)}};
+ for(const [value,text] of options){
+  const control=node('button',{type:'button',class:'btn btn-outline btn-small','data-rating':value,'aria-pressed':'false'},text);
+  control.onclick=()=>{const next=practice?.rating(lessonId)===value?'':value;
+   if(practice?.setRating(lessonId,next)){draw();feedback.textContent=next?label('Reflection saved on this device','Reflexión guardada en este dispositivo'):label('Reflection cleared','Reflexión eliminada')}
+   else feedback.textContent=label('Could not save. Check browser storage.','No se pudo guardar. Comprueba el almacenamiento.');
+  };choices.append(control);
+ }
+ self.append(choices,feedback);draw();
+ inner.append(desc,grid,self,notePanel);details.append(inner);root.append(details);
  let lastPhase='';
  const update=()=>{
   if(disposed)return;
