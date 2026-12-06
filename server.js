@@ -17,6 +17,7 @@ import {registerSiteMediaRoutes} from './lib/site-media.js';
 import {registerImageUploads,safePublicImageUrl} from './lib/image-upload.js';
 import {registerAccountDataRoutes} from './lib/account-data.js';
 import {registerLearningRoutes} from './lib/learning.js';
+import {registerPlaybackProtection} from './lib/playback-protection.js';
 import {registerPrivateLearningRoutes,homeworkFilePath} from './lib/private-learning.js';
 import {registerBundleRoutes} from './lib/bundles.js';
 import {initMentorshipCommerce,registerMentorshipCommerceRoutes,createMentorshipWithQuote,verifyMentorshipManualPayment,mentorshipPaymentUnderReview} from './lib/mentorship-commerce.js';
@@ -189,7 +190,7 @@ const access=(u,l)=>{
  if(l.published!==1||![1,2].includes(course?.active))return false;
  return (course.active===1&&l.free===1)||!!db.prepare('SELECT 1 FROM enrollments WHERE user_id=? AND course_id=?').get(u.id,l.course_id)||!!db.prepare('SELECT 1 FROM lesson_access WHERE user_id=? AND lesson_id=?').get(u.id,l.id);
 };
-app.get('/api/lessons/:id/watch',(req,res)=>{const l=db.prepare('SELECT * FROM lessons WHERE id=?').get(req.params.id);if(!l)return res.status(404).json({error:'Not found'});const viewer=current(req);if(!viewer)return res.status(401).json({error:'Log in to watch lessons'});if(!access(viewer,l))return res.status(403).json({error:'Purchase required'});res.setHeader('Cache-Control','private, no-store');res.json({title:l.title,video_url:l.video_url})});
+app.get('/api/lessons/:id/watch',(req,res)=>{const l=db.prepare('SELECT * FROM lessons WHERE id=?').get(req.params.id);if(!l)return res.status(404).json({error:'Not found'});const viewer=current(req);if(!viewer)return res.status(401).json({error:'Log in to watch lessons'});if(!access(viewer,l))return res.status(403).json({error:'Purchase required'});res.setHeader('Cache-Control','private, no-store');res.json({title:l.title,video_available:!!youtubeVideoId(l.video_url),playback_protection:true})});
 app.get('/api/dashboard',auth,(req,res)=>{const id=req.user.id;res.setHeader('Cache-Control','private, no-store');res.json({enrollments:db.prepare('SELECT c.*,e.tier FROM enrollments e JOIN courses c ON c.id=e.course_id WHERE e.user_id=?').all(id),lessonAccess:db.prepare('SELECT lesson_id FROM lesson_access WHERE user_id=?').all(id).map(x=>x.lesson_id),archived_lessons:db.prepare('SELECT l.id,l.course_id,l.title,l.category,l.kind,l.level,l.duration,l.price,l.free,l.sort_order,l.cover_url,l.tags,l.equipment,l.focus,l.teacher,c.slug FROM lessons l JOIN courses c ON c.id=l.course_id WHERE c.active=2 AND l.published=1 AND (EXISTS (SELECT 1 FROM enrollments e WHERE e.user_id=? AND e.course_id=l.course_id) OR EXISTS (SELECT 1 FROM lesson_access a WHERE a.user_id=? AND a.lesson_id=l.id)) ORDER BY l.course_id,l.sort_order,l.id').all(id,id),progress:db.prepare('SELECT * FROM progress WHERE user_id=?').all(id),mentorships:db.prepare('SELECT m.*,q.order_id,q.turnaround_business_days,o.amount AS quoted_price_cents,o.status AS order_status FROM mentorships m LEFT JOIN mentorship_order_quotes q ON q.mentorship_id=m.id LEFT JOIN orders o ON o.id=q.order_id WHERE m.user_id=? ORDER BY m.id DESC').all(id).map(readMentorRecommendations),orders:db.prepare('SELECT * FROM orders WHERE user_id=? ORDER BY id DESC').all(id)})});
 app.post('/api/progress/:id',auth,(req,res)=>{
  const l=db.prepare('SELECT * FROM lessons WHERE id=?').get(req.params.id);
@@ -471,6 +472,7 @@ registerImageUploads(app,db,{auth,admin,dbPath});
 registerCertificateRoutes(app,db,{auth,admin,mail});
 registerEditorialRoutes(app,db,{auth,admin});
 registerLearningRoutes(app,db,{auth,admin});
+registerPlaybackProtection(app,db,{auth,admin,access,audit,sessionBinding:req=>{const token=/\blegwork_session=([a-f0-9]{64})\b/.exec(req.headers.cookie||'')?.[1];return token?tokenHash(token):null;}});
 app.get('/api/admin/lessons/:id/public-preview',auth,admin,(req,res)=>{
  const id=Number(req.params.id);
  if(!Number.isSafeInteger(id)||id<1||!db.prepare('SELECT id FROM lessons WHERE id=?').get(id))return res.status(404).json({error:'Lesson not found'});

@@ -14,10 +14,10 @@ const sha=value=>crypto.createHash('sha256').update(value).digest('hex');
 const sessionBinding=req=>{const token=/\blegwork_session=([a-f0-9]{64})\b/.exec(req.headers.cookie||'')?.[1];return token?sha(token):null;};
 const noStore=res=>res.setHeader('Cache-Control','private, no-store');
 const sqlName=s=>'"'+s.replaceAll('"','""')+'"';
-const allowedTable=name=>ALLOWED_NAME.test(name)&&!name.startsWith('sqlite_')&&!name.startsWith('__cf_')&&name!=='backup_access_sessions';
+const allowedTable=name=>ALLOWED_NAME.test(name)&&!name.startsWith('sqlite_')&&!name.startsWith('__cf_')&&!['backup_access_sessions','playback_leases'].includes(name);
 const tableList=db=>db.prepare("SELECT name,sql FROM sqlite_master WHERE type='table' AND sql IS NOT NULL ORDER BY name").all().filter(row=>allowedTable(row.name));
 const metadata=db=>db.prepare("SELECT type,name,tbl_name,sql FROM sqlite_master WHERE type IN ('index','trigger','view') AND sql IS NOT NULL ORDER BY type,name").all()
- .filter(row=>row.sql&&row.tbl_name!=='backup_access_sessions'&&!row.name.startsWith('sqlite_')&&!row.name.startsWith('__cf_'));
+ .filter(row=>row.sql&&!['backup_access_sessions','playback_leases'].includes(row.tbl_name)&&!row.name.startsWith('sqlite_')&&!row.name.startsWith('__cf_'));
 const jsonRow=row=>Object.fromEntries(Object.entries(row).map(([key,value])=>{
  if(Buffer.isBuffer(value)||value instanceof Uint8Array){
   return [key,{_legwork_binary_base64:Buffer.from(value).toString('base64')}];

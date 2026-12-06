@@ -106,3 +106,8 @@
  .study-mobile-progress{display:grid;gap:6px;margin:0 0 20px;font-size:12px;color:#666}
  .study-sidebar.open+.study-content .study-mobile-progress{display:none}
 }
+
+/* A visible pseudonymous session label outside the YouTube player. Never cover player controls. */
+.study-playback-marker{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:8px 10px;margin:0 0 12px;border:1px solid #dedede;border-radius:5px;font-size:11px;overflow-wrap:anywhere}
+.study-playback-marker span{max-width:100%;letter-spacing:.02em}
+.study-playback-marker .btn{min-height:36px}

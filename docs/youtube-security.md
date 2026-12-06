@@ -5,7 +5,7 @@ Legwork uses YouTube URLs for all course video playback. Administrators edit the
 ## What the school protects
 
 - The public API lesson catalog and lesson/bundle cards do not include YouTube watch/embed URLs or video IDs.
-- The authenticated learning and watch endpoints check current paid entitlement (course, individual lesson or free lesson) on the server before returning the video URL. Merely adding to cart or opening a purchase request does not grant access.
+- The authenticated learning and legacy watch endpoints return metadata only. The authenticated POST /api/learning/:id/playback checks current entitlement and returns a single selected YouTube ID. Merely adding to cart or opening a purchase request does not grant access.
 - Authorized lesson responses have Cache-Control: private, no-store. Account-bound API requests are non-indexable and non-cacheable.
 - New or edited lesson URLs must be HTTPS, from an exact recognized YouTube hostname, and contain a valid 11-character video ID. Fake domains and arbitrary third-party URLs are rejected.
 - The iframe uses the standard youtube-nocookie.com player, HTTPS, explicit referrer policy, non-deprecated parameters and no overlapping custom controls.
@@ -39,3 +39,9 @@ If the requirement is that a video URL cannot be reused outside Legwork, YouTube
 4. Verify anonymous, unpaid, paid and administrator access, and test refund/revocation rules when finalized.
 5. Use Profile → Account Security → Sign out other devices after suspicious access; change the password if compromised.
 6. Approve YouTube commercial compliance, privacy and actual customer terms before accepting money.
+
+## Free playback controls
+
+One active lease per account, bound to the hashed authenticated session and an in-page random client ID. Atomic SQLite acquisition rejects other tabs or devices, rechecks entitlement every 30 seconds, expires after 120 seconds, and releases on stop or navigation (best effort; expiry is the fallback). Revoking a session removes its lease. Playback starts on deliberate user action; no bulk video IDs in structured lesson metadata. The legacy watch endpoint no longer returns video URLs. Recognizable YouTube URLs in instructional prose are redacted in the student response only; source content remains intact. Other external links and previously distributed IDs are not revoked.
+
+A random pseudonymous reference appears beside each embedded player; authorized staff can see the account and lesson in Content protection or Security Activity. This is NOT a video watermark: fullscreen, cropped recordings and direct YouTube viewing omit it. The player itself is never covered or altered. Events record authorizations and concurrent denial, not proof of piracy. Active leases are transient and omitted from portable backups. Existing YouTube IDs can still be extracted, recorded or shared; there is no DRM, true tokenized media license, or screenshot detection. No paid services, invasive fingerprints, IP bans or device permission tricks are introduced.

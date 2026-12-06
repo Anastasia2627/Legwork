@@ -1,25 +1,8 @@
 /**
  * Student lesson workspace: two-column desktop player, collapsible mobile syllabus.
- * All lesson/video access comes from /api/learning/:id, never from public catalog data.
+ * Lesson metadata and individual playback grants are issued by separate authorized APIs.
  */
 const htmlEscape=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
-const youtubeId=value=>{
- try{
-  const url=new URL(value);
-  if(url.protocol!=='https:'||url.username||url.password||url.port||url.hash)return null;
-  const host=url.hostname.toLowerCase();
-  let id=null;
-  if(['youtu.be','www.youtu.be'].includes(host)){
-   const parts=url.pathname.split('/').filter(Boolean);
-   if(parts.length!==1)return null;
-   id=parts[0];
-  }else if(['youtube.com','www.youtube.com','m.youtube.com','music.youtube.com','youtube-nocookie.com','www.youtube-nocookie.com'].includes(host)){
-   if(url.pathname==='/watch')id=url.searchParams.get('v');
-   else id=/^\/(?:embed|shorts|live)\/([a-zA-Z0-9_-]{11})\/?$/.exec(url.pathname)?.[1]||null;
-  }
-  return id&&/^[a-zA-Z0-9_-]{11}$/.test(id)?id:null;
- }catch{return null}
-};
 const el=(tag,attrs,children)=>{
  const element=document.createElement(tag);
  for(const [key,value] of Object.entries(attrs||{})){
@@ -32,6 +15,7 @@ const el=(tag,attrs,children)=>{
  return element;
 };
 export async function renderStudy(id,{api,layout,notice,lang}){
+ document.querySelector('.study-content')?._releasePlayback?.();
  const [model,attachmentData]=await Promise.all([api('/learning/'+encodeURIComponent(id)),api('/learning/'+encodeURIComponent(id)+'/materials')]);
  const materials=Array.isArray(attachmentData?.materials)?attachmentData.materials:[];
  if(window.location.hash!=='#/study/'+id)return;
@@ -111,30 +95,53 @@ export async function renderStudy(id,{api,layout,notice,lang}){
   }
   jump.append(controls);study.querySelector('.study-meta')?.after(jump);
  }
- const renderVideo=(host,url,title)=>{
- if(!host)return;
- const idYouTube=url?youtubeId(url):null;
- if(idYouTube){
-  host.append(el('iframe',{src:'https://www.youtube-nocookie.com/embed/'+idYouTube+'?rel=0&playsinline=1',title:title+' · Legwork',loading:'lazy',referrerpolicy:'strict-origin-when-cross-origin',allow:'accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen',allowfullscreen:'true'}));
- }else if(url){
-  host.append(el('div',{className:'study-video-empty'},[el('p',{text:spanish?'La dirección del video debe ser un enlace válido de YouTube. Contacta con la escuela.':'The instructor must provide a valid YouTube link. Please contact the school.'})]));
- }else{
-  host.append(el('div',{className:'study-video-empty'},[el('span',{className:'study-play-icon',text:'▶'}),el('p',{text:spanish?'La profesora aún no ha publicado este video.':'The instructor has not published this video yet.'})]));
- }
+ const screen=document.querySelector('.study-content');
+ const playButton=(title)=>el('button',{type:'button',className:'study-play-button','aria-label':label('Play ','Reproducir ')+title},[el('span',{'aria-hidden':'true',text:'▶'}),el('span',{text:label('Play video','Reproducir vídeo')})]);
+ let current=null,busy=false,disposed=false,timer=null;
+ const clientId=crypto.randomUUID().replaceAll('-','');
+ const release=lease=>fetch('/api/learning/playback/stop',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({lease_id:lease}),keepalive:true}).catch(()=>{});
+ const reset=(send=true)=>{
+  clearInterval(timer);timer=null;
+  const old=current;current=null;
+  if(old){old.host.replaceChildren(old.trigger);old.marker?.remove();if(send)release(old.lease)}
  };
- renderVideo(document.getElementById('studyVideoHost'),l.video_url,l.title);
+ const cleanup=()=>{disposed=true;reset();window.removeEventListener('hashchange',cleanup);window.removeEventListener('pagehide',cleanup)};
+ window.addEventListener('hashchange',cleanup);window.addEventListener('pagehide',cleanup);
+ if(screen)screen._releasePlayback=cleanup;
+ const start=async(host,clip,title,trigger)=>{
+  if(disposed||busy||!screen?.isConnected)return;
+  busy=true;trigger.disabled=true;
+  try{
+   const result=await api('/learning/'+l.id+'/playback','POST',{clip,client_id:clientId});
+   if(!/^[a-f0-9]{32}$/.test(result.lease_id||'')||!/^LGW-[A-F0-9]{20}$/.test(result.watermark||'')||result.provider!=='youtube'||! /^[a-zA-Z0-9_-]{11}$/.test(result.video_id||''))throw Error(label('Invalid playback response','Respuesta de vídeo no válida'));
+   if(disposed||!screen.isConnected){release(result.lease_id);return}
+   reset(false); // The server atomically replaced the same-tab lease.
+   const frame=el('iframe',{src:'https://www.youtube-nocookie.com/embed/'+result.video_id+'?rel=0&playsinline=1',title:title+' · Legwork',loading:'lazy',referrerpolicy:'strict-origin-when-cross-origin',allow:'accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen',allowfullscreen:'true'});
+   const marker=el('div',{className:'study-playback-marker'},[el('span',{text:label('Private playback · ','Reproducción privada · ')+result.watermark}),el('button',{type:'button',className:'btn btn-small btn-outline',text:label('Stop video','Detener vídeo')})]);
+   marker.querySelector('button').addEventListener('click',()=>{reset();trigger.focus()});
+   host.replaceChildren(frame);host.after(marker);current={host,trigger,marker,lease:result.lease_id};
+   frame.focus({preventScroll:true});
+   let checking=false;
+   timer=setInterval(async()=>{
+    if(checking)return;if(disposed||!screen.isConnected){cleanup();return}
+    checking=true;const lease=current?.lease;
+    try{await api('/learning/playback/heartbeat','POST',{lease_id:lease})}
+    catch{if(current?.lease===lease){reset();notice(label('Playback stopped. Start the video again.','Reproducción detenida. Inicia el vídeo de nuevo.'))}}
+    finally{checking=false}
+   },30000);
+  }catch(error){notice(error.message)}
+  finally{busy=false;trigger.disabled=false}
+ };
+ const mainHost=document.getElementById('studyVideoHost');
+ if(mainHost){
+  if(l.video_available){const trigger=playButton(l.title);mainHost.append(trigger);trigger.addEventListener('click',()=>start(mainHost,'main',l.title,trigger));}
+  else mainHost.append(el('div',{className:'study-video-empty'},[el('span',{className:'study-play-icon',text:'▶'}),el('p',{text:label('The instructor has not published this video yet.','La profesora aún no ha publicado este video.')} )]));
+ }
  for(const [kind,entries] of Object.entries({introVideos,preparation,tutorials,examples,closingVideos})){
   entries.forEach((video,i)=>{
    const host=document.querySelector('[data-study-video="'+kind+'-'+i+'"]');
-   host?.querySelector('button')?.addEventListener('click',()=>{
-    for(const other of document.querySelectorAll('[data-study-video]')){
-     if(other===host||!other.querySelector('iframe'))continue;
-     other.replaceChildren(other._legworkPlayButton);
-    }
-    const trigger=host.querySelector('button');host._legworkPlayButton=trigger;
-    host.replaceChildren();renderVideo(host,video.url,video.title);
-    host.querySelector('iframe')?.focus({preventScroll:true});
-   });
+   const trigger=host?.querySelector('button');
+   trigger?.addEventListener('click',()=>start(host,kind+'-'+i,video.title,trigger));
   });
  }
  if(hasStructured)document.querySelector('.study-content')?.classList.add('has-structured-content');

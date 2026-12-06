@@ -6,7 +6,7 @@ import {accessibleLessons,learningProgress,courseLearningProgress,studentLearnin
 import {updateAdminLessonPreview,releaseAdminLessonPreviews} from './admin-lesson-preview.js';
 const loadEditorialEditor=()=>import('./editorial-admin.js');
 import {studentCertificatesMarkup,adminCertificatesMarkup,verifyCertificateView} from './certificates.js';
-const renderStudy=(...args)=>import('./learning.js?v=20261206-mobile-progress').then(m=>m.renderStudy(...args));
+const renderStudy=(...args)=>import('./learning.js?v=20261206-protected-playback').then(m=>m.renderStudy(...args));
 import {beginCheckout,resumeCheckout,renderPaymentStatus,orderSelectionMarkup,paymentHistoryMarkup} from './checkout.js?v=20261126-payment-safety';
 const $=s=>document.querySelector(s),app=$('#app');
 const readCart=()=>{try{const v=JSON.parse(localStorage.getItem('legwork_cart')||'[]');return Array.isArray(v)?[...new Set(v.filter(Number.isSafeInteger))].slice(0,30):[]}catch{return []}};
@@ -272,7 +272,7 @@ function setupPublicPreviews(){
   host.addEventListener('click',stop);
  }
 }
-function layout(markup){closeShopFilters(false);const offline=state.serviceIssue?'<div class="site-service-notice" role="status">'+t('Some school services are temporarily unavailable. You can still explore the school; account and purchase features may need attention.','Algunos servicios no están disponibles temporalmente. Puedes explorar la escuela; el acceso y las compras pueden verse afectados.')+'</div>':'';app.innerHTML=offline+markup;syncHeader();syncFooterLinks();translatePage(app,state.lang);translatePage(document.querySelector('footer'),state.lang);refreshMeta();setupRailControls();setupPublicPreviews()}
+function layout(markup){document.querySelector('.study-content')?._releasePlayback?.();closeShopFilters(false);const offline=state.serviceIssue?'<div class="site-service-notice" role="status">'+t('Some school services are temporarily unavailable. You can still explore the school; account and purchase features may need attention.','Algunos servicios no están disponibles temporalmente. Puedes explorar la escuela; el acceso y las compras pueden verse afectados.')+'</div>':'';app.innerHTML=offline+markup;syncHeader();syncFooterLinks();translatePage(app,state.lang);translatePage(document.querySelector('footer'),state.lang);refreshMeta();setupRailControls();setupPublicPreviews()}
 function section(title,content,kicker='',cls=''){return '<section class="section '+cls+'"><div class="section-inner">'+(kicker?'<p class="eyebrow">'+kicker+'</p>':'')+(title?'<h2>'+title+'</h2>':'')+content+'</div></section>'}
 
 function homeExperienceContent(topic){
@@ -910,6 +910,7 @@ async function adminPanel(){try{const mount=$('#adminMount'),user=state.user;con
   ['Public media',()=>adminMediaPanel()],
   ['Privacy',()=>adminPrivacyPanel()],
   ['Security',()=>adminSecurityPanel()],
+  ['Content protection',()=>adminPlaybackPanel()],
   ['Recovery',()=>adminRecoveryPanel()],
   ['Portable backup',()=>adminBackupPanel()],
   ['Operations',()=>adminOperationsPanel()],
@@ -924,7 +925,7 @@ async function adminPanel(){try{const mount=$('#adminMount'),user=state.user;con
    if(mount)mount.insertAdjacentHTML('beforeend','<section class="admin-section-unavailable" role="status"><strong>'+esc(name)+' temporarily unavailable</strong><p>Other admin tools are still accessible. Reload the page to retry this section.</p></section>');
   }
   if(mount!==$('#adminMount')||state.user!==user||state.tab!=='admin')return;
-  const panelGroup=({'Mentorship queue':'students','Mentorship offers':'business','Course and lesson editors':'school','Material readiness':'school','Lesson content':'school','Private PDFs':'school','Bundles':'school','Commercial launch':'business','Payment status':'business','Mail health':'business','Certificates':'students','Page content':'website','Public media':'website','Privacy':'students','Security':'system','Recovery':'system','Portable backup':'system','Operations':'system','Two-factor authentication':'system'})[name]||'overview';
+  const panelGroup=({'Mentorship queue':'students','Mentorship offers':'business','Course and lesson editors':'school','Material readiness':'school','Lesson content':'school','Private PDFs':'school','Bundles':'school','Commercial launch':'business','Payment status':'business','Mail health':'business','Certificates':'students','Page content':'website','Public media':'website','Privacy':'students','Security':'system','Content protection':'system','Recovery':'system','Portable backup':'system','Operations':'system','Two-factor authentication':'system'})[name]||'overview';
   // Translate only newly appended panels; never detach an active editor while the rest loads.
   for(const node of [...mount.children])if(!node.matches('.admin-studio-index,.admin-studio-group'))translatePage(node,state.lang);
   organizeAdminStudio(mount,panelGroup);
@@ -1086,6 +1087,14 @@ async function adminRecoveryPanel(){
 
 async function adminCertificatePanel(){const data=await api('/admin/certificates');const root=$('#adminMount');if(root)root.insertAdjacentHTML('beforeend',adminCertificatesMarkup(data))}
 async function adminEditorialPanel(){const [r,{editorialEditor}]=await Promise.all([api('/admin/content'),loadEditorialEditor()]);const mount=$('#adminMount');if(mount)mount.insertAdjacentHTML('beforeend',editorialEditor(r))}
+async function adminPlaybackPanel(){
+ const root=$('#adminMount'),user=state.user;const result=await api('/admin/playback-protection');
+ if(!root||root!==$('#adminMount')||state.user!==user||state.tab!=='admin')return;
+ const active=result.active||[],recent=result.recent||[];
+ const rows=active.map(p=>'<div class="item-row"><strong>'+esc(p.student)+' · '+esc(p.lesson)+'</strong><p class="meta">'+esc(p.watermark)+' · '+t('Account','Cuenta')+' #'+Number(p.user_id)+'</p></div>').join('');
+ const history=recent.map(p=>'<div class="item-row"><strong>'+esc(p.action==='playback.concurrent_denied'?t('Concurrent playback blocked','Reproducción simultánea bloqueada'):t('Playback authorized','Reproducción autorizada'))+'</strong><p class="meta">'+esc(new Date(p.occurred_at).toLocaleString())+' · '+t('Account','Cuenta')+' #'+Number(p.actor_user_id)+' · '+t('Lesson','Clase')+' #'+esc(p.target_id)+(p.watermark?' · '+esc(p.watermark):'')+'</p></div>').join('');
+ root.insertAdjacentHTML('beforeend','<section><h3>'+t('CONTENT PROTECTION','PROTECCIÓN DEL CONTENIDO')+'</h3><p class="description">'+t('One active site playback per account. YouTube links remain transferable; screen capture is not blocked. The session code is shown beside the player, not embedded in the video.','Una reproducción activa por cuenta. Los enlaces de YouTube pueden compartirse; la captura de pantalla no está bloqueada. El código se muestra junto al reproductor, no dentro del vídeo.')+'</p><h4>'+t('Active playback sessions','Sesiones activas')+' · '+active.length+'</h4><div class="stack">'+(rows||'<p>'+t('No active playback sessions','No hay sesiones activas')+'</p>')+'</div><h4>'+t('Recent playback events','Eventos recientes')+'</h4><div class="stack">'+(history||'<p>'+t('No events yet','Aún no hay eventos')+'</p>')+'</div></section>');
+}
 async function adminSecurityPanel(){
  const response=await api('/admin/security-audit?limit=35'),root=$('#adminMount');
  if(!root)return;

@@ -16,10 +16,14 @@ test('Only authorized users can load a YouTube iframe for a paid lesson',async({
  await editor.locator('button[type="submit"]').click();
  await expect(page.locator('#toast')).toContainText('Lesson details updated');
  await page.goto('/#/study/2');
+ await page.locator('#studyVideoHost button').click();
  const iframe=page.locator('#studyVideoHost iframe');
  await expect(iframe).toHaveCount(1);
  await expect(iframe).toHaveAttribute('src','https://www.youtube-nocookie.com/embed/'+id+'?rel=0&playsinline=1');
  await expect(iframe).toHaveAttribute('referrerpolicy','strict-origin-when-cross-origin');
+ await expect(page.locator('.study-playback-marker')).toContainText(/LGW-[A-F0-9]{20}/);
+ await page.locator('.study-playback-marker button').click();
+ await expect(iframe).toHaveCount(0);
  await page.goto('/#/account');
  await page.locator('[data-tab="admin"]').click();
  const cleanup=page.locator('[data-lesson-full="2"]');

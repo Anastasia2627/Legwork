@@ -5,6 +5,11 @@ test('Structured classroom displays source sections and opens clips only on requ
  await page.route('**/api/me',route=>route.fulfill({json:{user:{id:11,role:'student',name:'Test Student'}}}));
  await page.route('**/api/learning/2',route=>route.fulfill({json:{lesson,course:{id:1,title:'Legwork Lab',tier:'guru'},syllabus:[{id:1,title:'Preparation',duration:10,kind:'Warm-up',completed:false,accessible:true,curriculum_group:'prestart'},{id:2,title:lesson.title,duration:15,kind:'Element',completed:false,accessible:true,curriculum_group:'tutorial'}]}}));
  await page.route('**/api/learning/2/materials',route=>route.fulfill({json:{materials:[]}}));
+ await page.route('**/api/learning/2/playback',async route=>{
+  const clip=route.request().postDataJSON().clip;
+  await route.fulfill({json:{provider:'youtube',lease_id:'a'.repeat(32),watermark:'LGW-'+'A'.repeat(20),video_id:clip==='tutorials-1'?'zyxwvutsrqp':'abcdefghijk'}});
+ });
+ await page.route('**/api/learning/playback/stop',route=>route.fulfill({json:{ok:true}}));
  await page.route('**/api/account/activity',route=>route.fulfill({json:{ok:true}}));
  await page.route('https://www.youtube-nocookie.com/**',route=>route.fulfill({body:'<!doctype html><title>Video fixture</title>'}));
  await page.goto('/#/study/2');
