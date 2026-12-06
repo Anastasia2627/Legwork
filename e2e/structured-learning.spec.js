@@ -1,0 +1,24 @@
+import {test,expect} from '@playwright/test';
+
+test('Structured classroom displays source sections and opens clips only on request',async({page})=>{
+ const lesson={id:2,title:'Leg Throw Over the Pole',category:'Legwork',kind:'Element',level:'Beginner',duration:15,equipment:'Pole',video_url:null,completed:false,homework_url:'',teacher_feedback:'',content:{group:'tutorial',intro:'Welcome to the class.',intro_videos:[],preparation_notes:'',preparation:[{title:'Warm up',url:'https://youtu.be/abcdefghijk'}],tutorial_notes:'Watch closely.',tutorials:[{title:'Main tutorial',url:'https://youtu.be/lmnopqrstuv'},{title:'Second tutorial',url:'https://youtu.be/zyxwvutsrqp'}],homework:'Practise the move.',examples:[{title:'Example',url:'https://youtu.be/abcdefghijk'}],closing:'See you next time.',closing_videos:[]}};
+ await page.route('**/api/me',route=>route.fulfill({json:{user:{id:11,role:'student',name:'Test Student'}}}));
+ await page.route('**/api/learning/2',route=>route.fulfill({json:{lesson,course:{id:1,title:'Legwork Lab',tier:'guru'},syllabus:[{id:1,title:'Preparation',duration:10,kind:'Warm-up',completed:false,accessible:true,curriculum_group:'prestart'},{id:2,title:lesson.title,duration:15,kind:'Element',completed:false,accessible:true,curriculum_group:'tutorial'}]}}));
+ await page.route('**/api/learning/2/materials',route=>route.fulfill({json:{materials:[]}}));
+ await page.route('**/api/account/activity',route=>route.fulfill({json:{ok:true}}));
+ await page.route('https://www.youtube-nocookie.com/**',route=>route.fulfill({body:'<!doctype html><title>Video fixture</title>'}));
+ await page.goto('/#/study/2');
+ await expect(page.locator('.study-title')).toContainText(lesson.title);
+ await expect(page.locator('.study-group-heading')).toHaveCount(2);
+ await expect(page.locator('.study-instruction')).toContainText(['Welcome to the class.','Watch closely.','Practise the move.','See you next time.']);
+ await expect(page.locator('.study-video-card')).toHaveCount(4);
+ await expect(page.locator('.study-content iframe')).toHaveCount(0);
+ await page.getByRole('button',{name:'Play Warm up',exact:true}).click();
+ await expect(page.locator('.study-content iframe')).toHaveCount(1);
+ await page.getByRole('button',{name:'Play Second tutorial',exact:true}).click();
+ await expect(page.locator('.study-content iframe')).toHaveCount(1);
+ await expect(page.locator('.study-content iframe')).toHaveAttribute('title','Second tutorial · Legwork');
+ await expect(page.getByRole('button',{name:'Play Warm up',exact:true})).toBeVisible();
+ await expect(page.locator('#studyComplete')).toBeVisible();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2)).toBe(true);
+});
