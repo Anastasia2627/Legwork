@@ -9,7 +9,7 @@ const el=(tag,props={},children=[])=>{
  }
  node.append(...children);return node;
 };
-export function mountLessonContentEditor(root,lessons,{api,notice,lang,courses=[]}){
+export function mountLessonContentEditor(root,lessons,{api,notice,lang,courses=[],onSaved=()=>{}}){
  const t=(en,es)=>lang==='es'?es:en;
  const heading=el('h3',{text:t('LESSON CONTENT','CONTENIDO DE LA CLASE')});
  const description=el('p',{className:'description',text:t('Build the private lesson in sections. Paid video links are never included in the public catalog.','Organiza la clase privada por secciones. Los enlaces de pago no aparecen en el catálogo público.')});
@@ -137,7 +137,7 @@ export function mountLessonContentEditor(root,lessons,{api,notice,lang,courses=[
   controls.forEach(node=>node.disabled=true);
   try{
    const result=await api('/admin/lesson-content/import','PUT',{items,confirm_published:confirmPublished});
-   for(const entry of entries){const saved=result.saved.find(row=>row.lesson_id===Number(entry.target.id));if(saved){entry.target.structured_content_revision=saved.revision;savedSources.set(entry.index,Number(entry.target.id))}}
+   const updated=[];for(const entry of entries){const saved=result.saved.find(row=>row.lesson_id===Number(entry.target.id));if(saved){entry.target.structured_content_revision=saved.revision;savedSources.set(entry.index,Number(entry.target.id));updated.push({id:Number(entry.target.id),revision:saved.revision,group:entry.row.content.group,videoCount:entry.row.content.tutorials.length})}}onSaved(updated);
    importStatus.textContent=result.saved.length+' '+t('private lessons saved together','clases privadas guardadas juntas');
    notice(importStatus.textContent);
   }catch(error){importStatus.textContent=error.message;notice(error.message)}
@@ -232,7 +232,7 @@ export function mountLessonContentEditor(root,lessons,{api,notice,lang,courses=[
    const controls=[...form.querySelectorAll('input,textarea,select,button')].filter(node=>!node.disabled);controls.forEach(node=>node.disabled=true);
    try{
     const result=await api('/admin/lessons/'+active+'/content','PUT',{expected_revision:revision,content:data});
-    content.revision=result.content.revision;loadedRevision=content.revision;const target=lessons.find(lesson=>Number(lesson.id)===active);if(target)target.structured_content_revision=content.revision;dirty=false;if(pendingSource!==null){savedSources.set(pendingSource,active);pendingSource=null;updateImport()}renderBatch();status.textContent=t('Saved · revision ','Guardado · versión ')+content.revision;notice(t('Private lesson content saved','Contenido privado guardado'));
+    content.revision=result.content.revision;loadedRevision=content.revision;const target=lessons.find(lesson=>Number(lesson.id)===active);if(target)target.structured_content_revision=content.revision;onSaved([{id:active,revision:content.revision,group:result.content.group,videoCount:result.content.tutorials.length}]);dirty=false;if(pendingSource!==null){savedSources.set(pendingSource,active);pendingSource=null;updateImport()}renderBatch();status.textContent=t('Saved · revision ','Guardado · versión ')+content.revision;notice(t('Private lesson content saved','Contenido privado guardado'));
    }catch(error){status.textContent=error.message;notice(error.message)}
    finally{saving=false;save.disabled=false;select.disabled=previewSaving;file.disabled=false;apply.disabled=!imported.length||loadedRevision===null;controls.forEach(node=>node.disabled=false)}
   });
@@ -240,7 +240,7 @@ export function mountLessonContentEditor(root,lessons,{api,notice,lang,courses=[
  };
  const load=async id=>{
   const current=++request;active=id;pendingSource=null;updateImport();loadPreview(id);loadedRevision=null;apply.disabled=true;body.replaceChildren();status.textContent=t('Loading lesson…','Cargando clase…');
-  try{const response=await api('/admin/lessons/'+id+'/content');if(current!==request||!root.isConnected)return;loadedRevision=response.content.revision;render(response.content);apply.disabled=!imported.length;status.textContent=t('Revision ','Versión ')+response.content.revision}
+  try{const response=await api('/admin/lessons/'+id+'/content');if(current!==request||!root.isConnected)return;loadedRevision=response.content.revision;const target=lessons.find(lesson=>Number(lesson.id)===id);if(target)target.structured_content_revision=loadedRevision;render(response.content);apply.disabled=!imported.length;status.textContent=t('Revision ','Versión ')+response.content.revision}
   catch(error){if(current!==request)return;status.textContent=error.message}
  };
  select.addEventListener('change',()=>{
