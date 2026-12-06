@@ -54,6 +54,10 @@ test('Admin filters structured lessons and saves one public media field without 
  await expect(page.locator('#admin-lesson-detail-712')).toHaveAttribute('open','');
  await expect(page.locator('#adminLessonCourse')).toHaveValue('all');
  await expect(page.locator('#admin-lesson-detail-711 [name="title"]')).toHaveValue('Unsaved working title');
+ page.once('dialog',dialog=>dialog.dismiss());await page.locator('[data-tab="profile"]').click();
+ await expect(page.locator('#admin-lesson-detail-711 [name="title"]')).toHaveValue('Unsaved working title');
+ page.once('dialog',dialog=>dialog.accept());await page.locator('[data-tab="profile"]').click();
+ await expect(page.locator('#adminMount')).toHaveCount(0);
 });
 
 

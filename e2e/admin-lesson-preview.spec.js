@@ -75,6 +75,8 @@ test('Existing lesson editor shows preview without fetching a protected video',a
  await form.locator('[name="title"]').fill('Updated preview - not saved');
  await expect(form.locator('[data-preview-title]')).toHaveText('Updated preview - not saved');
  await expect(form.locator('[data-preview-root] iframe')).toHaveCount(0);
+ await expect(form.locator('.studio-unsaved-status')).toBeVisible();
+ page.once('dialog',dialog=>dialog.accept());
  await page.reload();
  await page.locator('[data-tab="admin"]').click();
  await page.locator('[data-studio-tab="school"]').click();
