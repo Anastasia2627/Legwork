@@ -71,3 +71,34 @@ test('Approved public clip is visible on the class page without loading paid vid
  await expect(page.locator('.lesson-teaser-player')).toHaveCount(0);
  await expect(page.locator('.lesson-detail-no-media')).toBeVisible();
 });
+
+test('Guest course purchase returns to the selected plan after login without creating an order',async({page})=>{
+ await setup(page);
+ let orders=0;
+ await page.route('**/api/auth/login',r=>r.fulfill({json:{user:{id:99,name:'Test student',email:'test@example.org',role:'student'}}}));
+ await page.route('**/api/orders',r=>{orders++;return r.fulfill({json:{message:'Request saved'}})});
+ await page.goto('/#/course');
+ await page.locator('[data-order="course"][data-plan="guru"]').click();
+ await expect(page).toHaveURL(/#\/login/);
+ await page.locator('#authForm [name="email"]').fill('test@example.org');
+ await page.locator('#authForm [name="password"]').fill('fixture-password');
+ await page.locator('#authForm button[type="submit"]').click();
+ await expect(page).toHaveURL(/#\/course#prices/);
+ await expect(page.locator('.price-card.is-resumed-plan [data-plan="guru"]')).toBeVisible();
+ expect(orders).toBe(0);
+});
+test('Guest free lesson opens entitled classroom after login',async({page})=>{
+ await setup(page);
+ await page.route('**/api/lessons',r=>r.fulfill({json:{lessons:lessons.map(l=>l.id===1?{...l,free:1}:l)}}));
+ await page.route('**/api/auth/login',r=>r.fulfill({json:{user:{id:99,name:'Test student',role:'student'}}}));
+ await page.route('**/api/learning/1',r=>r.fulfill({json:{lesson:{...lessons[0],completed:false,homework_url:'',content:{}},course:{...course,tier:'self'},syllabus:[{...lessons[0],accessible:true,completed:false}]}}));
+ await page.route('**/api/learning/1/materials',r=>r.fulfill({json:{materials:[]}}));
+ await page.route('**/api/account/activity',r=>r.fulfill({json:{ok:true}}));
+ await page.goto('/#/lesson/1');
+ await page.locator('[data-watch="1"]').click();
+ await page.locator('#authForm [name="email"]').fill('test@example.org');
+ await page.locator('#authForm [name="password"]').fill('fixture-password');
+ await page.locator('#authForm button[type="submit"]').click();
+ await expect(page).toHaveURL(/#\/study\/1/);
+ await expect(page.locator('.study-title')).toHaveText('Leg Wave Flow');
+});
