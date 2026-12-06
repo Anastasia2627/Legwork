@@ -861,3 +861,14 @@ body:has(.ref-mentor-hero) .ref-prices .price-card.featured{border:2px solid var
 .cart-item-cover{position:relative;overflow:hidden}
 .cart-item-info .cart-ownership{display:block;font-size:11px;line-height:1.45;color:#805923;margin:5px 0;white-space:normal;overflow-wrap:anywhere}
 .cart-unavailable .btn{white-space:normal;max-width:100%}
+
+/* Compact, consistent lesson library and in-place media editing. */
+.admin-lesson-tools{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:end}
+.admin-lesson-tools label{display:grid;gap:5px;min-width:0}
+.admin-lesson-tools .field{width:100%;min-width:0}
+.admin-lesson-tools .admin-lesson-count{grid-column:1/-1;margin:0}
+.admin-edit-lesson .admin-lesson-summary-title{font-weight:600;margin-right:10px;overflow-wrap:anywhere}
+.admin-edit-lesson .admin-lesson-summary-meta{font-size:11px;font-weight:500;color:var(--muted);white-space:normal}
+.media-save-actions{display:flex;gap:8px;flex-wrap:wrap}
+.media-save-result:not(:empty){color:#32643e}
+@media(max-width:680px){.admin-lesson-tools{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-lesson-tools label:first-child{grid-column:1/-1}.admin-edit-lesson .admin-lesson-summary-meta{display:block;margin:4px 0 0 34px}}
