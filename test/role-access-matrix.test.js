@@ -54,6 +54,10 @@ test('role and entitlement matrix denies cross-account access and stale or dupli
   const admin=await request(base,'/api/auth/login',{method:'POST',data:{email:'Admin',password:adminPassword}});
   assert.equal(admin.status,200);
   assert.match(admin.headers.get('set-cookie')||'',/Max-Age=43200/,'Admin sessions expire in 12 hours');
+  const overview=await request(base,'/api/admin/overview',{cookie:admin.cookie});assert.equal(overview.status,200);assert.equal(overview.body.counts.pending_orders,2);assert.ok(overview.body.counts.users>=3);
+  const promos=await request(base,'/api/admin/promos?q=NONEXISTENT&offset=0',{cookie:admin.cookie});assert.equal(promos.status,200);assert.equal(promos.body.total,0);assert.equal(promos.body.has_more,false);
+  assert.equal((await request(base,'/api/admin/promos?offset=-1',{cookie:admin.cookie})).status,400);
+  assert.equal((await request(base,'/api/admin/promos',{cookie:alice.cookie})).status,403);
   const approved=await request(base,'/api/admin/orders/'+orderCourse.body.id+'/approve',{cookie:admin.cookie,method:'POST',data:{}});
   assert.equal(approved.status,200);
   assert.equal((await request(base,'/api/learning/2',{cookie:alice.cookie})).status,200);
