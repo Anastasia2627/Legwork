@@ -109,7 +109,7 @@ const mediaInline=(slot,className,fallback='',priority=false)=>{
 const publicPromo=(videoSlot,posterSlot,className,fallback='',background=false)=>{
  const video=state.media?.[videoSlot],poster=state.media?.[posterSlot];
  const still=mediaPicture(posterSlot,className,fallback);
- if(!video?.url||video.type!=='video'||matchMedia('(prefers-reduced-motion: reduce)').matches)return still;
+ if(!video?.url||video.type!=='video'||(background&&matchMedia('(prefers-reduced-motion: reduce)').matches))return still;
  return '<div class="'+esc(className)+' public-promo"><video '+(background?'autoplay muted loop playsinline aria-hidden="true"':'controls playsinline aria-label="'+esc(video.alt||t('Course preview','Vista previa del curso'))+'"')+' preload="'+(background?'metadata':'none')+'" '+(poster?.url?'poster="'+esc(poster.url)+'"':'')+'><source src="'+esc(video.url)+'"></video></div>';
 };
 const approvedMediaKeys=(prefix,count)=>Array.from({length:count},(_,i)=>i+1).filter(i=>state.media?.[prefix+'_'+i]?.url||state.media?.[prefix+'_video_'+i]?.url);
@@ -578,7 +578,7 @@ function mentorship(){
  const reviewKeys=approvedMediaKeys('mentorship_review',4);
  const offerText=pack=>{
   const offer=state.mentorshipOffers.find(o=>o.package===pack&&o.published);
-  return offer?'$'+(offer.price_usd_cents/100).toFixed(2)+' USD · Feedback in '+offer.turnaround_business_days+' business days after payment confirmation':'Price and response time confirmed before payment';
+  return offer?'$'+(offer.price_usd_cents/100).toFixed(2)+' USD · '+t('Feedback in','Respuesta en')+' '+offer.turnaround_business_days+' '+t('business days after payment confirmation','días hábiles tras confirmar el pago'):t('Price and response time confirmed before payment','Precio y plazo de respuesta confirmados antes del pago');
  };
  const mentorReviews=reviewKeys.length?'<section class="section mentor-published-reviews"><div class="section-inner"><p class="eyebrow">REAL CLIENT REVIEWS</p><h2>After the feedback.</h2><div class="mentor-review-track">'+reviewKeys.map(key=>'<figure class="mentor-review-frame">'+approvedMedia('mentorship_review',key,'mentor-review-image')+'</figure>').join('')+'</div></div></section>':'';
  layout(
@@ -695,7 +695,7 @@ function accountOrderList(orders,courseNames){
  }).join('')||'<p class="description">'+t('No orders yet.','Aún no hay pedidos.')+'</p>';
 }
 function studentMentorshipCard(m){
- const statuses={awaiting_payment:t('Awaiting payment','Pendiente de pago'),paid:t('In review','En revisión'),reviewed:t('Feedback ready','Comentarios disponibles'),cancelled:t('Cancelled','Cancelada')};
+ const statuses={awaiting_payment:t('Awaiting payment','Pendiente de pago'),paid:t('In review','En revisión'),answered:t('Feedback ready','Comentarios disponibles'),reviewed:t('Feedback ready','Comentarios disponibles'),cancelled:t('Cancelled','Cancelada')};
  const ready=Boolean(m.feedback),tone=ready?'positive':m.status==='awaiting_payment'?'pending':'neutral';
  const quote=m.order_id?('Order #'+Number(m.order_id)+' · '+(m.quoted_price_cents/100).toFixed(2)+' USD · '+m.turnaround_business_days+' '+t('business days after payment confirmation','días hábiles tras confirmar el pago')):t('Price and response time to be confirmed by the school before payment.','La escuela confirmará el precio y el plazo antes del pago.');
  let link='';try{const url=new URL(m.video_url);if(url.protocol==='https:'&&!url.username&&!url.password)link='<a class="btn btn-outline btn-small" href="'+esc(url.href)+'" target="_blank" rel="noopener noreferrer">'+t('Your video ↗','Tu vídeo ↗')+'</a>'}catch{}
@@ -1045,11 +1045,11 @@ async function adminPrivacyPanel(){
  root.insertAdjacentHTML('beforeend','<h3>ACCOUNT CLOSURE REQUESTS</h3><p class="description">A closure request is not deletion. Review purchases, retention requirements, backups and pending payments before acting. This panel does not erase user data.</p><div class="stack">'+list+'</div>');
 }
 async function adminMediaPanel(){
- const data=await api('/admin/media'),root=$('#adminMount');
- if(!root)return;
+ const root=$('#adminMount'),data=await api('/admin/media');
+ if(!root||root!==$('#adminMount'))return;
  const slots=data.slots.map(asset=>{
   const preview=asset.url?'<p class="description">Current: <a href="'+esc(asset.url)+'" target="_blank" rel="noopener noreferrer">Open approved media</a></p>':'<p class="description">No asset set. The website uses its current fallback.</p>';
-  return '<details class="item-row media-admin-row"><summary><strong>'+esc(asset.label)+'</strong> <span class="badge-label">'+(asset.url?'SET':'EMPTY')+'</span></summary>'+
+  return '<details class="item-row media-admin-row" data-media-type="'+esc(asset.type)+'" data-media-filled="'+(asset.url?'yes':'no')+'" data-media-search="'+esc((asset.label+' '+asset.key).toLowerCase())+'"><summary><strong>'+esc(asset.label)+'</strong> <span class="badge-label">'+(asset.url?'SET':'EMPTY')+'</span></summary>'+
     '<form class="form" data-media-slot="'+esc(asset.key)+'">'+
     '<p class="description">Only publish media you own or have permission to use. This is a public '+esc(asset.type)+' slot; never paste private lesson recordings here.</p>'+preview+
     '<label>Public '+esc(asset.type)+' URL<input class="field" type="text" name="url" placeholder="https://..." value="'+esc(asset.url||'')+'"></label>'+(asset.type==='image'?'<label>Or upload an image from your computer (JPEG / PNG / WebP, max 6 MB)<input class="field" type="file" name="upload_image" accept="image/jpeg,image/png,image/webp"></label>':'')+
@@ -1058,7 +1058,10 @@ async function adminMediaPanel(){
     '<label>Credit link (optional)<input class="field" type="url" name="source_url" value="'+esc(asset.source_url||'')+'"></label>'+
     '<button class="btn btn-dark" type="submit">Save media</button></form></details>';
  }).join('');
- root.insertAdjacentHTML('beforeend','<h3>PUBLIC MEDIA LIBRARY</h3><p class="description">Manage approved photographs, promotional videos, social profiles and legal links without editing code. Blank link slots are hidden on the public site. Lesson covers are edited separately under Edit Full Lesson Details.</p><div class="stack">'+slots+'</div>');
+ root.insertAdjacentHTML('beforeend','<h3>PUBLIC MEDIA LIBRARY</h3><p class="description">Manage approved photographs, promotional videos, social profiles and legal links without editing code. Blank link slots are hidden on the public site. Lesson covers are edited separately under Edit Full Lesson Details.</p><div class="admin-media-browser"><div class="admin-media-toolbar"><label>'+t('Search media','Buscar medios')+'<input class="field" type="search" id="adminMediaSearch" placeholder="'+t('Page, slot or keyword','Página, campo o palabra clave')+'"></label><label>'+t('Type','Tipo')+'<select class="field" id="adminMediaType"><option value="all">'+t('All types','Todos los tipos')+'</option><option value="image">'+t('Images','Imágenes')+'</option><option value="video">'+t('Videos','Vídeos')+'</option><option value="link">'+t('Links','Enlaces')+'</option></select></label><label>'+t('Status','Estado')+'<select class="field" id="adminMediaStatus"><option value="all">'+t('All slots','Todos los campos')+'</option><option value="no">'+t('Missing','Sin contenido')+'</option><option value="yes">'+t('Configured','Configurados')+'</option></select></label></div><p class="description" role="status" id="adminMediaCount"></p><div class="stack">'+slots+'</div></div>');
+ const browser=root.querySelector('.admin-media-browser'),search=browser.querySelector('#adminMediaSearch'),type=browser.querySelector('#adminMediaType'),status=browser.querySelector('#adminMediaStatus');
+ const update=()=>{const words=search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);let visible=0;for(const row of browser.querySelectorAll('.media-admin-row')){const match=words.every(word=>row.dataset.mediaSearch.includes(word))&&(type.value==='all'||type.value===row.dataset.mediaType)&&(status.value==='all'||status.value===row.dataset.mediaFilled);row.hidden=!match;if(match)visible++}browser.querySelector('#adminMediaCount').textContent=visible+' / '+data.slots.length+' '+t('media slots','campos de medios')};
+ search.addEventListener('input',update);type.addEventListener('change',update);status.addEventListener('change',update);update();
 }
 async function adminExtras(a){
  const status=state.homeworkQueueStatus||'pending',page=Number(state.homeworkQueuePage)||0,limit=15;
