@@ -65,6 +65,14 @@ const dictionary = {
 // EN is the canonical stored content. ES applies to UI labels only;
 // never translate underlying product IDs, URLs, prices or form values.
 Object.assign(dictionary,esPublic,esAdmin,esErrors);
+Object.assign(dictionary,{
+ 'Search':'Buscar','Search classes':'Buscar clases','Class directions':'Disciplinas',
+ 'Classes will appear here once the school library is published.':'Las clases aparecerán aquí cuando se publique la biblioteca de la escuela.',
+ 'FREE':'GRATIS','COMPLETED':'COMPLETADA','IN YOUR LIBRARY':'EN TU BIBLIOTECA',
+ 'Revisit':'Volver a ver','Waving':'Ondas','Pole':'Barra','Floor':'Suelo',
+ 'Stable support':'Apoyo estable','Any support':'Cualquier apoyo',
+ 'No equipment':'Sin equipamiento','Heels':'Tacones'
+});
 const sourceNodes=new WeakMap();
 const sourceAttrs=new WeakMap();
 const counts=[
