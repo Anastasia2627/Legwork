@@ -2,7 +2,7 @@
  * Student lesson workspace: two-column desktop player, collapsible mobile syllabus.
  * Lesson metadata and individual playback grants are issued by separate authorized APIs.
  */
-import {mountPracticeTools} from './practice-tools.js?v=5';
+import {mountPracticeTools} from './practice-tools.js?v=6';
 import {mountPracticeMode} from './practice-mode.js?v=2';
 const htmlEscape=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const el=(tag,attrs,children)=>{
@@ -27,7 +27,7 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,isCurrent=
  if(!currentView())return;
  const materials=Array.isArray(attachmentData?.materials)?attachmentData.materials:[];
  const l=model.lesson,course=model.course,lessons=model.syllabus;
- practice?.visit('studied',Number(l.id));
+ practice?.visit('studied',Number(l.id));practice?.activity?.record('opened',Number(l.id));
  const index=lessons.findIndex(x=>x.id===l.id);
  const accessible=lessons.filter(x=>x.accessible);
  const done=accessible.filter(x=>x.completed).length;
@@ -194,6 +194,7 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,isCurrent=
    const result=await api('/progress/'+l.id,'POST',patch);
    if(!screen.isConnected||!currentView())return;
    const completed=result.completed===true,homework_url=String(result.homework_url||'');
+   if(Object.hasOwn(patch,'completed'))practice?.activity?.record(completed?'completed':'undo',Number(l.id));
    if((privateHomework||homework_url.startsWith('/api/learning/homework-files/'))&&homework_url!==l.homework_url){await refreshAtSamePosition()}
    else{
     l.completed=completed;l.homework_url=homework_url;

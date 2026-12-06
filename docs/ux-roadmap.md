@@ -27,7 +27,7 @@ Last updated: 2026-12-06. This is the single operational backlog for the researc
 - [x] P04 Practice mode: large controls, no distractions, optional screen wake lock when supported; no overlays or altered YouTube controls (15, 21, 34, 35). Acceptance: user explicitly enables, release on exit/background, keyboard alternative. Implemented in P04 commit; wake lock is optional, unsupported/denied browsers show an explanation, no automatic reacquire, no video player changes.
 - [x] P05 Personal notes autosave with clear saved/error/unsaved state, bounded data and no teacher sharing (106). Acceptance: recover draft after reload, no false saved indicator, explicit clear. Debounced autosave, flush on blur/pagehide/background/route cleanup, explicit manual retry and clear/undo; no writes when untouched. Storage errors are visible.
 - [x] P06 Personal daily practice plan from accessible lessons, time budget, repeat queue, user-selected goals (36, 52–55, 57, 61–64). Acceptance: explain selection, no unsupported technique ranking; empty library directs to free/owned lessons. Local preferences (10/20/40/60 min; continue, review, balanced). At most three authorized classes, listed duration within budget; longer/unknown duration clearly separate. No new server writes.
-- [ ] P07 Activity calendar and weekly recap, separate opened/completed/manual practice, no mandatory streak or inflated minutes (40–42, 47, 56). Acceptance: local timezone, no invented history, no shame copy.
+- [x] P07 Activity calendar and weekly recap, separate opened/completed/manual practice, no mandatory streak or inflated minutes (40–42, 47, 56). Acceptance: local timezone, no invented history, no shame copy. Implemented 28-day device-local calendar, rolling seven-day unique opened/marked-complete classes and finished manual timers (not minutes); bounded per-account records, no server changes or historical backfill.
 - [ ] P08 Personal collections and training calendar (59, 147). Acceptance: rename/delete, local isolation, accessible lessons only for practice.
 - [ ] P09 Optional rhythm aid/metronome and eight-count (24, 25); explicit start, volume/mute, background pause, no claims about soundtrack BPM.
 - [ ] P10 Review progress map based on real completion and clearly labelled self-assessment (37–39, 45, 46, 48). No automatically inferred skill percentage.
@@ -97,11 +97,12 @@ Last updated: 2026-12-06. This is the single operational backlog for the researc
 | Notes failure recovery | a4bd8d19f73a084c61f63592ad55943531dcb7d9 | Verify 47704210856, availability 47704210831, Docker 47704210791, quality 47704210787 — success |
 | Study navigation and shelf controls audit | 87d7d7c0dd73784da7247a22599a5e6418e0922a | Verify 47705384445, Docker 47705384556, quality 47705384458, availability 47705384433 — success |
 | Progress and homework action separation | b549e617b67c6a69d3e4ff84e953541bc763ef73 | Docker 47706884847 and availability 47706884764 passed; Verify 47706884878 failed on old toast assertion; quality 47706884857 failed on admin login fixture (401) |
-| Final audit test corrections | current commit | pending full verification |
+| Final audit test corrections | 06e1a4371aad5e83e6755b1bea10d7fa94ec6098 | Verify 47707571833, Docker 47707571770, quality 47707571644 — success |
+| P07 practice activity | current commit | pending CI and deployed verification |
 
 ## Next action
 
-P01–P06 implemented and prior candidate checks passed. Verify the consolidation commit before any P07 work. No new features until audit is green. V01 is a parallel research gate, not permission to weaken the policy. Update checkboxes and evidence in this file in the same commit as each completed batch. Keep deferred ideas visible instead of silently dropping them.
+P01–P06 final audit green, including homework and security integration. P07 implemented; verify it fully before P08. V01 is a parallel research gate, not permission to weaken the policy. Update checkboxes and evidence in this file in the same commit as each completed batch. Keep deferred ideas visible instead of silently dropping them.
 
 ### P01–P06 consolidation audit
 
@@ -116,3 +117,7 @@ P01–P06 implemented and prior candidate checks passed. Verify the consolidatio
 - Progress audit: separate partial completion and homework writes in the authorized endpoint; completion never submits unsaved homework or removes an existing private attachment, and homework submission preserves completion. Return actual persisted fields, reject invalid updates, retain certificate/entitlement/expiry checks. Ignore stale completion messages on navigation. Added regression coverage for attachment preservation and unsaved homework text.
 
 - Final audit gate remains closed until full verification succeeds. Align browser assertion with the intentional homework-specific success message and verify the submitted link after reload. An intermittent audit-test admin login failure occurred in one CI run while the other integration job passed; eliminate the free-port selection race in that test using an OS-assigned listening port and the actual child startup message. Authentication, permissions and password checks remain unchanged.
+
+### P07 activity
+
+- Local calendar dates at noon for date arithmetic; 28 rolling days, seven-day unique lesson counts, manual timer completions only, no time inferred. Undo removes completion markers from retained history. Device-local storage/account separation and bounded data, safe temporary fallback. Browser tests check empty and recorded activity; no new teacher workflow.

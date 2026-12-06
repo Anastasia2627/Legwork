@@ -115,6 +115,7 @@ export function mountPracticeTools(root,{label,practice,lessonId}){
   const {phase,seconds}=clock.snapshot();
   const display=phase==='ready'?String(seconds):String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');if(time.textContent!==display)time.textContent=display;
   if(phase!==lastPhase){
+   if(phase==='done'&&!document.hidden&&root.isConnected)practice?.activity?.record('timer',lessonId);
    status.textContent=({idle:label('Ready when you are','Cuando estés lista'),ready:label('Get into position','Colócate en posición'),running:label('Practice in progress','Práctica en curso'),paused:label('Paused','En pausa'),done:label('Time is up. Rest if you need to.','Tiempo terminado. Descansa si lo necesitas.')})[phase];
    lastPhase=phase;
   }
