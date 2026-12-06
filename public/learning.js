@@ -65,13 +65,13 @@ export async function renderStudy(id,{api,layout,notice,lang}){
  };
  const section=(title,body,cls='')=>'<section class="study-content-block '+cls+'"><h2>'+title+'</h2>'+body+'</section>';
  const paragraph=value=>value?'<p class="study-instruction">'+htmlEscape(value)+'</p>':'';
- const preparation=content.preparation||[],tutorials=content.tutorials||[],examples=content.examples||[];
- const hasStructured=!!(content.intro||content.homework||content.closing||preparation.length||tutorials.length||examples.length);
- const intro=content.intro?section(label('Introduction','Introducción'),paragraph(content.intro)):'';
- const prep=preparation.length?section(label('Preparing exercises','Ejercicios de preparación'),videoList(preparation,'preparation')):'';
- const main=tutorials.length?section(label('Main tutorial','Tutorial principal'),videoList(tutorials,'tutorials'),'study-main-tutorial'):'<div id="studyVideoHost" class="study-video-host"></div>';
+ const preparation=content.preparation||[],tutorials=content.tutorials||[],examples=content.examples||[],introVideos=content.intro_videos||[],closingVideos=content.closing_videos||[];
+ const hasStructured=!!(content.intro||content.homework||content.closing||content.preparation_notes||content.tutorial_notes||preparation.length||tutorials.length||examples.length||introVideos.length||closingVideos.length);
+ const intro=content.intro||introVideos.length?section(label('Introduction','Introducción'),paragraph(content.intro)+videoList(introVideos,'introVideos')):'';
+ const prep=preparation.length||content.preparation_notes?section(label('Preparing exercises','Ejercicios de preparación'),paragraph(content.preparation_notes)+videoList(preparation,'preparation')):'';
+ const main=tutorials.length?section(label('Main tutorial','Tutorial principal'),paragraph(content.tutorial_notes)+videoList(tutorials,'tutorials'),'study-main-tutorial'):'<div id="studyVideoHost" class="study-video-host"></div>';
  const tasks=content.homework||examples.length?section(label('Your assignment','Tu tarea'),paragraph(content.homework)+videoList(examples,'examples')):'';
- const finish=content.closing?section(label('Before the next lesson','Antes de la próxima clase'),paragraph(content.closing)):'';
+ const finish=content.closing||closingVideos.length?section(label('Before the next lesson','Antes de la próxima clase'),paragraph(content.closing)+videoList(closingVideos,'closingVideos')):'';
  const container='<div class="study-shell">'+
  '<aside class="study-sidebar" id="studySidebar"><div class="study-sidebar-head"><a href="#/account" class="study-back">← '+(spanish?'Mis cursos':'My courses')+'</a><h3>'+htmlEscape(course.title)+'</h3><span class="badge-label">'+htmlEscape(course.tier==='guru'?'GURU':course.tier==='self'?'SELF-PACED':'SINGLE LESSON')+'</span><p class="meta">'+done+' / '+accessible.length+' '+(spanish?'clases completadas':'lessons completed')+'</p><div class="progress-bar"><i style="width:'+percent+'%"></i></div></div><nav class="study-outline" aria-label="Course curriculum">'+nav+'</nav></aside>'+
  '<article class="study-content"><div class="study-topline"><a href="#/account">← '+(spanish?'Volver al perfil':'Back to dashboard')+'</a><button class="btn btn-small btn-outline study-toggle" id="toggleSyllabus" type="button" aria-controls="studySidebar" aria-expanded="false">'+(spanish?'Programa':'Curriculum')+' ☰</button></div>'+
@@ -106,7 +106,7 @@ export async function renderStudy(id,{api,layout,notice,lang}){
  }
  };
  renderVideo(document.getElementById('studyVideoHost'),l.video_url,l.title);
- for(const [kind,entries] of Object.entries({preparation,tutorials,examples})){
+ for(const [kind,entries] of Object.entries({introVideos,preparation,tutorials,examples,closingVideos})){
   entries.forEach((video,i)=>{
    const host=document.querySelector('[data-study-video="'+kind+'-'+i+'"]');
    host?.querySelector('button')?.addEventListener('click',()=>{
