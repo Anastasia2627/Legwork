@@ -374,7 +374,7 @@ function dynamicCourse(route){
  layout('<div class="ref-course-bar" id="courseSticky"><div class="ref-wrap"><span class="course-sticky-title">'+esc(c.title)+'</span><span>'+t('From','Desde')+' '+courseMoney(c.price)+'</span><a class="btn btn-red" href="'+target+'">'+t('Join the course','Únete al curso')+'</a></div></div>'+
  '<section class="ref-course-hero"><div class="ref-wrap"><p class="course-kicker"><a href="#/courses">'+t('ALL COURSES','TODOS LOS CURSOS')+'</a> / '+t('ONLINE SCHOOL','ESCUELA ONLINE')+'</p><h1 data-no-i18n>'+esc(c.title)+'</h1><div class="course-hero-layout"><div class="course-hero-copy"><p data-no-i18n>'+esc(c.description||'')+'</p><p class="meta">'+lessons.length+' '+t('lessons','clases')+' · '+duration+' '+t('minutes','minutos')+'</p><div class="course-hero-actions"><a class="btn btn-red" href="'+target+'">'+t('Choose your format','Elige tu formato')+'</a>'+(free?'<a class="btn btn-outline" href="#/lesson/'+Number(free.id)+'">'+t('Try a free lesson','Prueba una clase gratis')+'</a>':'')+'</div></div>'+(cover?'<figure class="course-photo"><img class="media-photo" src="'+esc(cover)+'" alt="" decoding="async"></figure>':'<div class="course-photo course-dynamic-placeholder" aria-hidden="true"><span>'+esc(c.title)+'</span></div>')+'</div></div></section>'+
  section(t('Inside the course','Dentro del curso'),'<div class="course-preview-head"><p>'+lessons.length+' '+t('classes in sequence','clases en secuencia')+'</p><div class="course-preview-views" role="group" aria-label="'+t('Program layout','Vista del programa')+'"><button type="button" data-program-mode="grid" aria-pressed="true">Grid</button><button type="button" data-program-mode="carousel" aria-pressed="false">Carousel</button></div></div><div class="course-lesson-grid" id="courseProgramGrid">'+(tiles||'<p>'+t('No classes available yet.','Todavía no hay clases disponibles.')+'</p>')+'</div>',t('THE PROGRAM','EL PROGRAMA'),'muted-section')+
- '<section class="section course-pricing-section" id="prices"><div class="section-inner"><p class="eyebrow">'+t('YOUR TRAINING, YOUR WAY','TU ENTRENAMIENTO, A TU MANERA')+'</p><h2>'+t('Choose your format','Elige tu formato')+'</h2><div class="ref-prices">'+pricing+'</div><p class="course-pricing-note">'+t('Access is granted after payment confirmation.','El acceso se concede tras confirmar el pago.')+'</p></div></section>'+
+ '<section class="section course-pricing-section" id="prices"><div class="section-inner"><p class="eyebrow">'+t('YOUR TRAINING, YOUR WAY','TU ENTRENAMIENTO, A TU MANERA')+'</p><h2>'+t('Choose your format','Elige tu formato')+'</h2>'+'<label class="promo-entry">'+t('Promo code (optional)','Código promocional (opcional)')+'<input class="field" id="coursePromoCode" maxlength="40" autocomplete="off"></label>'+'<div class="ref-prices">'+pricing+'</div><p class="course-pricing-note">'+t('Access is granted after payment confirmation.','El acceso se concede tras confirmar el pago.')+'</p></div></section>'+
  section(t('Frequently asked questions','Preguntas frecuentes'),faq([[t('How do I access the lessons?','¿Cómo accedo a las clases?'),t('Your purchased lessons appear in your account after payment is confirmed.','Tus clases aparecen en tu cuenta tras confirmar el pago.')],[t('Where do I see the equipment and level?','¿Dónde veo el equipo y el nivel?'),t('Open each class for its training details.','Abre cada clase para consultar sus detalles.')]]),'','course-faq'));
 }
 function course(){
@@ -843,6 +843,8 @@ const lessonPreviewMarkup='<section class="admin-lesson-preview" data-preview-ro
  '<p class="admin-preview-image-status" data-preview-image-status role="status"></p>'+
  '<div class="admin-preview-video"><span data-preview-video>No video yet</span><a data-preview-video-link href="#" hidden target="_blank" rel="noopener noreferrer">Check on YouTube ↗</a></div>'+
  '<p class="admin-preview-note">Preview only. Video playback, ownership and access are checked separately. Save the lesson to publish these changes.</p></section>';
+const schoolToolsModule=()=>import('./admin-school-tools.js?v=20261206');
+async function schoolTool(name){const {schoolTools}=await schoolToolsModule();return schoolTools({api,esc,t,money,notice,state,askConfirmation})[name]();}
 function organizeAdminStudio(root,defaultGroup='overview'){
  if(!root)return;
  const groups=[
@@ -855,8 +857,8 @@ function organizeAdminStudio(root,defaultGroup='overview'){
  ];
  const category=heading=>{
   const h=heading.toLowerCase();
-  if(/homework|mentorship review|mentorship queue|give a student|certificate|closure|privacy/.test(h))return 'students';
-  if(/purchase requests|payment|mentorship.*(?:package|offer)|waitlist|email delivery|mail health|bounced|complaint/.test(h))return 'business';
+  if(/student directory|directorio de alumnas|homework|mentorship review|mentorship queue|give a student|certificate|closure|privacy/.test(h))return 'students';
+  if(/business analytics|análisis del negocio|promo codes|códigos promocionales|purchase requests|payment|mentorship.*(?:package|offer)|waitlist|email delivery|mail health|bounced|complaint/.test(h))return 'business';
   if(/public media|page content|editorial|website|site copy/.test(h))return 'website';
   if(/security|recovery|backup|operations|infrastructure|two.factor|authenticator/.test(h))return 'system';
   if(/course|lesson|material|bundle|readiness/.test(h))return 'school';
@@ -889,6 +891,9 @@ async function adminPanel(){try{const mount=$('#adminMount'),user=state.user;con
  organizeAdminStudio(mount);translatePage(mount,state.lang);
  updateAdminLessonPreview($('#lessonForm'));
  const panels=[
+  ['Student directory',()=>schoolTool('directory')],
+  ['Business analytics',()=>schoolTool('metrics')],
+  ['Promo codes',()=>schoolTool('promos')],
   ['Mentorship queue',()=>adminMentorshipQueuePanel()],
   ['Mentorship offers',()=>adminMentorshipOffersPanel()],
   ['Course and lesson editors',()=>adminExtras(a)],
@@ -925,7 +930,7 @@ async function adminPanel(){try{const mount=$('#adminMount'),user=state.user;con
    if(mount)mount.insertAdjacentHTML('beforeend','<section class="admin-section-unavailable" role="status"><strong>'+esc(name)+' temporarily unavailable</strong><p>Other admin tools are still accessible. Reload the page to retry this section.</p></section>');
   }
   if(mount!==$('#adminMount')||state.user!==user||state.tab!=='admin')return;
-  const panelGroup=({'Mentorship queue':'students','Mentorship offers':'business','Course and lesson editors':'school','Material readiness':'school','Lesson content':'school','Private PDFs':'school','Bundles':'school','Commercial launch':'business','Payment status':'business','Mail health':'business','Certificates':'students','Page content':'website','Public media':'website','Privacy':'students','Security':'system','Content protection':'system','Recovery':'system','Portable backup':'system','Operations':'system','Two-factor authentication':'system'})[name]||'overview';
+  const panelGroup=({'Student directory':'students','Business analytics':'business','Promo codes':'business','Mentorship queue':'students','Mentorship offers':'business','Course and lesson editors':'school','Material readiness':'school','Lesson content':'school','Private PDFs':'school','Bundles':'school','Commercial launch':'business','Payment status':'business','Mail health':'business','Certificates':'students','Page content':'website','Public media':'website','Privacy':'students','Security':'system','Content protection':'system','Recovery':'system','Portable backup':'system','Operations':'system','Two-factor authentication':'system'})[name]||'overview';
   // Translate only newly appended panels; never detach an active editor while the rest loads.
   for(const node of [...mount.children])if(!node.matches('.admin-studio-index,.admin-studio-group'))translatePage(node,state.lang);
   organizeAdminStudio(mount,panelGroup);
@@ -1364,7 +1369,7 @@ function showCart(){
  };
  const ownedWarning=ownedItems?'<div class="cart-unavailable" role="status"><p>'+ownedItems+' '+t('items are already accessible. Remove them before purchase.','artículos ya están disponibles. Elimínalos antes de comprar.')+'</p><button type="button" class="btn btn-outline btn-small" id="cartRemoveOwned">'+t('Remove accessible items','Eliminar artículos disponibles')+'</button></div>':'';
  const warning=unavailable?'<div class="cart-unavailable" role="status"><p>'+unavailable+' '+t('items are currently unavailable. Remove them before requesting purchase.','artículos no están disponibles. Elimínalos antes de solicitar la compra.')+'</p><button type="button" class="btn btn-outline btn-small" id="cartRemoveUnavailable">'+t('Remove unavailable items','Eliminar artículos no disponibles')+'</button></div>':'';
- $('#cartBody').innerHTML='<div class="cart-items">'+(itemCount?lessons.map(l=>row(l,false)).join('')+bundles.map(b=>row(b,true)).join(''):'<div class="cart-empty"><span aria-hidden="true">▱</span><h3>'+t('Your bag is empty.','Tu cesta está vacía.')+'</h3><p>'+t('Find your next class in the library.','Encuentra tu próxima clase en la biblioteca.')+'</p><a class="btn btn-outline" href="#/shop" id="cartExplore">'+t('Explore classes','Explorar clases')+'</a></div>')+warning+ownedWarning+'</div>'+(itemCount?'<div class="cart-summary"><div class="cart-subtotal"><span>'+t('Total:','Total:')+' · '+itemCount+' '+t('items','artículos')+'</span><strong>'+money(total)+'</strong></div><button class="btn btn-red" id="requestCart" '+(unavailable||ownedItems||itemCount>30?'disabled':'')+'>REQUEST PURCHASE</button><p class="description">'+t('Purchase requests are manual. No money is charged at this stage.','Las solicitudes de compra son manuales. No se cobra nada en este paso.')+'</p></div>':'');translatePage($('#cartDrawer'),state.lang);
+ $('#cartBody').innerHTML='<div class="cart-items">'+(itemCount?lessons.map(l=>row(l,false)).join('')+bundles.map(b=>row(b,true)).join(''):'<div class="cart-empty"><span aria-hidden="true">▱</span><h3>'+t('Your bag is empty.','Tu cesta está vacía.')+'</h3><p>'+t('Find your next class in the library.','Encuentra tu próxima clase en la biblioteca.')+'</p><a class="btn btn-outline" href="#/shop" id="cartExplore">'+t('Explore classes','Explorar clases')+'</a></div>')+warning+ownedWarning+'</div>'+(itemCount?'<div class="cart-summary"><div class="cart-subtotal"><span>'+t('Total:','Total:')+' · '+itemCount+' '+t('items','artículos')+'</span><strong>'+money(total)+'</strong></div><label>'+t('Promo code (optional)','Código promocional (opcional)')+'<input class="field" id="bagPromoCode" maxlength="40" autocomplete="off"></label><button class="btn btn-red" id="requestCart" '+(unavailable||ownedItems||itemCount>30?'disabled':'')+'>REQUEST PURCHASE</button><p class="description">'+t('Purchase requests are manual. No money is charged at this stage.','Las solicitudes de compra son manuales. No se cobra nada en este paso.')+'</p></div>':'');translatePage($('#cartDrawer'),state.lang);
  const drawer=$('#cartDrawer');if(!drawer.classList.contains('open'))cartPreviousFocus=document.activeElement;
  drawer.inert=false;drawer.classList.add('open');document.body.classList.add('cart-open');
  for(const el of [$('.header'),app,$('.site-footer')])if(el)el.inert=true;
@@ -1831,7 +1836,7 @@ if(button.dataset.order){
   notice(t('Log in to continue. Your purchase will not be submitted automatically.','Inicia sesión para continuar. La compra no se enviará automáticamente.'));return;
  }
  if(button.disabled)return;button.disabled=true;
- try{const result=await api('/orders','POST',{kind:button.dataset.order,item_id:id,plan});notice(result.message);state.tab='overview';location.hash='#/account'}finally{button.disabled=false}
+ try{const code=$('#coursePromoCode')?.value.trim()||'';let promo={};if(code){const quote=await api('/discounts/quote','POST',{code,items:[{kind:button.dataset.order,id,plan}]});if(!askConfirmation(t('Discount','Descuento')+': '+money(quote.discount)+' · '+t('Total','Total')+': '+money(quote.total)))return;promo={promo_code:quote.code,expected_total:quote.total}}const result=await api('/orders','POST',{kind:button.dataset.order,item_id:id,plan,...promo});notice(result.message);state.tab='overview';location.hash='#/account'}finally{button.disabled=false}
  return
 }
 if(button.dataset.cart){const id=Number(button.dataset.cart);const item=state.lessons.find(l=>l.id===id);if(!item||item.free){notice(t('This class is not available for purchase','Esta clase no está disponible para compra'));return}if(state.cart.length+state.bundleCart.length>=30&&!state.cart.includes(id)){notice(t('Maximum 30 items per purchase request','Máximo 30 artículos por solicitud'));return}if(state.bundleCart.some(bid=>state.bundles.find(b=>b.id===bid)?.lesson_ids.includes(id))){notice('This lesson is already included in a bundle in your bag');return}if(state.cart.includes(id)){notice(t('This class is already in your bag','Esta clase ya está en tu cesta'));return}state.cart.push(id);updateCart();notice('Lesson added to bag')}
@@ -1881,7 +1886,8 @@ if(button.id==='requestCart'){
  const changed=prices.some(ref=>{const current=(ref.kind==='lesson'?state.lessons:state.bundles).find(item=>item.id===ref.id);return !current||current.price!==ref.amount||(ref.kind==='lesson'?owns(current):ownedBundle(current))});
  const ownershipChanged=packages.some((id,i)=>state.bundles.find(b=>b.id===id)?.lesson_ids.filter(id=>owns(state.lessons.find(l=>Number(l.id)===Number(id)))).length!==partialCounts[i]);
  if(changed||ownershipChanged){showCart();notice(t('Your bag has changed. Review current prices and access before confirming.','Tu cesta ha cambiado. Revisa los precios y el acceso antes de confirmar.'));return}
- const result=await api('/orders/batch','POST',{lesson_ids:items,bundle_ids:packages,expected_prices:prices});state.cart=state.cart.filter(id=>!items.includes(id));state.bundleCart=state.bundleCart.filter(id=>!packages.includes(id));updateCart();closeCart();notice(result.message);state.tab='overview';location.hash='#/account'}
+ const code=$('#bagPromoCode')?.value.trim()||'';let promo={};if(code){const quote=await api('/discounts/quote','POST',{code,items:prices});if(!askConfirmation(t('Discount','Descuento')+': '+money(quote.discount)+' · '+t('Total','Total')+': '+money(quote.total)))return;promo={promo_code:quote.code,expected_total:quote.total}}
+ const result=await api('/orders/batch','POST',{lesson_ids:items,bundle_ids:packages,expected_prices:prices,...promo});state.cart=state.cart.filter(id=>!items.includes(id));state.bundleCart=state.bundleCart.filter(id=>!packages.includes(id));updateCart();closeCart();notice(result.message);state.tab='overview';location.hash='#/account'}
  catch(error){if(/catalog prices changed/i.test(error.message)){await refreshPublicCatalog();if($('#cartDrawer').classList.contains('open'))showCart()}throw error}
  finally{button.disabled=false}
  return

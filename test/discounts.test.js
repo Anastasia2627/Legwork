@@ -1,0 +1,19 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import Database from 'better-sqlite3';
+import {initDiscounts,quoteDiscount,reserveDiscount,discountedItems} from '../lib/discounts.js';
+test('promo price calculation respects scope and never creates a free purchase',()=>{
+ assert.deepEqual(discountedItems([{kind:'lesson',id:1,amount:1000},{kind:'bundle',id:2,amount:2000}],{scope:'lesson',kind:'percent',value:25}),[{kind:'lesson',id:1,amount:750,discount:250},{kind:'bundle',id:2,amount:2000,discount:0}]);
+ assert.equal(discountedItems([{kind:'lesson',id:1,amount:1000}],{scope:'all',kind:'fixed',value:2000})[0].amount,1);
+});
+test('promo usage is reserved once per group and released only if all discounted orders cancel',()=>{
+ const db=new Database(':memory:');db.exec("CREATE TABLE users(id INTEGER PRIMARY KEY);CREATE TABLE orders(id INTEGER PRIMARY KEY,status TEXT);INSERT INTO users VALUES(1),(2);INSERT INTO orders VALUES(1,'pending'),(2,'pending')");
+ try{initDiscounts(db);db.prepare("INSERT INTO promo_codes(code,kind,value,scope,enabled,expires_at,max_uses,per_user,created_at) VALUES('SAVE20','percent',20,'all',1,?,1,1,?)").run(Date.now()+60000,Date.now());
+ const items=[{kind:'lesson',id:1,amount:1000},{kind:'lesson',id:2,amount:1000}];
+ const q=quoteDiscount(db,1,'save20',items);assert.equal(q.total,1600);
+ reserveDiscount(db,q,1,[{id:1},{id:2}]);assert.throws(()=>quoteDiscount(db,2,'SAVE20',items));
+ db.exec("UPDATE orders SET status='cancelled' WHERE id=1");assert.throws(()=>quoteDiscount(db,2,'SAVE20',items));
+ db.exec("UPDATE orders SET status='cancelled' WHERE id=2");assert.equal(quoteDiscount(db,2,'SAVE20',items).total,1600);
+ db.exec("UPDATE promo_codes SET enabled=0");assert.throws(()=>quoteDiscount(db,2,'SAVE20',items));
+ }finally{db.close()}
+});
