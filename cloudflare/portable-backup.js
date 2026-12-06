@@ -74,6 +74,8 @@ export function registerCloudflareBackupRoutes(app,db,{auth,admin,ctx,verifyPass
   if(!allowedTable(name)||!tableList(db).some(t=>t.name===name))return res.status(404).json({error:'Table not found'});
   if(!Number.isSafeInteger(offset)||offset<0||offset>10_000_000||!Number.isSafeInteger(limit)||limit<1||limit>200)
    return res.status(400).json({error:'Invalid pagination'});
+  // One private file may occupy more than 1 MiB after Base64 encoding. Enforce the CLI's safe page size server-side too.
+  if(name==='private_learning_files'&&limit!==1)return res.status(400).json({error:'Private file export requires a page size of one'});
   const rows=db.prepare('SELECT * FROM '+sqlName(name)+' ORDER BY rowid LIMIT ? OFFSET ?').all(limit,offset);
   const serialized=rows.map(jsonRow),digest=sha(JSON.stringify(serialized));
   if(req.query.digest==='1')return res.json({table:name,offset,count:rows.length,sha256:digest});

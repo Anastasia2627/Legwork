@@ -21,7 +21,10 @@ const csp=[
 
 export function secureCloudflareResponse(response,extra={}){
  const headers=new Headers(response.headers);
- headers.set('Content-Security-Policy',csp);
+ // Downloads are untrusted content, not application pages. Never replace their sandbox with the permissive page policy.
+ const attachment=/^\s*attachment(?:\s*;|\s*$)/i.test(headers.get('Content-Disposition')||'');
+ const existingPolicy=headers.get('Content-Security-Policy');
+ headers.set('Content-Security-Policy',attachment?"default-src 'none'; sandbox; frame-ancestors 'none'; base-uri 'none'; form-action 'none'":existingPolicy?csp+', '+existingPolicy:csp);
  headers.set('X-Content-Type-Options','nosniff');
  headers.set('Referrer-Policy','strict-origin-when-cross-origin');
  headers.set('X-Frame-Options','DENY');
@@ -29,5 +32,7 @@ export function secureCloudflareResponse(response,extra={}){
  headers.set('Permissions-Policy','camera=(), microphone=(), geolocation=(), display-capture=()');
  if((headers.get('Content-Type')||'').toLowerCase().includes('text/html'))headers.set('X-Robots-Tag','noindex, nofollow');
  for(const [name,value] of Object.entries(extra))headers.set(name,value);
+ if(attachment||headers.has('Set-Cookie'))headers.set('Cache-Control','private, no-store');
+ if(attachment){headers.set('X-Robots-Tag','noindex, nofollow');headers.set('Referrer-Policy','no-referrer');}
  return new Response(response.body,{status:response.status,statusText:response.statusText,headers});
 }

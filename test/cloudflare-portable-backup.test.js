@@ -10,6 +10,7 @@ test('Protected paginated portable export includes SQL metadata and KV images, n
  db.exec("CREATE TABLE users(id INTEGER PRIMARY KEY,role TEXT,password_hash TEXT);"+
  "CREATE TABLE uploaded_images(name TEXT PRIMARY KEY,uploaded_at INTEGER,bytes INTEGER);"+
  "CREATE TABLE notes(id INTEGER PRIMARY KEY,label TEXT);"+
+ "CREATE TABLE private_learning_files(id INTEGER PRIMARY KEY,base64_data TEXT); INSERT INTO private_learning_files VALUES(1,'fixture');"+
  "INSERT INTO notes VALUES(1,'example'),(2,'second');");
  db.prepare("INSERT INTO users VALUES(1,'admin',?)").run(hashPassword('super-secret-admin-pass'));
  const imageName='123e4567-e89b-42d3-a456-426614174000.webp',image=Buffer.from('RIFFfakeimagebytes');
@@ -55,6 +56,10 @@ test('Protected paginated portable export includes SQL metadata and KV images, n
   assert.notEqual((await call('/api/admin/backup/table/notes?offset=0&limit=1&digest=1',{token})).json.sha256,rows.json.sha256);
   assert.equal((await call('/api/admin/backup/table/sqlite_master?offset=0',{token})).response.status,404);
   assert.equal((await call('/api/admin/backup/table/notes?limit=300',{token})).response.status,400);
+  assert.equal((await call('/api/admin/backup/table/private_learning_files?limit=2',{token})).response.status,400);
+  const privatePage=await call('/api/admin/backup/table/private_learning_files?limit=1',{token});
+  assert.equal(privatePage.response.status,200);
+  assert.equal(privatePage.json.rows.length,1);
   const pic=await call('/api/admin/backup/media/'+imageName,{token});
   assert.equal(pic.response.status,200);
   assert.equal(pic.response.headers.get('x-legwork-sha256').length,64);

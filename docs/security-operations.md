@@ -79,3 +79,10 @@ This is a targeted security review, not a penetration-test certification. Before
 - These checks do not prove actual email delivery or enforce MFA on an administrator who has not enrolled an authenticator. Both require a production readiness check.
 
 - The IP limiter is supplemented by a SQLite-backed known-account login guard: twelve failed credentials or submitted MFA codes in a fixed fifteen-minute window trigger a temporary cooldown. A successful login clears the counter. Repeated requests during cooldown do not prolong it. This reduces distributed guessing and survives Durable Object eviction; targeted temporary lockout remains a trade-off, so monitor abuse and retain a secure recovery process.
+
+### Private downloads and recovery operations
+
+- The Worker enforces a dedicated sandbox CSP, no-referrer and no-store for attachment downloads. Existing response CSP remains enforced alongside the general policy for non-attachments; responses setting cookies cannot be cached.
+- Private-file backup pages must contain at most one file, matching the owner CLI and bounding server memory usage. Backup-start and other sensitive password-confirmed administrative writes have a separate rate limit.
+- The daily recovery checkpoint cap is rechecked atomically after awaiting the storage bookmark. Concurrent requests cannot exceed the quota.
+- No production recovery was performed; recovery must be rehearsed on an isolated environment with a verified encrypted backup. Existing customer data and payments are unchanged.

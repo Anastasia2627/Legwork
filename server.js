@@ -87,6 +87,9 @@ const jsonRateLimit=(limit,windowMs)=>rateLimit({windowMs,limit:limit*e2eRateMul
 app.use('/api/auth/login',jsonRateLimit(8,15*60*1000));
 app.use(['/api/account/change-password','/api/account/sessions/revoke-others','/api/account/deletion-request'],jsonRateLimit(8,15*60*1000));
 app.use(['/api/admin/mfa','/api/staff/mfa'],jsonRateLimit(8,15*60*1000));
+// Sensitive password re-confirmations get a separate write-only throttle; backup page reads remain unaffected.
+const privilegedWriteLimit=jsonRateLimit(12,15*60*1000);
+app.use(['/api/admin/backup/start','/api/admin/recovery/checkpoints','/api/admin/staff','/api/admin/email-suppressions/release'],(req,res,next)=>['GET','HEAD','OPTIONS'].includes(req.method)?next():privilegedWriteLimit(req,res,next));
 app.use('/api/auth',jsonRateLimit(30,15*60*1000));
 const apiReadLimiter=jsonRateLimit(1200,60*1000),apiWriteLimiter=jsonRateLimit(180,60*1000);
 app.use('/api',(req,res,next)=>{res.setHeader('X-Robots-Tag','noindex, nofollow');res.setHeader('Cache-Control','private, no-store');next()});

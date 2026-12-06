@@ -27,3 +27,19 @@ test('Security wrapping retains cookies, status, body and private cache',async()
  assert.equal(secured.headers.get('x-robots-tag'),null);
  assert.equal(await secured.text(),'{"ok":true}');
 });
+
+test('Untrusted downloads retain a strict sandbox and cannot be cached even with outer overrides',async()=>{
+ const raw=new Response('fixture',{headers:{'Content-Type':'application/pdf','Content-Disposition':'attachment; filename="notes.pdf"','Content-Security-Policy':"default-src 'none'; sandbox",'Cache-Control':'public, max-age=3600'}});
+ const response=secureCloudflareResponse(raw,{'Cache-Control':'public, max-age=300'});
+ assert.match(response.headers.get('content-security-policy'),/default-src 'none'; sandbox/);
+ assert.equal(response.headers.get('content-security-policy').includes("'self'"),false);
+ assert.equal(response.headers.get('cache-control'),'private, no-store');
+ assert.equal(response.headers.get('referrer-policy'),'no-referrer');
+ assert.equal(response.headers.get('x-robots-tag'),'noindex, nofollow');
+ assert.equal(await response.text(),'fixture');
+});
+test('Existing restrictive policy is enforced alongside the application CSP',()=>{
+ const response=secureCloudflareResponse(new Response('fixture',{headers:{'Content-Security-Policy':"default-src 'none'",'Set-Cookie':'example=1'}}),{'Cache-Control':'public, max-age=300'});
+ assert.match(response.headers.get('content-security-policy'),/, default-src 'none'/);
+ assert.equal(response.headers.get('cache-control'),'private, no-store');
+});

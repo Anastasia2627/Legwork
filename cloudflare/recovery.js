@@ -37,8 +37,12 @@ export function registerCloudflareRecoveryRoutes(app,db,{auth,admin,ctx,verifyPa
   if(typeof bookmark!=='string'||!bookmark.length||bookmark.length>256)return res.status(503).json({error:'Invalid recovery bookmark from storage'});
   try{
    const now=Date.now();
-   const saved=db.prepare('INSERT INTO recovery_checkpoints(label,bookmark,created_by,created_at) VALUES(?,?,?,?)')
-    .run(label.trim(),bookmark,req.user.id,now);
+   // Bookmark creation awaits storage; concurrent requests may have filled the daily quota in the meantime.
+   const saved=db.transaction(()=>{
+    if(db.prepare('SELECT COUNT(*) AS total FROM recovery_checkpoints WHERE created_at>?').get(now-DAY).total>=MAX_POINTS_PER_DAY)return null;
+    return db.prepare('INSERT INTO recovery_checkpoints(label,bookmark,created_by,created_at) VALUES(?,?,?,?)').run(label.trim(),bookmark,req.user.id,now);
+   })();
+   if(!saved)return res.status(429).json({error:'Daily checkpoint limit reached'});
    return res.status(201).json({ok:true,checkpoint:{id:saved.lastInsertRowid,label:label.trim(),
     created_at:now,expires_at:now+RECOVERY_WINDOW_DAYS*DAY},
     message:'Cloudflare recovery bookmark recorded. It expires in 30 days and is not an external backup.'});

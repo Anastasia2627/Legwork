@@ -61,3 +61,14 @@ test('PITR checkpoint creation fails closed when Cloudflare cannot supply a book
   assert.equal((await api('/api/admin/recovery')).json.checkpoints.length,0);
  });
 });
+
+test('Concurrent checkpoint requests cannot exceed the daily quota',async()=>{
+ await withApp(async({api,db,storage})=>{
+  let n=0;
+  storage.getCurrentBookmark=async()=>{const id=++n;await new Promise(resolve=>setTimeout(resolve,30));return 'fixture-bookmark-'+id};
+  const results=await Promise.all(Array.from({length:8},(_,i)=>api('/api/admin/recovery/checkpoints',{method:'POST',data:{label:'Concurrent point '+i,password:'secure-admin-password-2026'}})));
+  assert.equal(results.filter(r=>r.status===201).length,6);
+  assert.equal(results.filter(r=>r.status===429).length,2);
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM recovery_checkpoints').get().n,6);
+ });
+});
