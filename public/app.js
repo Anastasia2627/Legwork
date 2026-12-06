@@ -847,7 +847,7 @@ const lessonPreviewMarkup='<section class="admin-lesson-preview" data-preview-ro
  '<p class="admin-preview-image-status" data-preview-image-status role="status"></p>'+
  '<div class="admin-preview-video"><span data-preview-video>No video yet</span><a data-preview-video-link href="#" hidden target="_blank" rel="noopener noreferrer">Check on YouTube ↗</a></div>'+
  '<p class="admin-preview-note">Preview only. Video playback, ownership and access are checked separately. Save the lesson to publish these changes.</p></section>';
-const schoolToolsModule=()=>import('./admin-school-tools.js?v=20261206-guru-rewards');
+const schoolToolsModule=()=>import('./admin-school-tools.js?v=20261206-campaigns');
 async function schoolTool(name){const {schoolTools}=await schoolToolsModule();return schoolTools({api,esc,t,money,notice,state,askConfirmation})[name]();}
 function organizeAdminStudio(root,defaultGroup='overview'){
  if(!root)return;
@@ -862,7 +862,7 @@ function organizeAdminStudio(root,defaultGroup='overview'){
  const category=heading=>{
   const h=heading.toLowerCase();
   if(/student directory|directorio de alumnas|homework|mentorship review|mentorship queue|give a student|certificate|closure|privacy/.test(h))return 'students';
-  if(/loyalty points|puntos de fidelidad|referral program|programa de referidos|3\+1|payment review cases|casos de revisión de pagos|business analytics|análisis del negocio|promo codes|códigos promocionales|purchase requests|payment|mentorship.*(?:package|offer)|waitlist|email delivery|mail health|bounced|complaint/.test(h))return 'business';
+  if(/newsletter campaigns|campañas de boletín|loyalty points|puntos de fidelidad|referral program|programa de referidos|3\+1|payment review cases|casos de revisión de pagos|business analytics|análisis del negocio|promo codes|códigos promocionales|purchase requests|payment|mentorship.*(?:package|offer)|waitlist|email delivery|mail health|bounced|complaint/.test(h))return 'business';
   if(/faq and policies|preguntas y políticas|public media|page content|editorial|website|site copy/.test(h))return 'website';
   if(/security|recovery|backup|operations|infrastructure|two.factor|authenticator/.test(h))return 'system';
   if(/guru terms|condiciones guru|course|lesson|material|bundle|readiness/.test(h))return 'school';
@@ -900,6 +900,7 @@ async function adminPanel(){try{const mount=$('#adminMount'),user=state.user;con
   ['Promo codes',()=>schoolTool('promos')],
   ['Referrals',()=>schoolTool('referrals')],
   ['Loyalty points',()=>schoolTool('rewards')],
+  ['Newsletter campaigns',()=>schoolTool('campaigns')],
   ['Guru terms',()=>schoolTool('guruTerms')],
   ['3+1 offers',()=>schoolTool('offers')],
   ['Payment cases',()=>schoolTool('paymentCases')],
@@ -940,7 +941,7 @@ async function adminPanel(){try{const mount=$('#adminMount'),user=state.user;con
    if(mount)mount.insertAdjacentHTML('beforeend','<section class="admin-section-unavailable" role="status"><strong>'+esc(name)+' temporarily unavailable</strong><p>Other admin tools are still accessible. Reload the page to retry this section.</p></section>');
   }
   if(mount!==$('#adminMount')||state.user!==user||state.tab!=='admin')return;
-  const panelGroup=({'Student directory':'students','Business analytics':'business','Promo codes':'business','Referrals':'business','Loyalty points':'business','Guru terms':'school','3+1 offers':'business','Payment cases':'business','Mentorship queue':'students','Mentorship offers':'business','Course and lesson editors':'school','Material readiness':'school','Lesson content':'school','Private PDFs':'school','Bundles':'school','Commercial launch':'business','Payment status':'business','Mail health':'business','Certificates':'students','Page content':'website','FAQ and policies':'website','Public media':'website','Privacy':'students','Security':'system','Content protection':'system','Recovery':'system','Portable backup':'system','Operations':'system','Two-factor authentication':'system'})[name]||'overview';
+  const panelGroup=({'Student directory':'students','Business analytics':'business','Promo codes':'business','Referrals':'business','Loyalty points':'business','Newsletter campaigns':'business','Guru terms':'school','3+1 offers':'business','Payment cases':'business','Mentorship queue':'students','Mentorship offers':'business','Course and lesson editors':'school','Material readiness':'school','Lesson content':'school','Private PDFs':'school','Bundles':'school','Commercial launch':'business','Payment status':'business','Mail health':'business','Certificates':'students','Page content':'website','FAQ and policies':'website','Public media':'website','Privacy':'students','Security':'system','Content protection':'system','Recovery':'system','Portable backup':'system','Operations':'system','Two-factor authentication':'system'})[name]||'overview';
   // Translate only newly appended panels; never detach an active editor while the rest loads.
   for(const node of [...mount.children])if(!node.matches('.admin-studio-index,.admin-studio-group'))translatePage(node,state.lang);
   organizeAdminStudio(mount,panelGroup);
@@ -1848,7 +1849,7 @@ if(button.dataset.order){
   notice(t('Log in to continue. Your purchase will not be submitted automatically.','Inicia sesión para continuar. La compra no se enviará automáticamente.'));return;
  }
  if(button.disabled)return;button.disabled=true;
- try{if(button.dataset.order==='course'&&plan==='guru'&&course?.guru_feedback_days>0&&!askConfirmation(t('Guru homework submission period: ','Plazo de entregas Guru: ')+course.guru_feedback_days+' '+t('days after access is granted. Confirm purchase request?','días desde el acceso. ¿Confirmar solicitud?')))return;const code=$('#coursePromoCode')?.value.trim()||'';let promo={};if(code){const quote=await api('/discounts/quote','POST',{code,items:[{kind:button.dataset.order,id,plan}]});if(!askConfirmation(t('Discount','Descuento')+': '+money(quote.discount)+' · '+t('Total','Total')+': '+money(quote.total)))return;promo={promo_code:quote.code,expected_total:quote.total}}const result=await api('/orders','POST',{kind:button.dataset.order,item_id:id,plan,...promo});notice(result.message);state.tab='overview';location.hash='#/account'}finally{button.disabled=false}
+ try{if(button.dataset.order==='course'&&plan==='guru'&&course?.guru_feedback_days>0&&!askConfirmation(t('Guru homework submission period: ','Plazo de entregas Guru: ')+course.guru_feedback_days+' '+t('days after access is granted. Confirm purchase request?','días desde el acceso. ¿Confirmar solicitud?')))return;const code=$('#coursePromoCode')?.value.trim()||'';let promo={};if(code){const quote=await api('/discounts/quote','POST',{code,items:[{kind:button.dataset.order,id,plan}]});if(!askConfirmation(t('Discount','Descuento')+': '+money(quote.discount)+' · '+t('Total','Total')+': '+money(quote.total)))return;promo={promo_code:quote.code,expected_total:quote.total}}const result=await api('/orders','POST',{kind:button.dataset.order,item_id:id,plan,...(button.dataset.order==='course'&&plan==='guru'?{expected_guru_days:course?.guru_feedback_days||0}:{}),...promo});notice(result.message);state.tab='overview';location.hash='#/account'}finally{button.disabled=false}
  return
 }
 if(button.dataset.cart){const id=Number(button.dataset.cart);const item=state.lessons.find(l=>l.id===id);if(!item||item.free){notice(t('This class is not available for purchase','Esta clase no está disponible para compra'));return}if(state.cart.length+state.bundleCart.length>=30&&!state.cart.includes(id)){notice(t('Maximum 30 items per purchase request','Máximo 30 artículos por solicitud'));return}if(state.bundleCart.some(bid=>state.bundles.find(b=>b.id===bid)?.lesson_ids.includes(id))){notice('This lesson is already included in a bundle in your bag');return}if(state.cart.includes(id)){notice(t('This class is already in your bag','Esta clase ya está en tu cesta'));return}state.cart.push(id);updateCart();notice('Lesson added to bag')}
