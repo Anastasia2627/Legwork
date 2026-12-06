@@ -37,5 +37,34 @@ export function schoolTools({api,esc,t,money,notice,state,askConfirmation}){
   bind(list,'click',async e=>{const b=e.target.closest('[data-promo-id]');if(!b)return;const enabled=b.dataset.enabled==='true';if(enabled&&!askConfirmation(t('Activate this exact discount for new orders?','¿Activar este descuento para nuevos pedidos?')))return;await api('/admin/promos/'+b.dataset.promoId,'PATCH',{enabled});await load()});
   await load();
  }
- return {directory,metrics,promos};
+ async function documents(){
+  const root=mount();if(!root)return;
+  const options=[['faq-home',t('FAQ: Home','Preguntas: Inicio')],['faq-course',t('FAQ: Legwork Lab','Preguntas: Legwork Lab')],['faq-shop',t('FAQ: Shop','Preguntas: Tienda')],['faq-mentorship',t('FAQ: Mentorship','Preguntas: Mentoría')],['privacy',t('Privacy policy','Privacidad')],['terms',t('Terms of service','Condiciones')],['refunds',t('Refund policy','Reembolsos')]];
+  const view=section(t('FAQ AND POLICIES','PREGUNTAS Y POLÍTICAS'),'<p class="description">'+t('Edit public text in English and Spanish. Saving as a draft hides your custom version and restores the previous default or external link. Publish only approved legal terms.','Edita textos públicos en inglés y español. Un borrador oculta la versión personalizada y restaura el contenido anterior o el enlace externo. Publica solo textos legales aprobados.')+'</p><div class="grid grid-2"><label>'+t('Page','Página')+'<select class="field" data-doc-key>'+options.map(([key,label])=>'<option value="'+key+'">'+esc(label)+'</option>').join('')+'</select></label><label>'+t('Language','Idioma')+'<select class="field" data-doc-lang><option value="en">EN</option><option value="es">ES</option></select></label></div><div data-doc-editor></div>');
+  root.append(view);const records=await api('/admin/site-documents');if(!view.isConnected)return;
+  const data=new Map(records.documents.map(d=>[d.key+':'+d.lang,d]));
+  const editor=view.querySelector('[data-doc-editor]'),keySelect=view.querySelector('[data-doc-key]'),langSelect=view.querySelector('[data-doc-lang]');
+  let dirty=false,chosenKey=keySelect.value,chosenLang=langSelect.value;
+  const draw=()=>{
+   dirty=false;const key=chosenKey,lang=chosenLang,record=data.get(key+':'+lang),faq=key.startsWith('faq-');
+   editor.innerHTML='<form class="form"><p class="meta">'+(record?.published?t('Published','Publicado'):t('Not published','No publicado'))+'</p>'+(faq?'<div data-doc-rows></div><button type="button" class="btn btn-outline" data-doc-add>'+t('Add question','Añadir pregunta')+'</button>':'<label>'+t('Approved plain-text document','Documento de texto aprobado')+'<textarea class="field" name="content" rows="12" maxlength="20000" required>'+esc(record?.content||'')+'</textarea></label>')+'<div class="row"><button type="submit" class="btn btn-outline" value="draft">'+t('Save as draft / unpublish','Guardar borrador / retirar')+'</button><button type="submit" class="btn btn-dark" value="publish">'+t('Publish approved text','Publicar texto aprobado')+'</button></div></form>';
+   const rows=editor.querySelector('[data-doc-rows]');
+   const add=(q='',a='')=>{if(rows.children.length>=15)return;const row=document.createElement('div');row.className='item-row';row.innerHTML='<label>'+t('Question','Pregunta')+'<input class="field" data-doc-q required maxlength="180" value="'+esc(q)+'"></label><label>'+t('Answer','Respuesta')+'<textarea class="field" data-doc-a rows="3" required maxlength="1600">'+esc(a)+'</textarea></label><button type="button" class="btn btn-outline btn-small" data-doc-remove>'+t('Remove question','Eliminar pregunta')+'</button>';rows.append(row);bind(row.querySelector('[data-doc-remove]'),'click',()=>{dirty=true;row.remove()})};
+   if(faq){for(const [q,a] of record?.content||[['','']])add(q,a);bind(editor.querySelector('[data-doc-add]'),'click',()=>{dirty=true;add()})}
+   editor.addEventListener('input',()=>{dirty=true},{once:true});
+   bind(editor.querySelector('form'),'submit',async e=>{
+    e.preventDefault();e.stopPropagation();const form=e.currentTarget,published=e.submitter?.value==='publish';
+    if(published&&!askConfirmation(t('Publish this exact approved text on the live website?','¿Publicar este texto aprobado en el sitio?')))return;
+    if(!published&&record?.published&&!askConfirmation(t('Unpublish the current custom text?','¿Retirar el texto publicado?')))return;
+    const content=faq?[...rows.children].map(r=>[r.querySelector('[data-doc-q]').value,r.querySelector('[data-doc-a]').value]):new FormData(form).get('content');
+    const saved=await api('/admin/site-documents/'+key+'/'+lang,'PUT',{content,expected_revision:record?.revision||0,published,confirm_publish:published});
+    data.set(key+':'+lang,{key,lang,content,published:published?1:0,revision:saved.revision});
+    const fresh=await api('/content');state.documents=fresh.documents||{};
+    notice(t('Page text saved','Texto guardado'));if(chosenKey===key&&chosenLang===lang)draw();
+   });
+  };
+  const change=()=>{if(dirty&&!askConfirmation(t('Discard unsaved page text?','¿Descartar cambios sin guardar?'))){keySelect.value=chosenKey;langSelect.value=chosenLang;return}chosenKey=keySelect.value;chosenLang=langSelect.value;draw()};
+  bind(keySelect,'change',change);bind(langSelect,'change',change);draw();
+ }
+ return {directory,metrics,promos,documents};
 }

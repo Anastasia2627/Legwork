@@ -40,6 +40,16 @@ test('Bilingual editorial CMS: permissions, revisions, safety and persisted cont
   assert.equal(editorData.status,200);
   assert.equal(editorData.body.revisions['home:en'],0);
   const original=editorData.body.content.home.en;
+  const policy='/api/admin/site-documents/terms/en',draft={content:'Owner-approved terms fixture.',expected_revision:0,published:false};
+  assert.equal((await request(base,policy,{method:'PUT',cookie:registration.cookie,data:draft})).status,403);
+  assert.equal((await request(base,policy,{method:'PUT',cookie:adminCookie,data:draft})).status,200);
+  assert.equal((await request(base,'/api/content')).body.documents.terms,undefined);
+  assert.equal((await request(base,policy,{method:'PUT',cookie:adminCookie,data:{...draft,expected_revision:1,published:true}})).status,400);
+  assert.equal((await request(base,policy,{method:'PUT',cookie:adminCookie,data:{...draft,expected_revision:1,published:true,confirm_publish:true}})).status,200);
+  assert.equal((await request(base,'/api/content')).body.documents.terms.en,draft.content);
+  assert.equal((await request(base,policy,{method:'PUT',cookie:adminCookie,data:draft})).status,409);
+  assert.equal((await request(base,'/api/admin/site-documents/faq-home/es',{method:'PUT',cookie:adminCookie,data:{content:[['¿Pregunta?','Respuesta.']],expected_revision:0,published:true,confirm_publish:true}})).status,200);
+  assert.deepEqual((await request(base,'/api/content')).body.documents['faq-home'].es,[['¿Pregunta?','Respuesta.']]);
   const changed={...original,headlineTop:'DANCE BOLDLY',headlineAccent:'OWN THE FLOOR.',intro:'Learn thoughtfully & practice with purpose.',metaTitle:'Legwork School — Classes'};
   const url='/api/admin/content/home/en';
   assert.equal((await request(base,url,{method:'PUT',data:{values:changed,expected_revision:0}})).status,401);
