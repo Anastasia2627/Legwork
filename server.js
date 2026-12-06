@@ -167,7 +167,7 @@ app.post('/api/account/sessions/revoke-others',auth,(req,res)=>{
  res.json({ok:true,revoked_sessions:removed,message:'Other devices have been signed out.'});
 });
 app.get('/api/courses',(req,res)=>res.json({courses:db.prepare('SELECT id,slug,title,description,price,guru_price FROM courses WHERE active=1').all()}));
-app.get('/api/lessons',(req,res)=>res.json({lessons:db.prepare('SELECT l.id,l.course_id,l.title,l.category,l.kind,l.level,l.duration,l.price,l.free,l.sort_order,l.cover_url,l.tags,l.equipment,l.focus,l.teacher,c.slug,COALESCE(lc.curriculum_group,'unassigned') AS curriculum_group FROM lessons l JOIN courses c ON c.id=l.course_id LEFT JOIN lesson_content lc ON lc.lesson_id=l.id WHERE c.active=1 AND l.published=1 ORDER BY l.course_id,l.sort_order,l.id').all()}));
+app.get('/api/lessons',(req,res)=>res.json({lessons:db.prepare("SELECT l.id,l.course_id,l.title,l.category,l.kind,l.level,l.duration,l.price,l.free,l.sort_order,l.cover_url,l.tags,l.equipment,l.focus,l.teacher,c.slug,COALESCE(lc.curriculum_group,'unassigned') AS curriculum_group FROM lessons l JOIN courses c ON c.id=l.course_id LEFT JOIN lesson_content lc ON lc.lesson_id=l.id WHERE c.active=1 AND l.published=1 ORDER BY l.course_id,l.sort_order,l.id").all()}));
 const access=(u,l)=>{
  if(!u)return false;
  if(u.role==='admin')return true;
