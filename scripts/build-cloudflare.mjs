@@ -44,6 +44,8 @@ app = change(app,
   "const mail=createMailService(app,db,{auth,hashPassword,cleanText});",
   "const mail=createMailService(app,db,{auth,hashPassword,cleanText,env,ctx,smtpConnect});",
   'mail setup');
+app = change(app, " if(!name||name.length>80||email.length>254||!emailPattern.test(email)",
+  " if(env.DEPLOYMENT_STAGE==='staging'&&env.LEGWORK_PREVIEW_HOST&&email!==String(env.GMAIL_STAGING_RECIPIENT||'').toLowerCase())return res.status(403).json({error:'This preview only accepts its authorized test account'});\n if(!name||name.length>80||email.length>254||!emailPattern.test(email)", 'preview-only test account');
 app = change(app,
   "registerImageUploads(app,db,{auth,admin,dbPath});",
   "registerImageUploads(app,db,{auth,admin,ctx});",
@@ -91,6 +93,8 @@ mail = change(mail, 'export function createMailService(app,db,{auth,hashPassword
 mail = change(mail,"from './resend-webhook.js'","from '../../lib/resend-webhook.js'",'Resend delivery tracking import');
 const testLine = " const inTest=process.env.NODE_ENV==='test'&&!!process.env.MAIL_TEST_OUTBOX_PATH;";
 mail = change(mail, testLine, " const inTest=false;", 'mail test mode');
+mail = change(mail, " const registrationOpen=process.env.NODE_ENV!=='production'||process.env.REGISTRATION_OPEN!=='false';",
+  " const registrationOpen=env.DEPLOYMENT_STAGE==='staging'&&env.LEGWORK_PREVIEW_HOST?(enabled&&!!env.GMAIL_STAGING_RECIPIENT):(process.env.NODE_ENV!=='production'||process.env.REGISTRATION_OPEN!=='false');", 'runtime preview registration');
 const smtpLine = " const smtp=!!(process.env.SMTP_HOST&&process.env.SMTP_FROM&&process.env.SMTP_PORT&&((process.env.SMTP_USER&&process.env.SMTP_PASSWORD)||process.env.SMTP_NO_AUTH==='true'));";
 mail = change(mail, smtpLine, " const cloudMailProvider=selectCloudflareMail(env); const smtp=cloudMailProvider!=='disabled';", 'mail provider');
 mail = change(mail, " const provider=inTest?'test':smtp?'smtp':'disabled';",

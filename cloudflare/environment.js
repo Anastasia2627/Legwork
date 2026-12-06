@@ -17,5 +17,5 @@ export function resolveSchoolEnvironment(env,url){
   throw Error('Staging may not enable payments');
  if(stage==='staging'&&env?.PUBLIC_INDEXING_ENABLED==='true')
   throw Error('Staging cannot be indexed');
- return {stage,objectName:ids[stage]};
+ return {stage,objectName:stage==='staging'&&isolatedPreview?'legwork-staging-preview-gmail-v1':ids[stage]};
 }
