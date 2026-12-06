@@ -20,8 +20,9 @@ test('Reference system uses bold condensed typography, true red CTAs and graysca
  expect(design.body).toBe('rgb(255, 255, 255)');
  await expect(page.locator('.home-program-primary')).toContainText('LEGWORK');
  await expect(page.locator('.home-program-primary')).toContainText('BOSS');
- await expect(page.locator('.home-program-link')).toHaveCount(0);
- await expect(page.locator('.home-program-grid')).toHaveClass(/is-single/);
+ await expect(page.locator('.home-program-link.is-coming-soon')).toHaveCount(3);
+ await expect(page.locator('a.home-program-link')).toHaveCount(0);
+ await expect(page.locator('.home-program-grid')).not.toHaveClass(/is-single/);
 });
 
 test('Courses menu exposes published courses without invented future offers',async({page})=>{
