@@ -80,6 +80,28 @@ export function mountLessonContentEditor(root,lessons,{api,notice,lang,courses=[
  const batchApply=el('button',{type:'button',className:'btn btn-red',text:t('Import selected lessons','Importar clases seleccionadas')});batchApply.disabled=true;
  const selectMatches=el('button',{type:'button',className:'btn btn-outline btn-small',text:t('Select all safe matches','Seleccionar coincidencias seguras')});
  const batchConsent=el('input',{type:'checkbox'});
+ const draftButton=el('button',{type:'button',className:'btn btn-outline',text:t('Create missing lessons as drafts','Crear clases faltantes como borradores')});draftButton.disabled=true;
+ const missingSources=()=>batchCourse.value==='all'?[]:imported.map((row,index)=>({row,index})).filter(({row,index})=>!savedSources.has(index)&&!manualTargets.has(index)&&!eligibleTargets().some(lesson=>normalized(lesson.title)===normalized(row.title))&&imported.filter(item=>normalized(item.title)===normalized(row.title)).length===1);
+ draftButton.onclick=async()=>{
+  if(batchSaving||saving||previewSaving||dirty||previewDirty){notice(t('Finish current edits first.','Termina los cambios actuales primero.'));return}
+  const entries=missingSources(),courseId=Number(batchCourse.value);
+  if(!entries.length||entries.length>25)return;
+  const items=entries.map(entry=>({title:entry.row.title,content:entry.row.content}));
+  if(new TextEncoder().encode(JSON.stringify(items)).length>90000){notice(t('The missing lesson package exceeds 90 KB. Import a smaller file.','El paquete supera 90 KB. Importa un archivo más pequeño.'));return}
+  if(!window.confirm(t('Create unpublished drafts for these missing source titles? Review pricing, duration and order before publishing:','¿Crear borradores sin publicar para estos títulos? Revisa precios, duración y orden antes de publicar:')+'\n\n'+items.map(item=>item.title).join('\n')))return;
+  batchSaving=true;const controls=[...root.querySelectorAll('input,textarea,select,button')].filter(node=>!node.disabled);controls.forEach(node=>node.disabled=true);
+  try{
+   const result=await api('/admin/lesson-content/import-drafts','PUT',{course_id:courseId,items,confirm:true});
+   for(const saved of result.saved){
+    const entry=entries.find(entry=>entry.row.title.trim()===saved.title);if(!entry)continue;
+    const lesson={id:saved.lesson_id,title:saved.title,course_id:saved.course_id,published:0,structured_content_revision:1};
+    lessons.push(lesson);select.append(el('option',{value:lesson.id,text:lesson.title+' · #'+lesson.id+' · '+t('Draft','Borrador')}));savedSources.set(entry.index,lesson.id);
+   }
+   importStatus.textContent=result.saved.length+' '+t('drafts created. Reload Admin Studio to edit their details.','borradores creados. Recarga Admin Studio para editar los detalles.');
+   notice(importStatus.textContent);
+  }catch(error){importStatus.textContent=error.message;notice(error.message)}
+  finally{batchSaving=false;controls.forEach(node=>node.disabled=false);renderBatch();updateImport()}
+ };
  const manualTargets=new Map();
  const eligibleTargets=()=>lessons.filter(lesson=>batchCourse.value==='all'||String(lesson.course_id)===batchCourse.value);
  const mapping=()=>{
@@ -117,7 +139,7 @@ export function mountLessonContentEditor(root,lessons,{api,notice,lang,courses=[
    const copy=el('div',{className:'import-plan-copy'},[el('strong',{text:row.title}),el('small',{text:target?(manual?t('Manual mapping','Asignación manual'):t('Exact title match','Coincidencia exacta'))+' · '+(target.published===1?t('Published','Publicada'):t('Draft','Borrador')):t('Manual mapping needed','Requiere asignación manual')}),selector,...(reason?[el('small',{className:'import-plan-reason',text:reason})]:[])]);
    const label=el('div',{className:'import-plan-row'},[check,copy]);check.addEventListener('change',syncBatch);return label;
   }));
-  selectMatches.disabled=!batchRows.querySelector('input:not(:disabled)');batchConsent.checked=false;syncBatch();
+  selectMatches.disabled=!batchRows.querySelector('input:not(:disabled)');const missing=missingSources();draftButton.disabled=!missing.length||missing.length>25||batchSaving;draftButton.textContent=t('Create missing drafts','Crear borradores faltantes')+' ('+missing.length+')';batchConsent.checked=false;syncBatch();
  };
  batchCourse.addEventListener('change',()=>{manualTargets.clear();batchRows.replaceChildren();renderBatch()});
  selectMatches.onclick=()=>{const checks=[...batchRows.querySelectorAll('input:not(:disabled)')];checks.forEach((check,i)=>check.checked=i<25);syncBatch()};
@@ -146,7 +168,7 @@ export function mountLessonContentEditor(root,lessons,{api,notice,lang,courses=[
    if(root.isConnected)await load(active);
   }
  };
- batch.append(el('summary',{text:t('Review and import multiple lessons','Revisar e importar varias clases')}),el('p',{className:'description',text:t('Exact titles are matched automatically. Choose a target manually when names differ. Review every selection; existing structured content will never be overwritten.','Los títulos exactos se asignan automáticamente. Elige el destino manualmente si los nombres difieren. Revisa cada selección; no se sobrescribirá el contenido existente.')}),batchCourse,selectMatches,batchRows,el('label',{className:'public-preview-consent'},[batchConsent,document.createTextNode(t(' I confirm updates to published lessons in this selection.',' Confirmo cambios en las clases publicadas seleccionadas.'))]),batchApply,batchStatus);
+ batch.append(el('summary',{text:t('Review and import multiple lessons','Revisar e importar varias clases')}),el('p',{className:'description',text:t('Exact titles are matched automatically. Choose a target manually when names differ. Review every selection; existing structured content will never be overwritten.','Los títulos exactos se asignan automáticamente. Elige el destino manualmente si los nombres difieren. Revisa cada selección; no se sobrescribirá el contenido existente.')}),batchCourse,selectMatches,batchRows,el('label',{className:'public-preview-consent'},[batchConsent,document.createTextNode(t(' I confirm updates to published lessons in this selection.',' Confirmo cambios en las clases publicadas seleccionadas.'))]),batchApply,draftButton,batchStatus);
  source.addEventListener('change',updateImport);
  importPanel.append(el('summary',{text:t('Import private lesson content','Importar contenido privado')}),el('p',{className:'description',text:t('Choose a private JSON file and review the target lesson before saving. This will not change lesson titles, prices or enrollment.','Elige un JSON privado y revisa la clase de destino antes de guardar. No cambia títulos, precios ni matrículas.')}),file,source,matchInfo,matchButton,apply,importStatus,importProgress,batch);
  root.insertBefore(importPanel,body);
