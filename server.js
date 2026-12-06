@@ -6,7 +6,7 @@ import Database from 'better-sqlite3';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import {hashPassword,verifyPassword,newToken,tokenHash,cleanText,safeExternalUrl,youtubeVideoId} from './lib/security.js';
+import {hashPassword,verifyPassword,newToken,tokenHash,cleanText,safeExternalUrl,youtubeVideoId,sessionToken} from './lib/security.js';
 import {registerSecurityAudit} from './lib/security-audit.js';
 import {registerOperationsRoutes} from './lib/operations.js';
 import {registerAdminMfa} from './lib/admin-mfa.js';
@@ -113,7 +113,7 @@ registerPaymentWebhook(app,db,()=>mail);
 
 const cookie=(t,maxAge=604800)=>'legwork_session='+t+'; Path=/; HttpOnly; SameSite=Lax; Max-Age='+maxAge+(prod?'; Secure':'');
 initStaff(db);
-const current=req=>{const token=/\blegwork_session=([a-f0-9]{64})\b/.exec(req.headers.cookie||'')?.[1];const user=token?db.prepare('SELECT u.id,u.email,u.name,u.instagram,u.role FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?').get(tokenHash(token),Date.now()):null;return user?{...user,staff:staffAssignment(db,user.id),staff_mfa:user.role==='student'&&staffMfaActive(db,user.id)}:null};
+const current=req=>{const token=sessionToken(req.headers.cookie);const user=token?db.prepare('SELECT u.id,u.email,u.name,u.instagram,u.role FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?').get(tokenHash(token),Date.now()):null;return user?{...user,staff:staffAssignment(db,user.id),staff_mfa:user.role==='student'&&staffMfaActive(db,user.id)}:null};
 const auth=(req,res,next)=>{req.user=current(req);return req.user?next():res.status(401).json({error:'Please log in'})};const admin=(req,res,next)=>req.user.role==='admin'?next():res.status(403).json({error:'Forbidden'});
 const staffSelf=(req,res,next)=>req.user.role==='student'&&(staffAssignment(db,req.user.id)||staffMfaActive(db,req.user.id))?next():res.status(403).json({error:'No staff security access'});
 const mfa=registerAdminMfa(app,db,{auth,admin,staffSelf,verifyPassword,tokenHash});
@@ -174,7 +174,7 @@ app.post('/api/auth/login',(req,res)=>{
  audit.record({actorId:u?.id||null,action:'auth.login_rejected',targetType:'account',targetId:u?String(u.id):'',outcome:'denied',status:401});
  return res.status(401).json({error:'Invalid credentials'});
 });
-app.post('/api/auth/logout',(req,res)=>{const token=/\blegwork_session=([a-f0-9]{64})\b/.exec(req.headers.cookie||'')?.[1];if(token)db.prepare('DELETE FROM sessions WHERE token_hash=?').run(tokenHash(token));res.setHeader('Set-Cookie',cookie('',0));res.json({ok:true})});
+app.post('/api/auth/logout',(req,res)=>{const token=sessionToken(req.headers.cookie);if(token)db.prepare('DELETE FROM sessions WHERE token_hash=?').run(tokenHash(token));res.setHeader('Set-Cookie',cookie('',0));res.json({ok:true})});
 app.get('/api/account/sessions',auth,(req,res)=>{
  res.setHeader('Cache-Control','private, no-store');
  const active=db.prepare('SELECT COUNT(*) AS n FROM sessions WHERE user_id=? AND expires_at>?').get(req.user.id,Date.now()).n;
@@ -185,7 +185,7 @@ app.post('/api/account/sessions/revoke-others',auth,(req,res)=>{
  if(typeof password!=='string'||password.length>128||!password)return res.status(400).json({error:'Enter your current password'});
  const user=db.prepare('SELECT password_hash FROM users WHERE id=?').get(req.user.id);
  if(!user||!verifyPassword(password,user.password_hash))return res.status(403).json({error:'Current password is incorrect'});
- const token=/\blegwork_session=([a-f0-9]{64})\b/.exec(req.headers.cookie||'')?.[1];
+ const token=sessionToken(req.headers.cookie);
  if(!token)return res.status(401).json({error:'Session expired'});
  const keep=tokenHash(token);
  const removed=db.prepare('DELETE FROM sessions WHERE user_id=? AND token_hash<>?').run(req.user.id,keep).changes;
@@ -525,7 +525,7 @@ registerImageUploads(app,db,{auth,admin,dbPath});
 registerCertificateRoutes(app,db,{auth,admin,mail});
 registerEditorialRoutes(app,db,{auth,admin});
 registerLearningRoutes(app,db,{auth,admin});
-registerPlaybackProtection(app,db,{auth,admin,access,audit,sessionBinding:req=>{const token=/\blegwork_session=([a-f0-9]{64})\b/.exec(req.headers.cookie||'')?.[1];return token?tokenHash(token):null;}});
+registerPlaybackProtection(app,db,{auth,admin,access,audit,sessionBinding:req=>{const token=sessionToken(req.headers.cookie);return token?tokenHash(token):null;}});
 app.get('/api/admin/lessons/:id/public-preview',auth,admin,(req,res)=>{
  const id=Number(req.params.id);
  if(!Number.isSafeInteger(id)||id<1||!db.prepare('SELECT id FROM lessons WHERE id=?').get(id))return res.status(404).json({error:'Lesson not found'});

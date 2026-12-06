@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import {sessionToken} from '../lib/security.js';
 
 /**
  * Password-confirmed, read-only, paginated SQLite + KV-image export.
@@ -11,7 +12,7 @@ const TOKEN_DURATION_MS=20*60_000;
 const ALLOWED_NAME=/^[A-Za-z_][A-Za-z0-9_]{0,90}$/;
 const IMAGE_NAME=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.webp$/i;
 const sha=value=>crypto.createHash('sha256').update(value).digest('hex');
-const sessionBinding=req=>{const token=/\blegwork_session=([a-f0-9]{64})\b/.exec(req.headers.cookie||'')?.[1];return token?sha(token):null;};
+const sessionBinding=req=>{const token=sessionToken(req.headers.cookie);return token?sha(token):null;};
 const noStore=res=>res.setHeader('Cache-Control','private, no-store');
 const sqlName=s=>'"'+s.replaceAll('"','""')+'"';
 const allowedTable=name=>ALLOWED_NAME.test(name)&&!name.startsWith('sqlite_')&&!name.startsWith('__cf_')&&!['backup_access_sessions','playback_leases'].includes(name);

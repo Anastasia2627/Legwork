@@ -1451,18 +1451,35 @@ async function adminMentorshipQueuePanel(){
   '<button class="btn btn-outline btn-small" type="button" data-mentor-page="'+(page+1)+'" '+(data.has_more?'':'disabled')+'>NEXT</button></div>';
 }
 
+function adminMaterialRows(materials){
+ return (materials||[]).map(m=>'<div class="item-row row"><span><strong>'+esc(m.title)+'</strong> · '+Math.ceil(m.bytes/1024)+' KB</span><span class="row"><a class="btn btn-outline btn-small" href="/api/learning/materials/'+Number(m.id)+'/download" download>PDF ↓</a><button type="button" class="btn btn-outline btn-small" data-remove-material="'+Number(m.id)+'">REMOVE</button></span></div>').join('')||'<p class="description">No PDF notes published for this lesson.</p>';
+}
+async function refreshAdminMaterials(panel,id){
+ const select=panel.querySelector('#adminMaterialLesson'),list=panel.querySelector('[data-material-list]'),submit=panel.querySelector('button[type="submit"]');
+ if(!select||!list||!submit||!panel.isConnected)return;
+ const sequence=(panel._materialSequence||0)+1;panel._materialSequence=sequence;
+ submit.disabled=true;list.textContent=t('Loading PDF notes…','Cargando apuntes PDF…');
+ try{
+  const result=await api('/learning/'+id+'/materials');
+  if(!panel.isConnected||panel._materialSequence!==sequence||Number(select.value)!==id)return;
+  list.innerHTML=adminMaterialRows(result.materials);translatePage(list,state.lang);
+ }catch(error){
+  if(!panel.isConnected||panel._materialSequence!==sequence)return;
+  list.textContent=t('PDF notes could not be loaded. Change lesson to retry.','No se pudieron cargar los apuntes. Cambia de clase para reintentar.');notice(error.message);
+ }finally{if(panel.isConnected&&panel._materialSequence===sequence)submit.disabled=false}
+}
 async function adminMaterialsPanel(a){
  const root=$('#adminMount'),lessons=a.lessons||[];if(!root)return;
  if(!lessons.length){root.insertAdjacentHTML('beforeend','<p>Add lessons to publish PDF materials.</p>');return}
  const selected=lessons.some(l=>l.id===state.adminMaterialLessonId)?state.adminMaterialLessonId:lessons[0].id;
  state.adminMaterialLessonId=selected;
  const result=await api('/learning/'+selected+'/materials');
- const rows=(result.materials||[]).map(m=>'<div class="item-row row"><span><strong>'+esc(m.title)+'</strong> · '+Math.ceil(m.bytes/1024)+' KB</span><span class="row"><a class="btn btn-outline btn-small" href="/api/learning/materials/'+m.id+'/download" download>PDF ↓</a><button type="button" class="btn btn-outline btn-small" data-remove-material="'+m.id+'">REMOVE</button></span></div>').join('');
+ const rows=adminMaterialRows(result.materials);
  const options=lessons.map(l=>'<option value="'+l.id+'"'+(l.id===selected?' selected':'')+'>'+esc(l.title)+'</option>').join('');
  root.insertAdjacentHTML('beforeend','<section class="admin-study-files"><h3>PRIVATE LESSON PDF MATERIALS</h3>'+
   '<p class="description">PDFs are downloadable only by students who have access to this lesson. Max 1 MiB per PDF, ten per lesson. Never upload student recordings here.</p>'+
   '<label>Select lesson<select id="adminMaterialLesson" class="field">'+options+'</select></label>'+
-  '<div class="stack">'+(rows||'<p class="description">No PDF notes published for this lesson.</p>')+'</div>'+
+  '<div class="stack" data-material-list>'+rows+'</div>'+
   '<form id="adminLessonMaterialForm" class="form"><label>Material title<input class="field" type="text" name="title" maxlength="100" required placeholder="Technique checklist"></label>'+
   '<label>Course PDF (max 1 MiB)<input class="field" type="file" name="pdf" accept="application/pdf" required></label>'+
   '<button type="submit" class="btn btn-dark">PUBLISH PRIVATE PDF</button></form></section>');
@@ -1788,14 +1805,19 @@ else if(form.dataset.mentorOffer){
 else if(form.id==='adminLessonMaterialForm'){
  const file=form.querySelector('[name="pdf"]')?.files?.[0];
  if(!file||file.type!=='application/pdf'||file.size>1024*1024){notice('Choose a PDF up to 1 MiB');return}
- const title=String(data.title||'').trim(),id=Number(state.adminMaterialLessonId);
- if(!title||!id)return;
- const res=await fetch('/api/admin/lessons/'+id+'/materials?title='+encodeURIComponent(title),{
-  method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/pdf','Origin':location.origin},body:file
- });
- const result=await res.json().catch(()=>({}));
- if(!res.ok)throw Error(result.error||'PDF upload failed');
- notice('Private lesson PDF published');await adminPanel();return;
+ const panel=form.closest('.admin-study-files'),select=panel?.querySelector('#adminMaterialLesson'),submit=form.querySelector('button[type="submit"]');
+ const title=String(data.title||'').trim(),id=Number(select?.value);
+ if(!title||!id||!submit||submit.disabled)return;
+ submit.disabled=true;select.disabled=true;
+ try{
+  const res=await fetch('/api/admin/lessons/'+id+'/materials?title='+encodeURIComponent(title),{
+   method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/pdf'},body:file
+  });
+  const result=await res.json().catch(()=>({}));
+  if(!res.ok)throw Error(result.error||'PDF upload failed');
+  form.reset();await refreshAdminMaterials(panel,id);notice('Private lesson PDF published');
+ }catch(error){submit.disabled=false;throw error}finally{select.disabled=false}
+ return;
 }
 else if(form.id==='adminLessonBulkForm'){
  const ids=bulkLessonChecks(true).filter(input=>input.checked).map(input=>Number(input.value));
@@ -1894,8 +1916,11 @@ if(target.id==='shopFilterShade'){e.preventDefault();document.querySelector('#sh
  if(button.dataset.removeMaterial){
   e.preventDefault();
   if(!askConfirmation('Remove this private PDF from the lesson?'))return;
-  await api('/admin/materials/'+button.dataset.removeMaterial,'DELETE');
-  notice('Private lesson PDF removed');await adminPanel();return;
+  const panel=button.closest('.admin-study-files'),select=panel?.querySelector('#adminMaterialLesson'),submit=panel?.querySelector('button[type="submit"]');
+  if(!select||select.disabled||button.disabled)return;
+  const id=Number(select.value);button.disabled=true;select.disabled=true;if(submit)submit.disabled=true;
+  try{await api('/admin/materials/'+button.dataset.removeMaterial,'DELETE');await refreshAdminMaterials(panel,id);notice('Private lesson PDF removed')}
+  finally{button.disabled=false;select.disabled=false;if(submit)submit.disabled=false}return;
  }
  if(button.dataset.programGroup){
   const grid=$('#courseProgramGrid');if(!grid)return;
@@ -2115,7 +2140,9 @@ document.addEventListener('change',e=>{
  const previewForm=e.target?.closest?.('form[data-lesson-preview]');
  if(previewForm)updateAdminLessonPreview(previewForm);
  if(e.target?.id==='adminMaterialLesson'){
-  state.adminMaterialLessonId=Number(e.target.value);adminPanel().catch(error=>notice(error.message));
+  const id=Number(e.target.value),panel=e.target.closest('.admin-study-files');
+  state.adminMaterialLessonId=id;
+  if(panel)refreshAdminMaterials(panel,id);
  }
 });
 document.addEventListener('toggle',e=>{if(e.target?.matches?.('details.admin-edit-lesson')&&e.target.open)updateAdminLessonPreview(e.target.querySelector('form[data-lesson-preview]'))},true);
