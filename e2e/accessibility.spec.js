@@ -32,6 +32,8 @@ test('Cart dialog traps Tab, supports Escape, then restores focus',async({page})
  await expect(cart).toHaveAttribute('aria-expanded','true');
  await expect(close).toBeFocused();
  await page.keyboard.press('Tab');
+ await expect(page.locator('#cartExplore')).toBeFocused();
+ await page.keyboard.press('Tab');
  await expect(close).toBeFocused();
  await page.keyboard.press('Escape');
  await expect(drawer).not.toHaveClass(/open/);
