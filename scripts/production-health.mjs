@@ -74,7 +74,7 @@ export async function probeSchool(origin,{fetchImpl=fetch,timeoutMs=8000,delayMs
        'LEGWORK initialization failed':'Durable Object initialization failed; inspect Worker logs'
       };
       const reason=Object.hasOwn(known,health?.error)?known[health.error]:null;
-      if(reason)throw Error(reason);
+      if(reason)throw Error('HTTP 503: '+reason);
      }
      throw Error(statusReason(response.status,kind));
     }
