@@ -7,6 +7,7 @@ on:
       - '.github/workflows/production-availability.yml'
       - 'cloudflare/worker.js'
       - 'public/index.html'
+      - 'scripts/production-health.mjs'
   schedule:
     - cron: "17 */6 * * *"
   workflow_dispatch:
