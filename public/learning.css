@@ -87,3 +87,16 @@
  .lesson-content-video-row{grid-template-columns:24px minmax(0,1fr)}
  .lesson-content-video-row label{grid-column:2}
 }
+
+/* In-lesson navigation for the longer, multi-video curriculum. */
+.study-shell{background:#f8f8f9}
+.study-content.has-structured-content .study-topline{margin-bottom:28px}
+.study-section-nav{display:grid;gap:10px;margin:20px 0 28px;padding:14px 0;border-top:1px solid #e3e3e5;border-bottom:1px solid #e3e3e5}
+.study-section-nav-label{font:700 10px/1.4 var(--font-body,Arial);letter-spacing:.06em;color:#666}
+.study-section-nav-controls{display:flex;flex-wrap:wrap;gap:7px}
+.study-section-nav-controls button{border:1px solid #dedee0;border-radius:4px;background:white;color:#202022;font:600 12px/1.3 var(--font-body,Arial);padding:9px 11px;cursor:pointer}
+.study-section-nav-controls button:hover{border-color:#202022}
+.study-content>[id^="study-section-"],#studyVideoHost{scroll-margin-top:100px}
+.study-meta .study-current-state{background:#eeeef0;color:#555}
+.study-meta .study-current-state.is-complete{background:#e9f3ec;color:#32643e}
+@media(max-width:680px){.study-section-nav-controls{gap:6px}.study-section-nav-controls button{min-height:44px}.study-content>[id^="study-section-"]{scroll-margin-top:80px}}
