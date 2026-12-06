@@ -79,6 +79,22 @@ test('Structured content uses existing learning entitlements and rejects stale w
   assert.deepEqual(imported.body.saved,[{lesson_id:1,revision:1}]);
   assert.equal(invoke(bulk,0,staff,{items,confirm_published:true}).status,409);
   assert.equal(invoke(read,1,staff).body.content.revision,1);
+  // The fixture's original lesson table predates catalog price and cover fields.
+  db.exec("ALTER TABLE lessons ADD COLUMN price INTEGER DEFAULT 0; ALTER TABLE lessons ADD COLUMN cover_url TEXT DEFAULT ''");
+  const drafts='PUT /api/admin/lesson-content/import-drafts';
+  const request={course_id:1,confirm:true,items:[{title:'New source lesson',content:content()}]};
+  assert.equal(invoke(drafts,0,stranger,request).status,403);
+  assert.equal(invoke(drafts,0,staff,{...request,items:[...request.items,{title:'Paid',content:content()}]}).status,409);
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM lessons").get().n,2);
+  const staged=invoke(drafts,0,staff,request);
+  assert.equal(staged.status,201);
+  const draftId=staged.body.saved[0].lesson_id;
+  const draft=db.prepare('SELECT published,duration,price,free FROM lessons WHERE id=?').get(draftId);
+  assert.deepEqual(draft,{published:0,duration:0,price:0,free:0});
+  assert.equal(invoke(read,draftId,staff).body.content.revision,1);
+  assert.equal(invoke(learn,draftId,owner).status,404);
+  assert.equal(invoke(drafts,0,staff,request).status,409);
+
 
  }finally{db.close()}
 });
