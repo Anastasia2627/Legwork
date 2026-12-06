@@ -109,7 +109,7 @@
       "DEPLOYMENT_STAGE": "staging",
       "PAYMENT_PROVIDER": "disabled",
       "PUBLIC_INDEXING_ENABLED": "false",
-      "REGISTRATION_OPEN": "false",
+      "REGISTRATION_OPEN": "true",
       "LEGWORK_PREVIEW_HOST": "email-gmail-smtp-legwork-school.vlasiuk-anastasiia15.workers.dev"
     }
   }
