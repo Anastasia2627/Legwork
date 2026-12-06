@@ -29,6 +29,12 @@ test('Mobile Classes drawer, filter selection, and Escape work',async({page})=>{
  await page.locator('#filterCategory').selectOption('Legwork');
  await expect(page).toHaveURL(/category=Legwork/);
  await expect(page.locator('.shop-results-grid .lesson-card').first()).toBeVisible();
+ await expect(page.locator('#shopFilterShade')).not.toBeHidden();
+ await expect(page.locator('#filterCategory')).toBeFocused();
+ await page.locator('#shopFilterPanel [data-shop-filter="kind"][data-shop-value="Element"]').click();
+ await expect(page).toHaveURL(/kind=Element/);
+ await expect(page.locator('#shopFilterPanel')).toHaveClass(/is-open/);
+ await page.locator('#shopFiltersClose').click();
  await expect(page.locator('#shopFilterShade')).toBeHidden();
 });
 

@@ -1,4 +1,5 @@
 import {translatePage,translateText} from './i18n.js';
+import {catalogSearch,exactCatalogFacet} from './catalog-search.js';
 import {MEDIA,mediaFigure} from './media.js';
 import {EDITORIAL_DEFAULTS} from './editorial-fallback.js';
 import {accessibleLessons,learningProgress,courseLearningProgress,studentLearningModel} from './account-progress.js?v=20261126-student-workspace';
@@ -463,6 +464,26 @@ function bundlePage(route){
  layout('<section class="section lesson-detail bundle-detail"><div class="section-inner"><nav class="lesson-breadcrumbs" aria-label="'+t('Breadcrumb','Ruta de navegación')+'"><a href="#/shop">'+t('Classes','Clases')+'</a> / <a href="#/shop?category='+encodeURIComponent(b.direction)+'">'+esc(b.direction)+'</a> / '+t('Bundle','Paquete')+'</nav><div class="lesson-detail-layout"><div class="bundle-detail-content"><div class="bundle-detail-cover">'+cover+'<span class="bundle-detail-count">'+b.lesson_ids.length+' '+t('classes','clases')+'</span></div><h2>'+t('Included classes','Clases incluidas')+'</h2><div class="bundle-detail-lessons">'+lessons.map((l,i)=>'<a class="bundle-detail-lesson" href="#/lesson/'+l.id+'"><span class="bundle-lesson-index">'+String(i+1).padStart(2,'0')+'</span>'+(l.cover_url?'<img src="'+esc(l.cover_url)+'" alt="" loading="lazy">':'<span class="bundle-lesson-placeholder" aria-hidden="true">▶</span>')+'<span><strong>'+esc(l.title)+'</strong><small>'+esc(l.kind)+' · '+esc(l.level)+' · '+Number(l.duration||0)+' min</small></span><span aria-hidden="true">↗</span></a>').join('')+'</div></div><aside class="lesson-detail-purchase"><p class="eyebrow">'+t('BUILD YOUR PRACTICE','CONSTRUYE TU PRÁCTICA')+'</p><h1>'+esc(b.title)+'</h1><p class="lesson-detail-meta">'+b.lesson_ids.length+' '+t('classes','clases')+' · '+duration+' min'+(kinds.length?' · '+esc(kinds.join(' / ')):'')+'</p><div class="bundle-detail-price"><p class="price">'+money(b.price)+'</p>'+(savings?'<s>'+money(b.original_price)+'</s><span class="bundle-saving">'+t('Save ','Ahorra ')+money(savings)+'</span>':'')+'</div><p>'+esc(b.description||'')+'</p>'+(complete?'<button type="button" class="btn btn-red" data-cart-bundle="'+b.id+'">'+t('ADD COMPLETE BUNDLE TO BAG','AÑADIR PAQUETE A LA BOLSA')+'</button>':'<p class="notice">'+t('Some included classes are unavailable. Try again later.','Algunas clases no están disponibles. Inténtalo más tarde.')+'</p>')+'<p class="description">'+t('All included classes become available in your account after payment is confirmed.','Todas las clases incluidas estarán disponibles en tu cuenta tras confirmar el pago.')+'</p><a href="#/shop">'+t('Explore more classes','Explorar más clases')+' →</a></aside></div></div></section>');
 }
 let shopSearchTimer=null;
+function refreshShopFilter(params,control){
+ clearTimeout(shopSearchTimer);
+ const pending=$('#shopSearch')?.value.trim().slice(0,120)||'';
+ if(pending)params.set('q',pending);else params.delete('q');
+ const panel=$('#shopFilterPanel'),wasOpen=panel?.classList.contains('is-open');
+ const scroll=window.scrollY,panelScroll=panel?.scrollTop||0;
+ const id=control?.id,key=control?.dataset.shopFilter,value=control?.dataset.shopValue;
+ const next='#/shop'+(params.toString()?'?'+params.toString():'');
+ if(next===location.hash)return;
+ history.pushState(null,'',next);
+ shop();
+ if(wasOpen&&matchMedia('(max-width:820px)').matches){
+  $('#shopFiltersToggle')?.click();
+  $('#shopFilterPanel').scrollTop=panelScroll;
+ }
+ const target=id?document.getElementById(id):[...document.querySelectorAll('[data-shop-filter]')].find(node=>node.dataset.shopFilter===key&&node.dataset.shopValue===value&&(!wasOpen||node.closest('#shopFilterPanel')));
+ if(target&&!target.closest('[inert]'))target.focus({preventScroll:true});
+ else if(!wasOpen)$('#shopSearch')?.focus({preventScroll:true});
+ window.scrollTo(0,scroll);
+}
 function applyShopSearch(value,restoreFocus=false,caret=null){
  if(currentRoute().split('?')[0]!=='shop')return;
  const params=new URLSearchParams(location.hash.split('?')[1]||'');
@@ -492,15 +513,13 @@ function shop(){
  const focuses=[...new Set(state.lessons.flatMap(l=>(l.focus||'').split(',').map(v=>v.trim())).filter(Boolean))];
  const sortOptions={recommended:t('Recommended','Recomendado'),price_low:t('Price: low to high','Precio: menor a mayor'),price_high:t('Price: high to low','Precio: mayor a menor'),duration:t('Shortest classes','Clases más cortas'),title:t('Title A–Z','Título A–Z')};
  const sort=Object.hasOwn(sortOptions,q.get('sort'))?q.get('sort'):'recommended';
- const normalize=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
- const terms=normalize(query.search).trim().split(/\s+/).filter(Boolean);
- const matches=value=>terms.every(term=>normalize(value).includes(term));
+ const matches=catalogSearch(query.search);
  const active=Object.values(query).some(Boolean)||sort!=='recommended';
  const lessons=state.lessons.filter(l=>{
   const words=[l.title,l.category,l.kind,l.level,l.tags,l.teacher,l.equipment,l.focus].filter(Boolean).join(' ');
-  return matches(words)&&(!query.category||l.category===query.category)&&(!query.level||l.level===query.level)&&(!query.kind||l.kind===query.kind)&&(!query.teacher||l.teacher===query.teacher)&&(!query.equipment||l.equipment===query.equipment)&&(!query.focus||(l.focus||'').toLowerCase().includes(query.focus.toLowerCase()))&&(!query.duration||l.duration<=Number(query.duration));
+  return matches(words,l.tags)&&(!query.category||l.category===query.category)&&(!query.level||l.level===query.level)&&(!query.kind||l.kind===query.kind)&&(!query.teacher||l.teacher===query.teacher)&&(!query.equipment||l.equipment===query.equipment)&&(!query.focus||exactCatalogFacet(l.focus,query.focus))&&(!query.duration||l.duration<=Number(query.duration));
  });
- const bundles=state.bundles.filter(b=>(!query.category||b.direction===query.category)&&(!query.kind||query.kind==='Bundle')&&matches(b.title+' '+b.description+' '+b.direction)&&!query.level&&!query.teacher&&!query.equipment&&!query.focus&&!query.duration);
+ const bundles=state.bundles.filter(b=>(!query.category||b.direction===query.category)&&(!query.kind||query.kind==='Bundle')&&matches(b.title+' '+b.description+' '+b.direction,'')&&!query.level&&!query.teacher&&!query.equipment&&!query.focus&&!query.duration);
  const option=(key,value)=>'<button type="button" class="shop-filter-option '+(query[key]===value?'is-selected':'')+'" data-shop-filter="'+key+'" data-shop-value="'+esc(value)+'" aria-pressed="'+(query[key]===value?'true':'false')+'"><span class="shop-check" aria-hidden="true"></span><span>'+esc(value)+'</span></button>';
  const filterGroup=(heading,key,values)=>values.length?'<fieldset class="shop-filter-group"><legend>'+heading+'</legend><div class="shop-option-list">'+values.map(v=>option(key,v)).join('')+'</div></fieldset>':'';
  const selectGroup=(heading,id,values,selected)=>'<fieldset class="shop-filter-group"><legend>'+heading+'</legend><select class="shop-filter-select" id="'+id+'" size="'+(values.length+1)+'" aria-label="'+heading+'"><option value="" '+(!selected?'selected':'')+'>All</option>'+values.map(v=>'<option value="'+esc(v)+'" '+(selected===v?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select></fieldset>';
@@ -509,7 +528,7 @@ function shop(){
   selectGroup(t('Direction','Disciplina'),'filterCategory',categories,query.category)+
   filterGroup(t('Lesson type','Tipo de clase'),'kind',['Element','Preparation','Warm-up','Bundle'])+
   filterGroup(t('Equipment','Equipo'),'equipment',equipment)+
-  selectGroup(t('Level','Nivel'),'filterLevel',['Beginner','Intermediate','Advanced'],query.level)+
+  selectGroup(t('Level','Nivel'),'filterLevel',[...new Set(['Beginner','Intermediate','Advanced',...state.lessons.map(l=>l.level).filter(Boolean)])],query.level)+
   filterGroup(t('Training focus','Enfoque de entrenamiento'),'focus',focuses)+
   filterGroup(t('Teacher','Docente'),'teacher',teachers)+
   filterGroup(t('Max. duration','Duración máxima'),'duration',['15','30','60'])+
@@ -1754,10 +1773,10 @@ if(target.id==='shopFilterShade'){e.preventDefault();document.querySelector('#sh
  if(button.dataset.shopFilter){
   const key=button.dataset.shopFilter,value=button.dataset.shopValue||'',params=new URLSearchParams(location.hash.split('?')[1]||'');
   params.get(key)===value?params.delete(key):params.set(key,value);
-  location.hash='#/shop'+(params.toString()?'?'+params.toString():'');
+  refreshShopFilter(params,button);
   return
  }
- if(button.dataset.shopClear){location.hash='#/shop';return}
+ if(button.dataset.shopClear){clearTimeout(shopSearchTimer);const search=$('#shopSearch');if(search)search.value='';refreshShopFilter(new URLSearchParams(),button);return}
 if(button.dataset.showtab){e.preventDefault();document.querySelectorAll('[data-showtab]').forEach(el=>{const selected=el===button;el.classList.toggle('active',selected);el.setAttribute('aria-selected',String(selected))});const topics={championships:['CHAMPIONSHIPS','Competitions and performances across the international pole community.'],shows:['SHOWS','Stage performances and international dance appearances.'],judging:['JUDGING & POLECON','Experience teaching and judging at international events.']};const [title,body]=topics[button.dataset.showtab]||topics.championships;const panel=$('#showsPanel');if(panel){panel.innerHTML='<h3>'+title+'</h3><p>'+body+'</p>';panel.setAttribute('aria-labelledby',button.id)}return}
  if(button.dataset.message){e.preventDefault();notice(button.dataset.message)}
 if(button.dataset.libraryFilter||button.dataset.libraryReset){state.libraryFilter=button.dataset.libraryFilter||'all';if(button.dataset.libraryReset)state.libraryCourse=null;refreshStudentLibrary(button.dataset.libraryFilter||'all');return}
@@ -1876,8 +1895,9 @@ mobileFiltersQuery.addEventListener('change',e=>{if(!e.matches)closeShopFilters(
 const mobileNavQuery=matchMedia('(max-width:1080px)');
 mobileNavQuery.addEventListener('change',e=>{if(!e.matches)setMobileMenu(false)});
 $('#langBtn').onclick=()=>{state.lang=state.lang==='en'?'es':'en';localStorage.setItem('legwork_lang',state.lang);const route=currentRoute().split(/[?#]/)[0],path=publicRoutePath(route);if(path&&localizedRoutes.has(route)&&(!location.hash.startsWith('#/')||indexPermission)){location.assign(path);return;}navigate()};
-document.addEventListener('change',e=>{if(e.target.id==='studentLibraryCourse'){state.libraryCourse=e.target.value||null;refreshStudentLibrary();return;}if(e.target.matches('.admin-bulk-lesson-check')){if(bulkLessonChecks(true).filter(input=>input.checked).length>50){e.target.checked=false;notice(t('Maximum 50 lessons per operation','Máximo 50 clases por operación'));}updateAdminBulkSelection();return;}if((e.target.id==='adminLessonStatus'||e.target.id==='adminLessonCourse')){updateAdminLessonFilter();return}if(e.target.id==='mentorshipPackage'){$('#deepFields')?.classList.toggle('hidden',e.target.value!=='Deep');sessionStorage.setItem('legwork_package',e.target.value)}if(e.target.id==='shopSort'){const p=new URLSearchParams(location.hash.split('?')[1]||'');e.target.value==='recommended'?p.delete('sort'):p.set('sort',e.target.value);location.hash='#/shop'+(p.toString()?'?'+p.toString():'');return}if(['filterCategory','filterLevel','filterKind','filterTeacher','filterEquipment','filterFocus','filterDuration'].includes(e.target.id)){const p=new URLSearchParams(location.hash.split('?')[1]||'');const key={filterCategory:'category',filterLevel:'level',filterKind:'kind',filterTeacher:'teacher',filterEquipment:'equipment',filterFocus:'focus',filterDuration:'duration'}[e.target.id];e.target.value?p.set(key,e.target.value):p.delete(key);location.hash='#/shop?'+p;}});document.addEventListener('input',e=>{const previewForm=e.target?.closest?.('form[data-lesson-preview]');if(previewForm)updateAdminLessonPreview(previewForm);if(e.target.id==='adminLessonSearch'){updateAdminLessonFilter();return}if(e.target.id!=='shopSearch')return;clearTimeout(shopSearchTimer);const value=e.target.value,caret=e.target.selectionStart;shopSearchTimer=setTimeout(()=>applyShopSearch(value,true,caret),300)});document.addEventListener('keydown',e=>{if(e.target.id==='shopSearch'&&e.key==='Enter'){e.preventDefault();clearTimeout(shopSearchTimer);applyShopSearch(e.target.value,true,e.target.selectionStart)}});document.querySelector('.skip-link')?.addEventListener('click',e=>{e.preventDefault();$('#app').focus()});window.addEventListener('hashchange',event=>{
+document.addEventListener('change',e=>{if(e.target.id==='studentLibraryCourse'){state.libraryCourse=e.target.value||null;refreshStudentLibrary();return;}if(e.target.matches('.admin-bulk-lesson-check')){if(bulkLessonChecks(true).filter(input=>input.checked).length>50){e.target.checked=false;notice(t('Maximum 50 lessons per operation','Máximo 50 clases por operación'));}updateAdminBulkSelection();return;}if((e.target.id==='adminLessonStatus'||e.target.id==='adminLessonCourse')){updateAdminLessonFilter();return}if(e.target.id==='mentorshipPackage'){$('#deepFields')?.classList.toggle('hidden',e.target.value!=='Deep');sessionStorage.setItem('legwork_package',e.target.value)}if(e.target.id==='shopSort'){const p=new URLSearchParams(location.hash.split('?')[1]||'');e.target.value==='recommended'?p.delete('sort'):p.set('sort',e.target.value);refreshShopFilter(p,e.target);return}if(['filterCategory','filterLevel','filterKind','filterTeacher','filterEquipment','filterFocus','filterDuration'].includes(e.target.id)){const p=new URLSearchParams(location.hash.split('?')[1]||'');const key={filterCategory:'category',filterLevel:'level',filterKind:'kind',filterTeacher:'teacher',filterEquipment:'equipment',filterFocus:'focus',filterDuration:'duration'}[e.target.id];e.target.value?p.set(key,e.target.value):p.delete(key);refreshShopFilter(p,e.target);}});document.addEventListener('input',e=>{const previewForm=e.target?.closest?.('form[data-lesson-preview]');if(previewForm)updateAdminLessonPreview(previewForm);if(e.target.id==='adminLessonSearch'){updateAdminLessonFilter();return}if(e.target.id!=='shopSearch'||e.isComposing)return;clearTimeout(shopSearchTimer);const value=e.target.value,caret=e.target.selectionStart;shopSearchTimer=setTimeout(()=>applyShopSearch(value,true,caret),300)});document.addEventListener('keydown',e=>{if(e.target.id==='shopSearch'&&e.key==='Enter'){e.preventDefault();clearTimeout(shopSearchTimer);applyShopSearch(e.target.value,true,e.target.selectionStart)}});document.querySelector('.skip-link')?.addEventListener('click',e=>{e.preventDefault();$('#app').focus()});window.addEventListener('hashchange',event=>{
  const before=new URL(event.oldURL).hash,after=new URL(event.newURL).hash;
+ clearTimeout(shopSearchTimer);
  const match=after.match(/^(#\/(?:course(?:\/[a-z0-9-]+)?|mentorship))#(prices|request)$/);
  if(match&&before.split('#').slice(0,2).join('#')===match[1]&&document.getElementById(match[2])){
   document.getElementById(match[2]).scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
