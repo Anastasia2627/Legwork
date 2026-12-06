@@ -1,8 +1,10 @@
 import crypto from 'node:crypto';
+import {mailjetConfigured} from './mailjet-client.js';
 const email=/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
 export function brevoConfigured(env){return typeof env.BREVO_API_KEY==='string'&&!!env.BREVO_API_KEY.trim()&&email.test(String(env.BREVO_SENDER_EMAIL||'').trim())}
 export function selectCloudflareMail(env){
  const resend=!!(env.RESEND_API_KEY&&env.MAIL_FROM),brevo=brevoConfigured(env);
+ if(env.MAIL_PROVIDER==='mailjet')return mailjetConfigured(env)?'mailjet':'disabled';
  if(env.MAIL_PROVIDER==='brevo')return brevo?'brevo':'disabled';
  if(env.MAIL_PROVIDER==='resend')return resend?'resend':'disabled';
  if(env.MAIL_PROVIDER&&env.MAIL_PROVIDER!=='auto')return 'disabled';
