@@ -661,6 +661,13 @@ async function adminPanel(){try{const mount=$('#adminMount'),user=state.user;con
   ['Mentorship offers',()=>adminMentorshipOffersPanel()],
   ['Course and lesson editors',()=>adminExtras(a)],
   ['Material readiness',()=>renderAdminContentReadiness(a)],
+  ['Lesson content',async()=>{
+   const root=$('#adminMount');if(!root)return;
+   const panel=document.createElement('section');panel.className='admin-lesson-content';
+   const {mountLessonContentEditor}=await import('./admin-lesson-content.js');
+   if(root!==$('#adminMount'))return;
+   root.append(panel);mountLessonContentEditor(panel,a.lessons||[],{api,notice,lang:state.lang});
+  }],
   ['Private PDFs',()=>adminMaterialsPanel(a)],
   ['Bundles',()=>adminBundlePanel(a)],
   ['Payment status',()=>adminPaymentPanel()],
