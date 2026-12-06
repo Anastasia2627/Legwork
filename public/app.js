@@ -694,12 +694,18 @@ function accountOrderList(orders,courseNames){
   return '<article class="item-row account-order-row"><div class="account-order-info"><strong>'+esc(title||fallback)+'</strong><small>'+esc(fallback)+' · #'+Number(o.id)+(o.created_at?' · '+esc(String(o.created_at).slice(0,10)):'')+'</small></div><div class="account-order-payment"><strong>'+money(o.amount)+'</strong><span class="account-state '+tone+'">'+esc(statusLabels[status]||status)+'</span></div>'+(status==='pending'?'<button type="button" class="btn btn-outline btn-small" data-cancel-order="'+Number(o.id)+'">'+t('Cancel request','Cancelar solicitud')+'</button>':'')+'</article>';
  }).join('')||'<p class="description">'+t('No orders yet.','Aún no hay pedidos.')+'</p>';
 }
+function mentorshipRecommendations(m){
+ if(!Array.isArray(m.recommendations)||m.status!=='answered')return '';
+ const items=m.recommendations.flatMap(ref=>{const product=(ref.kind==='bundle'?state.bundles:state.lessons).find(item=>Number(item.id)===Number(ref.id));return product?[{...ref,product}]:[]});
+ if(!items.length)return '';
+ return '<section class="mentor-recommended"><h4>'+t('Recommended for your next practice','Recomendaciones para tu próxima práctica')+'</h4><div class="mentor-recommended-list">'+items.map(({kind,product})=>'<a class="mentor-recommended-item" href="#/'+(kind==='bundle'?'bundle':'lesson')+'/'+Number(product.id)+'"><span class="mentor-recommended-art">'+(kind==='bundle'?bundleArtwork(product):product.cover_url?'<img src="'+esc(product.cover_url)+'" alt="" loading="lazy">':'<span aria-hidden="true">▶</span>')+'</span><span><strong>'+esc(product.title)+'</strong><small>'+(kind==='bundle'?t('Bundle','Paquete'):t('Class','Clase'))+' · '+(product.free?t('Free','Gratis'):money(product.price))+'</small></span><span aria-hidden="true">↗</span></a>').join('')+'</div></section>';
+}
 function studentMentorshipCard(m){
  const statuses={awaiting_payment:t('Awaiting payment','Pendiente de pago'),paid:t('In review','En revisión'),answered:t('Feedback ready','Comentarios disponibles'),reviewed:t('Feedback ready','Comentarios disponibles'),cancelled:t('Cancelled','Cancelada')};
  const ready=Boolean(m.feedback),tone=ready?'positive':m.status==='awaiting_payment'?'pending':'neutral';
  const quote=m.order_id?('Order #'+Number(m.order_id)+' · '+(m.quoted_price_cents/100).toFixed(2)+' USD · '+m.turnaround_business_days+' '+t('business days after payment confirmation','días hábiles tras confirmar el pago')):t('Price and response time to be confirmed by the school before payment.','La escuela confirmará el precio y el plazo antes del pago.');
  let link='';try{const url=new URL(m.video_url);if(url.protocol==='https:'&&!url.username&&!url.password)link='<a class="btn btn-outline btn-small" href="'+esc(url.href)+'" target="_blank" rel="noopener noreferrer">'+t('Your video ↗','Tu vídeo ↗')+'</a>'}catch{}
- return '<article class="student-mentor-card"><header><div><p class="eyebrow">'+t('PERSONAL REVIEW','REVISIÓN PERSONAL')+' · #'+Number(m.id)+'</p><h3>'+esc(m.package)+'</h3></div><span class="account-state '+tone+'">'+esc(statuses[m.status]||m.status)+'</span></header><p class="meta">'+esc(quote)+'</p><div class="student-mentor-actions">'+link+(m.status==='awaiting_payment'?'<button type="button" class="btn btn-outline btn-small" data-cancel-mentorship="'+Number(m.id)+'">'+t('Cancel request','Cancelar solicitud')+'</button>':'')+'</div><div class="student-mentor-response"><h4>'+t('Feedback from Svitlana','Comentarios de Svitlana')+'</h4><p>'+esc(m.feedback||t('Your mentor has not replied yet.','Tu mentora aún no ha respondido.'))+'</p></div></article>';
+ return '<article class="student-mentor-card"><header><div><p class="eyebrow">'+t('PERSONAL REVIEW','REVISIÓN PERSONAL')+' · #'+Number(m.id)+'</p><h3>'+esc(m.package)+'</h3></div><span class="account-state '+tone+'">'+esc(statuses[m.status]||m.status)+'</span></header><p class="meta">'+esc(quote)+'</p><div class="student-mentor-actions">'+link+(m.status==='awaiting_payment'?'<button type="button" class="btn btn-outline btn-small" data-cancel-mentorship="'+Number(m.id)+'">'+t('Cancel request','Cancelar solicitud')+'</button>':'')+'</div><div class="student-mentor-response"><h4>'+t('Feedback from Svitlana','Comentarios de Svitlana')+'</h4><p>'+esc(m.feedback||t('Your mentor has not replied yet.','Tu mentora aún no ha respondido.'))+'</p></div>'+mentorshipRecommendations(m)+'</article>';
 }
 function studentFeedbackCard(review){
  const approved=review.approved===1||review.approved===true;
@@ -1110,10 +1116,19 @@ async function adminMentorshipOffersPanel(){
   '<div class="grid grid-2">'+offers+'</div></section>');
 }
 
+function mentorRecommendationFields(m){
+ const selected=new Set((m.recommendations||[]).map(ref=>ref.kind+':'+ref.id));
+ const products=[...state.bundles.map(product=>({kind:'bundle',product})),...state.lessons.map(product=>({kind:'lesson',product}))];
+ const active=new Set(products.map(({kind,product})=>kind+':'+product.id));
+ const options=products.map(({kind,product})=>'<option value="'+kind+':'+Number(product.id)+'" '+(selected.has(kind+':'+product.id)?'selected':'')+'>'+esc((kind==='bundle'?'Bundle · ':'Class · ')+product.title)+'</option>').join('');
+ const missing=[...selected].filter(key=>!active.has(key)).length;
+ return '<label>Recommended classes or bundles (optional, up to 5)<select name="recommendations" class="field mentor-recommendation-select" multiple size="5">'+options+'</select></label><p class="description">Choose up to five products using Ctrl / Cmd or your mobile selection controls. Current catalog prices apply. No discount or access is granted.'+(missing?' '+missing+' previously recommended unavailable product(s) will be removed if you save.':'')+'</p>';
+}
 async function adminMentorshipQueuePanel(){
  const root=$('#adminMentorshipQueue');if(!root)return;
  const status=state.mentorQueueStatus||'all',page=Number(state.mentorQueuePage)||0,limit=15;
  const data=await api('/admin/mentorship-queue?status='+encodeURIComponent(status)+'&limit='+limit+'&offset='+(page*limit));
+ if(root!==$('#adminMentorshipQueue')||status!==(state.mentorQueueStatus||'all')||page!==(Number(state.mentorQueuePage)||0))return;
  const filter=['all','paid','awaiting_payment','answered','cancelled'].map(x=>
   '<button class="btn btn-small '+(status===x?'btn-dark':'btn-outline')+'" type="button" data-mentor-status="'+x+'">'+x.replaceAll('_',' ').toUpperCase()+' · '+Number(data.totals?.[x]||0)+'</button>').join('');
  const rows=(data.requests||[]).map(m=>'<div class="item-row"><p class="eyebrow">'+esc(m.package)+' · '+esc(m.email)+' · '+esc(m.status)+'</p>'+
@@ -1122,9 +1137,12 @@ async function adminMentorshipQueuePanel(){
   (m.payment_review_required?'<p class="notice">Payment requires reconciliation. Do not send feedback until cleared.</p>':'')+
   '<p class="description">'+esc(m.goals||'No goals provided')+'</p>'+
   (m.experience?'<p class="description"><b>Experience:</b> '+esc(m.experience)+'</p>':'')+
+  (m.instagram?'<p class="description"><b>Instagram:</b> '+esc(m.instagram)+'</p>':'')+
+  (m.training_frequency?'<p class="description"><b>Training frequency:</b> '+esc(m.training_frequency)+'</p>':'')+
+  (m.teaching?'<p class="description"><b>Teaching:</b> '+esc(m.teaching)+'</p>':'')+
   '<p><a href="'+esc(m.video_url)+'" target="_blank" rel="noopener noreferrer">Open private video link in a new tab</a></p>'+
   (m.status==='awaiting_payment'?'<button type="button" class="btn btn-outline btn-small" data-pay="'+m.id+'">MARK PAYMENT VERIFIED (AFTER CHECKING)</button>':
-   ['paid','answered'].includes(m.status)&&!m.payment_review_required?'<form class="form" data-feedback="'+m.id+'"><label>Private teacher feedback<textarea class="field" name="feedback" rows="4" required>'+esc(m.feedback||'')+'</textarea></label><button type="submit" class="btn btn-small btn-red">'+(m.status==='answered'?'UPDATE FEEDBACK':'SEND PRIVATE FEEDBACK')+'</button></form>':'')+
+   ['paid','answered'].includes(m.status)&&!m.payment_review_required?'<form class="form" data-feedback="'+m.id+'"><label>Private teacher feedback<textarea class="field" name="feedback" rows="4" required>'+esc(m.feedback||'')+'</textarea></label>'+mentorRecommendationFields(m)+'<button type="submit" class="btn btn-small btn-red">'+(m.status==='answered'?'UPDATE FEEDBACK':'SEND PRIVATE FEEDBACK')+'</button></form>':'')+
   '</div>').join('');
  root.innerHTML='<p class="description">These requests are private. Payment verification must be done independently; no card is charged from this screen.</p>'+
   '<div class="row mentor-queue-filters" role="group" aria-label="Mentorship status">'+filter+'</div>'+
@@ -1450,7 +1468,13 @@ else if(form.id==='adminLessonBulkForm'){
 else if(form.id==='enrollForm'){await api('/admin/enroll','POST',{user_id:Number(data.user_id),course_id:Number(data.course_id)});notice('Access granted');await adminPanel()}
 else if(form.id==='courseForm'){await api('/admin/courses','POST',{...data,price:Number(data.price),guru_price:Number(data.guru_price),draft:true});state.courses=(await api('/courses')).courses;notice(t('Draft course created','Borrador creado'));await adminPanel()}
 else if(form.id==='lessonForm'){const selected=form.querySelector('[name="upload_image"]')?.files?.[0];if(selected?.size)data.cover_url=await uploadPublicImage(selected);delete data.upload_image;await api('/admin/lessons','POST',{...data,course_id:Number(data.course_id),price:Number(data.price),duration:Number(data.duration),sort_order:Number(data.sort_order),free:form.querySelector('[name=free]').checked,draft:true});state.lessons=(await api('/lessons')).lessons;notice(t('Draft lesson created','Borrador de clase creado'));await adminPanel()}
-else if(form.dataset.feedback){await api('/admin/mentorships/'+form.dataset.feedback,'PATCH',{feedback:data.feedback});notice('Feedback sent to student account');await adminPanel()}
+else if(form.dataset.feedback){
+ const select=form.querySelector('[name="recommendations"]');
+ const recommendations=select?[...select.selectedOptions].map(option=>{const [kind,id]=option.value.split(':');return {kind,id:Number(id)}}):undefined;
+ if(recommendations&&recommendations.length>5){notice(t('Choose up to five recommendations','Elige hasta cinco recomendaciones'));return}
+ const submit=form.querySelector('button[type="submit"]');if(submit?.disabled)return;if(submit)submit.disabled=true;
+ try{await api('/admin/mentorships/'+form.dataset.feedback,'PATCH',{feedback:data.feedback,...(recommendations?{recommendations}:{})});notice('Feedback sent to student account');await adminPanel()}finally{if(submit)submit.disabled=false}
+}
 else if(form.dataset.mediaSlot){const selected=form.querySelector('[name="upload_image"]')?.files?.[0];if(selected?.size)data.url=await uploadPublicImage(selected);delete data.upload_image;const result=await api('/admin/media/'+encodeURIComponent(form.dataset.mediaSlot),'PATCH',data);state.media=(await api('/media')).assets;notice('Media updated');await adminPanel();return}
 else if(form.dataset.courseEdit){const editorContext=captureAdminEditorContext(form);await api('/admin/courses/'+form.dataset.courseEdit,'PATCH',{...data,price:Number(data.price),guru_price:Number(data.guru_price)});await refreshPublicCatalog();await refreshAdminEditor(editorContext);notice('Course updated')}
 else if(form.dataset.lessonFull){const editorContext=captureAdminEditorContext(form);const selected=form.querySelector('[name="upload_image"]')?.files?.[0];if(selected?.size)data.cover_url=await uploadPublicImage(selected);delete data.upload_image;await api('/admin/lessons/'+form.dataset.lessonFull+'/full','PATCH',{...data,price:Number(data.price),duration:Number(data.duration),sort_order:Number(data.sort_order),free:form.querySelector('[name=free]').checked});state.lessons=(await api('/lessons')).lessons;await refreshAdminEditor(editorContext);notice('Lesson details updated')}
