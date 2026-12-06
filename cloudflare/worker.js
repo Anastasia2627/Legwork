@@ -7,8 +7,9 @@ import { createCloudflareApp } from './generated/app.js';
 import { resolveSchoolEnvironment } from './environment.js';
 
 const API_PATHS = ['/api/', '/media/'];
-import {canonicalOrigin,seoIndexAllowed,renderPublicSeo,sitemapXml,robotsText} from '../lib/public-seo.js';
-const isPublicPage=path=>['/','/courses','/course','/shop','/mentorship','/es','/es/course','/es/mentorship'].includes(path)||/^\/course\/[a-z0-9-]{2,80}$/.test(path);
+import {canonicalOrigin,seoIndexAllowed,renderPublicSeo,sitemapXml,robotsText,publicSeoModel} from '../lib/public-seo.js';
+const fixedPublicPages=new Set(['/','/courses','/course','/shop','/mentorship','/es','/es/course','/es/mentorship']);
+const isPublicPage=path=>fixedPublicPages.has(path)||/^\/course\/[a-z0-9-]{2,80}$/.test(path);
 const security=secureCloudflareResponse;
 
 export class LegworkStore extends DurableObject {
@@ -49,6 +50,20 @@ export class LegworkStore extends DurableObject {
       } catch (error) {
         console.error('LEGWORK boot error:', error);
         return Response.json({ error: 'LEGWORK initialization failed' }, { status: 503 });
+      }
+    }
+    // Read published metadata directly inside the DO, avoiding the Node HTTP bridge.
+    // The outer Worker never forwards public /internal/ requests.
+    const internalUrl=new URL(request.url);
+    if(internalUrl.pathname==='/internal/public-seo'){
+      if(request.method!=='GET')return new Response(null,{status:405});
+      const page=internalUrl.searchParams.get('path');
+      if(!page||page.length>120)return Response.json({error:'Invalid public path'},{status:400});
+      try{
+        const model=publicSeoModel(this.db,page);
+        return model?Response.json(model):Response.json({error:'Public page not found'},{status:404});
+      }catch{
+        return Response.json({error:'Public metadata unavailable'},{status:503});
       }
     }
     // This server is private to the Durable Object, never reachable from the public internet.
@@ -98,16 +113,17 @@ export default {
     if (path === '/sitemap.xml'&&!indexAllowed)return security(new Response('Not available before publication',{status:404,headers:{'Cache-Control':'no-store'}}));
     if (isPublicPage(path)||path==='/sitemap.xml') {
       if(!['GET','HEAD'].includes(request.method))return security(new Response('Method not allowed',{status:405,headers:{Allow:'GET, HEAD'}}));
-      const target=new URL('/api/public-seo',url.origin);
+      const target=new URL('/internal/public-seo',url.origin);
       target.searchParams.set('path',path==='/sitemap.xml'?'sitemap':path);
-      let model=null,status=503;
+      let model=null,status=503,confirmedMissing=false;
       try{
        const object=env.SCHOOL.get(env.SCHOOL.idFromName(deployment.objectName));
        const response=await object.fetch(new Request(target,{headers:{'X-Forwarded-For':request.headers.get('CF-Connecting-IP')||'127.0.0.1'}}));
        status=response.status;
        if(response.ok)model=await response.json();
+       else if(status===404)confirmedMissing=(await response.json().catch(()=>null))?.error==='Public page not found';
       }catch{}
-      if(status===404)return security(new Response('Page not found',{status:404,headers:{'X-Robots-Tag':'noindex, nofollow','Cache-Control':'no-store'}}));
+      if(confirmedMissing&&!fixedPublicPages.has(path))return security(new Response('Page not found',{status:404,headers:{'X-Robots-Tag':'noindex, nofollow','Cache-Control':'no-store'}}));
       if(path==='/sitemap.xml'){
        if(!model||!Array.isArray(model.paths))return security(new Response('Sitemap temporarily unavailable',{status:503,headers:{'Cache-Control':'no-store','Retry-After':'60'}}));
        return security(new Response(request.method==='HEAD'?null:sitemapXml(origin,model.paths),{headers:{'Content-Type':'application/xml; charset=utf-8','Cache-Control':'public, max-age=300'}}));
@@ -117,8 +133,9 @@ export default {
       // The public shell is bundled with this Worker version; fetching /index.html
       // via the asset router may trigger canonical HTML redirects.
       const template=indexTemplate;
+      // Fixed public pages must remain accessible if metadata lookup fails. Never index a fallback.
       const html=model?renderPublicSeo(template,model,origin,indexAllowed):template.replace('</head>','<meta name="robots" content="noindex,nofollow"></head>');
-      return security(new Response(request.method==='HEAD'?null:html,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Robots-Tag':model&&indexAllowed?'index, follow':'noindex, nofollow'}}),{'X-Robots-Tag':model&&indexAllowed?'index, follow':'noindex, nofollow'});
+      return security(new Response(request.method==='HEAD'?null:html,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Legwork-Public-Shell':'route-v2','X-Robots-Tag':model&&indexAllowed?'index, follow':'noindex, nofollow'}}),{'X-Robots-Tag':model&&indexAllowed?'index, follow':'noindex, nofollow'});
     }
 
     if (path.startsWith('/internal/')) return new Response('Not found', { status: 404 });
