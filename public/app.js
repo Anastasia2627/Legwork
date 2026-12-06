@@ -6,7 +6,7 @@ import {accessibleLessons,learningProgress,courseLearningProgress,studentLearnin
 import {updateAdminLessonPreview,releaseAdminLessonPreviews} from './admin-lesson-preview.js';
 const loadEditorialEditor=()=>import('./editorial-admin.js');
 import {studentCertificatesMarkup,adminCertificatesMarkup,verifyCertificateView} from './certificates.js';
-const renderStudy=(...args)=>import('./learning.js?v=20261206-lease-watchdog').then(m=>m.renderStudy(...args));
+const renderStudy=(...args)=>import('./learning.js?v=20261206-study-ux').then(m=>m.renderStudy(...args));
 import {beginCheckout,resumeCheckout,renderPaymentStatus,orderSelectionMarkup,paymentHistoryMarkup} from './checkout.js?v=20261126-payment-safety';
 const $=s=>document.querySelector(s),app=$('#app');
 const readCart=()=>{try{const v=JSON.parse(localStorage.getItem('legwork_cart')||'[]');return Array.isArray(v)?[...new Set(v.filter(Number.isSafeInteger))].slice(0,30):[]}catch{return []}};
@@ -1590,10 +1590,10 @@ function cartOwnership(){
  const ownedBundle=b=>b.lesson_ids.length>0&&b.lesson_ids.every(id=>owns(state.lessons.find(l=>Number(l.id)===Number(id))));
  return {owns,ownedBundle};
 }
-function showCart(){
+function showCart({removedButton=null}={}){
  const drawer=$('#cartDrawer'),wasOpen=drawer.classList.contains('open');
  const priorScroll=wasOpen?drawer.scrollTop:0,promo=wasOpen?$('#bagPromoCode')?.value||'':'';
- const active=document.activeElement,removeButtons=[...drawer.querySelectorAll('[data-remove],[data-remove-bundle]')];
+ const active=removedButton||document.activeElement,removeButtons=[...drawer.querySelectorAll('[data-remove],[data-remove-bundle]')];
  const removeIndex=wasOpen?removeButtons.indexOf(active):-1;
  const activeId=wasOpen&&drawer.contains(active)?active.id:'';
  closeShopFilters(false);setMobileMenu(false);
@@ -2099,8 +2099,8 @@ if(button.dataset.cartBundle){const id=Number(button.dataset.cartBundle),b=state
 if(button.id==='cartExplore'||button.classList.contains('cart-item-cover')){closeCart(false);return}
 if(button.id==='cartRemoveOwned'){const {owns,ownedBundle}=cartOwnership();state.cart=state.cart.filter(id=>!owns(state.lessons.find(l=>l.id===id)));state.bundleCart=state.bundleCart.filter(id=>{const b=state.bundles.find(b=>b.id===id);return !b||!ownedBundle(b)});updateCart();showCart();return}
 if(button.id==='cartRemoveUnavailable'){state.cart=state.cart.filter(id=>state.lessons.some(l=>l.id===id));state.bundleCart=state.bundleCart.filter(id=>state.bundles.some(b=>b.id===id));updateCart();showCart();return}
-if(button.dataset.removeBundle){state.bundleCart=state.bundleCart.filter(id=>id!==Number(button.dataset.removeBundle));updateCart();showCart()}
-if(button.dataset.remove){state.cart=state.cart.filter(id=>id!==Number(button.dataset.remove));updateCart();showCart()}
+if(button.dataset.removeBundle){state.bundleCart=state.bundleCart.filter(id=>id!==Number(button.dataset.removeBundle));updateCart();showCart({removedButton:button});return}
+if(button.dataset.remove){state.cart=state.cart.filter(id=>id!==Number(button.dataset.remove));updateCart();showCart({removedButton:button});return}
 if(button.dataset.watch){
  const id=Number(button.dataset.watch),item=state.lessons.find(l=>Number(l.id)===id);
  if(!state.user){beginLogin({hash:'#/'+(item?.free?'study':'lesson')+'/'+id});notice(t('Create a free account or log in to watch lessons.','Crea una cuenta gratuita o inicia sesión para ver las clases.'));return}

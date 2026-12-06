@@ -22,8 +22,11 @@ test('Student account shows true owned progress and clear lesson completion',asy
 
  await page.goto('/#/study/1');
  await expect(page.locator('#studyComplete')).toBeVisible();
+ await page.locator('.study-content').evaluate(node=>node.dataset.testPreserved='yes');
  await page.locator('#studyComplete').click();
  await expect(page.locator('#studyComplete')).toContainText(/Completed|Completada/);
+ await expect(page.locator('.study-content')).toHaveAttribute('data-test-preserved','yes');
+ await expect(page.locator('.study-sidebar [role="progressbar"]')).toHaveAttribute('aria-valuenow','100');
 
  await page.goto('/#/account');
  // My Lessons tab is remembered across route navigation.
