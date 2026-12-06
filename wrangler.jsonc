@@ -95,5 +95,21 @@
       "scripts/build-cloudflare.mjs",
       "scripts/patch-iconv-cloudflare.mjs"
     ]
+  },
+  "previews": {
+    "durable_objects": {
+      "bindings": [
+        {
+          "name": "SCHOOL",
+          "class_name": "LegworkStore"
+        }
+      ]
+    },
+    "vars": {
+      "DEPLOYMENT_STAGE": "staging",
+      "PAYMENT_PROVIDER": "disabled",
+      "PUBLIC_INDEXING_ENABLED": "false",
+      "REGISTRATION_OPEN": "false"
+    }
   }
 }
