@@ -298,8 +298,48 @@ app.post('/api/admin/courses',auth,admin,(req,res)=>{
   const active=body.draft===true?0:1;
   const r=db.prepare('INSERT INTO courses(slug,title,description,price,guru_price,active) VALUES(?,?,?,?,?,?)')
    .run(slug,title,cleanText(body.description,1000),price,guruPrice,active);
-  res.status(201).json({id:r.lastInsertRowid,active});
+  res.locals.catalogCreatedId=Number(r.lastInsertRowid);res.status(201).json({id:r.lastInsertRowid,active});
  }catch{return res.status(409).json({error:'Course slug already exists'})}
+});
+// Saved publication state is checked by the same rules as the publication route.
+// A keyed revision detects changes between review and approval without exposing private URLs.
+function publicationReview(kind,id){
+ const course=kind==='course'?db.prepare('SELECT * FROM courses WHERE id=?').get(id):null;
+ const lesson=kind==='lesson'?db.prepare('SELECT l.*,c.active AS course_active,c.title AS course_title FROM lessons l JOIN courses c ON c.id=l.course_id WHERE l.id=?').get(id):null;
+ if(!course&&!lesson)return null;
+ const record=course||lesson;
+ const rows=course?db.prepare('SELECT id,title,video_url,cover_url,price,free,duration,published,sort_order FROM lessons WHERE course_id=? ORDER BY sort_order,id').all(id):[];
+ const approved=rows.filter(l=>l.published===1);
+ const blockers=[];
+ const validVideo=l=>Boolean(l.video_url&&youtubeVideoId(l.video_url));
+ const validCover=l=>Boolean(l.cover_url&&safePublicImageUrl(l.cover_url,safeExternalUrl));
+ const missing=approved.filter(l=>!validVideo(l)||!validCover(l));
+ if(course){
+  if(course.active!==0)blockers.push('course_not_draft');
+  if(!String(course.description||'').trim())blockers.push('description');
+  if(!validCents(course.price)||!validCents(course.guru_price))blockers.push('price');
+  if(!approved.length)blockers.push('approved_lesson');
+  if(missing.length)blockers.push('lesson_materials');
+ }else{
+  if(lesson.published===1)blockers.push('lesson_already_published');
+  if(lesson.course_active===2)blockers.push('course_archived');
+  if(!String(lesson.title||'').trim())blockers.push('title');
+  if(!validCents(lesson.price))blockers.push('price');
+  if(!validLessonMinutes(lesson.duration))blockers.push('duration');
+  if(!validVideo(lesson))blockers.push('video');
+  if(!validCover(lesson))blockers.push('cover');
+ }
+ const revision=crypto.createHmac('sha256',process.env.SESSION_SECRET).update(JSON.stringify({kind,record,rows})).digest('hex');
+ return {kind,id,title:record.title,price:record.price,revision,ready:blockers.length===0,blockers,
+  ...(course?{description:course.description,guru_price:course.guru_price,approved_count:approved.length,draft_count:rows.length-approved.length,missing_lessons:missing.map(l=>({id:l.id,title:l.title,video:validVideo(l),cover:validCover(l)})),approved_lessons:approved.slice(0,100).map(l=>({id:l.id,title:l.title,free:!!l.free,duration:l.duration}))}:{course:lesson.course_title,course_active:lesson.course_active,free:!!lesson.free,duration:lesson.duration,video:validVideo(lesson),cover:validCover(lesson)})};
+}
+app.get('/api/admin/publication-review/:kind/:id',auth,admin,(req,res)=>{
+ res.setHeader('Cache-Control','private, no-store');
+ const id=Number(req.params.id),kind=req.params.kind;
+ if(!['course','lesson'].includes(kind)||!Number.isSafeInteger(id)||id<1)return res.status(400).json({error:'Invalid publication target'});
+ const review=publicationReview(kind,id);
+ if(!review)return res.status(404).json({error:'Publication target not found'});
+ res.json(review);
 });
 // Publication is intentionally one-way: taking a purchased course offline can
 // strand students and pending orders. Existing active courses are unchanged.
@@ -312,6 +352,7 @@ app.post('/api/admin/courses/:id/publish',auth,admin,(req,res)=>{
   if(!c)return {status:404,error:'Course not found'};
   if(c.active===1)return {status:200,active:1,already_published:true};
   if(c.active!==0)return {status:409,error:'Use Restore sales for an archived course'};
+  if(req.body.expected_revision!==undefined&&publicationReview('course',id)?.revision!==req.body.expected_revision)return {status:409,error:'Course changed after preview. Review again before publishing.'};
   const lessons=db.prepare('SELECT id,video_url,cover_url FROM lessons WHERE course_id=? AND published=1 ORDER BY sort_order,id').all(id);
   const missing=lessons.filter(l=>!l.video_url||!youtubeVideoId(l.video_url)||!l.cover_url||!safePublicImageUrl(l.cover_url,safeExternalUrl)).map(l=>l.id);
   if(!String(c.description||'').trim()||!lessons.length||missing.length||!validCents(c.price)||!validCents(c.guru_price))
@@ -373,7 +414,7 @@ app.post('/api/admin/lessons',auth,admin,(req,res)=>{
  const r=db.prepare('INSERT INTO lessons(course_id,title,category,kind,level,duration,price,video_url,cover_url,free,sort_order,published) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)')
   .run(course,title,cleanText(body.category,50)||'Legwork',cleanText(body.kind,40)||'Element',
    cleanText(body.level,40)||'Beginner',duration,price,url,cover,body.free===true?1:0,order,published);
- res.status(201).json({id:r.lastInsertRowid,published});
+ res.locals.catalogCreatedId=Number(r.lastInsertRowid);res.status(201).json({id:r.lastInsertRowid,published});
 });
 // Apply an explicitly selected set of fields in a single transaction.
 // No entitlement, media, title, free status or lesson order changes are allowed here.
@@ -429,6 +470,7 @@ app.post('/api/admin/lessons/:id/publish',auth,admin,(req,res)=>{
   if(!l)return {status:404,error:'Lesson not found'};
   if(l.published===1)return {status:200,published:1,already_published:true,course_active:l.course_active};
   if(l.course_active===2)return {status:409,error:'Restore course sales before publishing new lessons'};
+  if(req.body.expected_revision!==undefined&&publicationReview('lesson',id)?.revision!==req.body.expected_revision)return {status:409,error:'Lesson changed after preview. Review again before publishing.'};
   if(!String(l.title||'').trim()||!validCents(l.price)||!validLessonMinutes(l.duration)||!youtubeVideoId(l.video_url)||!safePublicImageUrl(l.cover_url,safeExternalUrl))
    return {status:409,error:'Save valid lesson details, a YouTube video URL and a public cover before publication.'};
   db.prepare('UPDATE lessons SET published=1 WHERE id=? AND published=0').run(id);

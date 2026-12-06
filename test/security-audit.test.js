@@ -41,6 +41,14 @@ test('privileged actions and sensitive account changes are audited without leaki
   assert.equal(approved.status,200);
   const revoke=await request(base,'/api/account/sessions/revoke-others',{method:'POST',cookie:student.cookie,data:{password:studentPass}});
   assert.equal(revoke.status,200);
+  assert.equal((await request(base,'/api/admin/catalog-history')).status,401);
+  assert.equal((await request(base,'/api/admin/catalog-history',{cookie:student.cookie})).status,403);
+  const draft=await request(base,'/api/admin/courses',{method:'POST',cookie:admin.cookie,data:{title:'Audit draft',slug:'audit-draft',price:12300,guru_price:23400,draft:true}});assert.equal(draft.status,201);
+  const review=await request(base,'/api/admin/publication-review/course/'+draft.body.id,{cookie:admin.cookie});assert.equal(review.status,200);assert.equal(review.body.ready,false);assert.equal(review.body.price,12300);assert.ok(review.body.blockers.includes('approved_lesson'));assert.match(review.body.revision,/^[a-f0-9]{64}$/);
+  assert.equal((await request(base,'/api/admin/publication-review/course/'+draft.body.id,{cookie:student.cookie})).status,403);
+  const edited=await request(base,'/api/admin/courses/'+draft.body.id,{method:'PATCH',cookie:admin.cookie,data:{title:'Edited audit draft'}});assert.equal(edited.status,200);
+  const stale=await request(base,'/api/admin/courses/'+draft.body.id+'/publish',{method:'POST',cookie:admin.cookie,data:{confirm:true,expected_revision:review.body.revision}});assert.equal(stale.status,409);assert.match(stale.body.error,/changed after preview/);
+  const history=await request(base,'/api/admin/catalog-history?kind=course',{cookie:admin.cookie});assert.equal(history.status,200);assert.match(history.headers.get('cache-control'),/no-store/);assert.ok(history.body.events.some(e=>e.action==='admin.course_create'&&e.target_id===String(draft.body.id)));assert.ok(history.body.events.some(e=>e.action==='admin.course_edit'));assert.ok(!history.body.events.some(e=>e.action==='admin.course_publish'));
   const audit=await request(base,'/api/admin/security-audit?limit=100',{cookie:admin.cookie});
   assert.equal(audit.status,200);
   assert.equal(audit.headers.get('cache-control'),'private, no-store');
