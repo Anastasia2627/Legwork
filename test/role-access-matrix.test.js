@@ -60,6 +60,10 @@ test('role and entitlement matrix denies cross-account access and stale or dupli
   const promos=await request(base,'/api/admin/promos?q=NONEXISTENT&offset=0',{cookie:admin.cookie});assert.equal(promos.status,200);assert.equal(promos.body.total,0);assert.equal(promos.body.has_more,false);
   assert.equal((await request(base,'/api/admin/promos?offset=-1',{cookie:admin.cookie})).status,400);
   assert.equal((await request(base,'/api/admin/promos',{cookie:alice.cookie})).status,403);
+  assert.equal((await request(base,'/api/admin/attention')).status,401);
+  assert.equal((await request(base,'/api/admin/attention',{cookie:alice.cookie})).status,403);
+  const attention=await request(base,'/api/admin/attention',{cookie:admin.cookie});assert.equal(attention.status,200);assert.equal(attention.body.items.find(x=>x.code==='orders_pending').count,2);assert.equal(attention.body.items.find(x=>x.code==='homework_pending').count,0);assert.match(attention.headers.get('cache-control'),/no-store/);
+  assert.ok(!JSON.stringify(attention.body).includes('alice-matrix@example.org'));
   const search=await request(base,'/api/admin/search?q=alice-matrix',{cookie:admin.cookie});assert.equal(search.status,200);assert.equal(search.body.students.length,1);assert.equal(search.body.students[0].id,alice.body.user.id);assert.equal(search.body.orders.length,2);assert.ok(!JSON.stringify(search.body).includes('password_hash'));assert.match(search.headers.get('cache-control'),/no-store/);
   const byId=await request(base,'/api/admin/search?q='+encodeURIComponent('#'+orderCourse.body.id),{cookie:admin.cookie});assert.ok(byId.body.orders.some(o=>o.id===orderCourse.body.id));
   assert.equal((await request(base,'/api/admin/search?q=x',{cookie:admin.cookie})).status,400);

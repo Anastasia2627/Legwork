@@ -187,3 +187,6 @@ Admin-only, bounded search across students, courses, classes and order records. 
 
 ## Creation draft recovery
 New course and lesson forms automatically save allowlisted basic metadata in per-owner session storage. Drafts survive reloads in the same tab, and are removed after successful creation, explicit discard, or account logout. Private video/cover URLs, file contents, credentials and student records are excluded. Other editors remain mounted across section changes but are not yet recoverable across reloads. Drafts are local only, not cross-device or server-side.
+
+## Owner attention center
+A private live aggregate of purchase requests, homework review and approval queues, paid mentorship, payment reconciliation, open cases, privacy requests and failed email deliveries. Counts are from complete database queues rather than the bounded overview. Only the owner can fetch them; no identities, private links or automatic commercial actions. An explicit refresh rechecks all counts and a failed request does not display an all-clear. Clicking an item opens the relevant tool. These are current workload indicators, not an event history or read/unread notification service; no background push/email alerts are sent.
