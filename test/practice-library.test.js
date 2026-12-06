@@ -32,3 +32,11 @@ test('Notes persist per account, can be cleared, and reject oversized content',(
  assert.equal(a.saveNote(9,'x'.repeat(1001)),false);assert.equal(a.note(9),'practice');
  assert.equal(a.saveNote(9,''),true);assert.equal(practiceLibrary(1,storage).note(9),'');
 });
+
+test('Daily practice preferences are bounded and isolated per account',()=>{
+ const map=new Map(),storage={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v)};
+ const a=practiceLibrary(1,storage);a.savePlanOptions({budget:40,goal:'repeat'});
+ assert.deepEqual(practiceLibrary(1,storage).planOptions(),{budget:40,goal:'repeat'});
+ assert.deepEqual(practiceLibrary(2,storage).planOptions(),{budget:20,goal:'balanced'});
+ a.savePlanOptions({budget:0,goal:'bad'});assert.deepEqual(a.planOptions(),{budget:20,goal:'balanced'});
+});

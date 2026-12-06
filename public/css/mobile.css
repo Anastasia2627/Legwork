@@ -157,3 +157,20 @@ form[aria-busy="true"] button:disabled,button[aria-busy="true"]{cursor:progress}
 .practice-tool-status[data-note-state=error]{color:#a41432;font-weight:600}
 .practice-note-privacy{color:var(--muted,#666);font-size:12px}
 .practice-tool-row [hidden]{display:none!important}
+
+/* A compact, honest practice recommendation, independent of official progress. */
+.daily-practice{margin:22px 0;padding:clamp(14px,2.4vw,24px);border:1px solid #e6e3e1;border-radius:7px;background:#fff;min-width:0}
+.daily-practice-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.daily-practice-head h3{margin:3px 0 0;font-size:clamp(1.15rem,2vw,1.5rem)}
+.daily-practice-head .eyebrow{margin:0}
+.daily-practice-options{display:flex;gap:10px;flex-wrap:wrap;min-width:0}
+.daily-practice-options label{display:grid;gap:5px;font-size:12px;font-weight:600;min-width:0}
+.daily-practice-options .field{min-height:44px;max-width:100%;font-size:13px}
+.daily-practice-status{font-size:13px;font-weight:600;margin:16px 0 8px}
+.daily-practice-list{display:grid;gap:4px}
+.daily-practice-item{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:12px;min-height:54px;padding:10px 0;border-top:1px solid #e9e7e6;color:inherit;text-decoration:none}
+.daily-practice-item:hover strong,.daily-practice-item:focus-visible strong{text-decoration:underline}
+.daily-practice-item strong,.daily-practice-item small{display:block;overflow-wrap:anywhere}
+.daily-practice-item small,.daily-practice-duration{font-size:12px;color:#646464}
+.daily-practice>.description{font-size:12px;margin:12px 0 0}
+@media(max-width:480px){.daily-practice-options{width:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr)}.daily-practice-options .field{width:100%;min-width:0}.daily-practice-item{gap:8px}}

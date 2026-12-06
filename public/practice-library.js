@@ -34,5 +34,10 @@ export function practiceLibrary(userId,storage){
   if(Object.keys(data).length>200)return false;
   try{storage.setItem(ratingKey,JSON.stringify(data));ratingMemory=data;return true}catch{return false}
  };
- return {list,toggle,visit,has:(k,id)=>list(k).includes(id),note,saveNote,rating,setRating};
+ const planKey=key+'_plan';
+ let planMemory={budget:20,goal:'balanced'};
+ const normalizePlan=value=>({budget:[10,20,40,60].includes(value?.budget)?value.budget:20,goal:['balanced','continue','repeat'].includes(value?.goal)?value.goal:'balanced'});
+ const planOptions=()=>{try{const raw=storage.getItem(planKey);if(raw!==null)planMemory=normalizePlan(JSON.parse(raw))}catch{}return {...planMemory}};
+ const savePlanOptions=value=>{planMemory=normalizePlan(value);try{storage.setItem(planKey,JSON.stringify(planMemory));return true}catch{return false}};
+ return {list,toggle,visit,has:(k,id)=>list(k).includes(id),note,saveNote,rating,setRating,planOptions,savePlanOptions};
 }

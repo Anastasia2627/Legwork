@@ -10,6 +10,12 @@ test('Student account shows true owned progress and clear lesson completion',asy
  await expect(page).toHaveURL(/#\/account/);
  await expect(page.locator('.account-continue')).toContainText('0 / 1 LESSONS · 0%');
  await expect(page.locator('.account-continue [role="progressbar"]')).toHaveAttribute('aria-valuenow','0');
+ await expect(page.locator('#dailyPracticeMount')).toBeVisible();
+ await page.locator('#dailyPracticeBudget').selectOption('60');
+ await expect(page.locator('#dailyPracticeMount a[href="#/study/1"]')).toHaveCount(1);
+ await page.locator('#dailyPracticeGoal').selectOption('repeat');
+ await expect(page.locator('#dailyPracticeMount [role="status"]')).toContainText('No classes match this goal yet');
+ await page.locator('#dailyPracticeGoal').selectOption('continue');
 
  await page.locator('.cabinet-nav [data-tab="lessons"]').click();
  await expect(page.locator('.student-library-group .account-section-head')).toContainText('0 / 1 · 0%');
@@ -63,6 +69,10 @@ test('Student account shows true owned progress and clear lesson completion',asy
  await expect(page.locator('.account-continue')).toContainText('1 / 1 LESSONS · 100%');
  await expect(page.locator('.account-continue [role="progressbar"]')).toHaveAttribute('aria-valuenow','100');
  await expect(page.locator('.account-continue .btn')).toHaveText('REVISIT');
+ await expect(page.locator('#dailyPracticeBudget')).toHaveValue('60');
+ await expect(page.locator('#dailyPracticeGoal')).toHaveValue('continue');
+ await page.locator('#dailyPracticeGoal').selectOption('repeat');
+ await expect(page.locator('#dailyPracticeMount a[href="#/study/1"]')).toHaveCount(1);
  await page.locator('.cabinet-nav [data-tab="lessons"]').click();
  await expect(page.locator('.lesson-card.is-complete .lesson-library-status')).toHaveText('COMPLETED');
  await expect(page.locator('.student-library-group .lesson-card.is-complete .btn')).toHaveText('Revisit');
