@@ -1,0 +1,127 @@
+// Private lesson-content editor. Values are inserted as text, never HTML.
+const el=(tag,props={},children=[])=>{
+ const node=document.createElement(tag);
+ for(const [key,value] of Object.entries(props)){
+  if(key==='text')node.textContent=value;
+  else if(key==='className')node.className=value;
+  else if(key==='value')node.value=value;
+  else node.setAttribute(key,String(value));
+ }
+ node.append(...children);return node;
+};
+export function mountLessonContentEditor(root,lessons,{api,notice,lang}){
+ const t=(en,es)=>lang==='es'?es:en;
+ const heading=el('h3',{text:t('LESSON CONTENT','CONTENIDO DE LA CLASE')});
+ const description=el('p',{className:'description',text:t('Build the private lesson in sections. Paid video links are never included in the public catalog.','Organiza la clase privada por secciones. Los enlaces de pago no aparecen en el catálogo público.')});
+ const select=el('select',{className:'field','aria-label':t('Choose a lesson','Elige una clase')});
+ for(const lesson of lessons)select.append(el('option',{value:lesson.id,text:lesson.title}));
+ const status=el('p',{className:'description',role:'status'});
+ const body=el('div',{className:'lesson-content-editor-body'});
+ root.append(heading,description,el('label',{text:t('Select lesson','Seleccionar clase')},[select]),status,body);
+ if(!lessons.length){select.disabled=true;status.textContent=t('Create a lesson first.','Crea una clase primero.');return}
+ let active=Number(select.value),request=0,dirty=false,saving=false,loadedRevision=null,imported=[];
+ const importPanel=el('details',{className:'lesson-content-import'});
+ const file=el('input',{type:'file',accept:'.json,application/json',className:'field'});
+ const source=el('select',{className:'field','aria-label':t('Source lesson','Clase de origen')});
+ const apply=el('button',{type:'button',className:'btn btn-outline',text:t('Load into selected lesson editor','Cargar en el editor seleccionado')});apply.disabled=true;
+ const importStatus=el('p',{role:'status',className:'description'});
+ importPanel.append(el('summary',{text:t('Import private lesson content','Importar contenido privado')}),el('p',{className:'description',text:t('Choose a private JSON file and review the target lesson before saving. This will not change lesson titles, prices or enrollment.','Elige un JSON privado y revisa la clase de destino antes de guardar. No cambia títulos, precios ni matrículas.')}),file,source,apply,importStatus);
+ root.insertBefore(importPanel,body);
+ file.addEventListener('change',async()=>{
+  const selected=file.files?.[0];imported=[];source.replaceChildren();apply.disabled=true;
+  if(!selected)return;
+  try{
+   if(selected.size>1024*1024)throw Error(t('File exceeds 1 MiB','El archivo supera 1 MiB'));
+   const parsed=JSON.parse(await selected.text());
+   if(parsed.schema!=='legwork-lesson-content-v1'||!Array.isArray(parsed.lessons)||parsed.lessons.length>100||!parsed.lessons.length)throw Error(t('Unsupported import file','Archivo de importación no compatible'));
+   const texts=['intro','preparation_notes','tutorial_notes','homework','closing'];const videoKeys=['intro_videos','preparation','tutorials','examples','closing_videos'];
+   for(const row of parsed.lessons){if(!row||typeof row.title!=='string'||!row.content||!['prestart','tutorial','unassigned'].includes(row.content.group)||texts.some(key=>typeof row.content[key]!=='string')||videoKeys.some(key=>!Array.isArray(row.content[key])||row.content[key].length>12||row.content[key].some(video=>!video||typeof video.title!=='string'||typeof video.url!=='string')))throw Error(t('Invalid lesson content in file','Contenido de clase inválido en el archivo'))}
+   imported=parsed.lessons;imported.forEach((row,i)=>source.append(el('option',{value:i,text:row.title})));
+   apply.disabled=loadedRevision===null||saving;importStatus.textContent=imported.length+' '+t('source lessons ready for review','clases de origen listas para revisar');
+  }catch(error){importStatus.textContent=error.message}
+ });
+ apply.addEventListener('click',()=>{
+  const row=imported[Number(source.value)];if(!row||loadedRevision===null||saving)return;
+  const target=lessons.find(lesson=>Number(lesson.id)===active);
+  if(!window.confirm(t('Load source: ','Cargar origen: ')+row.title+' → '+(target?.title||active)+t('? This replaces the editor fields only, until you explicitly save.','? Solo reemplaza los campos del editor hasta que guardes.')))return;
+  render({...row.content,revision:loadedRevision});dirty=true;status.textContent=t('Imported into editor · not saved','Importado al editor · sin guardar');
+ });
+ const render=content=>{
+  const form=el('form',{className:'form lesson-content-editor-form'});
+  const group=el('select',{className:'field',name:'group'});
+  for(const [value,text] of [['unassigned',t('Unassigned','Sin asignar')],['prestart',t('Prestart','Preparación')],['tutorial',t('Tutorial program','Programa de tutoriales')]])group.append(el('option',{value,text}));
+  group.value=content.group;form.append(el('label',{text:t('Curriculum section','Sección del programa')},[group]));
+  const fields={};const lists={};
+  const mark=()=>{dirty=true;status.textContent=t('Unsaved changes','Cambios sin guardar')};
+  const textArea=(key,label,max)=>{
+   const field=el('textarea',{className:'field',name:key,rows:5,maxlength:max});
+   field.value=content[key]||'';fields[key]=field;form.append(el('label',{text:label},[field]));
+  };
+  const videoList=(key,label)=>{
+   const box=el('fieldset',{className:'lesson-content-video-list'});
+   const rows=el('div',{className:'lesson-content-video-rows'});
+   const add=el('button',{type:'button',className:'btn btn-outline btn-small',text:t('+ Add video','+ Añadir vídeo')});
+   box.append(el('legend',{text:label}),rows,add);form.append(box);lists[key]=rows;
+   const sync=()=>{add.disabled=rows.children.length>=12;[...rows.children].forEach((row,i)=>{
+    row.querySelector('[data-video-position]').textContent=String(i+1).padStart(2,'0');
+    row.querySelector('[data-move="up"]').disabled=i===0;
+    row.querySelector('[data-move="down"]').disabled=i===rows.children.length-1;
+   })};
+   const append=(video={title:'',url:''})=>{
+    if(rows.children.length>=12)return;
+    const row=el('div',{className:'lesson-content-video-row'});
+    const number=el('span',{'data-video-position':'',className:'lesson-content-video-number'});
+    const title=el('input',{className:'field',required:'',maxlength:150,'data-video-title':'',placeholder:t('Video title','Título del vídeo')});title.value=video.title;
+    const url=el('input',{className:'field',type:'url',required:'',maxlength:1200,'data-video-url':'',placeholder:'https://www.youtube.com/watch?v=…'});url.value=video.url;
+    const up=el('button',{type:'button',className:'btn btn-outline btn-small','data-move':'up',text:'↑','aria-label':t('Move video up','Subir vídeo')});
+    const down=el('button',{type:'button',className:'btn btn-outline btn-small','data-move':'down',text:'↓','aria-label':t('Move video down','Bajar vídeo')});
+    const remove=el('button',{type:'button',className:'btn btn-outline btn-small',text:t('Remove','Eliminar')});
+    up.onclick=()=>{if(row.previousElementSibling)rows.insertBefore(row,row.previousElementSibling);sync();mark()};
+    down.onclick=()=>{if(row.nextElementSibling)rows.insertBefore(row.nextElementSibling,row);sync();mark()};
+    remove.onclick=()=>{row.remove();sync();mark()};
+    row.append(number,el('label',{text:t('Title','Título')},[title]),el('label',{text:t('Private YouTube URL','Enlace privado de YouTube')},[url]),el('div',{className:'lesson-content-video-actions'},[up,down,remove]));
+    rows.append(row);sync();
+   };
+   for(const entry of content[key]||[])append(entry);
+   add.onclick=()=>{append();mark();rows.lastElementChild?.querySelector('input')?.focus()};sync();
+  };
+  textArea('intro',t('Introduction','Introducción'),8000);
+  videoList('intro_videos',t('Introduction videos','Vídeos introductorios'));
+  textArea('preparation_notes',t('Preparation / recap notes','Notas de preparación'),4000);
+  videoList('preparation',t('Preparing exercises','Ejercicios de preparación'));
+  textArea('tutorial_notes',t('Tutorial notes','Notas del tutorial'),4000);
+  videoList('tutorials',t('Main tutorials','Tutoriales principales'));
+  textArea('homework',t('Homework instructions','Instrucciones de la tarea'),8000);
+  videoList('examples',t('Homework examples','Ejemplos de tarea'));
+  textArea('closing',t('Closing / next lesson','Cierre / próxima clase'),4000);
+  videoList('closing_videos',t('Closing videos','Vídeos de cierre'));
+  form.append(el('p',{className:'description',text:t('If no main tutorials are added here, the original single-video player remains in use.','Si no añades tutoriales, se conserva el reproductor original.')}));
+  const save=el('button',{type:'submit',className:'btn btn-dark',text:t('Save private lesson content','Guardar contenido privado')});form.append(save);
+  form.addEventListener('input',mark);form.addEventListener('change',mark);
+  form.addEventListener('submit',async event=>{
+   event.preventDefault();event.stopPropagation();if(saving)return;
+   const data={group:group.value};
+   for(const [key,field] of Object.entries(fields))data[key]=field.value;
+   for(const [key,rows] of Object.entries(lists))data[key]=[...rows.children].map(row=>({title:row.querySelector('[data-video-title]').value,url:row.querySelector('[data-video-url]').value}));
+   const revision=content.revision;
+   saving=true;save.disabled=true;select.disabled=true;apply.disabled=true;file.disabled=true;
+   const controls=[...form.querySelectorAll('input,textarea,select,button')].filter(node=>!node.disabled);controls.forEach(node=>node.disabled=true);
+   try{
+    const result=await api('/admin/lessons/'+active+'/content','PUT',{expected_revision:revision,content:data});
+    content.revision=result.content.revision;loadedRevision=content.revision;dirty=false;status.textContent=t('Saved · revision ','Guardado · versión ')+content.revision;notice(t('Private lesson content saved','Contenido privado guardado'));
+   }catch(error){status.textContent=error.message;notice(error.message)}
+   finally{saving=false;save.disabled=false;select.disabled=false;file.disabled=false;apply.disabled=!imported.length||loadedRevision===null;controls.forEach(node=>node.disabled=false)}
+  });
+  body.replaceChildren(form);dirty=false;
+ };
+ const load=async id=>{
+  const current=++request;active=id;loadedRevision=null;apply.disabled=true;body.replaceChildren();status.textContent=t('Loading lesson…','Cargando clase…');
+  try{const response=await api('/admin/lessons/'+id+'/content');if(current!==request||!root.isConnected)return;loadedRevision=response.content.revision;render(response.content);apply.disabled=!imported.length;status.textContent=t('Revision ','Versión ')+response.content.revision}
+  catch(error){if(current!==request)return;status.textContent=error.message}
+ };
+ select.addEventListener('change',()=>{
+  if(dirty&&!window.confirm(t('Discard unsaved lesson changes?','¿Descartar cambios sin guardar?'))){select.value=String(active);return}
+  load(Number(select.value));
+ });
+ load(active);
+}

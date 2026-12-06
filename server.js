@@ -425,7 +425,7 @@ registerSiteMediaRoutes(app,db,{auth,admin,safeExternalUrl,safePublicImageUrl});
 registerImageUploads(app,db,{auth,admin,dbPath});
 registerCertificateRoutes(app,db,{auth,admin,mail});
 registerEditorialRoutes(app,db,{auth,admin});
-registerLearningRoutes(app,db,{auth});
+registerLearningRoutes(app,db,{auth,admin});
 registerPrivateLearningRoutes(app,db,{auth,admin,mail});
 registerBundleRoutes(app,db,{auth,admin,cleanText,mail});
 registerPaymentRoutes(app,db,{auth,admin,mail});

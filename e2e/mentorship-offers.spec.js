@@ -1,10 +1,13 @@
 import {test,expect} from '@playwright/test';
+import config from '../playwright.config.js';
+import {randomUUID} from 'node:crypto';
+const testAdminPassword=config.webServer.env.ADMIN_PASSWORD;
 
 test('Owner publishes an approved Mentorship quote, student sees its immutable order; owner unpublishes',async({page},testInfo)=>{
  const email='mentor-offer-'+testInfo.project.name+'-'+Date.now()+'@example.test';
  await page.goto('/#/login');
  await page.locator('#authForm [name="email"]').fill('Admin');
- await page.locator('#authForm [name="password"]').fill('LegworkTestAdminPassword-2026-only');
+ await page.locator('#authForm [name="password"]').fill(testAdminPassword);
  await page.locator('#authForm button[type="submit"]').click();
  await expect(page).toHaveURL(/#\/account/);
  await page.locator('.cabinet-nav [data-tab="admin"]').click();
@@ -21,13 +24,16 @@ test('Owner publishes an approved Mentorship quote, student sees its immutable o
  await page.goto('/#/register');
  await page.locator('#authForm [name="name"]').fill('Mentorship Offer Student');
  await page.locator('#authForm [name="email"]').fill(email);
- await page.locator('#authForm [name="password"]').fill('MentorshipOfferStudentPassword-2026');
+ await page.locator('#authForm [name="password"]').fill(randomUUID());
  await page.locator('#authForm button[type="submit"]').click();
  await expect(page).toHaveURL(/#\/account/);
  await page.goto('/#/mentorship');
  const form=page.locator('#mentorshipForm');
+ await form.locator('.mentor-wizard-nav .btn-red').click();
  await form.locator('[name="video_url"]').fill('https://example.org/secret-private-mentorship-video');
+ await form.locator('.mentor-wizard-nav .btn-red').click();
  await form.locator('[name="goals"]').fill('Learn stronger transitions');
+ await form.locator('.mentor-wizard-nav .btn-red').click();
  await form.locator('button[type="submit"]').click();
  await expect(page).toHaveURL(/#\/account/);
  await page.locator('.cabinet-nav [data-tab="reviews"]').click();
@@ -39,7 +45,7 @@ test('Owner publishes an approved Mentorship quote, student sees its immutable o
  // Restore the school preview to unquoted offers, leaving no fake production terms.
  await page.goto('/#/login');
  await page.locator('#authForm [name="email"]').fill('Admin');
- await page.locator('#authForm [name="password"]').fill('LegworkTestAdminPassword-2026-only');
+ await page.locator('#authForm [name="password"]').fill(testAdminPassword);
  await page.locator('#authForm button[type="submit"]').click();
  await page.locator('.cabinet-nav [data-tab="admin"]').click();
  const after=page.locator('.admin-mentor-offers [data-mentor-offer="Basic"]');

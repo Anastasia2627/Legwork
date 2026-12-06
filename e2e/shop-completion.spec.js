@@ -1,0 +1,53 @@
+import {test,expect} from '@playwright/test';
+
+const course={id:1,slug:'legwork-lab',title:'Legwork Lab',description:'Technique program',price:16000,guru_price:36000};
+const lesson=(id,title,price,duration,kind='Element')=>({id,course_id:1,title,price,duration,kind,category:'Legwork',level:'Beginner',equipment:'Pole',teacher:'Svitlana Yurchak',tags:'#legwave',focus:'Feet',free:0,sort_order:id});
+const lessons=[lesson(1,'Leg Wave Flow',1599,20),lesson(2,'Ankle Preparation',900,10,'Preparation'),lesson(3,'Floor Leg Wave',1299,16)];
+const bundles=[{id:10,title:'Technique Bundle',description:'Two technique classes',direction:'Legwork',price:2000,original_price:2499,lesson_ids:[1,2]}];
+async function setup(page){
+ for(const [path,data] of Object.entries({'/api/me':{user:null},'/api/courses':{courses:[course]},'/api/lessons':{lessons},'/api/bundles':{bundles},'/api/media':{assets:{}}})){
+  await page.route('**'+path,r=>r.fulfill({json:data}));
+ }
+}
+test('Catalog sorts actual prices, matches multiple words, and shows accurate empty states',async({page})=>{
+ await setup(page);
+ await page.goto('/#/shop');
+ await page.locator('#shopSort').selectOption('price_low');
+ await expect(page).toHaveURL(/sort=price_low/);
+ await expect(page.locator('.shop-results-grid .lesson-card h3').first()).toHaveText('Ankle Preparation');
+ await expect(page.locator('.shop-results-grid .bundle-card')).toBeVisible();
+ await page.locator('#shopSearch').fill('flow leg');
+ await page.locator('#shopSearchApply').click();
+ await expect(page.locator('.shop-results-grid .lesson-card h3')).toHaveText('Leg Wave Flow');
+ await page.locator('#shopSearch').fill('not a real class');
+ await page.locator('#shopSearchApply').click();
+ await expect(page.locator('.shop-empty')).toContainText('No matching classes');
+});
+test('Bundle detail shows its true contents and savings; bag prevents duplicate classes',async({page})=>{
+ await setup(page);
+ await page.goto('/#/lesson/1');
+ await page.locator('.lesson-detail-purchase [data-cart="1"]').click();
+ await page.goto('/#/bundle/10');
+ await expect(page.locator('.bundle-detail-lesson')).toHaveCount(2);
+ await expect(page.locator('.bundle-detail-price')).toContainText('$4.99');
+ await expect(page.locator('.lesson-detail-meta')).toContainText('30 min');
+ await page.locator('.lesson-detail-purchase [data-cart-bundle="10"]').click();
+ await page.locator('#cartBtn').click();
+ await expect(page.locator('.cart-item')).toHaveCount(1);
+ await expect(page.locator('.cart-item-price')).toHaveText('$20');
+ await expect(page.locator('.cart-subtotal')).toContainText('$20');
+ await page.locator('[data-remove-bundle="10"]').click();
+ await expect(page.locator('.cart-empty')).toBeVisible();
+});
+test('Unavailable bag items are explicit and can be removed without a purchase request',async({page})=>{
+ await setup(page);
+ await page.addInitScript(()=>localStorage.setItem('legwork_cart',JSON.stringify([1,99999])));
+ await page.goto('/#/shop');
+ await page.locator('#cartBtn').click();
+ await expect(page.locator('.cart-unavailable')).toBeVisible();
+ await expect(page.locator('#requestCart')).toBeDisabled();
+ await page.locator('#cartRemoveUnavailable').click();
+ await expect(page.locator('.cart-unavailable')).toHaveCount(0);
+ await expect(page.locator('#requestCart')).toBeEnabled();
+ await expect(page.locator('.cart-item-price')).toHaveText('$15.99');
+});

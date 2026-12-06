@@ -15,7 +15,7 @@ test('Student can cancel a pending order from the account and request again',asy
  await expect(cancel).toBeVisible();
  page.once('dialog',dialog=>dialog.accept());
  await cancel.click();
- await expect(page.locator('.account-order-row')).toContainText('cancelled');
+ await expect(page.locator('.account-order-row')).toContainText(/cancelled/i);
  await expect(page.locator('[data-cancel-order]')).toHaveCount(0);
  await page.goto('/#/course');
  await page.locator('#prices [data-order="course"]').first().click();
@@ -69,8 +69,8 @@ test('Staff content readiness links to a single full lesson editor',async({page}
  await expect(summary).toContainText('Cover images');
  await expect(summary).toContainText('Descriptions');
  await expect(page.locator('.admin-mail-health')).toContainText('EMAIL DELIVERY HEALTH');
- await expect(page.locator('.admin-recovery-section')).toContainText('DATABASE RECOVERY POINTS');
- await expect(page.locator('.admin-recovery-section')).toContainText('Node environment');
+ await expect(page.locator('.admin-recovery-section:not(.admin-backup-section)')).toContainText('DATABASE RECOVERY POINTS');
+ await expect(page.locator('.admin-recovery-section:not(.admin-backup-section)')).toContainText('Node environment');
  await expect(page.locator('[data-edit-lesson]')).toHaveCount(0);
  await expect(page.locator('[data-lesson-full]').first()).toBeAttached();
  await summary.locator('[data-jump-admin="adminLessonEditor"]').click();

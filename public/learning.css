@@ -54,3 +54,36 @@
 .study-file-form small{color:#777;line-height:1.6}
 .study-private-attachment{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:16px}
 @media(max-width:600px){.study-material-link{padding:13px}.study-file-form{padding:15px}.study-file-form .btn{width:100%}}
+
+/* Structured learning: preserve the existing classroom and legacy player. */
+.study-group-heading{font:700 11px/1.4 var(--font-body,Arial);text-transform:uppercase;letter-spacing:.075em;color:#666;padding:20px 22px 6px;margin:0}
+.study-content.has-structured-content{max-width:1110px}
+.study-content.has-structured-content .study-title{font-size:clamp(2rem,4vw,3.5rem)}
+.study-content-block{padding:24px 0 28px;border-top:1px solid #e2e0df}
+.study-content-block h2{font:700 clamp(23px,3vw,31px)/1.2 var(--font-body,Arial);margin:0 0 15px;text-transform:none}
+.study-instruction{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;max-width:780px;color:#393939;margin:0 0 14px}
+.study-video-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.study-main-tutorial .study-video-grid{grid-template-columns:minmax(0,1fr)}
+.study-video-card{min-width:0}
+.study-video-card h3{font:600 15px/1.4 var(--font-body,Arial);margin:10px 0 0;overflow-wrap:anywhere}
+.study-video-trigger{box-shadow:none;border-radius:7px;background:#222}
+.study-play-button{border:0;background:transparent;color:white;width:100%;height:100%;display:grid;place-content:center;justify-items:center;gap:10px;cursor:pointer;font:600 13px var(--font-body,Arial)}
+.study-play-button span:first-child{display:grid;place-items:center;border-radius:50%;width:48px;height:48px;background:var(--red,#d00635);font-size:19px}
+.study-content.has-structured-content .study-controls{border-top:1px solid #e2e0df;padding-top:24px;margin-bottom:24px}
+.admin-lesson-content{border:1px solid #ddd;border-radius:7px;padding:clamp(14px,2.5vw,28px);margin:24px 0;background:#fff;min-width:0}
+.admin-lesson-content>label{display:grid;gap:8px;margin:14px 0}
+.lesson-content-editor-form{max-width:none!important}
+.lesson-content-editor-form label{display:grid;gap:6px;min-width:0}
+.lesson-content-editor-form textarea{resize:vertical;min-height:105px}
+.lesson-content-video-list{border:1px solid #ddd;border-radius:6px;padding:16px;margin:6px 0;min-width:0}
+.lesson-content-video-list legend{font-weight:700;padding:0 7px}
+.lesson-content-video-rows{display:grid;gap:10px;margin-bottom:12px}
+.lesson-content-video-row{display:grid;grid-template-columns:28px minmax(0,1fr) minmax(0,1.5fr);align-items:end;gap:10px;padding:12px;background:#f5f5f5;border-radius:5px}
+.lesson-content-video-number{align-self:center;font-weight:700;color:#666}
+.lesson-content-video-actions{grid-column:2/-1;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+@media(max-width:700px){
+ .study-video-grid{grid-template-columns:minmax(0,1fr)}
+ .study-content-block{padding:20px 0}
+ .lesson-content-video-row{grid-template-columns:24px minmax(0,1fr)}
+ .lesson-content-video-row label{grid-column:2}
+}

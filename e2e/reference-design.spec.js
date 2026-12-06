@@ -45,7 +45,9 @@ test('Courses menu exposes published courses without invented future offers',asy
 test('Course program offers four cards per desktop row and a real carousel mode',async({page})=>{
  await page.setViewportSize({width:1280,height:850});
  await page.goto('/#/course');
- await expect(page.locator('.course-identity')).toContainText('LEGWORK LIKE A BOSS');
+ await expect(page.locator('.legwork-signature-hero .legwork-lockup')).toHaveAttribute('aria-label','Legwork Like a Boss');
+ await page.locator('.course-plan-comparison summary').click();
+ await expect(page.locator('.course-plan-comparison table')).toBeVisible();
  const cards=page.locator('.course-program-card');
  expect(await cards.count()).toBeGreaterThan(0);
  const layout=await page.locator('#courseProgramGrid').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);
@@ -65,6 +67,21 @@ test('Mentorship follows the four-step reference, shows Deep questionnaire, does
  await page.locator('.mentor-plan-toggle [data-package="Deep"]').click();
  await expect(page.locator('#mentorshipPackage')).toHaveValue('Deep');
  await expect(page.locator('#deepFields')).not.toHaveClass(/hidden/);
+ const next=page.locator('.mentor-wizard-nav .btn-red');
+ await next.click();
+ await expect(page.locator('.mentor-request-stages [aria-current="step"]')).toContainText('Video');
+ await next.click();
+ await expect(page.locator('.mentor-request-stages [aria-current="step"]')).toContainText('Video');
+ await page.locator('[name="video_url"]').fill('https://example.org/dance');
+ await next.click();
+ await expect(page.locator('#deepFields')).toBeVisible();
+ await page.locator('[name="goals"]').fill('Improve transitions');
+ await page.locator('.mentor-wizard-nav .btn-outline').click();
+ await expect(page.locator('[name="video_url"]')).toHaveValue('https://example.org/dance');
+ await next.click();
+ await expect(page.locator('[name="goals"]')).toHaveValue('Improve transitions');
+ await next.click();
+ await expect(page.locator('#mentorshipForm button[type="submit"]')).toBeVisible();
  await expect(page.locator('#mentorshipForm')).toContainText('Direct file upload is not available yet');
  await expect(page.locator('#mentorshipForm')).toContainText('does not charge you');
 });
