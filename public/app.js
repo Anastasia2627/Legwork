@@ -865,9 +865,9 @@ async function adminPanel(){try{const mount=$('#adminMount'),user=state.user;con
   ['Lesson content',async()=>{
    const root=$('#adminMount');if(!root)return;
    const panel=document.createElement('section');panel.className='admin-lesson-content';
-   const {mountLessonContentEditor}=await import('./admin-lesson-content.js?v=20261206-batch-import');
+   const {mountLessonContentEditor}=await import('./admin-lesson-content.js?v=20261206-import-mapping');
    if(root!==$('#adminMount'))return;
-   root.append(panel);mountLessonContentEditor(panel,a.lessons||[],{api,notice,lang:state.lang,courses:a.courses||[]});
+   root.append(panel);mountLessonContentEditor(panel,a.lessons||[],{api,notice,lang:state.lang,courses:a.courses||[],onSaved:updates=>updateStructuredReadiness(a,root,updates)});
   }],
   ['Private PDFs',()=>adminMaterialsPanel(a)],
   ['Bundles',()=>adminBundlePanel(a)],
@@ -900,7 +900,29 @@ async function adminPanel(){try{const mount=$('#adminMount'),user=state.user;con
  }
  }catch(e){if($('#adminMount'))$('#adminMount').textContent=e.message}}
 
-function renderAdminContentReadiness(a){
+function updateStructuredReadiness(a,root,updates){
+ if(!Array.isArray(updates)||!updates.length||root!==$('#adminMount')||state.admin!==a)return;
+ for(const update of updates){
+  const lesson=a.lessons.find(item=>Number(item.id)===update.id);if(!lesson)continue;
+  lesson.structured_content_revision=update.revision;lesson.structured_video_count=update.videoCount;lesson.curriculum_group=update.group;
+  const published=state.lessons.find(item=>Number(item.id)===update.id);if(published)published.curriculum_group=update.group;
+  const editor=document.getElementById('admin-lesson-detail-'+update.id);
+  if(editor){
+   const hasVideo=update.videoCount>0||Boolean(String(lesson.video_url||'').trim());
+   editor.dataset.hasVideo=hasVideo?'1':'0';
+   const meta=editor.querySelector('.admin-lesson-summary-meta');
+   if(meta)meta.textContent=(lesson.published===1?t('Approved','Aprobada'):t('Draft','Borrador'))+' · '+(update.videoCount>0?update.videoCount+' '+t('tutorials','tutoriales'):hasVideo?t('Video set','Vídeo asignado'):t('Missing video','Sin vídeo'));
+  }
+ }
+ for(const group of root.querySelectorAll('[data-admin-course-group]')){
+  const items=a.lessons.filter(l=>String(l.course_id)===group.dataset.adminCourseGroup);
+  const incomplete=items.filter(l=>!(Number(l.structured_video_count)>0||String(l.video_url||'').trim())||!String(l.cover_url||'').trim()).length;
+  const label=group.querySelector('.admin-course-group-heading span');
+  if(label)label.textContent=items.length+' '+t('lessons','clases')+' · '+items.filter(l=>l.published!==1).length+' '+t('drafts','borradores')+' · '+incomplete+' '+t('need materials','necesitan materiales');
+ }
+ renderAdminContentReadiness(a,true);updateAdminLessonFilter();
+}
+function renderAdminContentReadiness(a,replace=false){
  const mount=$('#adminMount');if(!mount)return;
  const lessons=a.lessons||[],courses=a.courses||[];
  const media=state.media||{};
@@ -943,7 +965,7 @@ function renderAdminContentReadiness(a){
  const missingCourses=descriptions.slice(0,6).map(course=>
   '<button type="button" class="admin-readiness-row" data-jump-admin="admin-course-detail-'+Number(course.id)+'" aria-label="Edit '+esc(course.title)+'; missing description"><span><strong>'+esc(course.title)+'</strong><small>Course description missing</small></span><span class="admin-readiness-open">EDIT ↗</span></button>'
  ).join('');
- mount.insertAdjacentHTML('afterbegin','<section class="admin-content-readiness" aria-label="Course content readiness">'+
+ const markup='<section class="admin-content-readiness" aria-label="Course content readiness">'+
   '<div class="admin-readiness-heading"><div><p class="eyebrow">SCHOOL MATERIALS</p><h3>Complete your lesson library</h3></div>'+
   '<button type="button" class="btn btn-outline btn-small" data-jump-admin="adminLessonEditor">All lesson editors</button></div>'+
   '<div class="admin-readiness-stats">'+
@@ -957,7 +979,10 @@ function renderAdminContentReadiness(a){
   (descriptions.length?'<div class="admin-readiness-list"><h4>COURSES NEEDING A DESCRIPTION</h4>'+missingCourses+
    (descriptions.length>6?'<button type="button" class="admin-readiness-link" data-jump-admin="adminCourseEditor">Review all course descriptions</button>':'')+'</div>':'')+
   '<p class="description">This checklist checks fields only. Video permissions, licensing, email, payments and legal pages require separate verification.</p>'+
- '</section>');
+ '</section>';
+ const previous=replace?mount.querySelector('.admin-content-readiness'):null;
+ if(previous){previous.insertAdjacentHTML('beforebegin',markup);const inserted=previous.previousElementSibling;previous.remove();if(inserted)translatePage(inserted,state.lang)}
+ else if(!replace)mount.insertAdjacentHTML('afterbegin',markup);
 }
 
 async function adminMfaPanel(){
