@@ -250,7 +250,12 @@ app.patch('/api/profile',auth,(req,res)=>{
  db.prepare('UPDATE users SET name=?,instagram=? WHERE id=?').run(name,instagram,req.user.id);
  res.json({ok:true,profile:{name,instagram}});
 });
-app.get('/api/admin/overview',auth,admin,(req,res)=>res.json({users:db.prepare('SELECT id,email,name,role FROM users ORDER BY id DESC LIMIT 100').all(),orders:db.prepare('SELECT o.*,u.email FROM orders o JOIN users u ON u.id=o.user_id ORDER BY o.id DESC LIMIT 100').all(),mentorships:db.prepare('SELECT m.*,u.email FROM mentorships m JOIN users u ON u.id=m.user_id ORDER BY m.id DESC LIMIT 100').all(),courses:db.prepare('SELECT * FROM courses').all(),lessons:db.prepare('SELECT * FROM lessons ORDER BY course_id,sort_order,id').all()}));
+app.get('/api/admin/overview',auth,admin,(req,res)=>res.json({users:db.prepare('SELECT id,email,name,role FROM users ORDER BY id DESC LIMIT 100').all(),orders:db.prepare('SELECT o.*,u.email FROM orders o JOIN users u ON u.id=o.user_id ORDER BY o.id DESC LIMIT 100').all(),mentorships:db.prepare('SELECT m.*,u.email FROM mentorships m JOIN users u ON u.id=m.user_id ORDER BY m.id DESC LIMIT 100').all(),courses:db.prepare('SELECT * FROM courses').all(),lessons:db.prepare("SELECT l.*,COALESCE(lc.curriculum_group,'unassigned') AS curriculum_group,lc.content_json AS private_content_for_readiness FROM lessons l LEFT JOIN lesson_content lc ON lc.lesson_id=l.id ORDER BY l.course_id,l.sort_order,l.id").all().map(row=>{
+ const {private_content_for_readiness,...lesson}=row;
+ let structured_video_count=0;
+ try{const content=JSON.parse(private_content_for_readiness||'{}');structured_video_count=Array.isArray(content.tutorials)?content.tutorials.filter(video=>youtubeVideoId(video?.url)).length:0}catch{}
+ return {...lesson,structured_video_count};
+})}));
 app.get('/api/admin/mentorship-queue',auth,admin,(req,res)=>{
  const statuses=['all','awaiting_payment','paid','answered','cancelled'];
  const status=String(req.query.status||'all'),limit=Number(req.query.limit||20),offset=Number(req.query.offset||0);
