@@ -20,10 +20,11 @@ export async function sendGmailEmail({user,appPassword,to,subject,text,idempoten
  const reference='legwork-'+crypto.createHash('sha256').update(idempotencyKey).digest('hex');
  const socket=connectImpl({hostname:'smtp.gmail.com',port:465},{secureTransport:'on',allowHalfOpen:false});
  // A single bounded deadline includes the TLS connection, authentication and DATA acceptance.
- let reader,writer,timer;
+ let reader,writer,timer,finished=false;
  socket.closed?.catch(()=>{});
  const run=async()=>{
   await socket.opened;
+  if(finished)throw Error('SMTP deadline exceeded');
   reader=socket.readable.getReader();writer=socket.writable.getWriter();
   const decoder=new TextDecoder(),encoder=new TextEncoder();let pending='';
   const line=async()=>{
@@ -48,7 +49,7 @@ export async function sendGmailEmail({user,appPassword,to,subject,text,idempoten
    }
    throw Error('Invalid SMTP response');
   };
-  const command=async(value,expected)=>{await writer.write(encoder.encode(value+'\r\n'));return reply(expected)};
+  const command=async(value,expected)=>{if(finished)throw Error('SMTP deadline exceeded');await writer.write(encoder.encode(value+'\r\n'));return reply(expected)};
   await reply([220]);
   const hello=await command('EHLO legwork.local',[250]);
   if(!hello.some(s=>/^AUTH(?:=| )/i.test(s)&&/\bPLAIN\b/i.test(s)))throw Error('SMTP authentication unavailable');
@@ -56,14 +57,16 @@ export async function sendGmailEmail({user,appPassword,to,subject,text,idempoten
   await command('MAIL FROM:<'+user+'>',[250]);
   await command('RCPT TO:<'+to+'>',[250,251]);
   await command('DATA',[354]);
+  if(finished)throw Error('SMTP deadline exceeded');
   await writer.write(encoder.encode(mime({user,to,subject,text,reference})));
   await reply([250]);
   // SMTP 250 means accepted, not delivered. No second send on a lost QUIT reply.
-  return {id:reference};
+  // Message-ID is our reference, not a provider-issued identifier.
+  return {accepted:true};
  };
  try{return await Promise.race([run(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('SMTP deadline exceeded')),timeoutMs)})])}
  finally{
-  clearTimeout(timer);
+  finished=true;clearTimeout(timer);
   try{reader?.releaseLock()}catch{}
   try{writer?.releaseLock()}catch{}
   try{Promise.resolve(socket.close()).catch(()=>{})}catch{}

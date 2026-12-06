@@ -27,19 +27,28 @@ test('Gmail requires complete explicit configuration; existing providers remain 
 });
 test('Secure SMTP accepts only after DATA success; encoded MIME and stable message identifier',async()=>{
  const m=mock(),result=await sendGmailEmail({...args,connectImpl:m.connectImpl});
- assert.match(result.id,/^legwork-[a-f0-9]{64}$/);
+ assert.deepEqual(result,{accepted:true});
  assert.equal(m.closed,true);
  assert.equal(m.writes[1],'AUTH PLAIN '+Buffer.from('\0fixture@gmail.com\0abcdefghijklmnop').toString('base64')+'\r\n');
  assert.equal(m.writes[2],'MAIL FROM:<fixture@gmail.com>\r\n');
  assert.equal(m.writes[3],'RCPT TO:<student@example.org>\r\n');
  assert.match(m.writes[5],/Content-Transfer-Encoding: base64/);
+ assert.match(m.writes[5],/Message-ID: <legwork-[a-f0-9]{64}@gmail\.com>/);
  assert.ok(m.writes[5].includes(Buffer.from(args.text).toString('base64')));
  assert.ok(m.writes[5].endsWith('\r\n.\r\n'));
  const again=mock();assert.deepEqual(await sendGmailEmail({...args,connectImpl:again.connectImpl}),result);
+ assert.equal(again.writes[5].match(/Message-ID: [^\r\n]+/)[0],m.writes[5].match(/Message-ID: [^\r\n]+/)[0]);
 });
 test('Rejects SMTP errors, closes sockets, and rejects unsafe recipient addresses',async()=>{
  const auth=mock({rejectAuth:true});await assert.rejects(sendGmailEmail({...args,connectImpl:auth.connectImpl}),/535/);assert.equal(auth.writes.length,2);assert.equal(auth.closed,true);
  const data=mock({rejectData:true});await assert.rejects(sendGmailEmail({...args,connectImpl:data.connectImpl}),/550/);assert.equal(data.closed,true);
  await assert.rejects(sendGmailEmail({...args,to:'student@example.org\r\nRCPT TO:<other@example.org>',connectImpl:()=>{throw Error('must not connect')}}),/Invalid Gmail/);
  const stall=mock({stall:true});await assert.rejects(sendGmailEmail({...args,connectImpl:stall.connectImpl,timeoutMs:15}),/deadline/);assert.equal(stall.closed,true);
+});
+
+test('A late TLS connection cannot authenticate after the deadline',async()=>{
+ let opened,readers=0,closed=false;
+ const socket={opened:new Promise(resolve=>opened=resolve),closed:Promise.resolve(),readable:{getReader(){readers++;throw Error('must not authenticate')}},close(){closed=true;return Promise.resolve()}};
+ await assert.rejects(sendGmailEmail({...args,connectImpl:()=>socket,timeoutMs:10}),/deadline/);
+ opened();await Promise.resolve();assert.equal(readers,0);assert.equal(closed,true);
 });
