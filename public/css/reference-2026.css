@@ -783,3 +783,45 @@ body:has(.ref-mentor-hero) .ref-prices .price-card.featured{border:2px solid var
 .lesson-content-import select{max-width:100%;min-width:0}
 .lesson-content-import [role="status"]{overflow-wrap:anywhere}
 @media(max-width:480px){.mentor-review-summary{padding:4px 12px}.mentor-review-summary>div{grid-template-columns:1fr;gap:4px}}
+
+/* Public media and product polish: real artwork, no simulated testimonials. */
+.home-program-primary.has-program-media{position:relative;isolation:isolate;overflow:hidden}
+.home-program-primary .home-program-media{position:absolute;inset:0;z-index:-2;margin:0;min-height:0;pointer-events:none}
+.home-program-media img,.home-program-media video{width:100%;height:100%;object-fit:cover}
+.home-program-primary.has-program-media::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#f4f4f4f5 0%,#f4f4f4cc 48%,#f4f4f433 100%);pointer-events:none}
+.home-program-primary.has-program-media .program-bottom{background:#ffffffdd;padding:12px;border-radius:4px}
+.home-program-link .legwork-lockup{width:100px;max-width:100%;aspect-ratio:1;line-height:.8}
+.home-program-link .legwork-lockup .lockup-legwork{font-size:24cqi}
+.home-program-link .legwork-lockup .lockup-like{font-size:31cqi;color:var(--ink)}
+.home-program-link .legwork-lockup .lockup-boss{font-size:45cqi}
+.legwork-lockup.course-color-wave .lockup-legwork{color:#7c3ac4}
+.legwork-lockup.course-color-split .lockup-legwork{color:#c57900}
+.legwork-lockup.course-color-heels .lockup-legwork{color:#80545e;font-size:17cqi}
+.home-program-link.is-coming-soon{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;align-items:center}
+.home-program-link.is-coming-soon h3{grid-column:2;grid-row:1/3;margin:0}
+.home-program-link.is-coming-soon small{align-self:start}
+.home-gallery-grid video,.home-approved-reviews video,.course-review-track video,.mentor-review-track video{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:contain;background:#202022}
+.home-approved-reviews video,.course-review-track video,.mentor-review-track video{aspect-ratio:4/5}
+.bundle-collage{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:3px;width:100%;height:100%;position:absolute;inset:0;overflow:hidden}
+.bundle-collage.count-1{grid-template-columns:1fr;grid-template-rows:1fr}
+.bundle-collage.count-2{grid-template-rows:1fr}
+.bundle-collage.count-3 img:first-child{grid-row:span 2}
+.bundle-collage img{width:100%;height:100%;min-height:0;object-fit:cover;display:block}
+.bundle-cover,.bundle-detail-cover{position:relative;overflow:hidden}
+.bundle-detail-cover .bundle-detail-count{z-index:1}
+.lesson-card-teacher{font-size:11px;color:var(--muted);margin:3px 0 8px;overflow-wrap:anywhere}
+.student-mentor-card{border:1px solid var(--border);border-radius:6px;padding:clamp(14px,2.5vw,24px);margin:12px 0;background:white;min-width:0}
+.student-mentor-card header{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.student-mentor-card header h3{font:700 22px/1.2 var(--font-body);margin:4px 0 10px}
+.student-mentor-card header .eyebrow{font-size:10px;margin:0}
+.student-mentor-card .meta{margin-bottom:14px}
+.student-mentor-actions{display:flex;flex-wrap:wrap;gap:8px}
+.student-mentor-response{margin-top:18px;border-top:1px solid var(--border);padding-top:16px}
+.student-mentor-response h4{font-size:13px;margin:0 0 8px}
+.student-mentor-response p{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.65;margin:0}
+@media(max-width:520px){
+ .home-program-link.is-coming-soon{grid-template-columns:minmax(0,1fr) 90px}
+ .student-mentor-card header{flex-wrap:wrap}
+ .shop-results-grid .lesson-card .row{flex-wrap:wrap;align-items:flex-start;gap:6px}
+ .shop-results-grid .lesson-card .btn{max-width:100%;white-space:normal}
+}
