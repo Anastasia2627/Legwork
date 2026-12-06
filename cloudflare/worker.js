@@ -36,6 +36,8 @@ export class LegworkStore extends DurableObject {
         WAYFORPAY_MERCHANT_ACCOUNT: this.env.WAYFORPAY_MERCHANT_ACCOUNT || '',
         WAYFORPAY_SECRET_KEY: this.env.WAYFORPAY_SECRET_KEY || '',
         WAYFORPAY_UAH_PER_USD: this.env.WAYFORPAY_UAH_PER_USD || '',
+        WAYFORPAY_DOMAIN: this.env.WAYFORPAY_DOMAIN || '',
+        WAYFORPAY_CHECKOUT_PAUSED: this.env.WAYFORPAY_CHECKOUT_PAUSED || '',
         PAYMENT_PROVIDER: this.env.PAYMENT_PROVIDER || 'disabled',
         REGISTRATION_OPEN: this.env.REGISTRATION_OPEN || 'false',
         PUBLIC_INDEXING_ENABLED: deployment.stage==='production'&&this.env.PUBLIC_INDEXING_ENABLED==='true'?'true':'false',

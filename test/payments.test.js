@@ -7,6 +7,8 @@ import path from 'node:path';
 import net from 'node:net';
 import crypto from 'node:crypto';
 
+import {paymentReadiness} from '../lib/payments.js';
+
 const merchant='legwork_test_merchant',secret='temporary-test-signing-key-never-live';
 const fields=['merchantAccount','orderReference','amount','currency','authCode','cardPan','transactionStatus','reasonCode'];
 const sign=data=>crypto.createHmac('md5',secret).update(fields.map(k=>String(data[k]??'')).join(';')).digest('hex');
@@ -30,7 +32,7 @@ test('Payment request signature uses documented field order and UTF-8 HMAC-MD5',
 test('Payment approval requires authentic matching signed callback and is idempotent',async()=>{
  const dir=await mkdtemp(path.join(tmpdir(),'legwork-payments-'));
  const port=await randomPort(),base='http://127.0.0.1:'+port;
- const child=spawn(process.execPath,['server.js'],{cwd:process.cwd(),env:{...process.env,PORT:String(port),NODE_ENV:'test',SITE_ORIGIN:base,DATABASE_PATH:path.join(dir,'payments.sqlite'),ADMIN_PASSWORD:'AnotherUniqueTestAdminPassword-12345',SESSION_SECRET:'payment-test-session-hmac-key-local-only-12345',PAYMENT_PROVIDER:'wayforpay',WAYFORPAY_MERCHANT_ACCOUNT:merchant,WAYFORPAY_SECRET_KEY:secret,WAYFORPAY_UAH_PER_USD:'42.50'},stdio:['ignore','pipe','pipe']});
+ const child=spawn(process.execPath,['server.js'],{cwd:process.cwd(),env:{...process.env,PORT:String(port),NODE_ENV:'test',SITE_ORIGIN:base,DATABASE_PATH:path.join(dir,'payments.sqlite'),ADMIN_PASSWORD:'AnotherUniqueTestAdminPassword-12345',SESSION_SECRET:'payment-test-session-hmac-key-local-only-12345',PAYMENT_PROVIDER:'wayforpay',WAYFORPAY_MERCHANT_ACCOUNT:merchant,WAYFORPAY_SECRET_KEY:secret,WAYFORPAY_UAH_PER_USD:'42.50',WAYFORPAY_DOMAIN:'merchant.example',WAYFORPAY_CHECKOUT_PAUSED:'false'},stdio:['ignore','pipe','pipe']});
  let stderr='';child.stderr.on('data',d=>stderr+=d.toString());
  try{
   let up=false;for(let t=0;t<65;t++){try{up=(await fetch(base+'/health')).ok;if(up)break}catch{}await new Promise(r=>setTimeout(r,100))}
@@ -47,6 +49,7 @@ test('Payment approval requires authentic matching signed callback and is idempo
   assert.equal(checkout.body.price.usd_cents,16000);
   assert.equal(checkout.body.url,'https://secure.wayforpay.com/pay');
   assert.equal(checkout.body.fields.serviceUrl,base+'/api/payments/wayforpay/webhook');
+  assert.equal(checkout.body.fields.merchantDomainName,'merchant.example');
   assert.equal(checkout.body.fields.merchantSignature.length,32);
   assert.equal(JSON.stringify(checkout.body).includes(secret),false);
   const resumed=await response(base,'/api/payments/continue',{method:'POST',cookie,data:{attempt_id:attempt}});
@@ -92,7 +95,21 @@ test('Payment approval requires authentic matching signed callback and is idempo
   assert.equal((await response(base,'/api/lessons/23/watch',{cookie:stranger.cookie})).status,403,'Declined payment never unlocks the lesson');
   const staff=await response(base,'/api/auth/login',{method:'POST',data:{email:'Admin',password:'AnotherUniqueTestAdminPassword-12345'}});
   assert.equal(staff.status,200);
+  const readiness=await response(base,'/api/admin/payments/readiness',{cookie:staff.cookie});assert.equal(readiness.status,200);assert.equal(readiness.body.configured,true);assert.equal(JSON.stringify(readiness.body).includes(secret),false);
+  assert.equal((await response(base,'/api/admin/payments/readiness',{cookie})).status,403);
   const ledger=await response(base,'/api/admin/payments',{cookie:staff.cookie});assert.equal(ledger.status,200);assert.equal(ledger.body.payments.length,2);
   assert.equal((await response(base,'/api/admin/payments',{cookie})).status,403);
  }finally{child.kill('SIGTERM');await rm(dir,{recursive:true,force:true})}
 },{timeout:20000});
+
+test('Payment readiness fails closed, redacts secrets and keeps callback processing during pause',()=>{
+ const values={NODE_ENV:'production',SITE_ORIGIN:'https://school.example',WAYFORPAY_DOMAIN:'merchant.example',WAYFORPAY_MERCHANT_ACCOUNT:merchant,WAYFORPAY_SECRET_KEY:secret,WAYFORPAY_UAH_PER_USD:'42.50',PAYMENT_PROVIDER:'wayforpay'};
+ const ready=paymentReadiness(values);assert.equal(ready.enabled,true);assert.equal(ready.callbacks_enabled,true);
+ assert.equal(paymentReadiness({...values,PAYMENT_PROVIDER:'disabled'}).enabled,false);
+ assert.equal(paymentReadiness({...values,WAYFORPAY_DOMAIN:'https://merchant.example'}).enabled,false);
+ assert.equal(paymentReadiness({...values,SITE_ORIGIN:'https://school.example/path'}).enabled,false);
+ assert.equal(paymentReadiness({...values,WAYFORPAY_UAH_PER_USD:''}).enabled,false);
+ const paused=paymentReadiness({...values,WAYFORPAY_CHECKOUT_PAUSED:'true'});assert.equal(paused.enabled,false);assert.equal(paused.callbacks_enabled,true);
+ assert.equal(paymentReadiness({...values,WAYFORPAY_CHECKOUT_PAUSED:'typo'}).enabled,false);
+ assert.equal(JSON.stringify(ready).includes(secret),false);assert.equal(JSON.stringify(ready).includes(merchant),false);
+});

@@ -113,3 +113,11 @@ approved before setting \`PAYMENT_PROVIDER=wayforpay\`.
 The test suite sends only synthetic signed callbacks, never real
 card transactions. WayForPay official Purchase documentation:
 https://wiki.wayforpay.com/en/view/852102
+
+## Cloudflare activation and emergency pause
+
+Use the existing Worker runtime settings, not build-time variables or Git. Before activating, the owner must have an approved merchant and domain, approved pricing and refund/service terms. Configure SITE_ORIGIN, WAYFORPAY_DOMAIN, WAYFORPAY_MERCHANT_ACCOUNT, WAYFORPAY_SECRET_KEY and WAYFORPAY_UAH_PER_USD with the approved values. Keep PAYMENT_PROVIDER disabled until the release decision. Never share or commit the secret key.
+
+The authenticated admin-only GET /api/admin/payments/readiness endpoint reports individual local configuration checks without disclosing merchant values, secrets, or account details. It does not contact WayForPay or certify merchant approval. Set WAYFORPAY_CHECKOUT_PAUSED=true before switching PAYMENT_PROVIDER to wayforpay; verify local configuration, then unpause only during an explicitly approved controlled merchant test. The public /api/payments/config must remain disabled during pause. Test paid/declined callbacks, amount, access, return page and actual provider ledger; then open sales only after the release checks are complete.
+
+For emergency stop after accepting live payments, set WAYFORPAY_CHECKOUT_PAUSED=true and retain PAYMENT_PROVIDER=wayforpay plus existing merchant credentials, origin and conversion rate. This blocks new/resumed invoices but preserves validation of signed pending payment notifications. Do not disable the provider or remove its credentials until outstanding attempts have been reconciled. Check that subsequent deployments preserve runtime settings. Staging remains provider-disabled; use separate isolated local tests and the provider's authorized test workflow, never live customer charges in staging.
