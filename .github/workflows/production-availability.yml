@@ -1,6 +1,12 @@
 name: LEGWORK production availability (read-only)
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/production-availability.yml'
+      - 'cloudflare/worker.js'
+      - 'public/index.html'
   schedule:
     - cron: "17 */6 * * *"
   workflow_dispatch:
