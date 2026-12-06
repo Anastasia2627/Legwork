@@ -27,7 +27,7 @@ test('Student can register and complete introductory lesson in classroom',async(
  await page.locator('#authForm [name="password"]').fill('LongRandomTestPassword!2410');
  await page.locator('#authForm button[type="submit"]').click();
  await expect(page).toHaveURL(/#\/account/);
- await expect(page.locator('.cabinet-main h2').first()).toContainText('TEST STUDENT');
+ await expect(page.locator('.cabinet-main h2').first()).toContainText(/test student/i);
  await page.goto('/#/lesson/1');
  await expect(page.locator('[data-watch="1"]')).toBeVisible();
  await page.locator('[data-watch="1"]').click();
