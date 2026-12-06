@@ -15,7 +15,10 @@ test('homepage retains real studio story and learning benefits without empty rev
  for(const term of ['home-journey','home-method-grid','home-program-grid','home-experience-tabs','home_review_']){
   assert.ok(source.includes(term),'Missing home section: '+term);
  }
- assert.ok(source.includes("filter(key=>state.media?.[key]?.url)"));
+ // A gallery position is available only if an approved still or clip is configured.
+ assert.match(source,/const approvedMediaKeys=.*\.filter\(i=>state\.media\?\.\[prefix\+'_'\+i\]\?\.url\|\|state\.media\?\.\[prefix\+'_video_'\+i\]\?\.url\)/);
+ assert.ok(source.includes("approvedMediaKeys('home_review',6)"));
+ assert.ok(source.includes("approvedMediaKeys('home_workshop',7)"));
  assert.ok(!source.includes('Student feedback will be shown here once approved'));
  assert.ok(stylesheet.includes('.home-journey-item'));
  assert.ok(stylesheet.includes('.home-method-grid'));
