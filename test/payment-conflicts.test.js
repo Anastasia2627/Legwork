@@ -6,6 +6,7 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 import net from 'node:net';
 import crypto from 'node:crypto';
+import Database from 'better-sqlite3';
 
 const merchant='legwork_test_merchant',secret='temporary-test-signing-key-never-live';
 const fields=['merchantAccount','orderReference','amount','currency','authCode','cardPan','transactionStatus','reasonCode'];
@@ -78,6 +79,27 @@ test('Overlapping purchases, late approvals and review-required invoices cannot 
   assert.equal(held.status,201);
   assert.equal((await notify(held.body,'Voided')).status,200);
   assert.equal((await post('/api/payments/checkout',{order_ids:[item.body.id]},other.cookie)).status,409);
+  // A locally cancelled order can still receive a genuine late approval after an earlier decline.
+  const lateOrder=await post('/api/orders',{kind:'lesson',item_id:23},other.cookie);
+  assert.equal(lateOrder.status,201);
+  const late=await post('/api/payments/checkout',{order_ids:[lateOrder.body.id]},other.cookie);
+  assert.equal(late.status,201);
+  assert.equal((await notify(late.body,'Declined')).status,200);
+  assert.equal((await post('/api/orders/'+lateOrder.body.id+'/cancel',{},other.cookie)).status,200);
+  const replacement=await post('/api/orders',{kind:'lesson',item_id:23},other.cookie);
+  assert.equal(replacement.status,201);
+  const newer=await post('/api/payments/checkout',{order_ids:[replacement.body.id]},other.cookie);
+  assert.equal(newer.status,201);
+  assert.equal((await notify(late.body,'Approved')).status,200,'Signed late payment is recorded for reconciliation');
+  assert.equal((await notify(late.body,'Approved')).status,200,'Duplicate late callback is acknowledged');
+  for(const attempt of [late,newer])assert.equal((await response(base,'/api/payments/status/'+attempt.body.attempt_id,{cookie:other.cookie})).body.payment.status,'review_required');
+  assert.equal((await response(base,'/api/lessons/23/watch',{cookie:other.cookie})).status,403);
+  assert.equal((await post('/api/payments/continue',{attempt_id:newer.body.attempt_id},other.cookie)).status,409);
+  const db=new Database(path.join(dir,'payments.sqlite'),{readonly:true});
+  try{
+   assert.equal(db.prepare("SELECT COUNT(*) n FROM payment_events WHERE attempt_id=? AND status='Approved'").get(late.body.attempt_id).n,1);
+   assert.equal(db.prepare('SELECT status FROM orders WHERE id=?').get(lateOrder.body.id).status,'cancelled');
+  }finally{db.close()}
  }finally{
   child.kill('SIGTERM');
   await rm(dir,{recursive:true,force:true});

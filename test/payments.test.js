@@ -66,6 +66,8 @@ test('Payment approval requires authentic matching signed callback and is idempo
   assert.equal((await response(base,'/api/payments/checkout',{method:'POST',cookie,data:{order_ids:[order.body.id]}})).status,409,'Second attempt for pending order is blocked');
   assert.equal((await response(base,'/api/payments/status/'+attempt,{cookie:stranger.cookie})).status,403,'Other student cannot read payment state');
   assert.equal((await response(base,'/api/payments/status/'+attempt)).status,401);
+  const malformed=callback(ref,'6800.00','Approved',{authCode:['12345']});
+  assert.equal((await response(base,'/api/payments/wayforpay/webhook',{method:'POST',data:malformed})).status,400,'Non-scalar signed fields are rejected');
   const forged=callback(ref);forged.merchantSignature='0'.repeat(32);
   assert.equal((await response(base,'/api/payments/wayforpay/webhook',{method:'POST',data:forged})).status,403);
   assert.equal((await response(base,'/api/payments/wayforpay/webhook',{method:'POST',data:callback(ref,'0.01')})).status,409,'Correctly signed wrong amount cannot unlock courses');
