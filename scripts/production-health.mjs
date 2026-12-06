@@ -64,7 +64,20 @@ export async function probeSchool(origin,{fetchImpl=fetch,timeoutMs=8000,delayMs
     });
     if(kind==='private') {
      if(response.status!==401)throw Error(response.status===200?'Anonymous access unexpectedly allowed':statusReason(response.status,kind));
-    }else if(!response.ok)throw Error(statusReason(response.status,kind));
+    }else if(!response.ok){
+     if(kind==='health'&&response.status===503){
+      // Only classify known public error messages. Never print arbitrary bodies.
+      const health=await responseBody(response).catch(()=>null);
+      const known={
+       'Server secrets must be configured before starting LEGWORK':'Required Worker secrets are missing or too short',
+       'Production requires an HTTPS SITE_ORIGIN':'Worker SITE_ORIGIN is not HTTPS',
+       'LEGWORK initialization failed':'Durable Object initialization failed; inspect Worker logs'
+      };
+      const reason=Object.hasOwn(known,health?.error)?known[health.error]:null;
+      if(reason)throw Error(reason);
+     }
+     throw Error(statusReason(response.status,kind));
+    }
     else if(kind==='homepage'){
      const type=response.headers?.get?.('content-type')||'';
      if(!type.includes('html'))throw Error('Expected HTML response');
