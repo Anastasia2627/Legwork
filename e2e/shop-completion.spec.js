@@ -132,3 +132,38 @@ test('Changed cart price needs a second confirmation and owned classes can be re
  await expect.poll(()=>orders).toBe(1);
  expect(confirmedPrices).toEqual([{kind:'lesson',id:3,amount:1299}]);
 });
+
+test('A free lesson has no purchase requirement and related sections do not repeat warm-ups',async({page})=>{
+ await setup(page);
+ const warmup=lesson(4,'Warm-up for the test',0,8,'Warm-up');
+ await page.route('**/api/lessons',r=>r.fulfill({json:{lessons:lessons.map(l=>l.id===1?{...l,free:1,price:0}:l).concat(warmup)}}));
+ await page.route('**/api/bundles',r=>r.fulfill({json:{bundles:[]}}));
+ await page.goto('/#/lesson/1');
+ const purchase=page.locator('.lesson-detail-purchase');
+ await expect(purchase.getByRole('button',{name:/Watch free lesson/})).toBeVisible();
+ await expect(purchase).toContainText('No purchase required.');
+ await expect(page.locator('.lesson-detail-media')).toContainText('Sign in to watch this free lesson.');
+ await expect(purchase.locator('[data-cart]')).toHaveCount(0);
+ await expect(page.locator('.lesson-card h3').filter({hasText:'Warm-up for the test'})).toHaveCount(1);
+ await expect(page.locator('.lesson-card h3').filter({hasText:'Floor Leg Wave'})).toHaveCount(1);
+ await page.goto('/#/lesson/3');
+ await expect(purchase.getByRole('button',{name:/Watch with my access/})).toBeVisible();
+ await expect(purchase.locator('[data-cart="3"]')).toBeVisible();
+ await expect(purchase).toContainText('After purchase confirmation');
+});
+
+test('Free lesson copy is Spanish and long class names fit at 320 pixels',async({page})=>{
+ await page.setViewportSize({width:320,height:780});
+ await page.addInitScript(()=>localStorage.setItem('legwork_lang','es'));
+ await setup(page);
+ const title='MovimientoSinEspacios'.repeat(7);
+ await page.route('**/api/lessons',r=>r.fulfill({json:{lessons:lessons.map(l=>l.id===1?{...l,title,free:1,price:0}:l)}}));
+ await page.goto('/#/lesson/1');
+ await expect(page.locator('.lesson-detail-purchase h1')).toHaveText(title);
+ await expect(page.getByRole('button',{name:/Ver clase gratuita/})).toBeVisible();
+ await expect(page.locator('.lesson-detail-media')).toContainText('Inicia sesión para ver esta clase gratuita.');
+ await expect(page.locator('.lesson-detail-purchase')).toContainText('No necesitas comprarla.');
+ const width=await page.evaluate(()=>({page:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));
+ expect(width.scroll).toBeLessThanOrEqual(width.page+1);
+ await expect(page.locator('.lesson-detail-purchase [data-cart]')).toHaveCount(0);
+});
