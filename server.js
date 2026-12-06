@@ -58,6 +58,14 @@ const validPublicClip=value=>{
 };
 initPayments(db);
 initMentorshipCommerce(db);
+// Recommendations are optional, private to the recipient, and do not grant access or alter prices.
+if(!db.pragma('table_info(mentorships)').some(column=>column.name==='recommendations_json'))db.exec("ALTER TABLE mentorships ADD COLUMN recommendations_json TEXT NOT NULL DEFAULT '[]'");
+const readMentorRecommendations=row=>{
+ let recommendations=[];
+ try{const parsed=JSON.parse(row.recommendations_json||'[]');if(Array.isArray(parsed))recommendations=parsed.filter(x=>['lesson','bundle'].includes(x?.kind)&&Number.isSafeInteger(x.id)&&x.id>0).slice(0,5)}catch{}
+ const {recommendations_json,...rest}=row;
+ return {...rest,recommendations};
+};
 const secret=process.env.ADMIN_PASSWORD;if(secret&&secret.length>=12&&!secret.startsWith('REPLACE_')&&!db.prepare("SELECT 1 FROM users WHERE role='admin'").get())db.prepare('INSERT INTO users(email,name,password_hash,role) VALUES(?,?,?,?)').run('admin@legwork.local','Admin',hashPassword(secret),'admin');else if(!secret)console.warn('Set ADMIN_PASSWORD in environment to create admin');
 if(prod&&!process.env.SITE_ORIGIN)throw Error('SITE_ORIGIN must be set to the HTTPS public origin in production');
 if(prod&&(!process.env.SESSION_SECRET||process.env.SESSION_SECRET.length<32||process.env.SESSION_SECRET.startsWith('REPLACE_')))throw Error('Set a unique SESSION_SECRET of at least 32 characters for production');
@@ -182,7 +190,7 @@ const access=(u,l)=>{
  return (course.active===1&&l.free===1)||!!db.prepare('SELECT 1 FROM enrollments WHERE user_id=? AND course_id=?').get(u.id,l.course_id)||!!db.prepare('SELECT 1 FROM lesson_access WHERE user_id=? AND lesson_id=?').get(u.id,l.id);
 };
 app.get('/api/lessons/:id/watch',(req,res)=>{const l=db.prepare('SELECT * FROM lessons WHERE id=?').get(req.params.id);if(!l)return res.status(404).json({error:'Not found'});const viewer=current(req);if(!viewer)return res.status(401).json({error:'Log in to watch lessons'});if(!access(viewer,l))return res.status(403).json({error:'Purchase required'});res.setHeader('Cache-Control','private, no-store');res.json({title:l.title,video_url:l.video_url})});
-app.get('/api/dashboard',auth,(req,res)=>{const id=req.user.id;res.setHeader('Cache-Control','private, no-store');res.json({enrollments:db.prepare('SELECT c.*,e.tier FROM enrollments e JOIN courses c ON c.id=e.course_id WHERE e.user_id=?').all(id),lessonAccess:db.prepare('SELECT lesson_id FROM lesson_access WHERE user_id=?').all(id).map(x=>x.lesson_id),archived_lessons:db.prepare('SELECT l.id,l.course_id,l.title,l.category,l.kind,l.level,l.duration,l.price,l.free,l.sort_order,l.cover_url,l.tags,l.equipment,l.focus,l.teacher,c.slug FROM lessons l JOIN courses c ON c.id=l.course_id WHERE c.active=2 AND l.published=1 AND (EXISTS (SELECT 1 FROM enrollments e WHERE e.user_id=? AND e.course_id=l.course_id) OR EXISTS (SELECT 1 FROM lesson_access a WHERE a.user_id=? AND a.lesson_id=l.id)) ORDER BY l.course_id,l.sort_order,l.id').all(id,id),progress:db.prepare('SELECT * FROM progress WHERE user_id=?').all(id),mentorships:db.prepare('SELECT m.*,q.order_id,q.turnaround_business_days,o.amount AS quoted_price_cents,o.status AS order_status FROM mentorships m LEFT JOIN mentorship_order_quotes q ON q.mentorship_id=m.id LEFT JOIN orders o ON o.id=q.order_id WHERE m.user_id=? ORDER BY m.id DESC').all(id),orders:db.prepare('SELECT * FROM orders WHERE user_id=? ORDER BY id DESC').all(id)})});
+app.get('/api/dashboard',auth,(req,res)=>{const id=req.user.id;res.setHeader('Cache-Control','private, no-store');res.json({enrollments:db.prepare('SELECT c.*,e.tier FROM enrollments e JOIN courses c ON c.id=e.course_id WHERE e.user_id=?').all(id),lessonAccess:db.prepare('SELECT lesson_id FROM lesson_access WHERE user_id=?').all(id).map(x=>x.lesson_id),archived_lessons:db.prepare('SELECT l.id,l.course_id,l.title,l.category,l.kind,l.level,l.duration,l.price,l.free,l.sort_order,l.cover_url,l.tags,l.equipment,l.focus,l.teacher,c.slug FROM lessons l JOIN courses c ON c.id=l.course_id WHERE c.active=2 AND l.published=1 AND (EXISTS (SELECT 1 FROM enrollments e WHERE e.user_id=? AND e.course_id=l.course_id) OR EXISTS (SELECT 1 FROM lesson_access a WHERE a.user_id=? AND a.lesson_id=l.id)) ORDER BY l.course_id,l.sort_order,l.id').all(id,id),progress:db.prepare('SELECT * FROM progress WHERE user_id=?').all(id),mentorships:db.prepare('SELECT m.*,q.order_id,q.turnaround_business_days,o.amount AS quoted_price_cents,o.status AS order_status FROM mentorships m LEFT JOIN mentorship_order_quotes q ON q.mentorship_id=m.id LEFT JOIN orders o ON o.id=q.order_id WHERE m.user_id=? ORDER BY m.id DESC').all(id).map(readMentorRecommendations),orders:db.prepare('SELECT * FROM orders WHERE user_id=? ORDER BY id DESC').all(id)})});
 app.post('/api/progress/:id',auth,(req,res)=>{
  const l=db.prepare('SELECT * FROM lessons WHERE id=?').get(req.params.id);
  if(!l||!access(req.user,l))return res.status(403).json({error:'Forbidden'});
@@ -253,11 +261,11 @@ app.get('/api/admin/mentorship-queue',auth,admin,(req,res)=>{
  const params=status==='all'?[]:[status];
  const base=' FROM mentorships m JOIN users u ON u.id=m.user_id';
  const count=db.prepare('SELECT COUNT(*) n'+base+where).get(...params).n;
- const items=db.prepare('SELECT m.id,m.user_id,m.package,m.video_url,m.experience,m.goals,m.instagram,m.training_frequency,m.teaching,m.status,m.feedback,m.created_at,u.email,u.name,q.order_id,q.turnaround_business_days,o.amount AS quoted_price_cents,o.status AS order_status,EXISTS(SELECT 1 FROM payment_attempt_orders po JOIN payment_attempts pa ON pa.id=po.attempt_id WHERE po.order_id=q.order_id AND pa.status=\'review_required\') AS payment_review_required'+base+' LEFT JOIN mentorship_order_quotes q ON q.mentorship_id=m.id LEFT JOIN orders o ON o.id=q.order_id'+where+
+ const items=db.prepare('SELECT m.id,m.user_id,m.package,m.video_url,m.experience,m.goals,m.instagram,m.training_frequency,m.teaching,m.status,m.feedback,m.recommendations_json,m.created_at,u.email,u.name,q.order_id,q.turnaround_business_days,o.amount AS quoted_price_cents,o.status AS order_status,EXISTS(SELECT 1 FROM payment_attempt_orders po JOIN payment_attempts pa ON pa.id=po.attempt_id WHERE po.order_id=q.order_id AND pa.status=\'review_required\') AS payment_review_required'+base+' LEFT JOIN mentorship_order_quotes q ON q.mentorship_id=m.id LEFT JOIN orders o ON o.id=q.order_id'+where+
   ' ORDER BY CASE m.status WHEN \'paid\' THEN 0 WHEN \'awaiting_payment\' THEN 1 WHEN \'answered\' THEN 2 ELSE 3 END,m.id DESC LIMIT ? OFFSET ?').all(...params,limit,offset);
  const totals=Object.fromEntries(statuses.map(s=>[s,Number(db.prepare('SELECT COUNT(*) n'+base+(s==='all'?'':' WHERE m.status=?')).get(...(s==='all'?[]:[s])).n)]));
  res.setHeader('Cache-Control','private, no-store');
- res.json({requests:items,status,offset,limit,count:Number(count),has_more:offset+items.length<count,totals});
+ res.json({requests:items.map(readMentorRecommendations),status,offset,limit,count:Number(count),has_more:offset+items.length<count,totals});
 });
 app.post('/api/admin/enroll',auth,admin,(req,res)=>{const u=Number(req.body.user_id),c=Number(req.body.course_id);if(!db.prepare('SELECT 1 FROM users WHERE id=?').get(u)||!db.prepare('SELECT 1 FROM courses WHERE id=? AND active=1').get(c))return res.status(404).json({error:'Published course or user not found'});db.prepare('INSERT OR IGNORE INTO enrollments(user_id,course_id,tier) VALUES(?,?,?)').run(u,c,req.body.tier==='guru'?'guru':'self');res.json({ok:true})});
 app.post('/api/admin/orders/:id/approve',auth,admin,(req,res)=>{const o=db.prepare('SELECT * FROM orders WHERE id=?').get(req.params.id);if(!o||o.status!=='pending')return res.status(409).json({error:'Not pending'});if(o.kind==='mentorship')return res.status(409).json({error:'Verify mentorship payments in the mentor review queue, not through course order approval'});if(unavailablePendingOrder(db,o))return res.status(409).json({error:'This order is no longer eligible. Reconcile the original payment before granting access.'});const inFlight=db.prepare("SELECT 1 FROM payment_attempt_orders ao JOIN payment_attempts pa ON pa.id=ao.attempt_id WHERE ao.order_id=? AND pa.status IN ('pending','approved','review_required') LIMIT 1");if(inFlight.get(o.id)||conflictingPaymentAttempts(db,[o]).length)return res.status(409).json({error:'Payment is already in progress or requires reconciliation'});db.transaction(()=>{if(o.kind==='course'){db.prepare('INSERT INTO enrollments(user_id,course_id,tier) VALUES(?,?,?) ON CONFLICT(user_id,course_id) DO UPDATE SET tier=CASE WHEN excluded.tier=\'guru\' THEN \'guru\' ELSE enrollments.tier END').run(o.user_id,o.item_id,o.plan==='guru'?'guru':'self')}else if(o.kind==='bundle'){const components=db.prepare('SELECT lesson_id FROM bundle_lessons WHERE bundle_id=?').all(o.item_id);if(!components.length)throw Error('Bundle has no lessons');for(const lesson of components)db.prepare('INSERT OR IGNORE INTO lesson_access(user_id,lesson_id) VALUES(?,?)').run(o.user_id,lesson.lesson_id)}else if(o.kind==='lesson'){db.prepare('INSERT OR IGNORE INTO lesson_access(user_id,lesson_id) VALUES(?,?)').run(o.user_id,o.item_id)}else throw Error('Unknown order type');db.prepare("UPDATE orders SET status='approved' WHERE id=?").run(o.id)})();const buyer=db.prepare('SELECT email FROM users WHERE id=?').get(o.user_id);if(buyer)mail.notify(buyer.email,'order:approved:'+o.id,'Legwork · Your course access is ready','Your order #'+o.id+' is approved. Open your Legwork student account to start learning.');res.json({ok:true})});
@@ -423,7 +431,33 @@ app.post('/api/admin/mentorships/:id/verify-payment',auth,admin,(req,res)=>{
  }
  res.status(result.status).json(result.ok?{ok:true}:{error:result.error});
 });
-app.patch('/api/admin/mentorships/:id',auth,admin,(req,res)=>{if(mentorshipPaymentUnderReview(db,req.params.id))return res.status(409).json({error:'Payment refunded, voided, or under reconciliation; resolve before sending feedback'});const feedback=cleanText(req.body.feedback,8000);if(!feedback)return res.status(400).json({error:'Feedback required'});const r=db.prepare("UPDATE mentorships SET feedback=?,status='answered' WHERE id=? AND status IN ('paid','answered')").run(feedback,req.params.id);if(r.changes){const buyer=db.prepare('SELECT u.email FROM mentorships m JOIN users u ON u.id=m.user_id WHERE m.id=?').get(req.params.id);if(buyer)mail.notify(buyer.email,'mentorship:feedback:'+req.params.id+':'+crypto.createHash('sha256').update(feedback).digest('hex'),'Legwork · Your mentorship feedback is ready','Your mentor has reviewed your video. Sign in to Legwork to see the feedback.')}res.status(r.changes?200:409).json(r.changes?{ok:true}:{error:'Verify payment first'})});
+app.patch('/api/admin/mentorships/:id',auth,admin,(req,res)=>{
+ const id=Number(req.params.id);
+ if(!Number.isSafeInteger(id)||id<1)return res.status(400).json({error:'Invalid mentorship ID'});
+ if(mentorshipPaymentUnderReview(db,id))return res.status(409).json({error:'Payment refunded, voided, or under reconciliation; resolve before sending feedback'});
+ const feedback=cleanText(req.body?.feedback,8000);
+ if(!feedback)return res.status(400).json({error:'Feedback required'});
+ const existing=db.prepare('SELECT status,recommendations_json FROM mentorships WHERE id=?').get(id);
+ if(!existing||!['paid','answered'].includes(existing.status))return res.status(409).json({error:'Verify payment first'});
+ let recommendations=existing.recommendations_json||'[]';
+ if(req.body.recommendations!==undefined){
+  const input=req.body.recommendations;
+  if(!Array.isArray(input)||input.length>5||input.some(x=>!x||!['lesson','bundle'].includes(x.kind)||!Number.isSafeInteger(x.id)||x.id<1)||new Set(input.map(x=>x.kind+':'+x.id)).size!==input.length)return res.status(400).json({error:'Choose up to five distinct published recommendations'});
+  for(const item of input){
+   const available=item.kind==='lesson'
+    ?db.prepare('SELECT 1 FROM lessons l JOIN courses c ON c.id=l.course_id WHERE l.id=? AND l.published=1 AND c.active=1').get(item.id)
+    :db.prepare('SELECT 1 FROM bundles b WHERE b.id=? AND b.active=1 AND EXISTS (SELECT 1 FROM bundle_lessons WHERE bundle_id=b.id) AND NOT EXISTS (SELECT 1 FROM bundle_lessons bl JOIN lessons l ON l.id=bl.lesson_id JOIN courses c ON c.id=l.course_id WHERE bl.bundle_id=b.id AND (l.published<>1 OR c.active<>1))').get(item.id);
+   if(!available)return res.status(400).json({error:'A recommended product is not currently published'});
+  }
+  recommendations=JSON.stringify(input.map(({kind,id})=>({kind,id})));
+ }
+ const result=db.prepare("UPDATE mentorships SET feedback=?,recommendations_json=?,status='answered' WHERE id=? AND status IN ('paid','answered')").run(feedback,recommendations,id);
+ if(result.changes){
+  const buyer=db.prepare('SELECT u.email FROM mentorships m JOIN users u ON u.id=m.user_id WHERE m.id=?').get(id);
+  if(buyer)mail.notify(buyer.email,'mentorship:feedback:'+id+':'+crypto.createHash('sha256').update(feedback).digest('hex'),'Legwork · Your mentorship feedback is ready','Your mentor has reviewed your video. Sign in to Legwork to see the feedback.');
+ }
+ res.status(result.changes?200:409).json(result.changes?{ok:true}:{error:'Verify payment first'});
+});
 registerExtraRoutes(app,db,{auth,admin,current,cleanText,hashPassword,verifyPassword,safeExternalUrl,safePublicImageUrl,youtubeVideoId,mail});
 registerRequestRoutes(app,db,{auth});
 registerMarketingRoutes(app,db,{auth,admin,mail});
