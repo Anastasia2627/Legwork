@@ -1092,10 +1092,10 @@ const lessonPreviewMarkup='<section class="admin-lesson-preview" data-preview-ro
  '<p class="admin-preview-image-status" data-preview-image-status role="status"></p>'+
  '<div class="admin-preview-video"><span data-preview-video>No video yet</span><a data-preview-video-link href="#" hidden target="_blank" rel="noopener noreferrer">Check on YouTube ↗</a></div>'+
  '<p class="admin-preview-note">Preview only. Video playback, ownership and access are checked separately. Save the lesson to publish these changes.</p></section>';
-const schoolToolsModule=()=>import('./admin-school-tools.js?v=20261207-access-safety');
+const schoolToolsModule=()=>import('./admin-school-tools.js?v=20261207-student-notes');
 async function schoolTool(name){const root=$('#adminMount'),user=state.user;const {schoolTools}=await schoolToolsModule();if(!root||root!==$('#adminMount')||user!==state.user||state.tab!=='admin')return;return schoolTools({api,esc,t,money,notice,state,askConfirmation,root})[name]();}
 // Existing course/lesson edits and excluded creation fields are never written to browser storage.
-const guardedEditorSelector='form[data-course-edit],form[data-lesson-full],#lessonForm';
+const guardedEditorSelector='form[data-course-edit],form[data-lesson-full],#lessonForm,form[data-homework-review]';
 const editorBaselines=new WeakMap();
 function editorSnapshot(form,defaults=false){
  const controls=[...form.elements].filter(f=>f.name&&!['submit','button','hidden','reset'].includes(f.type)&&(form.id!=='lessonForm'||['video_url','cover_url','upload_image'].includes(f.name)));
@@ -1104,7 +1104,7 @@ function editorSnapshot(form,defaults=false){
 function editorDirty(form){return JSON.stringify(editorSnapshot(form))!==JSON.stringify(editorBaselines.get(form)||editorSnapshot(form,true))}
 function dirtyAdminEditors(root=$('#adminMount')){
  if(!root)return [];
- return [...[...root.querySelectorAll(guardedEditorSelector)].filter(editorDirty),...[...root.querySelectorAll('.admin-lesson-content')].filter(panel=>panel._hasUnsavedLessonContent?.())];
+ return [...[...root.querySelectorAll(guardedEditorSelector)].filter(editorDirty),...[...root.querySelectorAll('.admin-lesson-content')].filter(panel=>panel._hasUnsavedLessonContent?.()),...[...root.querySelectorAll('[data-student-directory]')].filter(panel=>panel._hasUnsavedStudentNote?.())];
 }
 function updateEditorDirty(form){
  if(!form?.matches(guardedEditorSelector))return;
@@ -1123,7 +1123,7 @@ function mountEditorWarnings(root){
 function markEditorSaved(form,snapshot=editorSnapshot(form)){editorBaselines.set(form,snapshot);updateEditorDirty(form)}
 function confirmEditorLeave(root=$('#adminMount')){
  const dirty=dirtyAdminEditors(root);if(!dirty.length)return true;
- return askConfirmation(t('You have unsaved course or lesson changes, including any selected files or video links. Leave without saving?','Tienes cambios de cursos o clases sin guardar, incluidos archivos o enlaces de vídeo. ¿Salir sin guardar?'));
+ return askConfirmation(t('You have unsaved changes in the studio, including course content, student notes or feedback. Leave without saving?','Tienes cambios sin guardar en el estudio, incluido contenido, notas o comentarios. ¿Salir sin guardar?'));
 }
 window.addEventListener('beforeunload',event=>{if(dirtyAdminEditors().length){event.preventDefault();event.returnValue=''}});
 // Session-scoped metadata drafts; never persist video links, attachments, credentials or student data.
@@ -2175,7 +2175,17 @@ else if(form.id==='bundleCreateForm'||form.dataset.bundleEdit){
  state.bundles=(await api('/bundles')).bundles;
  notice('Bundle saved');await adminPanel()
 }
-else if(form.dataset.homeworkReview){const [uid,lid]=form.dataset.homeworkReview.split('-');const result=await api('/admin/homework/'+uid+'/'+lid+'/review','POST',{feedback:data.feedback});notice(result.message);await adminPanel()}return}
+else if(form.dataset.homeworkReview){
+ if(form.dataset.sending==='true')return;
+ const [uid,lid]=form.dataset.homeworkReview.split('-'),snapshot=editorSnapshot(form),field=form.elements.feedback,submit=form.querySelector('button[type=submit],button.btn-red');
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),25000);
+ form.dataset.sending='true';field.readOnly=true;if(submit)submit.disabled=true;
+ try{
+  const result=await api('/admin/homework/'+uid+'/'+lid+'/review','POST',{feedback:data.feedback},{signal:controller.signal});
+  markEditorSaved(form,snapshot);notice(result.message);await adminPanel();
+ }catch(error){notice(controller.signal.aborted?t('Feedback may already be saved. Check the current review before retrying.','Es posible que el comentario ya esté guardado. Comprueba la revisión antes de reintentar.'):error.message)}
+ finally{clearTimeout(timeout);delete form.dataset.sending;field.readOnly=false;if(submit)submit.disabled=false}
+}return}
 if(target.id==='shopFilterShade'){e.preventDefault();document.querySelector('#shopFiltersClose')?.click();return}
  if(!button||e.type!=='click')return;
  if(button.dataset.quickPreview){toggleQuickPreview(button);return}
@@ -2202,10 +2212,10 @@ if(target.id==='shopFilterShade'){e.preventDefault();document.querySelector('#sh
   e.preventDefault();state.mentorQueuePage=Math.max(0,Number(button.dataset.mentorPage)||0);await adminMentorshipQueuePanel();return;
  }
  if(button.dataset.homeworkStatus){
-  e.preventDefault();state.homeworkQueueStatus=button.dataset.homeworkStatus;state.homeworkQueuePage=0;await adminPanel();return;
+  e.preventDefault();const priorStatus=state.homeworkQueueStatus,priorPage=state.homeworkQueuePage;state.homeworkQueueStatus=button.dataset.homeworkStatus;state.homeworkQueuePage=0;if(!await adminPanel()){state.homeworkQueueStatus=priorStatus;state.homeworkQueuePage=priorPage}return;
  }
  if(button.dataset.homeworkPage){
-  e.preventDefault();state.homeworkQueuePage=Math.max(0,Number(button.dataset.homeworkPage)||0);await adminPanel();return;
+  e.preventDefault();const priorPage=state.homeworkQueuePage;state.homeworkQueuePage=Math.max(0,Number(button.dataset.homeworkPage)||0);if(!await adminPanel())state.homeworkQueuePage=priorPage;return;
  }
  if(button.dataset.removeMaterial){
   e.preventDefault();
