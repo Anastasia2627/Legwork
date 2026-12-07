@@ -54,6 +54,20 @@ const api=async(url,method='GET',data,{signal}={})=>{
  if(d===null)throw Error(t('The server returned an unexpected response. Please try again.','El servidor devolvió una respuesta inesperada. Inténtalo de nuevo.'));
  return d;
 };
+// Account writes have a bounded wait, but are never automatically retried.
+const authApi=async(url,data)=>{
+ const controller=new AbortController();
+ const timer=setTimeout(()=>controller.abort(),18000);
+ try{return await api(url,'POST',data,{signal:controller.signal})}
+ catch(error){
+  if(!controller.signal.aborted)throw error;
+  if(url==='/auth/register')throw Error(t('The request timed out. Your account may already have been created. Try logging in before registering again.','Se agotó el tiempo de espera. Es posible que tu cuenta ya se haya creado. Intenta iniciar sesión antes de registrarte otra vez.'));
+  if(url==='/auth/reset-password')throw Error(t('The request timed out. Your password may already have changed. Try logging in with the new password or request another reset link.','Se agotó el tiempo de espera. Es posible que tu contraseña ya haya cambiado. Intenta iniciar sesión con la nueva contraseña o solicita otro enlace.'));
+  if(url==='/auth/verify-email')throw Error(t('The request timed out. Check your account to see whether your email was confirmed.','Se agotó el tiempo de espera. Comprueba en tu cuenta si se confirmó tu correo.'));
+  if(url==='/auth/forgot-password'||url==='/auth/resend-verification')throw Error(t('The request timed out. Check your inbox before requesting another email.','Se agotó el tiempo de espera. Revisa tu bandeja de entrada antes de solicitar otro correo.'));
+  throw Error(t('The sign-in request timed out. Check your connection and try again.','Se agotó el tiempo de espera de inicio de sesión. Comprueba tu conexión e inténtalo de nuevo.'));
+ }finally{clearTimeout(timer)}
+};
 // Re-encode admin images in the browser: no paid Cloudflare Images binding needed.
 // Canvas also discards original EXIF/location metadata before upload.
 const uploadPublicImage=async file=>{
@@ -926,7 +940,7 @@ async function verifyEmailPage(token){
  if(!/^[a-f0-9]{64}$/.test(token))return layout(section('INVALID VERIFICATION LINK','<p>The link is invalid.</p>'+btn('MY ACCOUNT','account')));
  layout(section(t('Confirming your email','Confirmando tu correo'),'<p role="status">'+t('Checking your confirmation link…','Comprobando tu enlace de confirmación…')+'</p>'));
  try{
-  const r=await api('/auth/verify-email','POST',{token});
+  const r=await authApi('/auth/verify-email',{token});
   if(location.hash!==expectedHash)return;
   const demo=featuredFreeLesson(state.lessons);
   const next=demo?'<a class="btn btn-dark" href="#/lesson/'+Number(demo.id)+'">'+t('Continue to your free lesson','Continúa con tu clase gratuita')+'</a> ':'';
@@ -2003,7 +2017,7 @@ else if(form.id==='forgotPasswordForm'){
  if(form.dataset.sending==='true'||state.emailDelivery===false)return;
  const submit=form.querySelector('button[type=submit]'),error=form.querySelector('.auth-form-error'),status=form.querySelector('.auth-recovery-status');
  form.dataset.sending='true';submit.disabled=true;submit.setAttribute('aria-busy','true');error.hidden=true;status.hidden=true;
- try{const response=await api('/auth/forgot-password','POST',{email:data.email,language:state.lang});status.textContent=response.message||t('If an account exists, check your email for a reset link.','Si existe una cuenta, revisa tu correo para obtener el enlace.');status.hidden=false;form.reset()}
+ try{const response=await authApi('/auth/forgot-password',{email:data.email,language:state.lang});status.textContent=response.message||t('If an account exists, check your email for a reset link.','Si existe una cuenta, revisa tu correo para obtener el enlace.');status.hidden=false;form.reset()}
  catch(e){error.textContent=e.message;error.hidden=false}
  finally{delete form.dataset.sending;submit.disabled=false;submit.removeAttribute('aria-busy')}return
 }
@@ -2013,11 +2027,11 @@ else if(form.id==='resetPasswordForm'){
  if(data.password!==data.confirm_password){error.textContent=t('Passwords do not match','Las contraseñas no coinciden');error.hidden=false;form.elements.confirm_password.focus();return}
  const expectedHash=location.hash,token=expectedHash.split('/').pop();
  form.dataset.sending='true';submit.disabled=true;submit.setAttribute('aria-busy','true');
- try{const response=await api('/auth/reset-password','POST',{token,password:data.password});if(location.hash!==expectedHash)return;clearAccountState();location.hash='#/login';await navigate();notice(response.message)}
+ try{const response=await authApi('/auth/reset-password',{token,password:data.password});if(location.hash!==expectedHash)return;clearAccountState();location.hash='#/login';await navigate();notice(response.message)}
  catch(e){error.textContent=e.message;error.hidden=false}
  finally{delete form.dataset.sending;submit.disabled=false;submit.removeAttribute('aria-busy')}return
 }
-else if(form.id==='authForm'){if(form.dataset.sending==='true')return;const submit=form.querySelector('button[type=submit]'),error=form.querySelector('.auth-form-error');form.dataset.sending='true';submit.disabled=true;submit.setAttribute('aria-busy','true');error.hidden=true;const authHash=location.hash,authUser=state.user;let r;try{r=await api('/auth/'+data.mode,'POST',{...data,language:state.lang});}catch(e){if(form.isConnected){error.textContent=e.message;error.hidden=false;error.scrollIntoView({block:'nearest'});notice(e.message)}return}finally{delete form.dataset.sending;submit.disabled=false;submit.removeAttribute('aria-busy')}if(!r?.user||!Number.isSafeInteger(r.user.id)||!['student','admin'].includes(r.user.role)){if(form.isConnected){error.textContent=t('The sign-in response was incomplete. Try again.','La respuesta de inicio de sesión está incompleta. Inténtalo de nuevo.');error.hidden=false}return}if(state.user!==authUser)return;const stayed=location.hash===authHash&&form.isConnected;clearAccountState();state.user=r.user;if(!stayed){loginDestination=null;mentorshipDraft=null;selectedCoursePlan=null;try{sessionStorage.removeItem('legwork_return_to_bag')}catch{}await navigate();return}if(r.user?.role==='admin'){loginDestination=null;mentorshipDraft=null;selectedCoursePlan=null;sessionStorage.removeItem('legwork_return_to_bag');location.hash='#/account';return}if(loginDestination){const destination=loginDestination;loginDestination=null;if(destination.plan)selectedCoursePlan=destination.plan;if(location.hash===destination.hash)await navigate();else location.hash=destination.hash;return}if(mentorshipDraft){location.hash='#/mentorship#request';return}if(sessionStorage.getItem('legwork_return_to_bag')==='1'){sessionStorage.removeItem('legwork_return_to_bag');location.hash='#/shop';returnToBag=true;return}if(location.hash==='#/account')await navigate();else location.hash='#/account'}
+else if(form.id==='authForm'){if(form.dataset.sending==='true')return;const submit=form.querySelector('button[type=submit]'),error=form.querySelector('.auth-form-error');form.dataset.sending='true';submit.disabled=true;submit.setAttribute('aria-busy','true');error.hidden=true;const authHash=location.hash,authUser=state.user;let r;try{r=await authApi('/auth/'+data.mode,{...data,language:state.lang});}catch(e){if(form.isConnected){error.textContent=e.message;error.hidden=false;error.scrollIntoView({block:'nearest'});notice(e.message)}return}finally{delete form.dataset.sending;submit.disabled=false;submit.removeAttribute('aria-busy')}if(!r?.user||!Number.isSafeInteger(r.user.id)||!['student','admin'].includes(r.user.role)){if(form.isConnected){error.textContent=t('The sign-in response was incomplete. Try again.','La respuesta de inicio de sesión está incompleta. Inténtalo de nuevo.');error.hidden=false}return}if(state.user!==authUser)return;const stayed=location.hash===authHash&&form.isConnected;clearAccountState();state.user=r.user;if(!stayed){loginDestination=null;mentorshipDraft=null;selectedCoursePlan=null;try{sessionStorage.removeItem('legwork_return_to_bag')}catch{}await navigate();return}if(r.user?.role==='admin'){loginDestination=null;mentorshipDraft=null;selectedCoursePlan=null;sessionStorage.removeItem('legwork_return_to_bag');location.hash='#/account';return}if(loginDestination){const destination=loginDestination;loginDestination=null;if(destination.plan)selectedCoursePlan=destination.plan;if(location.hash===destination.hash)await navigate();else location.hash=destination.hash;return}if(mentorshipDraft){location.hash='#/mentorship#request';return}if(sessionStorage.getItem('legwork_return_to_bag')==='1'){sessionStorage.removeItem('legwork_return_to_bag');location.hash='#/shop';returnToBag=true;return}if(location.hash==='#/account')await navigate();else location.hash='#/account'}
 else if(form.id==='mentorshipForm'){
  if(!state.user){loginDestination=null;sessionStorage.removeItem('legwork_return_to_bag');mentorshipDraft=Object.fromEntries(mentorDraftFields.map(key=>[key,String(data[key]||'')]));location.hash='#/login';notice(t('Log in to review and send your saved draft','Inicia sesión para revisar y enviar tu borrador'));return}
  if(form.dataset.sending==='true')return;
@@ -2361,7 +2375,7 @@ if(button.dataset.cancelOrder){if(button.disabled||!askConfirmation('Cancel this
 if(button.dataset.cancelMentorship){if(!askConfirmation('Cancel this mentorship request before payment?'))return;const r=await api('/mentorships/'+Number(button.dataset.cancelMentorship)+'/cancel','POST',{});notice(r.message);await account();return}
 if(button.id==='retryEmailDelivery'){if(!askConfirmation('Retry failed emails after verifying the sender and delivery settings?'))return;const result=await api('/admin/email-outbox/retry','POST',{});notice(result.message);await adminPanel();return}
 if(button.id==='createReferralCode'){button.disabled=true;try{await api('/account/referrals/code','POST',{});await account()}finally{button.disabled=false}return}
-if(button.id==='resendVerification'){if(button.disabled)return;button.disabled=true;button.setAttribute('aria-busy','true');try{const answer=await api('/auth/resend-verification','POST',{language:state.lang});notice(answer.message)}finally{button.disabled=false;button.removeAttribute('aria-busy')}return}
+if(button.id==='resendVerification'){if(button.disabled)return;button.disabled=true;button.setAttribute('aria-busy','true');try{const answer=await authApi('/auth/resend-verification',{language:state.lang});notice(answer.message)}finally{button.disabled=false;button.removeAttribute('aria-busy')}return}
 if(button.id==='logout'){if(!confirmEditorLeave())return;await api('/auth/logout','POST');loginDestination=null;mentorshipDraft=null;selectedCoursePlan=null;sessionStorage.removeItem('legwork_return_to_bag');clearAccountState();location.hash='#/';await navigate()}
 if(button.dataset.resumePayment||button.id==='beginPayment'){if(paymentRequestPending||button.disabled)return;const ids=[...document.querySelectorAll('[data-pay-order]:checked:not(:disabled)')].map(el=>Number(el.value));if(button.id==='beginPayment'&&!ids.length){notice('Select at least one pending order');return}const user=state.user,hash=location.hash,tab=state.tab;const isCurrent=()=>state.user===user&&location.hash===hash&&state.tab===tab&&button.isConnected;paymentRequestPending=true;button.disabled=true;button.setAttribute('aria-busy','true');try{const sent=button.dataset.resumePayment?await resumeCheckout(Number(button.dataset.resumePayment),{api,isCurrent}):await beginCheckout(ids,{api,isCurrent});if(!sent&&isCurrent())await account()}finally{paymentRequestPending=false;button.disabled=false;button.removeAttribute('aria-busy');updatePaymentSelection()}return}
 if(button.dataset.paymentRefresh){if(button.disabled)return;button.disabled=true;const user=state.user,hash=location.hash;try{await renderPaymentStatus(Number(button.dataset.paymentRefresh),{api,layout,notice,isCurrent:()=>state.user===user&&location.hash===hash&&button.isConnected})}finally{button.disabled=false}return}
