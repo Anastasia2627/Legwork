@@ -55,7 +55,7 @@ function verifyPublic(kind,data) {
  }
 }
 
-export async function probeSchool(origin,{fetchImpl=fetch,timeoutMs=8000,delayMs=750,requirePaymentsDisabled=false,requireMailConfigured=false}={}) {
+export async function probeSchool(origin,{fetchImpl=fetch,timeoutMs=8000,delayMs=750,requirePaymentsDisabled=false,requireMailConfigured=false,requireDemoReady=false}={}) {
  const url=new URL(origin);
  if(url.protocol!=='https:'||url.pathname!=='/'||url.search||url.hash)
   throw Error('Monitor requires a public HTTPS origin');
@@ -96,6 +96,8 @@ export async function probeSchool(origin,{fetchImpl=fetch,timeoutMs=8000,delayMs
      verifyPublic(kind,json);
      if(kind==='payment-config'&&requirePaymentsDisabled&&json.enabled)throw Error('Checkout enabled before approved launch');
      if(kind==='email-config'&&requireMailConfigured&&!json.enabled)throw Error('Expected transactional mail configuration is missing');
+     if(kind==='email-config'&&requireDemoReady&&!json.registration_open)throw Error('Public registration is closed');
+     if(kind==='guest'&&json?.user!==null)throw Error('Anonymous session is not isolated');
      if(kind==='lessons')return {path,status:'ok',attempt,data:json};
      if(kind==='email-config')return {path,status:'ok',attempt,summary:{enabled:json.enabled,provider:json.provider,registration_open:json.registration_open,verification_required:json.verification_required}};
      if(kind==='payment-config')return {path,status:'ok',attempt,summary:{enabled:json.enabled,provider:json.provider,currency:json.currency}};
@@ -119,6 +121,15 @@ export async function probeSchool(origin,{fetchImpl=fetch,timeoutMs=8000,delayMs
  const paidLesson=publicLessons?.find(l=>!l.free&&Number.isSafeInteger(l.id)&&l.id>0);
  if(paidLesson) results.push(await call('/api/lessons/'+paidLesson.id+'/watch','private'));
  else results.push({path:'paid-lesson-access',status:'failed',reason:'Unable to verify paid lesson protection'});
+ if(requireDemoReady){
+  for(const path of ['/course','/shop','/mentorship'])results.push(await call(path,'homepage'));
+  results.push(await call('/api/me','guest'));
+  const demo=publicLessons?.find(l=>Number(l.id)===24&&l.slug==='legwork-lab'&&Boolean(l.free));
+  const valid=demo&&Number.isFinite(Number(demo.duration))&&Number(demo.duration)>0;
+  results.push({path:'demo-lesson-24-metadata',status:valid?'ok':'failed',...(valid?{summary:{duration_minutes:Number(demo.duration),public_preview_configured:Boolean(demo.public_preview_url)}}:{reason:demo?'Demo duration is missing or zero':'Expected free demo lesson 24 is not published'})});
+  if(demo){results.push(await call('/api/learning/24','private'));results.push(await call('/api/learning/24/materials','private'))}
+  if(paidLesson){results.push(await call('/api/learning/'+paidLesson.id,'private'));results.push(await call('/api/learning/'+paidLesson.id+'/materials','private'))}
+ }
  return {ok:results.every(r=>r.status==='ok'),checks:results};
 }
 
@@ -126,7 +137,7 @@ if(process.argv[1]&&import.meta.url===new URL('file://'+process.argv[1]).href){
  const origin=process.argv[2];
  if(!origin){console.error('Usage: node scripts/production-health.mjs https://your-production-worker');process.exitCode=2}
  else try{
-  const result=await probeSchool(origin,{requirePaymentsDisabled:process.argv.includes('--require-payments-disabled'),requireMailConfigured:process.argv.includes('--require-mail-configured')});
+  const result=await probeSchool(origin,{requirePaymentsDisabled:process.argv.includes('--require-payments-disabled'),requireMailConfigured:process.argv.includes('--require-mail-configured'),requireDemoReady:process.argv.includes('--require-demo-ready')});
   for(const check of result.checks) console.log(check.path+': '+check.status+(check.reason?' ('+check.reason+')':'')+(check.summary?' '+JSON.stringify(check.summary):''));
   if(!result.ok)process.exitCode=1;
  }catch(error){console.error('Health monitor failed:',error.message);process.exitCode=1}
