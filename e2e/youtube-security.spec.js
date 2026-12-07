@@ -2,6 +2,8 @@ import {test,expect} from '@playwright/test';
 
 test('Only authorized users can load a YouTube iframe for a paid lesson',async({page})=>{
  const id='dQw4w9WgXcQ';
+ // The access test exercises the real school server, not external YouTube availability.
+ await page.route('https://www.youtube-nocookie.com/**',r=>r.fulfill({contentType:'text/html',body:'<html><body>Embedded player fixture</body></html>'}));
  await page.goto('/#/study/2');
  await expect(page.locator('#studyVideoHost iframe')).toHaveCount(0);
  await page.goto('/#/login');
@@ -20,10 +22,10 @@ test('Only authorized users can load a YouTube iframe for a paid lesson',async({
  await page.locator('#studyVideoHost button').click();
  const iframe=page.locator('#studyVideoHost iframe');
  await expect(iframe).toHaveCount(1);
- await expect(iframe).toHaveAttribute('src','https://www.youtube-nocookie.com/embed/'+id+'?rel=0&playsinline=1');
+ await expect(iframe).toHaveAttribute('src','https://www.youtube-nocookie.com/embed/'+id+'?rel=0&playsinline=1&autoplay=1');
  await expect(iframe).toHaveAttribute('referrerpolicy','strict-origin-when-cross-origin');
  await expect(page.locator('.study-playback-marker')).toContainText(/LGW-[A-F0-9]{20}/);
- await page.locator('.study-playback-marker button').click();
+ await page.locator('.study-playback-marker').getByRole('button',{name:'Stop video',exact:true}).click();
  await expect(iframe).toHaveCount(0);
  await page.goto('/#/account');
  await page.locator('[data-tab="admin"]').click();
