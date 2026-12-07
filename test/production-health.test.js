@@ -106,7 +106,7 @@ test('Prelaunch probe validates the designated free demo, registration and anony
  const demo={id:24,slug:'legwork-lab',free:1,duration:11,public_preview_url:'https://media.example.org/demo.mp4'};
  const overrides={
   '/api/lessons':json({lessons:[demo,{id:2,free:false}]}),
-  '/course':html(),'/shop':html(),'/mentorship':html(),'/api/me':json({user:null}),
+  '/course':html(),'/shop':html(),'/mentorship':html(),'/courses':html(),'/es/shop':{...html(),text:async()=>'<html lang="es"><title>Legwork</title>'},'/es/courses':{...html(),text:async()=>'<html lang="es"><title>Legwork</title>'},'/api/me':json({user:null}),
   '/api/learning/24':json({},401),'/api/learning/24/materials':json({},401),
   '/api/learning/2':json({},401),'/api/learning/2/materials':json({},401)
  };
