@@ -142,3 +142,14 @@
 
 /* Independent rhythm aid; no player overlays or flashing animation. */
 .rhythm-controls{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:12px 0}.rhythm-controls label{display:grid;gap:5px;flex:1 1 130px;min-width:0;font-size:13px}.rhythm-controls input{max-width:100%;min-width:0;min-height:44px}.rhythm-count{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px;margin:12px 0}.rhythm-count span{display:grid;place-items:center;min-height:38px;border:1px solid #dedede;border-radius:4px;font-weight:700;font-variant-numeric:tabular-nums;color:#555;background:#fff}.rhythm-count span:first-child{border-width:2px}.rhythm-count .is-beat{background:#202022;color:#fff;border-color:#202022}.rhythm-count span:first-child.is-beat{background:#b0002b;border-color:#b0002b}.rhythm-panel .btn{min-height:44px}@media(max-width:360px){.rhythm-count{gap:3px}.rhythm-count span{font-size:12px}}
+
+
+/* Stable player geometry: iframe dimensions cannot resize the lesson grid. */
+.study-content,.study-video-card,.study-video-host{min-width:0}
+.study-video-host{width:100%;aspect-ratio:16/9;min-height:200px;isolation:isolate}
+.study-video-host iframe{position:absolute;inset:0;width:100%;height:100%;max-width:100%;max-height:100%;border:0}
+.study-play-button[aria-busy="true"]{cursor:progress;opacity:.72}
+.study-playback-marker{margin-top:10px;justify-content:flex-start}
+.study-playback-marker>span{margin-right:auto}
+@media(max-width:900px){.study-video-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:680px){.study-video-host{border-radius:8px;box-shadow:none}.study-playback-marker{gap:6px}.study-playback-marker>span{flex-basis:100%}.study-playback-marker .btn{flex:1;min-width:0}}
