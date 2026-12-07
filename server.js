@@ -76,7 +76,14 @@ const readMentorRecommendations=row=>{
 const secret=process.env.ADMIN_PASSWORD;if(secret&&secret.length>=12&&!secret.startsWith('REPLACE_')&&!db.prepare("SELECT 1 FROM users WHERE role='admin'").get())db.prepare('INSERT INTO users(email,name,password_hash,role) VALUES(?,?,?,?)').run('admin@legwork.local','Admin',hashPassword(secret),'admin');else if(!secret)console.warn('Set ADMIN_PASSWORD in environment to create admin');
 if(prod&&!process.env.SITE_ORIGIN)throw Error('SITE_ORIGIN must be set to the HTTPS public origin in production');
 if(prod&&(!process.env.SESSION_SECRET||process.env.SESSION_SECRET.length<32||process.env.SESSION_SECRET.startsWith('REPLACE_')))throw Error('Set a unique SESSION_SECRET of at least 32 characters for production');
-app.disable('x-powered-by');app.use(helmet({referrerPolicy:{policy:'strict-origin-when-cross-origin'},contentSecurityPolicy:{directives:{defaultSrc:["'self'"],scriptSrc:["'self'"],styleSrc:["\u0027self\u0027","https://fonts.googleapis.com"],fontSrc:["\u0027self\u0027","https://fonts.gstatic.com"],styleSrcAttr:["\u0027unsafe-inline\u0027"],imgSrc:["'self'","data:","https:"],mediaSrc:["'self'","https:","blob:"],frameSrc:["'self'","https://www.youtube-nocookie.com"],formAction:["'self'","https://secure.wayforpay.com"],connectSrc:["'self'"],objectSrc:["'none'"],frameAncestors:["'none'"],upgradeInsecureRequests:prod?[]:null}}}));app.use((req,res,next)=>{res.setHeader('Permissions-Policy','camera=(), microphone=(), geolocation=(), display-capture=()');next()});app.use('/api/email/resend/webhook',express.raw({type:'application/json',limit:'64kb'}));app.use(express.json({limit:'100kb'}));
+app.disable('x-powered-by');app.use(helmet({referrerPolicy:{policy:'strict-origin-when-cross-origin'},contentSecurityPolicy:{directives:{defaultSrc:["'self'"],scriptSrc:["'self'"],styleSrc:["\u0027self\u0027","https://fonts.googleapis.com"],fontSrc:["\u0027self\u0027","https://fonts.gstatic.com"],styleSrcAttr:["\u0027unsafe-inline\u0027"],imgSrc:["'self'","data:","https:"],mediaSrc:["'self'","https:","blob:"],frameSrc:["'self'","https://www.youtube-nocookie.com"],formAction:["'self'","https://secure.wayforpay.com"],connectSrc:["'self'"],objectSrc:["'none'"],frameAncestors:["'none'"],upgradeInsecureRequests:prod?[]:null}}}));app.use((req,res,next)=>{res.setHeader('Permissions-Policy','camera=(), microphone=(), geolocation=(), display-capture=()');next()});app.use('/api/email/resend/webhook',express.raw({type:'application/json',limit:'64kb'}));
+// WayForPay's official SDK decodes the raw serviceUrl body as JSON, even if its
+// sender omits the MIME type or labels it as plain data. Scope that to this route.
+app.post('/api/payments/wayforpay/webhook',express.json({
+ limit:'64kb',
+ type:req=>!req.get('content-type')||/^(application\/json|text\/plain|application\/octet-stream)(?:\s*;|\s*$)/i.test(req.get('content-type'))
+}));
+app.use(express.json({limit:'100kb'}));
 // Prices are integer USD cents. Reject NaN, fractional/negative prices and
 // unrealistic values at creation just as strictly as at editing/checkout.
 const validCents=value=>Number.isSafeInteger(value)&&value>=0&&value<=100000000;
@@ -94,6 +101,14 @@ app.use('/api/auth',jsonRateLimit(30,15*60*1000));
 const apiReadLimiter=jsonRateLimit(1200,60*1000),apiWriteLimiter=jsonRateLimit(180,60*1000);
 app.use('/api',(req,res,next)=>{res.setHeader('X-Robots-Tag','noindex, nofollow');res.setHeader('Cache-Control','private, no-store');next()});
 app.use('/api',(req,res,next)=>['GET','HEAD','OPTIONS'].includes(req.method)?apiReadLimiter(req,res,next):apiWriteLimiter(req,res,next));
+// WayForPay can POST to returnUrl from the customer's browser. Ignore the
+// provider fields: this only moves to the authenticated, read-only status UI.
+app.route('/api/payments/wayforpay/return/:attemptId').get(paymentBrowserReturn).post(paymentBrowserReturn);
+function paymentBrowserReturn(req,res){
+ const {attemptId}=req.params;
+ if(!/^[1-9][0-9]{0,15}$/.test(attemptId)||!Number.isSafeInteger(Number(attemptId)))return res.status(404).json({error:'Invalid payment reference'});
+ return res.redirect(303,'/#/payment/'+attemptId);
+}
 const audit=registerSecurityAudit(app,db,{getUser:req=>current(req)});
 app.use('/api',(req,res,next)=>{
  if(['GET','HEAD','OPTIONS'].includes(req.method))return next();

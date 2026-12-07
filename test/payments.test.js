@@ -49,6 +49,18 @@ test('Payment approval requires authentic matching signed callback and is idempo
   assert.equal(checkout.body.price.usd_cents,16000);
   assert.equal(checkout.body.url,'https://secure.wayforpay.com/pay');
   assert.equal(checkout.body.fields.serviceUrl,base+'/api/payments/wayforpay/webhook');
+  assert.equal(checkout.body.fields.returnUrl,base+'/api/payments/wayforpay/return/'+attempt);
+  const returnPost=await fetch(checkout.body.fields.returnUrl,{
+   method:'POST',redirect:'manual',headers:{Origin:'https://secure.wayforpay.com'},
+   body:new URLSearchParams({transactionStatus:'Approved',orderReference:ref})
+  });
+  assert.equal(returnPost.status,303);
+  assert.equal(returnPost.headers.get('location'),'/#/payment/'+attempt);
+  const browserHome=await fetch(new URL(returnPost.headers.get('location'),base));
+  assert.equal(browserHome.status,200,'Return destination is a storefront page');
+  assert.equal((await fetch(checkout.body.fields.returnUrl,{redirect:'manual'})).status,303);
+  assert.equal((await response(base,'/api/payments/status/'+attempt,{cookie})).body.payment.status,'pending','Browser return never changes payment');
+  assert.equal((await response(base,'/api/lessons/2/watch',{cookie})).status,403,'Browser return never unlocks a lesson');
   assert.equal(checkout.body.fields.merchantDomainName,'merchant.example');
   assert.equal(checkout.body.fields.merchantSignature.length,32);
   assert.equal(JSON.stringify(checkout.body).includes(secret),false);
@@ -75,12 +87,31 @@ test('Payment approval requires authentic matching signed callback and is idempo
   assert.equal((await response(base,'/api/lessons/2/watch',{cookie})).status,403);
   assert.equal((await response(base,'/api/payments/wayforpay/webhook',{method:'POST',data:callback(ref,'6800.00','Pending')})).status,200);
   assert.equal((await response(base,'/api/payments/status/'+attempt,{cookie})).body.payment.status,'pending');
-  const approved=await response(base,'/api/payments/wayforpay/webhook',{method:'POST',data:callback(ref)});
+  const malformedRaw=await fetch(checkout.body.fields.serviceUrl,{method:'POST',body:'{not JSON'});
+  assert.equal(malformedRaw.status,400);
+  const oversizedRaw=await fetch(checkout.body.fields.serviceUrl,{method:'POST',body:' '.repeat(65*1024)});
+  assert.equal(oversizedRaw.status,413);
+  const oversizedJson=await fetch(checkout.body.fields.serviceUrl,{
+   method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({padding:' '.repeat(65*1024)})
+  });
+  assert.equal(oversizedJson.status,413);
+  const unsupportedRaw=await fetch(checkout.body.fields.serviceUrl,{
+   method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:JSON.stringify(callback(ref))
+  });
+  assert.equal(unsupportedRaw.status,403,'Unsupported MIME does not parse callback fields');
+  const rawApproved=await fetch(checkout.body.fields.serviceUrl,{method:'POST',body:Buffer.from(JSON.stringify(callback(ref)))});
+  const approved={status:rawApproved.status,body:await rawApproved.json()};
   assert.equal(approved.status,200);assert.equal(approved.body.status,'accept');assert.equal(approved.body.signature.length,32);
   assert.equal((await response(base,'/api/lessons/2/watch',{cookie})).status,200,'Signed approval unlocks lessons');
   const status=await response(base,'/api/payments/status/'+attempt,{cookie});assert.equal(status.body.payment.status,'approved');
   assert.equal((await response(base,'/api/payments/wayforpay/webhook',{method:'POST',data:callback(ref)})).status,200,'Duplicated callback is safely acknowledged');
   assert.equal((await response(base,'/api/payments/status/'+attempt,{cookie})).body.payment.status,'approved');
+  for(const type of ['text/plain; charset=UTF-8','application/octet-stream']){
+   const replay=await fetch(checkout.body.fields.serviceUrl,{
+    method:'POST',headers:{'Content-Type':type},body:JSON.stringify(callback(ref))
+   });
+   assert.equal(replay.status,200,'Equivalent provider JSON accepted as '+type);
+  }
   assert.equal((await response(base,'/api/payments/checkout',{method:'POST',cookie,data:{order_ids:[order.body.id]}})).status,409,'Paid orders cannot be charged again');
   assert.equal((await response(base,'/api/payments/wayforpay/webhook',{method:'POST',data:callback(ref,'6800.00','Declined')})).status,200);
   assert.equal((await response(base,'/api/payments/status/'+attempt,{cookie})).body.payment.status,'approved','Late decline cannot reverse confirmed payment');

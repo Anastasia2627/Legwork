@@ -6,6 +6,7 @@ import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
+import { tmpdir } from 'node:os';
 
 const root = path.resolve(import.meta.dirname, '..');
 const varsFile = path.join(root, '.dev.vars');
@@ -16,13 +17,15 @@ const vars = {
   SITE_ORIGIN: origin,
 };
 let server;
+let persistence;
 let log = '';
 const assert = (condition, message) => { if (!condition) throw new Error(message); };
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 try {
   await fs.writeFile(varsFile, Object.entries(vars).map(([k,v]) => k+'='+v).join('\n')+'\n',{mode:0o600,flag:'wx'});
-  server = spawn('npx', ['wrangler','dev','--ip','127.0.0.1','--port','8787'], {
+  persistence = await fs.mkdtemp(path.join(tmpdir(),'legwork-worker-smoke-'));
+  server = spawn('npx', ['wrangler','dev','--ip','127.0.0.1','--port','8787','--persist-to',persistence], {
     cwd: root, env: process.env, stdio: ['ignore','pipe','pipe'],
     // A separate POSIX process group ensures npx, wrangler and workerd all stop.
     detached: process.platform !== 'win32',
@@ -79,6 +82,15 @@ try {
   const denied = await fetch(origin+'/api/lessons/'+paidLesson.id+'/watch');
   assert(denied.status === 401, 'Paid lesson video exposed without authentication');
 
+  const payments = await fetch(origin+'/api/payments/config');
+  assert(payments.ok && (await payments.json()).enabled === false, 'Default local Worker payments should be disabled');
+  const browserReturn = await fetch(origin+'/api/payments/wayforpay/return/1', {
+    method:'POST',headers:{Origin:'https://secure.wayforpay.com'},
+    body:new URLSearchParams({transactionStatus:'Approved'}),redirect:'manual'
+  });
+  assert(browserReturn.status === 303 && browserReturn.headers.get('location') === '/#/payment/1',
+    'WayForPay return must navigate with GET to the private payment UI, even after a cross-site form POST');
+
   const email = await fetch(origin+'/api/email/config');
   assert(email.ok && (await email.json()).enabled === false, 'Unconfigured mail should be disabled');
 
@@ -118,4 +130,5 @@ try {
     server.unref();
   }
   await fs.rm(varsFile,{force:true});
+  if(persistence)await fs.rm(persistence,{recursive:true,force:true});
 }
