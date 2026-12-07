@@ -1,6 +1,6 @@
 # LEGWORK — UX/UI roadmap
 
-Last updated: 2026-12-06. This is the single operational backlog for the research list of 150 ideas. Work in ascending order within a phase, with dependencies and release gates taking precedence. No teacher content, ongoing moderation, new paid service, or owner action is required for the approved core scope. Do not invent lesson content, outcomes, reviews, ratings or discounts. Keep the established white/black/red editorial identity and EN/ES UI.
+Last updated: 2026-12-07. This is the single operational backlog for the research list of 150 ideas. Work in ascending order within a phase, with dependencies and release gates taking precedence. No teacher content, ongoing moderation, new paid service, or owner action is required for the approved core scope. Do not invent lesson content, outcomes, reviews, ratings or discounts. Keep the established white/black/red editorial identity and EN/ES UI.
 
 ## Status and release rules
 
@@ -28,7 +28,7 @@ Last updated: 2026-12-06. This is the single operational backlog for the researc
 - [x] P05 Personal notes autosave with clear saved/error/unsaved state, bounded data and no teacher sharing (106). Acceptance: recover draft after reload, no false saved indicator, explicit clear. Debounced autosave, flush on blur/pagehide/background/route cleanup, explicit manual retry and clear/undo; no writes when untouched. Storage errors are visible.
 - [x] P06 Personal daily practice plan from accessible lessons, time budget, repeat queue, user-selected goals (36, 52–55, 57, 61–64). Acceptance: explain selection, no unsupported technique ranking; empty library directs to free/owned lessons. Local preferences (10/20/40/60 min; continue, review, balanced). At most three authorized classes, listed duration within budget; longer/unknown duration clearly separate. No new server writes.
 - [x] P07 Activity calendar and weekly recap, separate opened/completed/manual practice, no mandatory streak or inflated minutes (40–42, 47, 56). Acceptance: local timezone, no invented history, no shame copy. Implemented 28-day device-local calendar, rolling seven-day unique opened/marked-complete classes and finished manual timers (not minutes); bounded per-account records, no server changes or historical backfill.
-- [ ] P08 Personal collections and training calendar (59, 147). Acceptance: rename/delete, local isolation, accessible lessons only for practice.
+- [x] P08 Personal collections and training calendar (59, 147). Acceptance: rename/delete, local isolation, accessible lessons only for practice. Candidate: collections and dated plans up to 90 days ahead; private device-local storage, no completion changes.
 - [ ] P09 Optional rhythm aid/metronome and eight-count (24, 25); explicit start, volume/mute, background pause, no claims about soundtrack BPM.
 - [ ] P10 Review progress map based on real completion and clearly labelled self-assessment (37–39, 45, 46, 48). No automatically inferred skill percentage.
 
@@ -98,11 +98,12 @@ Last updated: 2026-12-06. This is the single operational backlog for the researc
 | Study navigation and shelf controls audit | 87d7d7c0dd73784da7247a22599a5e6418e0922a | Verify 47705384445, Docker 47705384556, quality 47705384458, availability 47705384433 — success |
 | Progress and homework action separation | b549e617b67c6a69d3e4ff84e953541bc763ef73 | Docker 47706884847 and availability 47706884764 passed; Verify 47706884878 failed on old toast assertion; quality 47706884857 failed on admin login fixture (401) |
 | Final audit test corrections | 06e1a4371aad5e83e6755b1bea10d7fa94ec6098 | Verify 47707571833, Docker 47707571770, quality 47707571644 — success |
-| P07 practice activity | current commit | pending CI and deployed verification |
+| P07 practice activity | 450c3500eee803b6e98248bd352e61209b87ea3d | Verify 47708544479, quality 47708544488, Docker 47708544464, availability 47708544457 — success |
+| P08 collections and training calendar | candidate commit | pending CI and merge |
 
 ## Next action
 
-P01–P06 final audit green, including homework and security integration. P07 implemented; verify it fully before P08. V01 is a parallel research gate, not permission to weaken the policy. Update checkboxes and evidence in this file in the same commit as each completed batch. Keep deferred ideas visible instead of silently dropping them.
+P01–P06 final audit green, including homework and security integration. P07 CI green; P08 candidate implemented, verify and merge before P09. V01 is a parallel research gate, not permission to weaken the policy. Update checkboxes and evidence in this file in the same commit as each completed batch. Keep deferred ideas visible instead of silently dropping them.
 
 ### P01–P06 consolidation audit
 
@@ -121,3 +122,7 @@ P01–P06 final audit green, including homework and security integration. P07 im
 ### P07 activity
 
 - Local calendar dates at noon for date arithmetic; 28 rolling days, seven-day unique lesson counts, manual timer completions only, no time inferred. Undo removes completion markers from retained history. Device-local storage/account separation and bounded data, safe temporary fallback. Browser tests check empty and recorded activity; no new teacher workflow.
+
+### P08 collections and planning
+
+- Collapsible student library collections and overview training plans, current accessible classes only. Bounded per-account local storage (20 collections, 50 classes per collection, 100 dated plans), duplicate prevention, local date validation, visible storage errors. Removing plans or collections does not affect completion. Unavailable classes may be removed but not opened. EN/ES labels, native keyboard/touch controls, unit and browser regression coverage. No backend or owner workflow changes.
