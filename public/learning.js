@@ -39,6 +39,7 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,isCurrent=
  const privateHomework=typeof l.homework_url==='string'&&l.homework_url.startsWith('/api/learning/homework-files/');
  const content=l.content||{};
  const label=(en,es)=>spanish?es:en;
+ const durationLabel=value=>Number.isFinite(Number(value))&&Number(value)>0?Number(value)+' min':label('Duration not listed','Duración no indicada');
  const groupNames={prestart:label('Prestart','Preparación'),tutorial:label('Tutorial program','Programa de tutoriales'),unassigned:label('Lessons','Clases')};
  const hasGroups=lessons.some(row=>row.curriculum_group&&row.curriculum_group!=='unassigned');
  let lastGroup=null;
@@ -49,9 +50,9 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,isCurrent=
   return groupHeading+
   '<a class="study-lesson '+(row.id===l.id?'selected':'')+(row.accessible?'':' locked')+'" href="#/'+(row.accessible?'study':'lesson')+'/'+row.id+'"'+(row.id===l.id?' aria-current="page"':'')+'>'+
   '<span class="study-check">'+(row.completed?'✓':row.accessible?String(lessons.indexOf(row)+1):'🔒')+'</span>'+
-  '<span class="study-row-title"><b>'+htmlEscape(row.title)+'</b><small>'+row.duration+' min · '+htmlEscape(row.kind)+'</small></span></a>'
+  '<span class="study-row-title"><b>'+htmlEscape(row.title)+'</b><small>'+durationLabel(row.duration)+' · '+htmlEscape(row.kind)+'</small></span></a>'
  }).join('');
- const metadata='<span>'+htmlEscape(l.level)+'</span><span>'+htmlEscape(l.equipment||'Any support')+'</span><span>'+l.duration+' min</span>';
+ const metadata='<span>'+htmlEscape(l.level)+'</span><span>'+htmlEscape(l.equipment||'Any support')+'</span><span>'+durationLabel(l.duration)+'</span>';
  const videoList=(entries,kind)=>{
   if(!Array.isArray(entries)||!entries.length)return '';
   return '<div class="study-video-grid">'+entries.map((video,i)=>'<article class="study-video-card"><div class="study-video-host study-video-trigger" data-study-video="'+kind+'-'+i+'"><button type="button" class="study-play-button" aria-label="'+htmlEscape(label('Play ','Reproducir ')+video.title)+'"><span aria-hidden="true">▶</span><span>'+label('Play video','Reproducir vídeo')+'</span></button></div><h3>'+htmlEscape(video.title)+'</h3></article>').join('')+'</div>';
