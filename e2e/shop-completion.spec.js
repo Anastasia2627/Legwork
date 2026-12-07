@@ -565,3 +565,25 @@ test('A broken foreground promo offers retry without hiding the course page',asy
  await expect(feedback.getByRole('button',{name:'Retry video'})).toBeEnabled();
  await expect(page.locator('.legwork-signature-hero h1')).toBeVisible();
 });
+
+
+test('Account keeps owned classes available when optional services fail and disables payment actions',async({page})=>{
+ await setup(page);
+ await page.route('**/api/me',r=>r.fulfill({json:{user:{id:99,name:'Student',role:'student'}}}));
+ await page.route('**/api/dashboard',r=>r.fulfill({json:{enrollments:[],lessonAccess:[1],progress:[],mentorships:[],orders:[{id:90,kind:'lesson',item_id:3,amount:1299,status:'pending'}]}}));
+ await page.route('**/api/account/achievements',r=>r.fulfill({status:503,json:{error:'Unavailable'}}));
+ await page.route('**/api/account/homework-reviews',r=>r.fulfill({json:{reviews:[]}}));
+ await page.route('**/api/account/certificates',r=>r.fulfill({json:{certificates:[]}}));
+ await page.route('**/api/account/email-status',r=>r.fulfill({json:{verified:true,verification_required:true}}));
+ await page.route('**/api/payments/config',r=>r.fulfill({json:{enabled:true,rate_uah_per_usd:'42.00'}}));
+ await page.route('**/api/payments/mine',r=>r.fulfill({status:503,json:{error:'Unavailable'}}));
+ await page.goto('/#/account');
+ await expect(page.locator('.account-partial-warning')).toBeVisible();
+ await expect(page.locator('.account-continue')).toContainText(lessons[0].title);
+ await expect(page.locator('.account-order-row')).toContainText('Payment status temporarily unavailable');
+ await expect(page.locator('[data-cancel-order]')).toHaveCount(0);
+ await expect(page.locator('#beginPayment')).toHaveCount(0);
+ await expect(page.getByText('Payment information is temporarily unavailable.',{exact:false})).toBeVisible();
+ await page.locator('.cabinet-nav [data-tab=lessons]').click();
+ await expect(page.locator('#studentLibraryMount')).toContainText(lessons[0].title);
+});
