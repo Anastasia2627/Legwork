@@ -286,3 +286,25 @@ test('Catalog shows only server-confirmed lesson ownership, including direct and
  await expect(page.locator('.lesson-detail-purchase [data-cart="1"]')).toBeVisible();
  await expect(page.locator('.lesson-detail-purchase [data-catalog-owned]')).toHaveCount(0);
 });
+
+
+test('Related bundle shows current savings and excludes overlap or confirmed ownership',async({page})=>{
+ await setup(page);
+ await page.route('**/api/bundles',r=>r.fulfill({json:{bundles:[{...bundles[0],original_price:99999}]}}));
+ await page.goto('/#/lesson/1');
+ const offer=page.locator('[data-bundle-recommendation]');
+ await expect(offer).toContainText('Save $4.99');
+ await expect(offer).not.toContainText('$999');
+ await expect(page.locator('#cartCount')).toHaveText('0');
+ await page.goto('/#/bundle/10');
+ await expect(page.locator('.bundle-detail-price')).toContainText('$24.99');
+ await expect(page.locator('.bundle-detail-price')).not.toContainText('$999');
+ await page.locator('.lesson-detail-purchase [data-cart-bundle="10"]').click();
+ await page.goto('/#/lesson/1');
+ await expect(offer).toHaveCount(0);
+ await page.route('**/api/me',r=>r.fulfill({json:{user:{id:99,name:'Student',role:'student'}}}));
+ await page.route('**/api/dashboard',r=>r.fulfill({json:{enrollments:[],lessonAccess:[2]}}));
+ await page.evaluate(()=>localStorage.removeItem('legwork_bundle_cart'));
+ await page.reload();
+ await expect(offer).toHaveCount(0);
+});

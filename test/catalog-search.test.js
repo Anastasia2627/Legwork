@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {catalogSearch,exactCatalogFacet} from '../public/catalog-search.js';
+import {catalogSearch,exactCatalogFacet,bundlePriceComparison,recommendBundle} from '../public/catalog-search.js';
 test('catalog matches words in any order with accents ignored',()=>{
  assert.equal(catalogSearch('flow leg')('Leg Wave Flow'),true);
  assert.equal(catalogSearch('preparacion')('Preparación'),true);
@@ -16,4 +16,26 @@ test('training focus filter does not accidentally include a different focus',()=
  assert.equal(exactCatalogFacet('Feet, Hip mobility','feet'),true);
  assert.equal(exactCatalogFacet('Footwork, Hips','Foot'),false);
  assert.equal(exactCatalogFacet('Preparación, Hips','preparacion'),true);
+});
+
+
+test('Bundle comparisons use current individual prices and never stored original prices',()=>{
+ const rows=[{id:1,price:1000},{id:2,price:2000}];
+ const b={id:1,lesson_ids:[1,2],price:2500,original_price:9000};
+ assert.equal(bundlePriceComparison(b,rows).savings,500);
+ assert.equal(bundlePriceComparison(b,rows,{owns:l=>l.id===1}).savings,0);
+ assert.equal(bundlePriceComparison(b,[rows[0]]),null);
+ assert.equal(bundlePriceComparison({...b,lesson_ids:[1,1]},rows),null);
+});
+test('Recommendations reject owned, free, overlapping, missing and non-saving bundles',()=>{
+ const rows=[{id:1,price:1000},{id:2,price:2000},{id:3,price:3000},{id:4,price:1000,free:1}];
+ const a={id:1,lesson_ids:[1,2],price:2500};
+ const b={id:2,lesson_ids:[1,3],price:3000};
+ const c={id:3,lesson_ids:[1,4],price:500};
+ assert.equal(recommendBundle(1,[a,b,c],rows).bundle.id,2);
+ assert.equal(recommendBundle(1,[a,b,c],rows,{owns:l=>l.id===3}).bundle.id,1);
+ assert.equal(recommendBundle(1,[a,b,c],rows,{cart:[3]}).bundle.id,1);
+ assert.equal(recommendBundle(1,[a,b,c],rows,{bundleCart:[1]}),null);
+ assert.equal(recommendBundle(1,[{...a,price:3000}],rows),null);
+ assert.equal(recommendBundle(1,[a],rows,{owns:l=>l.id===1}),null);
 });

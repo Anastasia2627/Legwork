@@ -11,3 +11,27 @@ export function catalogSearch(query){
   return terms.every(term=>term.startsWith('#')?term.length>1&&tagSet.has(term.slice(1)):haystack.includes(term));
  };
 }
+
+
+// Compare to the current individual catalog, never the stored marketing price.
+export function bundlePriceComparison(bundle,lessons,{owns=()=>false}={}){
+ const ids=bundle?.lesson_ids;
+ if(!Array.isArray(ids)||ids.length<2||new Set(ids).size!==ids.length||
+  !Number.isSafeInteger(bundle.price)||bundle.price<0)return null;
+ const byId=new Map(lessons.map(l=>[l.id,l]));
+ const rows=ids.map(id=>byId.get(id));
+ if(rows.some(l=>!l||!Number.isSafeInteger(l.price)||l.price<0))return null;
+ const separate=rows.reduce((sum,l)=>sum+(l.free||owns(l)?0:l.price),0);
+ if(!Number.isSafeInteger(separate))return null;
+ return {separate,savings:Math.max(0,separate-bundle.price),rows};
+}
+
+export function recommendBundle(lessonId,bundles,lessons,{owns=()=>false,cart=[],bundleCart=[]}={}){
+ const blocked=new Set(cart.filter(id=>id!==lessonId));
+ for(const b of bundles)if(bundleCart.includes(b.id))for(const id of b.lesson_ids||[])blocked.add(id);
+ return bundles.filter(b=>b.lesson_ids?.includes(lessonId)&&!bundleCart.includes(b.id)&&!b.lesson_ids.some(id=>blocked.has(id)))
+  .map(bundle=>({bundle,comparison:bundlePriceComparison(bundle,lessons,{owns})}))
+  .filter(({comparison})=>comparison&&comparison.savings>0&&!comparison.rows.some(l=>l.free||owns(l)))
+  .map(({bundle,comparison})=>({bundle,savings:comparison.savings,separate:comparison.separate}))
+  .sort((a,b)=>b.savings-a.savings||a.bundle.price-b.bundle.price||a.bundle.id-b.bundle.id)[0]||null;
+}
