@@ -334,7 +334,37 @@ function setupPublicPreviews(){
   host.addEventListener('click',stop);
  }
 }
-function layout(markup){closeQuickPreview();stopHoverPreviews();document.querySelector('.study-content')?._releasePlayback?.();closeShopFilters(false);const offline=state.serviceIssue?'<div class="site-service-notice" role="status">'+t('Some school services are temporarily unavailable. You can still explore the school; account and purchase features may need attention.','Algunos servicios no están disponibles temporalmente. Puedes explorar la escuela; el acceso y las compras pueden verse afectados.')+'</div>':'';app.innerHTML=offline+markup;syncHeader();syncFooterLinks();translatePage(app,state.lang);syncBagButtons();translatePage(document.querySelector('footer'),state.lang);refreshMeta();setupRailControls();setupPublicPreviews()}
+// Public marketing media can fail independently of the school API.
+function setupPromoRecovery(){
+ for(const video of app.querySelectorAll('.public-promo video, .home-hero-video, video.home-gallery-media, video.home-review-img')){
+  const source=video.querySelector('source'),controls=video.controls;
+  let feedback=null;
+  const clear=()=>{feedback?.remove();feedback=null};
+  const fail=()=>{
+   if(!video.isConnected)return;
+   if(!controls){
+    // Keep the poster (if present) and decorative layout; never show a broken player.
+    video.pause();video.hidden=true;video.style.display='none';
+    if(video.poster){
+     const image=document.createElement('img');image.className=video.className==='home-hero-video'?'home-hero-photo':video.className;image.alt='';image.src=video.poster;video.after(image);
+     video.remove();
+    }
+    return;
+   }
+   if(feedback)return;
+   feedback=document.createElement('div');feedback.className='promo-video-recovery';feedback.setAttribute('role','status');
+   const message=document.createElement('span');message.textContent=t('Video unavailable. Try loading it again.','Vídeo no disponible. Intenta cargarlo de nuevo.');
+   const retry=document.createElement('button');retry.type='button';retry.className='btn btn-small btn-outline';retry.textContent=t('Retry video','Reintentar vídeo');
+   retry.addEventListener('click',()=>{clear();video.load();video.play().catch(()=>{if(video.error)fail()})});
+   feedback.append(message,retry);video.after(feedback);
+  };
+  video.addEventListener('error',fail);
+  source?.addEventListener('error',fail);
+  video.addEventListener('playing',clear);
+  if(video.error)fail();
+ }
+}
+function layout(markup){closeQuickPreview();stopHoverPreviews();document.querySelector('.study-content')?._releasePlayback?.();closeShopFilters(false);const offline=state.serviceIssue?'<div class="site-service-notice" role="status">'+t('Some school services are temporarily unavailable. You can still explore the school; account and purchase features may need attention.','Algunos servicios no están disponibles temporalmente. Puedes explorar la escuela; el acceso y las compras pueden verse afectados.')+'</div>':'';app.innerHTML=offline+markup;syncHeader();syncFooterLinks();translatePage(app,state.lang);syncBagButtons();translatePage(document.querySelector('footer'),state.lang);refreshMeta();setupRailControls();setupPublicPreviews();setupPromoRecovery()}
 function renderCatalogLoading(){layout(section(t('Loading classes','Cargando clases'),'<div class="account-skeleton" role="status" aria-label="'+t('Loading classes','Cargando clases')+'"><span></span><span></span><span></span></div>'))}
 function renderCatalogUnavailable(){layout(section(t('Classes are temporarily unavailable','Las clases no están disponibles temporalmente'),'<p role="alert">'+t('We could not retrieve the catalog. Please try again.','No pudimos obtener el catálogo. Inténtalo de nuevo.')+'</p><button type="button" class="btn btn-outline" data-catalog-retry="1">'+t('Try again','Reintentar')+'</button>'))}
 function section(title,content,kicker='',cls=''){return '<section class="section '+cls+'"><div class="section-inner">'+(kicker?'<p class="eyebrow">'+kicker+'</p>':'')+(title?'<h2>'+title+'</h2>':'')+content+'</div></section>'}
