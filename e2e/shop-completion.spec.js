@@ -454,3 +454,49 @@ test('Password reset validates matching passwords and keeps server errors inline
  await expect(form.getByRole('alert')).toHaveText('Reset link expired');
  expect(count).toBe(1);
 });
+
+
+test('Flagship title matches the published catalog on home and course pages',async({page})=>{
+ await setup(page);
+ await page.goto('/#/');
+ await expect(page.locator('.home-program-primary').getByRole('img',{name:'Legwork Lab'})).toBeVisible();
+ await page.locator('.home-program-primary').click();
+ await expect(page.locator('.course-hero-copy').getByRole('img',{name:'Legwork Lab'})).toBeVisible();
+ await expect(page.locator('.course-sticky-title')).toHaveText('Legwork Lab');
+});
+
+test('Mobile new student can register from a demo, confirm email, and return to its classroom',async({page})=>{
+ await page.setViewportSize({width:360,height:780});
+ await setup(page);
+ const demo={...lessons[0],id:24,slug:'legwork-lab',title:'Lesson 8 · Leg Throw Over the Pole (Free Demo)',free:1,price:0};
+ const student={id:99,name:'Demo student',role:'student'};
+ let signedIn=false,confirmed=false,registrations=0,plays=0;
+ await page.route('**/api/me',r=>r.fulfill({json:{user:signedIn?student:null}}));
+ await page.route('**/api/lessons',r=>r.fulfill({json:{lessons:[demo,...lessons]}}));
+ await page.route('**/api/email/config',r=>r.fulfill({json:{enabled:true,registration_open:true}}));
+ await page.route('**/api/auth/register',r=>{registrations++;signedIn=true;return r.fulfill({json:{user:student}})});
+ await page.route('**/api/auth/verify-email',r=>{confirmed=true;return r.fulfill({json:{message:'Email confirmed'}})});
+ await page.route('**/api/learning/24',r=>r.fulfill({json:{lesson:{...demo,completed:false,homework_url:'',content:{},video_available:true},course:{...course,tier:'self'},syllabus:[{...demo,accessible:true,completed:false}]}}));
+ await page.route('**/api/learning/24/materials',r=>r.fulfill({json:{materials:[]}}));
+ await page.route('**/api/account/activity',r=>r.fulfill({json:{ok:true}}));
+ await page.route('**/api/learning/24/playback',r=>{plays++;return r.fulfill({json:{lease_id:'a'.repeat(32),watermark:'LGW-'+'A'.repeat(20),provider:'youtube',video_id:'abcdefghijk',ttl_ms:90000}})});
+ await page.route('https://www.youtube-nocookie.com/**',r=>r.fulfill({contentType:'text/html',body:'<html>Test player</html>'}));
+ await page.goto('/course#/lesson/24');
+ await page.locator('[data-watch="24"]').click();
+ await page.locator('#authForm a[href="#/register"]').click();
+ await page.locator('#authForm [name=name]').fill('Demo student');
+ await page.locator('#authForm [name=email]').fill('demo@example.org');
+ await page.locator('#authForm [name=password]').fill('fixture-password-123');
+ await page.locator('#authForm button[type=submit]').click();
+ await expect(page).toHaveURL(/#\/study\/24/);
+ await expect(page.locator('.study-title')).toHaveText(demo.title);
+ await page.goto('/#/verify-email/'+'a'.repeat(64));
+ await page.getByRole('link',{name:'Continue to your free lesson'}).click();
+ await expect(page).toHaveURL(/#\/lesson\/24/);
+ await page.locator('[data-watch="24"]').click();
+ await page.locator('#studyVideoHost button').click();
+ await expect(page.locator('#studyVideoHost iframe')).toHaveAttribute('src',/youtube-nocookie\.com\/embed\/abcdefghijk/);
+ expect(registrations).toBe(1);
+ expect(confirmed).toBe(true);
+ expect(plays).toBe(1);
+});
