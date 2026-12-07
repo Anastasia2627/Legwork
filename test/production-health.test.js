@@ -99,3 +99,29 @@ test('Pre-launch expectations and private cache headers are enforced without wri
  }})});
  assert.equal(result.ok,false);assert.match(result.checks.find(x=>x.path==='/api/email/config').reason,/configuration is missing/);assert.match(result.checks.find(x=>x.path==='/api/payments/config').reason,/before approved launch/);assert.match(result.checks.find(x=>x.path==='/api/account/sessions').reason,/no-store/);
 });
+
+
+test('Prelaunch probe validates the designated free demo, registration and anonymous classroom boundaries',async()=>{
+ const seen=[];
+ const demo={id:24,slug:'legwork-lab',free:1,duration:11,public_preview_url:'https://media.example.org/demo.mp4'};
+ const overrides={
+  '/api/lessons':json({lessons:[demo,{id:2,free:false}]}),
+  '/course':html(),'/shop':html(),'/mentorship':html(),'/api/me':json({user:null}),
+  '/api/learning/24':json({},401),'/api/learning/24/materials':json({},401),
+  '/api/learning/2':json({},401),'/api/learning/2/materials':json({},401)
+ };
+ const result=await probeSchool('https://legwork.example/',{fetchImpl:fakeFetch({overrides,seen}),delayMs:0,requireDemoReady:true});
+ assert.equal(result.ok,true);
+ assert.deepEqual(result.checks.find(x=>x.path==='demo-lesson-24-metadata').summary,{duration_minutes:11,public_preview_configured:true});
+ assert.ok(!JSON.stringify(result).includes('media.example.org'));
+ assert.ok(seen.every(x=>x.options.method==='GET'));
+ const broken=await probeSchool('https://legwork.example/',{delayMs:0,requireDemoReady:true,fetchImpl:fakeFetch({overrides:{
+  ...overrides,'/api/lessons':json({lessons:[{...demo,duration:0},{id:2,free:false}]}),
+  '/api/email/config':json({...records['/api/email/config'],registration_open:false}),
+  '/api/learning/2':json({lesson:{private:true}},200)
+ }})});
+ assert.equal(broken.ok,false);
+ assert.match(broken.checks.find(x=>x.path==='demo-lesson-24-metadata').reason,/missing or zero/);
+ assert.match(broken.checks.find(x=>x.path==='/api/email/config').reason,/registration is closed/);
+ assert.match(broken.checks.find(x=>x.path==='/api/learning/2').reason,/access unexpectedly allowed/);
+});
