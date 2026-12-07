@@ -308,3 +308,37 @@ test('Related bundle shows current savings and excludes overlap or confirmed own
  await page.reload();
  await expect(offer).toHaveCount(0);
 });
+
+
+test('Mobile quick preview is explicit, public-only, closable and leaves catalog filters intact',async({page})=>{
+ await setup(page);
+ await page.setViewportSize({width:360,height:780});
+ await page.emulateMedia({reducedMotion:'reduce'});
+ const publicUrl='https://media.example.org/approved-teaser.mp4';
+ const secondUrl='https://media.example.org/another-teaser.webm';
+ let paidRequests=0;
+ await page.route('**/api/lessons',r=>r.fulfill({json:{lessons:lessons.map(l=>({...l,public_preview_url:l.id===1?publicUrl:l.id===2?secondUrl:'https://media.example.org/private-youtube',video_url:'https://media.example.org/private.mp4'}))}}));
+ await page.route('https://media.example.org/**',r=>{if(r.request().url().includes('private'))paidRequests++;return r.abort()});
+ await page.goto('/#/shop?sort=title');
+ const first=page.locator('[data-quick-preview="1"]'),second=page.locator('[data-quick-preview="2"]');
+ await expect(first).toBeVisible();
+ await expect(page.locator('[data-quick-preview="3"]')).toHaveCount(0);
+ await expect(page.locator('.quick-preview-panel')).toHaveCount(0);
+ await first.focus();await page.keyboard.press('Enter');
+ const panel=page.locator('.quick-preview-panel');
+ await expect(panel.locator('video')).toHaveAttribute('src',publicUrl);
+ await expect(panel.locator('video')).toHaveAttribute('preload','none');
+ expect(await panel.locator('video').evaluate(v=>v.paused)).toBe(true);
+ await expect(first).toHaveAttribute('aria-expanded','true');
+ await second.click();
+ await expect(panel).toHaveCount(1);
+ await expect(panel.locator('video')).toHaveAttribute('src',secondUrl);
+ await expect(first).toHaveAttribute('aria-expanded','false');
+ await panel.getByRole('button',{name:'Close preview'}).click();
+ await expect(second).toBeFocused();
+ await expect(panel).toHaveCount(0);
+ await expect(page.locator('#shopSort')).toHaveValue('title');
+ await first.click();await page.locator('#cartBtn').click();
+ await expect(panel).toHaveCount(0);
+ expect(paidRequests).toBe(0);
+});

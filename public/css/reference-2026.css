@@ -897,3 +897,15 @@ body:has(.ref-mentor-hero) .ref-prices .price-card.featured{border:2px solid var
 .home-experience-list li strong{font-size:14px;overflow-wrap:anywhere}
 .home-experience-list li span{font-size:13px;white-space:normal}
 .home-tabs [role="tab"]:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+
+
+/* Explicit public previews stay inside the card; no custom player or paid media. */
+.quick-preview-toggle,.quick-preview-close{background:transparent;color:inherit;border:1px solid currentColor;border-radius:3px;font:600 12px/1.35 var(--font-body);padding:8px 10px;min-height:44px;cursor:pointer;text-align:start;white-space:normal;overflow-wrap:anywhere}
+.quick-preview-toggle{align-self:flex-start;margin-top:8px;max-width:100%}
+.quick-preview-toggle[aria-expanded="true"]{background:#202022;color:#fff}
+.quick-preview-panel{display:grid;gap:8px;min-width:0;width:100%;margin-top:8px}
+.quick-preview-panel video{display:block;max-width:100%;width:100%;aspect-ratio:16/9;object-fit:contain;background:#202022}
+.quick-preview-status{font-size:12px;overflow-wrap:anywhere}
+.quick-preview-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;font-size:12px}
+.quick-preview-actions a{overflow-wrap:anywhere;max-width:100%;padding:10px 0;text-decoration:underline}
+.quick-preview-toggle:focus-visible,.quick-preview-close:focus-visible{outline:2px solid var(--red);outline-offset:2px}
