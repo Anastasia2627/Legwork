@@ -550,3 +550,18 @@ test('Lesson navigation reuses playback identity even while previous stop is del
   expect(requests[1]).toBe(requests[0]);
  }finally{releaseStop()}
 });
+
+
+test('A broken foreground promo offers retry without hiding the course page',async({page})=>{
+ await setup(page);
+ await page.route('**/api/media',r=>r.fulfill({json:{assets:{course_hero_video:{type:'video',url:'https://media.example.org/course.mp4',alt:'Course video'}}}}));
+ await page.route('https://media.example.org/course.mp4',r=>r.abort());
+ await page.goto('/#/course');
+ const video=page.locator('.course-hero-layout .public-promo video');
+ await expect(video).toBeVisible();
+ await video.evaluate(el=>el.dispatchEvent(new Event('error')));
+ const feedback=page.locator('.course-hero-layout .promo-video-recovery');
+ await expect(feedback).toBeVisible();
+ await expect(feedback.getByRole('button',{name:'Retry video'})).toBeEnabled();
+ await expect(page.locator('.legwork-signature-hero h1')).toBeVisible();
+});
