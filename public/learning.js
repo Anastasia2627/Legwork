@@ -245,6 +245,22 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,isCurrent=
  }
  if(hasStructured)document.querySelector('.study-content')?.classList.add('has-structured-content');
  let savingProgress=false;
+ // A lost response does not prove a write failed. Bound the wait, retain the
+ // draft and never automatically repeat a homework or completion mutation.
+ const studyWrite=async(run,timeout=18000)=>{
+  const controller=new AbortController();
+  const deadline=setTimeout(()=>controller.abort(),timeout);
+  try{return await run(controller.signal)}
+  catch(error){
+   if(controller.signal.aborted)throw Error(label('The request timed out. Your changes may have been saved. Check your lesson before submitting again.','Se agotó el tiempo de espera. Es posible que se hayan guardado los cambios. Comprueba tu clase antes de volver a enviar.'));
+   throw error;
+  }finally{clearTimeout(deadline)}
+ };
+ const progressStatus=el('p',{className:'study-player-status study-save-status',role:'status',hidden:''});
+ const homeworkStatus=el('p',{className:'study-player-status study-save-status',role:'status',hidden:''});
+ screen.querySelector('.study-controls')?.after(progressStatus);
+ screen.querySelector('.study-homework')?.append(homeworkStatus);
+ const showSaveStatus=(node,message)=>{if(!currentView()||!node.isConnected)return;node.textContent=message;node.hidden=!message};
  const lockHomework=()=>{
   const controls=[...screen.querySelectorAll('#studyComplete,#studyHomeworkForm button[type="submit"],#studyFileUploadForm button[type="submit"],#studyDeleteHomeworkFile')];
   const prior=controls.map(button=>button.disabled);
@@ -263,10 +279,13 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,isCurrent=
   if(savingProgress)return;
   savingProgress=true;
   const unlock=lockHomework();
+  const target=Object.hasOwn(patch,'homework_url')?homeworkStatus:progressStatus;
+  showSaveStatus(target,label('Saving…','Guardando…'));
   try{
-   const result=await api('/progress/'+l.id,'POST',patch);
+   const result=await studyWrite(signal=>api('/progress/'+l.id,'POST',patch,{signal}));
    if(!screen.isConnected||!currentView())return;
-   const completed=result.completed===true,homework_url=String(result.homework_url||'');
+   if(result?.ok!==true||typeof result.completed!=='boolean'||typeof result.homework_url!=='string')throw Error(label('The saved state could not be confirmed. Check your lesson before submitting again.','No se pudo confirmar el estado guardado. Comprueba tu clase antes de volver a enviar.'));
+   const completed=result.completed,homework_url=result.homework_url;
    if(Object.hasOwn(patch,'completed'))practice?.activity?.record(completed?'completed':'undo',Number(l.id));
    if((privateHomework||homework_url.startsWith('/api/learning/homework-files/'))&&homework_url!==l.homework_url){await refreshAtSamePosition()}
    else{
@@ -281,8 +300,11 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,isCurrent=
     const status=screen.querySelector('.study-current-state');if(status){status.classList.toggle('is-complete',completed);status.textContent=completed?label('✓ Completed','✓ Completada'):label('To complete','Por completar')}
     const control=screen.querySelector('#studyComplete');if(control){control.classList.toggle('btn-outline',completed);control.classList.toggle('btn-red',!completed);control.textContent=completed?label('✓ Completed · Undo','✓ Completada · Desmarcar'):label('Mark as completed','Marcar como completada')}
    }
-   if(isCurrent())notice(Object.hasOwn(patch,'homework_url')?label('Homework link saved','Enlace de tarea guardado'):label('Progress saved','Progreso guardado'));
-  }finally{savingProgress=false;unlock()}
+   const message=Object.hasOwn(patch,'homework_url')?label('Homework link saved','Enlace de tarea guardado'):label('Progress saved','Progreso guardado');
+   showSaveStatus(target,message);
+   if(currentView())notice(message);
+  }catch(error){showSaveStatus(target,error.message);if(currentView())notice(error.message)}
+  finally{savingProgress=false;unlock()}
  };
  const syllabusToggle=document.getElementById('toggleSyllabus'),sidebar=document.getElementById('studySidebar');
  syllabusToggle?.addEventListener('click',()=>{
@@ -309,23 +331,29 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,isCurrent=
   if(!file){notice(spanish?'Selecciona un archivo':'Choose a file');return}
   if(file.size>1024*1024){notice(spanish?'Máximo 1 MB':'File limit is 1 MiB');return}
   if(savingProgress)return;savingProgress=true;const unlock=lockHomework();
+  showSaveStatus(homeworkStatus,label('Uploading attachment…','Subiendo archivo…'));
   try{
-   const response=await fetch('/api/learning/'+l.id+'/homework-file',{method:'POST',
-    credentials:'same-origin',headers:{'Content-Type':file.type,'Origin':location.origin},body:file});
-   const result=await response.json().catch(()=>({}));
-   if(!response.ok)throw Error(result.error||'Attachment upload failed');
+   await studyWrite(async signal=>{
+    const response=await fetch('/api/learning/'+l.id+'/homework-file',{method:'POST',
+     credentials:'same-origin',headers:{'Content-Type':file.type},body:file,signal});
+    const result=await response.json().catch(error=>{if(error.name==='AbortError')throw error;return {}});
+    if(!response.ok)throw Error(result.error||label('Attachment upload failed','No se pudo subir el archivo'));
+    if(result.ok!==true||typeof result.homework_url!=='string')throw Error(label('Upload could not be confirmed. Check your lesson before uploading again.','No se pudo confirmar la subida. Comprueba tu clase antes de volver a subir el archivo.'));
+   },30000);
    await refreshAtSamePosition();
-   if(isCurrent())notice(spanish?'Archivo guardado':'Private homework attachment saved');
-  }catch(error){if(isCurrent())notice(error.message)}finally{savingProgress=false;unlock()}
+   if(currentView())notice(label('Private homework attachment saved','Archivo privado guardado'));
+  }catch(error){showSaveStatus(homeworkStatus,error.message);if(currentView())notice(error.message)}finally{savingProgress=false;unlock()}
  });
  document.getElementById('studyDeleteHomeworkFile')?.addEventListener('click',async()=>{
   if(savingProgress||!window.confirm(spanish?'¿Eliminar el archivo enviado?':'Remove this submitted private file?'))return;
   savingProgress=true;const unlock=lockHomework();
+  showSaveStatus(homeworkStatus,label('Removing attachment…','Eliminando archivo…'));
   try{
-   await api('/learning/'+l.id+'/homework-file','DELETE');
+   const result=await studyWrite(signal=>api('/learning/'+l.id+'/homework-file','DELETE',undefined,{signal}));
+   if(result?.ok!==true)throw Error(label('Removal could not be confirmed. Check your lesson before trying again.','No se pudo confirmar la eliminación. Comprueba tu clase antes de volver a intentarlo.'));
    await refreshAtSamePosition();
-   if(isCurrent())notice(spanish?'Archivo eliminado':'Private attachment removed');
-  }catch(error){if(isCurrent())notice(error.message)}finally{savingProgress=false;unlock()}
+   if(currentView())notice(label('Private attachment removed','Archivo privado eliminado'));
+  }catch(error){showSaveStatus(homeworkStatus,error.message);if(currentView())notice(error.message)}finally{savingProgress=false;unlock()}
  });
 
  try{await api('/account/activity','POST',{lesson_id:l.id})}catch{/* Viewing is still permitted when activity tracking is unavailable. */}
