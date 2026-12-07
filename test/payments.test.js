@@ -136,8 +136,10 @@ test('Payment approval requires authentic matching signed callback and is idempo
 },{timeout:20000});
 
 test('Payment readiness fails closed, redacts secrets and keeps callback processing during pause',()=>{
- const values={NODE_ENV:'production',SITE_ORIGIN:'https://school.example',WAYFORPAY_DOMAIN:'merchant.example',WAYFORPAY_MERCHANT_ACCOUNT:merchant,WAYFORPAY_SECRET_KEY:secret,WAYFORPAY_UAH_PER_USD:'42.50',PAYMENT_PROVIDER:'wayforpay'};
+ const values={NODE_ENV:'production',SITE_ORIGIN:'https://school.example',WAYFORPAY_DOMAIN:'merchant.example',WAYFORPAY_MERCHANT_ACCOUNT:merchant,WAYFORPAY_SECRET_KEY:secret,WAYFORPAY_UAH_PER_USD:'42.50',PAYMENT_PROVIDER:'wayforpay',WAYFORPAY_CHECKOUT_PAUSED:'false'};
  const ready=paymentReadiness(values);assert.equal(ready.enabled,true);assert.equal(ready.callbacks_enabled,true);
+ const missingPause=paymentReadiness({...values,WAYFORPAY_CHECKOUT_PAUSED:undefined});assert.equal(missingPause.enabled,false);assert.equal(missingPause.callbacks_enabled,true);
+ const development=paymentReadiness({...values,NODE_ENV:'development',WAYFORPAY_MERCHANT_ACCOUNT:'test_merchant'});assert.equal(development.callbacks_enabled,false);
  assert.equal(paymentReadiness({...values,PAYMENT_PROVIDER:'disabled'}).enabled,false);
  assert.equal(paymentReadiness({...values,WAYFORPAY_DOMAIN:'https://merchant.example'}).enabled,false);
  assert.equal(paymentReadiness({...values,SITE_ORIGIN:'https://school.example/path'}).enabled,false);
@@ -149,7 +151,7 @@ test('Payment readiness fails closed, redacts secrets and keeps callback process
 
 test('Public WayForPay test credentials cannot enable production checkout or callbacks',()=>{
  const values={NODE_ENV:'production',SITE_ORIGIN:'https://school.example',WAYFORPAY_DOMAIN:'merchant.example',WAYFORPAY_MERCHANT_ACCOUNT:'test_merch_n1',WAYFORPAY_SECRET_KEY:'fixture-secret-not-real',WAYFORPAY_UAH_PER_USD:'42.50',PAYMENT_PROVIDER:'wayforpay'};
- for(const merchant of ['test_merch_n1','TEST_MERCH_N2','test_merch_p2p','p2p_credit']){
+ for(const merchant of ['test_merch_n1','TEST_MERCH_N2','test_merch_p2p','test_merchant','p2p_credit']){
   const result=paymentReadiness({...values,WAYFORPAY_MERCHANT_ACCOUNT:merchant});
   assert.equal(result.enabled,false);assert.equal(result.callbacks_enabled,false);assert.ok(result.issues.includes('production_merchant'));
  }

@@ -15,7 +15,7 @@ const PUBLIC_ENDPOINTS=[
  {path:'/api/email/config',kind:'email-config'},
  {path:'/api/payments/config',kind:'payment-config'},
 ];
-const PRIVATE_ENDPOINTS=['/api/dashboard','/api/admin/overview','/api/admin/email-outbox','/api/admin/payments/readiness','/api/admin/mfa/status'];
+const PRIVATE_ENDPOINTS=['/api/dashboard','/api/admin/overview','/api/admin/email-outbox','/api/admin/payments/readiness','/api/admin/mfa/status','/api/account/email-status','/api/account/sessions','/api/payments/mine','/api/admin/security-audit','/api/admin/backup','/api/admin/recovery'];
 const MAX_PAYLOAD_BYTES=512_000;
 
 function statusReason(status,kind) {
@@ -55,7 +55,7 @@ function verifyPublic(kind,data) {
  }
 }
 
-export async function probeSchool(origin,{fetchImpl=fetch,timeoutMs=8000,delayMs=750}={}) {
+export async function probeSchool(origin,{fetchImpl=fetch,timeoutMs=8000,delayMs=750,requirePaymentsDisabled=false,requireMailConfigured=false}={}) {
  const url=new URL(origin);
  if(url.protocol!=='https:'||url.pathname!=='/'||url.search||url.hash)
   throw Error('Monitor requires a public HTTPS origin');
@@ -71,6 +71,7 @@ export async function probeSchool(origin,{fetchImpl=fetch,timeoutMs=8000,delayMs
     });
     if(kind==='private') {
      if(response.status!==401)throw Error(response.status===200?'Anonymous access unexpectedly allowed':statusReason(response.status,kind));
+     if(!/(?:^|,\s*)no-store(?:\s*,|$)/i.test(response.headers?.get?.('cache-control')||''))throw Error('Private endpoint response lacks no-store');
     }else if(!response.ok){
      if(kind==='health'&&response.status===503){
       // Only classify known public error messages. Never print arbitrary bodies.
@@ -93,6 +94,8 @@ export async function probeSchool(origin,{fetchImpl=fetch,timeoutMs=8000,delayMs
     }else{
      const json=await responseBody(response);
      verifyPublic(kind,json);
+     if(kind==='payment-config'&&requirePaymentsDisabled&&json.enabled)throw Error('Checkout enabled before approved launch');
+     if(kind==='email-config'&&requireMailConfigured&&!json.enabled)throw Error('Expected transactional mail configuration is missing');
      if(kind==='lessons')return {path,status:'ok',attempt,data:json};
      if(kind==='email-config')return {path,status:'ok',attempt,summary:{enabled:json.enabled,provider:json.provider,registration_open:json.registration_open,verification_required:json.verification_required}};
      if(kind==='payment-config')return {path,status:'ok',attempt,summary:{enabled:json.enabled,provider:json.provider,currency:json.currency}};
@@ -123,7 +126,7 @@ if(process.argv[1]&&import.meta.url===new URL('file://'+process.argv[1]).href){
  const origin=process.argv[2];
  if(!origin){console.error('Usage: node scripts/production-health.mjs https://your-production-worker');process.exitCode=2}
  else try{
-  const result=await probeSchool(origin);
+  const result=await probeSchool(origin,{requirePaymentsDisabled:process.argv.includes('--require-payments-disabled'),requireMailConfigured:process.argv.includes('--require-mail-configured')});
   for(const check of result.checks) console.log(check.path+': '+check.status+(check.reason?' ('+check.reason+')':'')+(check.summary?' '+JSON.stringify(check.summary):''));
   if(!result.ok)process.exitCode=1;
  }catch(error){console.error('Health monitor failed:',error.message);process.exitCode=1}

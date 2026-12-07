@@ -28,3 +28,5 @@ Run manually locally with
 
 Current live website availability and production deployment have not
 been verified from within ChatGPT.
+
+The production workflow now enforces the pre-launch expectations: mail configured and checkout disabled, with verification required. This is a configuration/availability check, not a delivery or payment test. Additional private endpoints (account email/session status, payment history, security audit, backup, recovery) must reject guests with HTTP 401 and `Cache-Control: no-store`. After owner-approved payment activation remove only `--require-payments-disabled` from the workflow. No credentials, private bodies or transactions are included.

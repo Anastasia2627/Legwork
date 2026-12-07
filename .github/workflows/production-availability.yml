@@ -8,6 +8,11 @@ on:
       - 'cloudflare/worker.js'
       - 'public/index.html'
       - 'scripts/production-health.mjs'
+      - 'lib/payments.js'
+      - 'lib/mailing.js'
+      - 'lib/security.js'
+      - 'cloudflare/gmail-client.js'
+      - 'cloudflare/brevo-client.js'
   schedule:
     - cron: "17 */6 * * *"
   workflow_dispatch:
@@ -25,4 +30,4 @@ jobs:
         with:
           node-version: '22'
       - name: Check public site and Durable Object database health
-        run: node scripts/production-health.mjs https://legwork-school.vlasiuk-anastasiia15.workers.dev
+        run: node scripts/production-health.mjs https://legwork-school.vlasiuk-anastasiia15.workers.dev --require-payments-disabled --require-mail-configured

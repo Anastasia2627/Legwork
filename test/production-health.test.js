@@ -14,7 +14,7 @@ const records={
 };
 const json=(body,status=200)=>({
  status,ok:status>=200&&status<300,
- headers:{get:(name)=>name==='content-type'?'application/json':null},
+ headers:{get:(name)=>name==='content-type'?'application/json':name==='cache-control'?'private, no-store':null},
  text:async()=>JSON.stringify(body)
 });
 const html=()=>({
@@ -26,7 +26,7 @@ function fakeFetch({overrides={},seen=[]}={}){
   const path=new URL(url).pathname; seen.push({path,options});
   if(overrides[path])return overrides[path];
   if(path==='/')return html();
-  if(path==='/api/dashboard'||path.startsWith('/api/admin/')||path==='/api/lessons/2/watch')
+  if(path==='/api/dashboard'||path.startsWith('/api/admin/')||path.startsWith('/api/account/')||path==='/api/payments/mine'||path==='/api/lessons/2/watch')
    return json({error:'Sign in first'},401);
   if(records[path])return json(records[path]);
   return json({error:'Not found'},404);
@@ -37,12 +37,12 @@ test('Read-only availability checks database, catalog, static HTML and access co
  const seen=[];
  const result=await probeSchool('https://legwork.example/',{fetchImpl:fakeFetch({seen}),timeoutMs:500,delayMs:0});
  assert.equal(result.ok,true);
- assert.equal(result.checks.length,15);
+ assert.equal(result.checks.length,21);
  assert.deepEqual(result.checks.find(x=>x.path==='/api/email/config').summary,records['/api/email/config']);
  assert.deepEqual(result.checks.find(x=>x.path==='/api/payments/config').summary,records['/api/payments/config']);
  assert.deepEqual(seen.map(x=>x.path),[
   '/health','/','/api/courses','/api/lessons','/api/bundles','/api/content','/api/media','/api/email/config','/api/payments/config',
-  '/api/dashboard','/api/admin/overview','/api/admin/email-outbox','/api/admin/payments/readiness','/api/admin/mfa/status','/api/lessons/2/watch'
+  '/api/dashboard','/api/admin/overview','/api/admin/email-outbox','/api/admin/payments/readiness','/api/admin/mfa/status','/api/account/email-status','/api/account/sessions','/api/payments/mine','/api/admin/security-audit','/api/admin/backup','/api/admin/recovery','/api/lessons/2/watch'
  ]);
  assert.ok(seen.every(x=>x.options.method==='GET'&&x.options.redirect==='error'));
  assert.ok(seen.every(x=>!x.options.headers.Authorization&&!x.options.headers.Cookie));
@@ -89,4 +89,13 @@ test('Read-only monitor rejects bypassed verification and unauthenticated operat
  }}),delayMs:0});
  assert.equal(result.ok,false);assert.equal(result.checks.find(x=>x.path==='/api/email/config').status,'failed');assert.equal(result.checks.find(x=>x.path==='/api/admin/email-outbox').status,'failed');
  assert.ok(!JSON.stringify(result).includes('not-for-logs'));
+});
+
+test('Pre-launch expectations and private cache headers are enforced without writes',async()=>{
+ const result=await probeSchool('https://legwork.example/',{delayMs:0,requirePaymentsDisabled:true,requireMailConfigured:true,fetchImpl:fakeFetch({overrides:{
+ '/api/email/config':json({...records['/api/email/config'],enabled:false,provider:'disabled'}),
+ '/api/payments/config':json({enabled:true,provider:'WayForPay',currency:'UAH'}),
+ '/api/account/sessions':{...json({},401),headers:{get:()=>null}}
+ }})});
+ assert.equal(result.ok,false);assert.match(result.checks.find(x=>x.path==='/api/email/config').reason,/configuration is missing/);assert.match(result.checks.find(x=>x.path==='/api/payments/config').reason,/before approved launch/);assert.match(result.checks.find(x=>x.path==='/api/account/sessions').reason,/no-store/);
 });

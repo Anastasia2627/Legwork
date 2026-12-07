@@ -90,3 +90,7 @@ This is a targeted security review, not a penetration-test certification. Before
 ## December 7 pre-release audit
 
 Production availability monitoring also reads the public mail/payment configuration and checks anonymous denial for admin mail outbox, payment readiness and MFA status. It reports only allowlisted flags and never logs raw responses. Enabled email is configuration, not delivery confirmation. Payment enabled is configuration, not proof of settlement. All staging provider transports now restrict delivery to the explicitly configured test recipient, not just Gmail. Public test merchant credentials are blocked in production. Verify administrator MFA is actually enrolled, not just implemented; do not forcibly turn it on without a recovery-code handover. Check the owner-controlled inbox for a genuine verification and reset email. The public test does not authenticate, create accounts, send mail, initiate checkout, or change settings.
+
+### December 7 release gate
+
+The expanded read-only production probe checks anonymous denial and no-store on private account, payment, mail, MFA, audit, recovery and backup endpoints. It checks transactional mail readiness and holds checkout disabled until explicit launch. This is not a penetration test, does not confirm admin MFA enrollment, and does not verify backup restoration or real merchant settlement. Code tests and live probe evidence must be checked separately.
