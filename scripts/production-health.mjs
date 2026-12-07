@@ -91,6 +91,7 @@ export async function probeSchool(origin,{fetchImpl=fetch,timeoutMs=8000,delayMs
      if(!type.includes('html'))throw Error('Expected HTML response');
      const html=await response.text();
      if(!/SVITLANA|LEGWORK/i.test(html))throw Error('Homepage content missing');
+     if(path.startsWith('/es/')&&!/<html\s+lang="es"/i.test(html))throw Error('Spanish landing page language is incorrect');
     }else{
      const json=await responseBody(response);
      verifyPublic(kind,json);
@@ -122,7 +123,7 @@ export async function probeSchool(origin,{fetchImpl=fetch,timeoutMs=8000,delayMs
  if(paidLesson) results.push(await call('/api/lessons/'+paidLesson.id+'/watch','private'));
  else results.push({path:'paid-lesson-access',status:'failed',reason:'Unable to verify paid lesson protection'});
  if(requireDemoReady){
-  for(const path of ['/course','/shop','/mentorship'])results.push(await call(path,'homepage'));
+  for(const path of ['/course','/shop','/mentorship','/courses','/es/shop','/es/courses'])results.push(await call(path,'homepage'));
   results.push(await call('/api/me','guest'));
   const demo=publicLessons?.find(l=>Number(l.id)===24&&l.slug==='legwork-lab'&&Boolean(l.free));
   const valid=demo&&Number.isFinite(Number(demo.duration))&&Number(demo.duration)>0;
