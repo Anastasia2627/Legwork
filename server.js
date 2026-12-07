@@ -640,7 +640,7 @@ app.use(express.static('public',{extensions:['html'],index:false,setHeaders:(res
  if(file.endsWith('.html')){res.setHeader('Cache-Control','no-store');res.setHeader('X-Robots-Tag','noindex, nofollow')}
  else if(/\.(?:js|css)$/.test(file))res.setHeader('Cache-Control',prod?'public, max-age=300':'no-store');
 }}));
-app.get(['/', '/courses','/course','/course/:slug','/shop','/mentorship','/es','/es/course','/es/mentorship'],(req,res)=>{
+app.get(['/', '/courses','/course','/course/:slug','/shop','/mentorship','/es','/es/course','/es/mentorship','/es/shop','/es/courses'],(req,res)=>{
  const model=publicSeoModel(db,req.path);
  if(!model)return res.status(404).set('X-Robots-Tag','noindex, nofollow').type('text/plain').send('Page not found');
  if(req.path!==model.path)return res.redirect(301,model.path);
