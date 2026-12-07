@@ -286,3 +286,20 @@ test('Catalog shows only server-confirmed lesson ownership, including direct and
  await expect(page.locator('.lesson-detail-purchase [data-cart="1"]')).toBeVisible();
  await expect(page.locator('.lesson-detail-purchase [data-catalog-owned]')).toHaveCount(0);
 });
+
+
+test('Bundle recommendation uses current prices and disappears when a class is in the bag',async({page})=>{
+ await setup(page);
+ await page.route('**/api/bundles',r=>r.fulfill({json:{bundles:[{...bundles[0],original_price:9999}]}}));
+ await page.goto('/#/lesson/1');
+ const offer=page.locator('#lessonBundleSuggestion');
+ await expect(offer).toContainText('Save vs. separate classes: $4.99');
+ await expect(offer).not.toContainText('$99.99');
+ await expect(offer.getByRole('link')).toHaveAttribute('href','#/bundle/10');
+ await page.locator('.lesson-detail-purchase [data-cart="1"]').click();
+ await expect(offer).toBeEmpty();
+ await page.locator('#cartBtn').click();
+ await page.locator('[data-remove="1"]').click();
+ await page.locator('#closeCart').click();
+ await expect(offer).toContainText('$4.99');
+});
