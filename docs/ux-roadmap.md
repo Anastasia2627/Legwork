@@ -29,7 +29,7 @@ Last updated: 2026-12-07. This is the single operational backlog for the researc
 - [x] P06 Personal daily practice plan from accessible lessons, time budget, repeat queue, user-selected goals (36, 52–55, 57, 61–64). Acceptance: explain selection, no unsupported technique ranking; empty library directs to free/owned lessons. Local preferences (10/20/40/60 min; continue, review, balanced). At most three authorized classes, listed duration within budget; longer/unknown duration clearly separate. No new server writes.
 - [x] P07 Activity calendar and weekly recap, separate opened/completed/manual practice, no mandatory streak or inflated minutes (40–42, 47, 56). Acceptance: local timezone, no invented history, no shame copy. Implemented 28-day device-local calendar, rolling seven-day unique opened/marked-complete classes and finished manual timers (not minutes); bounded per-account records, no server changes or historical backfill.
 - [x] P08 Personal collections and training calendar (59, 147). Acceptance: rename/delete, local isolation, accessible lessons only for practice. Collections and dated plans up to 90 days ahead; private device-local storage, no completion changes.
-- [ ] P09 Optional rhythm aid/metronome and eight-count (24, 25); explicit start, volume/mute, background pause, no claims about soundtrack BPM.
+- [x] P09 Optional rhythm aid/metronome and eight-count (24, 25); explicit start, 40–180 BPM, independent visual count, opt-in sound with volume control, stop on collapse/background/navigation. No claims about soundtrack BPM. Candidate pending verification.
 - [ ] P10 Review progress map based on real completion and clearly labelled self-assessment (37–39, 45, 46, 48). No automatically inferred skill percentage.
 
 ## Phase 2 — video experience (dependency gate)
@@ -126,3 +126,7 @@ P01–P06 final audit green, including homework and security integration. P07 CI
 ### P08 collections and planning
 
 - Collapsible student library collections and overview training plans, current accessible classes only. Bounded per-account local storage (20 collections, 50 classes per collection, 100 dated plans), duplicate prevention, local date validation, visible storage errors. Removing plans or collections does not affect completion. Unavailable classes may be removed but not opened. EN/ES labels, native keyboard/touch controls, unit and browser regression coverage. No backend or owner workflow changes.
+
+### P09 rhythm aid
+
+- Independent, muted-by-default count from 1 to 8. User sets tempo; elapsed-time visual count does not accrue drift from missed interval callbacks. Optional synthesized clicks (accent on beat one), no video/audio analysis or synchronization, no new permissions or server data. Stop on collapse, document hide, navigation and cleanup. Audio unavailable falls back to visual count. Unit and browser tests cover count, explicit start/stop and collapse.

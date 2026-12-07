@@ -139,3 +139,6 @@
 .study-shell.is-practice-mode .study-play-button span:first-child{width:64px;height:64px;font-size:24px}
 .study-shell.is-practice-mode .study-section-nav-controls button{min-height:48px}
 @media(max-width:480px){.study-shell.is-practice-mode .study-mode-toolbar button{flex:1 1 auto;white-space:normal}}
+
+/* Independent rhythm aid; no player overlays or flashing animation. */
+.rhythm-controls{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:12px 0}.rhythm-controls label{display:grid;gap:5px;flex:1 1 130px;min-width:0;font-size:13px}.rhythm-controls input{max-width:100%;min-width:0;min-height:44px}.rhythm-count{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px;margin:12px 0}.rhythm-count span{display:grid;place-items:center;min-height:38px;border:1px solid #dedede;border-radius:4px;font-weight:700;font-variant-numeric:tabular-nums;color:#555;background:#fff}.rhythm-count span:first-child{border-width:2px}.rhythm-count .is-beat{background:#202022;color:#fff;border-color:#202022}.rhythm-count span:first-child.is-beat{background:#b0002b;border-color:#b0002b}.rhythm-panel .btn{min-height:44px}@media(max-width:360px){.rhythm-count{gap:3px}.rhythm-count span{font-size:12px}}

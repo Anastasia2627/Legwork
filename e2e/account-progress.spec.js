@@ -68,6 +68,16 @@ test('Student account shows true owned progress and clear lesson completion',asy
  await page.locator('.practice-toolbox summary').click();
  await page.getByRole('button',{name:'Add one repetition'}).click();
  await expect(page.locator('[data-practice-count]')).toHaveText('1');
+ await expect(page.locator('[data-rhythm-mute]')).toHaveAttribute('aria-pressed','true');
+ await page.locator('#practiceBpm').fill('120');
+ await page.locator('[data-rhythm-start]').click();
+ await expect(page.locator('[data-rhythm-start]')).toHaveAttribute('aria-pressed','true');
+ await expect(page.locator('.rhythm-count .is-beat')).toHaveCount(1);
+ await expect(page.locator('#practiceBpm')).toBeDisabled();
+ await page.locator('.practice-toolbox summary').click();
+ await expect(page.locator('[data-rhythm-start]')).toHaveAttribute('aria-pressed','false');
+ await page.locator('.practice-toolbox summary').click();
+ await expect(page.locator('.rhythm-count')).toHaveAttribute('data-beat','0');
  await page.locator('[data-rating="difficult"]').click();
  await expect(page.locator('[data-rating="difficult"]')).toHaveAttribute('aria-pressed','true');
  await page.locator('#practicePersonalNote').fill('Repeat slowly');

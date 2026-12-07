@@ -1,3 +1,4 @@
+import {mountRhythm} from './practice-rhythm.js?v=1';
 // Pure timer state machine; elapsed time is derived from a monotonic clock.
 export function practiceClock(now=()=>performance.now()){
  let duration=60,remaining=60,phase='idle',deadline=0;
@@ -108,7 +109,7 @@ export function mountPracticeTools(root,{label,practice,lessonId}){
   };choices.append(control);
  }
  self.append(choices,feedback);draw();
- inner.append(desc,grid,self,notePanel);details.append(inner);root.append(details);
+ inner.append(desc,grid);const rhythm=mountRhythm(inner,{label});inner.append(self,notePanel);details.append(inner);root.append(details);
  let lastPhase='';
  const update=()=>{
   if(disposed)return;
@@ -130,7 +131,7 @@ export function mountPracticeTools(root,{label,practice,lessonId}){
  const pause=()=>{clock.pause();update()};
  const visibility=()=>{if(document.hidden){pause();flushNote()}};
  document.addEventListener('visibilitychange',visibility);
- details.addEventListener('toggle',()=>{if(!details.open)pause()});
+ details.addEventListener('toggle',()=>{if(!details.open){pause();rhythm.stop()}});
  update();
- return ()=>{disposed=true;autosave.close();clearInterval(interval);document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pagehide',hidePractice)};
+ return ()=>{disposed=true;rhythm.dispose();autosave.close();clearInterval(interval);document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pagehide',hidePractice)};
 }
