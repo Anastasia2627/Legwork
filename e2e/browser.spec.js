@@ -61,7 +61,7 @@ test('Non-admin student cannot open paid classroom',async({page},info)=>{
  await page.locator('#authForm button[type="submit"]').click();
  await expect(page).toHaveURL(/#\/account/);
  await page.goto('/#/study/2');
- await expect(page.locator('main')).toContainText('This lesson is not part of your library');
+ await expect(page.locator('main')).toContainText('This lesson is not included in your access');
 });
 
 test('Admin sign-in opens staff dashboard',async({page})=>{
