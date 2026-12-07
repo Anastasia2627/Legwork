@@ -47,6 +47,6 @@ jobs:
         with:
           node-version: '22'
       - name: Install browser client
-        run: npm ci --ignore-scripts --no-audit --no-fund
+        run: npm install --ignore-scripts --no-audit --no-fund
       - name: Verify public demo playback without authentication
         run: node scripts/production-preview.mjs https://legwork-school.vlasiuk-anastasiia15.workers.dev
