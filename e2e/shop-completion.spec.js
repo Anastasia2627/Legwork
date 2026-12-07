@@ -638,3 +638,21 @@ test('Incomplete sign-in response keeps the login form usable instead of creatin
  await expect(form.locator('button[type=submit]')).toBeEnabled();
  await expect(page).toHaveURL(/#\/login/);
 });
+
+
+test('Spanish public catalog retains its language across direct navigation and metadata',async({page})=>{
+ await setup(page);
+ await page.goto('/es/shop');
+ await expect(page.locator('html')).toHaveAttribute('lang','es');
+ await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href',/\/es\/shop$/);
+ await expect(page).toHaveTitle('Clases de baile en línea | Legwork');
+ await expect(page.locator('link[rel=alternate][hreflang=es]')).toHaveAttribute('href',/\/es\/shop$/);
+ await page.locator('#langBtn').click();
+ await expect(page).toHaveURL(/\/shop$/);
+ await expect(page.locator('html')).toHaveAttribute('lang','en');
+ await expect(page).toHaveTitle('Online Dance Classes & Bundles | Legwork');
+ await page.goto('/es/courses');
+ await expect(page.locator('html')).toHaveAttribute('lang','es');
+ await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href',/\/es\/courses$/);
+ await expect(page.locator('meta[name=robots]')).toHaveAttribute('content','noindex,nofollow');
+});
