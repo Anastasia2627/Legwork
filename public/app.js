@@ -136,11 +136,12 @@ const mediaInline=(slot,className,fallback='',priority=false)=>{
  const item=state.media?.[slot];
  return item?.type==='image'&&item.url?'<img class="'+esc(className)+'" src="'+esc(item.url)+'" alt="'+esc(item.alt||'')+'" '+(priority?'loading="eager" fetchpriority="high"':'loading="lazy"')+' decoding="async">':fallback;
 };
+const constrainedMedia=()=>{const connection=navigator.connection;return matchMedia('(prefers-reduced-motion: reduce)').matches||connection?.saveData===true||['slow-2g','2g','3g'].includes(connection?.effectiveType)};
 const publicPromo=(videoSlot,posterSlot,className,fallback='',background=false)=>{
  const video=state.media?.[videoSlot],poster=state.media?.[posterSlot];
  const still=mediaPicture(posterSlot,className,fallback);
- if(!video?.url||video.type!=='video'||(background&&matchMedia('(prefers-reduced-motion: reduce)').matches))return still;
- return '<div class="'+esc(className)+' public-promo"><video '+(background?'autoplay muted loop playsinline aria-hidden="true"':'controls playsinline aria-label="'+esc(video.alt||t('Course preview','Vista previa del curso'))+'"')+' preload="'+(background?'metadata':'none')+'" '+(poster?.url?'poster="'+esc(poster.url)+'"':'')+'><source src="'+esc(video.url)+'"></video></div>';
+ if(!video?.url||video.type!=='video'||(background&&constrainedMedia()))return still;
+ return '<div class="'+esc(className)+' public-promo"><video '+(background?'data-background-video muted loop playsinline aria-hidden="true"':'controls playsinline aria-label="'+esc(video.alt||t('Course preview','Vista previa del curso'))+'"')+' preload="'+'none'+'" '+(poster?.url?'poster="'+esc(poster.url)+'"':'')+'><source '+(background?'data-src':'src')+'="'+esc(video.url)+'"></video></div>';
 };
 const approvedMediaKeys=(prefix,count)=>Array.from({length:count},(_,i)=>i+1).filter(i=>state.media?.[prefix+'_'+i]?.url||state.media?.[prefix+'_video_'+i]?.url);
 const approvedMedia=(prefix,i,className)=>{
@@ -327,13 +328,13 @@ window.addEventListener('pagehide',()=>{closeQuickPreview();stopHoverPreviews()}
 function setupPublicPreviews(){
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const hover=matchMedia('(hover: hover) and (pointer: fine)');
- if(!hover.matches||reduced.matches)return;
+ if(!hover.matches||constrainedMedia())return;
  for(const badge of app.querySelectorAll('[data-public-clip]')){
   const host=badge.parentElement;
   let video=null;
   const stop=()=>{if(!video)return;video.pause();video.removeAttribute('src');video.load();video.remove();video=null};
   host.addEventListener('pointerenter',()=>{
-   if(video||activeQuickPreview||reduced.matches)return;
+   if(video||activeQuickPreview||constrainedMedia()||document.hidden)return;
    const player=document.createElement('video');
    player.className='public-preview-hover';player.muted=true;player.defaultMuted=true;player.loop=true;player.playsInline=true;player.setAttribute('aria-hidden','true');player.preload='none';player._stopPreview=stop;video=player;
    player.addEventListener('error',()=>{if(video===player)stop()},{once:true});
@@ -373,7 +374,24 @@ function setupPromoRecovery(){
   if(video.error)fail();
  }
 }
-function layout(markup){closeQuickPreview();stopHoverPreviews();document.querySelector('.study-content')?._releasePlayback?.();closeShopFilters(false);const offline=state.serviceIssue?'<div class="site-service-notice" role="status">'+t('Some school services are temporarily unavailable. You can still explore the school; account and purchase features may need attention.','Algunos servicios no están disponibles temporalmente. Puedes explorar la escuela; el acceso y las compras pueden verse afectados.')+'</div>':'';app.innerHTML=offline+markup;syncHeader();syncFooterLinks();translatePage(app,state.lang);syncBagButtons();translatePage(document.querySelector('footer'),state.lang);refreshMeta();setupRailControls();setupPublicPreviews();setupPromoRecovery()}
+let backgroundVideoObserver;
+const visibleBackgroundVideos=new Set();
+function syncBackgroundVideo(video){
+ if(!video.isConnected)return;
+ if(document.hidden||constrainedMedia()||!visibleBackgroundVideos.has(video)){video.pause();return}
+ const source=video.querySelector('source[data-src]');
+ if(source&&!source.hasAttribute('src')){source.src=source.dataset.src;video.load()}
+ video.play().catch(()=>{});
+}
+function setupBackgroundVideos(){
+ backgroundVideoObserver?.disconnect();visibleBackgroundVideos.clear();
+ const videos=app.querySelectorAll('video[data-background-video]');
+ if(!('IntersectionObserver' in window))return;
+ backgroundVideoObserver=new IntersectionObserver(entries=>{for(const entry of entries){if(entry.isIntersecting)visibleBackgroundVideos.add(entry.target);else visibleBackgroundVideos.delete(entry.target);syncBackgroundVideo(entry.target)}},{threshold:.15});
+ for(const video of videos)backgroundVideoObserver.observe(video);
+}
+document.addEventListener('visibilitychange',()=>{for(const video of visibleBackgroundVideos)syncBackgroundVideo(video)});
+function layout(markup){backgroundVideoObserver?.disconnect();visibleBackgroundVideos.clear();closeQuickPreview();stopHoverPreviews();document.querySelector('.study-content')?._releasePlayback?.();closeShopFilters(false);const offline=state.serviceIssue?'<div class="site-service-notice" role="status">'+t('Some school services are temporarily unavailable. You can still explore the school; account and purchase features may need attention.','Algunos servicios no están disponibles temporalmente. Puedes explorar la escuela; el acceso y las compras pueden verse afectados.')+'</div>':'';app.innerHTML=offline+markup;syncHeader();syncFooterLinks();translatePage(app,state.lang);syncBagButtons();translatePage(document.querySelector('footer'),state.lang);refreshMeta();setupRailControls();setupPublicPreviews();setupPromoRecovery();setupBackgroundVideos()}
 function renderCatalogLoading(){layout(section(t('Loading classes','Cargando clases'),'<div class="account-skeleton" role="status" aria-label="'+t('Loading classes','Cargando clases')+'"><span></span><span></span><span></span></div>'))}
 function renderCatalogUnavailable(){layout(section(t('Classes are temporarily unavailable','Las clases no están disponibles temporalmente'),'<p role="alert">'+t('We could not retrieve the catalog. Please try again.','No pudimos obtener el catálogo. Inténtalo de nuevo.')+'</p><button type="button" class="btn btn-outline" data-catalog-retry="1">'+t('Try again','Reintentar')+'</button>'))}
 function section(title,content,kicker='',cls=''){return '<section class="section '+cls+'"><div class="section-inner">'+(kicker?'<p class="eyebrow">'+kicker+'</p>':'')+(title?'<h2>'+title+'</h2>':'')+content+'</div></section>'}
@@ -392,8 +410,8 @@ function homeExperienceContent(topic){
 }
 function home(){
  const heroVideo=state.media?.home_hero_video,heroPoster=state.media?.home_hero_poster;
- const heroMedia=heroVideo?.url&&!matchMedia('(prefers-reduced-motion: reduce)').matches
-  ?'<video class="home-hero-video" autoplay muted loop playsinline preload="metadata" poster="'+esc(heroPoster?.url||'')+'" aria-hidden="true"><source src="'+esc(heroVideo.url)+'"></video>'
+ const heroMedia=heroVideo?.type==='video'&&heroVideo.url&&!constrainedMedia()
+  ?'<video class="home-hero-video" data-background-video muted loop playsinline preload="none" poster="'+esc(heroPoster?.url||'')+'" aria-hidden="true"><source data-src="'+esc(heroVideo.url)+'"></video>'
   :mediaPicture('home_hero_poster','home-hero-photo',mediaFigure('stage','home-hero-photo'));
 
  // Retain the genuine story and teaching philosophy from the original website.
@@ -475,7 +493,7 @@ function dynamicCourse(route){
  const free=lessons.find(l=>l.free===1||l.free===true),cover=lessons.find(l=>l.cover_url)?.cover_url;
  const duration=lessons.reduce((sum,l)=>sum+(Number(l.duration)||0),0);
  const target='#/'+courseRoute(c)+'#prices';
- const tiles=lessons.map((l,i)=>'<a class="course-program-card" href="#/lesson/'+Number(l.id)+'"><span class="course-program-visual">'+(l.cover_url?'<img src="'+esc(l.cover_url)+'" loading="lazy" decoding="async" alt="">':'<span class="course-program-empty" aria-hidden="true"></span>')+previewBadge(l)+'<span class="course-lesson-number">'+String(i+1).padStart(2,'0')+'</span></span><span class="course-program-info"><strong>'+esc(l.title)+'</strong><small>'+esc(l.level||'')+' · '+Number(l.duration||0)+' min'+(l.free?' · '+t('FREE','GRATIS'):'')+'</small></span></a>').join('');
+ const tiles=lessons.map((l,i)=>'<a class="course-program-card" href="#/lesson/'+Number(l.id)+'"><span class="course-program-visual">'+(l.cover_url?'<img src="'+esc(l.cover_url)+'" loading="lazy" decoding="async" alt="">':'<span class="course-program-empty" aria-hidden="true"></span>')+previewBadge(l)+'<span class="course-lesson-number">'+String(i+1).padStart(2,'0')+'</span></span><span class="course-program-info"><strong>'+esc(l.title)+'</strong><small>'+esc(l.level||'')+' · '+durationLabel(l.duration)+(l.free?' · '+t('FREE','GRATIS'):'')+'</small></span></a>').join('');
  const plans=[{title:t('Independent','Independiente'),price:c.price,plan:'self',items:[t('Full course library','Biblioteca completa del curso'),t('Learn at your own pace','Aprende a tu ritmo'),t('Track your progress','Sigue tu progreso')]},{title:'Guru',price:c.guru_price,plan:'guru',items:[t('Everything in Independent','Todo lo de Independiente'),t('Submit homework','Envía tareas'),t('Get teacher feedback','Recibe comentarios'),t('Certificate pathway after completion','Certificado tras completar los requisitos')]}];
  const pricing=plans.map(p=>'<div class="price-card'+(p.plan==='guru'?' featured':'')+'"><h3>'+p.title+'</h3><p class="price">'+courseMoney(p.price)+'</p><ul class="course-includes">'+p.items.map(item=>'<li>'+item+'</li>').join('')+'</ul><button type="button" class="btn '+(p.plan==='guru'?'btn-red':'btn-dark')+'" data-order="course" data-plan="'+p.plan+'" data-id="'+Number(c.id)+'">'+t('Choose','Elegir')+' '+p.title+'</button></div>').join('');
  layout('<div class="ref-course-bar" id="courseSticky"><div class="ref-wrap"><span class="course-sticky-title">'+esc(c.title)+'</span><span>'+t('From','Desde')+' '+courseMoney(c.price)+'</span><a class="btn btn-red" href="'+target+'">'+t('Join the course','Únete al curso')+'</a></div></div>'+
