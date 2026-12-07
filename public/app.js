@@ -292,7 +292,7 @@ function setupPublicPreviews(){
   host.addEventListener('click',stop);
  }
 }
-function layout(markup){document.querySelector('.study-content')?._releasePlayback?.();closeShopFilters(false);const offline=state.serviceIssue?'<div class="site-service-notice" role="status">'+t('Some school services are temporarily unavailable. You can still explore the school; account and purchase features may need attention.','Algunos servicios no están disponibles temporalmente. Puedes explorar la escuela; el acceso y las compras pueden verse afectados.')+'</div>':'';app.innerHTML=offline+markup;syncHeader();syncFooterLinks();translatePage(app,state.lang);translatePage(document.querySelector('footer'),state.lang);refreshMeta();setupRailControls();setupPublicPreviews()}
+function layout(markup){document.querySelector('.study-content')?._releasePlayback?.();closeShopFilters(false);const offline=state.serviceIssue?'<div class="site-service-notice" role="status">'+t('Some school services are temporarily unavailable. You can still explore the school; account and purchase features may need attention.','Algunos servicios no están disponibles temporalmente. Puedes explorar la escuela; el acceso y las compras pueden verse afectados.')+'</div>':'';app.innerHTML=offline+markup;syncHeader();syncFooterLinks();translatePage(app,state.lang);syncBagButtons();translatePage(document.querySelector('footer'),state.lang);refreshMeta();setupRailControls();setupPublicPreviews()}
 function section(title,content,kicker='',cls=''){return '<section class="section '+cls+'"><div class="section-inner">'+(kicker?'<p class="eyebrow">'+kicker+'</p>':'')+(title?'<h2>'+title+'</h2>':'')+content+'</div></section>'}
 
 function homeExperienceContent(topic){
@@ -1654,7 +1654,19 @@ function closeShopFilters(restoreFocus=true){
  for(const el of [$('.header'),$('.site-footer'),$('.shop-catalog')])if(el)el.inert=false;
  if(restoreFocus)toggle?.focus();
 }
-function updateCart(){localStorage.setItem('legwork_cart',JSON.stringify(state.cart));localStorage.setItem('legwork_bundle_cart',JSON.stringify(state.bundleCart));syncHeader()}
+// A bag label is an action, not an entitlement. Keep duplicate cards in sync
+// without rerendering the page or moving keyboard focus.
+function syncBagButtons(){
+ for(const button of app.querySelectorAll('button[data-cart],button[data-cart-bundle]')){
+  const bundle=button.hasAttribute('data-cart-bundle'),id=Number(bundle?button.dataset.cartBundle:button.dataset.cart);
+  const direct=bundle?state.bundleCart.includes(id):state.cart.includes(id);
+  const included=!bundle&&!direct&&state.bundleCart.some(bid=>state.bundles.find(b=>b.id===bid)?.lesson_ids.includes(id));
+  if(!button.hasAttribute('data-bag-original-label'))button.dataset.bagOriginalLabel=button.textContent;
+  const label=direct?t('In bag · View bag','En la cesta · Ver cesta'):included?t('In bundle · View bag','En paquete · Ver cesta'):button.dataset.bagOriginalLabel;
+  if(button.textContent!==label)button.textContent=label;
+ }
+}
+function updateCart(){localStorage.setItem('legwork_cart',JSON.stringify(state.cart));localStorage.setItem('legwork_bundle_cart',JSON.stringify(state.bundleCart));syncHeader();syncBagButtons()}
 const publicOptionalLoads={};
 async function loadOptionalPublic(key){
  const cached=publicOptionalLoads[key];
@@ -2135,7 +2147,7 @@ if(button.dataset.order){
  try{if(button.dataset.order==='course'&&plan==='guru'&&course?.guru_feedback_days>0&&!askConfirmation(t('Guru homework submission period: ','Plazo de entregas Guru: ')+course.guru_feedback_days+' '+t('days after access is granted. Confirm purchase request?','días desde el acceso. ¿Confirmar solicitud?')))return;const code=$('#coursePromoCode')?.value.trim()||'';let promo={};if(code){const quote=await api('/discounts/quote','POST',{code,items:[{kind:button.dataset.order,id,plan}]});if(!askConfirmation(t('Discount','Descuento')+': '+money(quote.discount)+' · '+t('Total','Total')+': '+money(quote.total)))return;promo={promo_code:quote.code,expected_total:quote.total}}const result=await api('/orders','POST',{kind:button.dataset.order,item_id:id,plan,...(button.dataset.order==='course'&&plan==='guru'?{expected_guru_days:course?.guru_feedback_days||0}:{}),...promo});notice(result.message);state.tab='overview';location.hash='#/account'}finally{button.disabled=false}
  return
 }
-if(button.dataset.cart){const id=Number(button.dataset.cart);const item=state.lessons.find(l=>l.id===id);if(!item||item.free){notice(t('This class is not available for purchase','Esta clase no está disponible para compra'));return}if(state.cart.length+state.bundleCart.length>=30&&!state.cart.includes(id)){notice(t('Maximum 30 items per purchase request','Máximo 30 artículos por solicitud'));return}if(state.bundleCart.some(bid=>state.bundles.find(b=>b.id===bid)?.lesson_ids.includes(id))){notice('This lesson is already included in a bundle in your bag');return}if(state.cart.includes(id)){notice(t('This class is already in your bag','Esta clase ya está en tu cesta'));return}state.cart.push(id);updateCart();notice('Lesson added to bag')}
+if(button.dataset.cart){const id=Number(button.dataset.cart);const item=state.lessons.find(l=>l.id===id);if(!item||item.free){notice(t('This class is not available for purchase','Esta clase no está disponible para compra'));return}if(state.cart.includes(id)||state.bundleCart.some(bid=>state.bundles.find(b=>b.id===bid)?.lesson_ids.includes(id))){showCart();return}if(state.cart.length+state.bundleCart.length>=30){notice(t('Maximum 30 items per purchase request','Máximo 30 artículos por solicitud'));return}state.cart.push(id);updateCart();notice('Lesson added to bag')}
 if(button.dataset.cartBundle){const id=Number(button.dataset.cartBundle),b=state.bundles.find(x=>x.id===id);if(!b){notice('Bundle unavailable');return}if(state.bundleCart.includes(id)){showCart();return}if(state.bundleCart.some(bid=>state.bundles.find(x=>x.id===bid)?.lesson_ids.some(lid=>b.lesson_ids.includes(lid)))){notice('This bundle overlaps another bundle already in your bag');return}const remaining=state.cart.filter(lid=>!b.lesson_ids.includes(lid));if(remaining.length+state.bundleCart.length>=30){notice(t('Maximum 30 items per purchase request','Máximo 30 artículos por solicitud'));return}state.cart=remaining;state.bundleCart.push(id);updateCart();notice('Complete bundle added to bag')}
 if(button.id==='cartExplore'||button.classList.contains('cart-item-cover')){closeCart(false);return}
 if(button.id==='cartRemoveOwned'){const {owns,ownedBundle}=cartOwnership();state.cart=state.cart.filter(id=>!owns(state.lessons.find(l=>l.id===id)));state.bundleCart=state.bundleCart.filter(id=>{const b=state.bundles.find(b=>b.id===id);return !b||!ownedBundle(b)});updateCart();showCart();return}

@@ -171,3 +171,28 @@ test('Free lesson copy is Spanish and long class names fit at 320 pixels',async(
  expect(width.scroll).toBeLessThanOrEqual(width.page+1);
  await expect(page.locator('.lesson-detail-purchase [data-cart]')).toHaveCount(0);
 });
+
+
+test('Bag labels follow direct and bundled items across pages and preserve focus',async({page})=>{
+ await setup(page);
+ await page.goto('/#/shop');
+ const button=page.locator('[data-cart="1"]').first();
+ await button.click();
+ await expect(button).toHaveText('In bag · View bag');
+ await expect(button).toBeFocused();
+ await button.click();
+ await expect(page.locator('.cart-item')).toHaveCount(1);
+ await page.locator('[data-remove="1"]').click();
+ await expect(page.locator('.cart-empty')).toBeVisible();
+ await page.locator('#closeCart').click();
+ await expect(button).toHaveText('Add to bag');
+ await page.goto('/#/bundle/10');
+ await page.locator('.lesson-detail-purchase [data-cart-bundle="10"]').click();
+ await expect(page.locator('.lesson-detail-purchase [data-cart-bundle="10"]')).toHaveText('In bag · View bag');
+ await page.goto('/#/lesson/1');
+ await expect(page.locator('.lesson-detail-purchase [data-cart="1"]')).toHaveText('In bundle · View bag');
+ await page.reload();
+ await page.locator('.lesson-detail-purchase [data-cart="1"]').click();
+ await expect(page.locator('.cart-item')).toHaveCount(1);
+ await expect(page.locator('.cart-item-price')).toHaveText('$20');
+});
