@@ -624,3 +624,17 @@ test('Payment selection displays named products and exact indicative totals whil
  await expect(pay).toBeEnabled();
  await expect(row.locator('[value="90"]')).toBeChecked();
 });
+
+
+test('Incomplete sign-in response keeps the login form usable instead of creating a broken session',async({page})=>{
+ await setup(page);
+ await page.route('**/api/auth/login',r=>r.fulfill({json:{ok:true}}));
+ await page.goto('/#/login');
+ const form=page.locator('#authForm');
+ await form.locator('[name=email]').fill('student@example.org');
+ await form.locator('[name=password]').fill('fixture-password-123');
+ await form.locator('button[type=submit]').click();
+ await expect(form.getByRole('alert')).toContainText('sign-in response was incomplete');
+ await expect(form.locator('button[type=submit]')).toBeEnabled();
+ await expect(page).toHaveURL(/#\/login/);
+});
