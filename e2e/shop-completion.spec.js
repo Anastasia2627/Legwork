@@ -587,3 +587,40 @@ test('Account keeps owned classes available when optional services fail and disa
  await page.locator('.cabinet-nav [data-tab=lessons]').click();
  await expect(page.locator('#studentLibraryMount')).toContainText(lessons[0].title);
 });
+
+
+test('Payment selection displays named products and exact indicative totals while blocking active orders',async({page})=>{
+ await setup(page);
+ const now=Math.floor(Date.now()/1000);
+ await page.route('**/api/me',r=>r.fulfill({json:{user:{id:99,name:'Student',role:'student'}}}));
+ await page.route('**/api/dashboard',r=>r.fulfill({json:{enrollments:[],lessonAccess:[],progress:[],mentorships:[],orders:[
+  {id:90,kind:'lesson',item_id:1,amount:1599,status:'pending'},
+  {id:91,kind:'lesson',item_id:2,amount:900,status:'pending'},
+  {id:92,kind:'lesson',item_id:3,amount:1299,status:'pending'}
+ ]}}));
+ await page.route('**/api/account/achievements',r=>r.fulfill({json:{streak:0,badges:[]}}));
+ await page.route('**/api/account/homework-reviews',r=>r.fulfill({json:{reviews:[]}}));
+ await page.route('**/api/account/certificates',r=>r.fulfill({json:{certificates:[]}}));
+ await page.route('**/api/account/email-status',r=>r.fulfill({json:{verified:true,verification_required:true}}));
+ await page.route('**/api/payments/config',r=>r.fulfill({json:{enabled:true,rate_uah_per_usd:'42.50'}}));
+ await page.route('**/api/payments/mine',r=>r.fulfill({json:{payments:[{id:7,order_ids:[92],status:'review_required',uah_kopecks:55208,order_epoch:now}]}}));
+ let requests=0;
+ await page.route('**/api/payments/checkout',r=>{requests++;return r.fulfill({status:503,json:{error:'Payment service temporarily unavailable'}})});
+ await page.goto('/#/account');
+ const row=page.locator('.payment-order-list');
+ await expect(row).toContainText(lessons[0].title);
+ await expect(row).toContainText(lessons[1].title);
+ await expect(row.locator('[value="92"]')).toBeDisabled();
+ await expect(page.locator('[data-cancel-order="92"]')).toHaveCount(0);
+ const pay=page.locator('#beginPayment');
+ await expect(pay).toBeDisabled();
+ await row.locator('[value="90"]').check();
+ await expect(page.locator('#paymentSelectionTotal')).toContainText('15.99 USD · 679.58 UAH');
+ await row.locator('[value="91"]').check();
+ await expect(page.locator('#paymentSelectionTotal')).toContainText('24.99 USD · 1062.08 UAH');
+ await expect(pay).toBeEnabled();
+ await pay.click();
+ await expect.poll(()=>requests).toBe(1);
+ await expect(pay).toBeEnabled();
+ await expect(row.locator('[value="90"]')).toBeChecked();
+});
