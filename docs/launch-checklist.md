@@ -58,3 +58,5 @@ New accounts may be created independently of email delivery; an explicit REGISTR
 
 
 - Public decorative videos load only when visible, pause when offscreen or the document is hidden, and are suppressed for reduced motion, Save-Data and reported 2G/3G connections. Explicit video controls remain available. Hover previews wait briefly before loading. Before launch, record real-device loading and playback on a slow connection; these optimizations do not establish measured speed improvements or external video availability.
+
+- The classroom opens as soon as authorized lesson metadata arrives; PDF notes load separately. A slow or unavailable materials API must not prevent playback, and a failed notes request can be retried without reloading the lesson. Verify this against the browser regression test.

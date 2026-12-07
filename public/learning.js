@@ -26,10 +26,9 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,isCurrent=
  const version=++studyRenderSequence;
  const currentView=()=>version===studyRenderSequence&&isCurrent()&&window.location.hash==='#/study/'+id;
  document.querySelector('.study-content')?._releasePlayback?.();
- let model,attachmentData;
- try{[model,attachmentData]=await Promise.all([api('/learning/'+encodeURIComponent(id)),api('/learning/'+encodeURIComponent(id)+'/materials')])}catch(error){if(currentView())throw error;return}
+ let model;
+ try{model=await api('/learning/'+encodeURIComponent(id))}catch(error){if(currentView())throw error;return}
  if(!currentView())return;
- const materials=Array.isArray(attachmentData?.materials)?attachmentData.materials:[];
  const l=model.lesson,course=model.course,lessons=model.syllabus;
  practice?.visit('studied',Number(l.id));practice?.activity?.record('opened',Number(l.id));
  const index=lessons.findIndex(x=>x.id===l.id);
@@ -79,8 +78,7 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,isCurrent=
  '<div class="study-practice-tools"><button type="button" class="btn btn-outline btn-small" id="studyRepeat" aria-pressed="'+Boolean(practice?.has('review',Number(l.id)))+'">'+(practice?.has('review',Number(l.id))?label('✓ Marked for repeat','✓ Marcada para repasar'):label('↻ Repeat later','↻ Repasar después'))+'</button><small>'+label('Your repeat list is saved on this device.','Tu lista de repaso se guarda en este dispositivo.')+'</small></div>'+
  intro+prep+main+tasks+
 '<section class="study-materials"><p class="eyebrow">'+(spanish?'MATERIALES':'STUDY MATERIALS')+'</p><h2>'+(spanish?'Guías de esta clase':'Lesson PDF notes')+'</h2>'+
- (materials.length?'<div class="study-material-list">'+materials.map(m=>'<a class="study-material-link" href="/api/learning/materials/'+m.id+'/download" download><span><strong>'+htmlEscape(m.title)+'</strong><small>PDF · '+Math.ceil(m.bytes/1024)+' KB</small></span><span>↓ '+(spanish?'Descargar':'Download')+'</span></a>').join('')+'</div>':
- '<p class="description">'+(spanish?'La profesora aún no ha subido notas para esta clase.':'No PDF study notes have been published for this lesson yet.')+'</p>')+
+ '<div class="study-material-state" aria-live="polite" aria-busy="true"><p class="description">'+label('Loading study notes…','Cargando guías…')+'</p></div>'+ 
  '</section>'+
  '<section class="study-homework"><p class="eyebrow">'+(spanish?'PRÁCTICA':'YOUR PRACTICE')+'</p><h2>'+(spanish?'Entrega de tarea':'Homework submission')+'</h2><p class="description">'+(spanish?'Comparte un enlace seguro a tu video de práctica. El feedback personal está incluido en el plan Guru.':'Share a secure link to your practice video. Personalized instructor feedback is included in the Guru plan.')+'</p>'+
  (feedbackExpiry?'<p class="notice">'+(feedbackExpired?label('The Guru submission period has ended. Existing work and course videos remain available.','El plazo Guru ha terminado. Tus tareas y vídeos siguen disponibles.'):label('Guru submissions until ','Entregas Guru hasta ')+htmlEscape(new Date(feedbackExpiry).toLocaleDateString()))+'</p>':'')+
@@ -96,6 +94,40 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,isCurrent=
  '</article></div>';
  layout(container);
  const study=document.querySelector('.study-content');
+ // Optional PDF notes must never delay the classroom or its player.
+ const materialState=study?.querySelector('.study-material-state');
+ let materialLoading=false;
+ const loadMaterials=async()=>{
+  if(!materialState||materialLoading||!currentView()||!materialState.isConnected)return;
+  materialLoading=true;materialState.setAttribute('aria-busy','true');
+  materialState.replaceChildren(el('p',{className:'description',text:label('Loading study notes…','Cargando guías…')}));
+  try{
+   const data=await api('/learning/'+encodeURIComponent(id)+'/materials');
+   if(!currentView()||!materialState.isConnected)return;
+   if(!Array.isArray(data?.materials))throw Error('Invalid materials response');
+   const materials=data.materials.filter(m=>Number.isSafeInteger(m.id)&&m.id>0&&typeof m.title==='string'&&Number.isFinite(m.bytes)&&m.bytes>=0);
+   if(materials.length!==data.materials.length)throw Error('Invalid materials response');
+   if(!materials.length){materialState.replaceChildren(el('p',{className:'description',text:label('No PDF study notes have been published for this lesson yet.','La profesora aún no ha subido notas para esta clase.')}));return}
+   const list=el('div',{className:'study-material-list'});
+   for(const m of materials){
+    const link=el('a',{className:'study-material-link',href:'/api/learning/materials/'+m.id+'/download',download:''},[
+     el('span',{},[el('strong',{text:m.title}),el('small',{text:'PDF · '+Math.ceil(m.bytes/1024)+' KB'})]),
+     el('span',{text:label('↓ Download','↓ Descargar')})
+    ]);
+    list.append(link);
+   }
+   materialState.replaceChildren(list);
+  }catch{
+   if(!currentView()||!materialState.isConnected)return;
+   const retry=el('button',{type:'button',className:'btn btn-outline btn-small',text:label('Retry study notes','Reintentar guías')});
+   retry.addEventListener('click',loadMaterials);
+   materialState.replaceChildren(el('p',{className:'description',text:label('Study notes could not be loaded. You can still watch the lesson.','No se pudieron cargar las guías. Puedes seguir viendo la clase.')}),retry);
+  }finally{
+   materialLoading=false;
+   if(currentView()&&materialState.isConnected)materialState.setAttribute('aria-busy','false');
+  }
+ };
+ void loadMaterials();
  study?.querySelector('#studyRepeat')?.addEventListener('click',event=>{const button=event.currentTarget,active=practice?.toggle('review',Number(l.id))===true,storageState=practice?.listState();if(storageState==='full'){notice(label('Repeat list is full. Remove a class first.','La lista está llena. Elimina una clase primero.'));return}button.setAttribute('aria-pressed',String(active));button.textContent=active?label('✓ Marked for repeat','✓ Marcada para repasar'):label('↻ Repeat later','↻ Repasar después');notice(storageState==='temporary'?label('Updated for this visit only. Browser storage is unavailable.','Actualizada solo para esta visita. El almacenamiento no está disponible.'):active?label('Added to your repeat list','Añadida a tu lista de repaso'):label('Removed from repeat list','Eliminada de la lista de repaso'))});
  if(hasStructured&&study){
   const sections=[...study.querySelectorAll(':scope > .study-content-block,:scope > .study-materials,:scope > .study-homework,:scope > #studyVideoHost')];

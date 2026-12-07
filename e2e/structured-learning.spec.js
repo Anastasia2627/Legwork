@@ -30,3 +30,35 @@ test('Structured classroom displays source sections and opens clips only on requ
  await expect(page.locator('#studyComplete')).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2)).toBe(true);
 });
+
+
+test('Slow or unavailable study notes do not block playback and can be retried independently',async({page})=>{
+ const lesson={id:2,title:'Independent materials',kind:'Element',level:'Beginner',duration:15,video_available:true,completed:false,homework_url:'',content:{}};
+ await page.route('**/api/me',route=>route.fulfill({json:{user:{id:11,role:'student',name:'Test Student'}}}));
+ await page.route('**/api/learning/2',route=>route.fulfill({json:{lesson,course:{id:1,title:'Legwork Lab',tier:'self'},syllabus:[{id:2,title:lesson.title,duration:15,kind:'Element',accessible:true}]}}));
+ let finishFirst;
+ const firstResponse=new Promise(resolve=>{finishFirst=resolve});
+ let attempts=0;
+ await page.route('**/api/learning/2/materials',async route=>{
+  if(++attempts===1){await firstResponse;await route.fulfill({status:503,json:{error:'Unavailable'}});return}
+  await route.fulfill({json:{materials:[{id:17,title:'Practice checklist',bytes:2048}]}});
+ });
+ await page.route('**/api/learning/2/playback',route=>route.fulfill({json:{provider:'youtube',ttl_ms:120000,lease_id:'a'.repeat(32),watermark:'LGW-'+'A'.repeat(20),video_id:'abcdefghijk'}}));
+ await page.route('**/api/learning/playback/stop',route=>route.fulfill({json:{ok:true}}));
+ await page.route('https://www.youtube-nocookie.com/**',route=>route.fulfill({body:'<!doctype html><title>Video fixture</title>'}));
+ try{
+  await page.goto('/#/study/2');
+  await expect(page.locator('.study-title')).toHaveText(lesson.title);
+  await expect(page.locator('.study-material-state')).toHaveAttribute('aria-busy','true');
+  await page.getByRole('button',{name:'Play Independent materials'}).click();
+  const frame=page.locator('#studyVideoHost iframe');
+  await expect(frame).toHaveCount(1);
+  finishFirst();
+  await expect(page.locator('.study-material-state')).toContainText('Study notes could not be loaded');
+  await page.getByRole('button',{name:'Retry study notes'}).click();
+  await expect(page.getByRole('link',{name:/Practice checklist/})).toHaveAttribute('href','/api/learning/materials/17/download');
+  await expect(page.locator('.study-material-state')).toHaveAttribute('aria-busy','false');
+  await expect(frame).toHaveCount(1);
+  expect(attempts).toBe(2);
+ }finally{finishFirst()}
+});
