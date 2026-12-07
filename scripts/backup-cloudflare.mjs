@@ -74,7 +74,7 @@ if(!originArg||!outputArg){
   if(!/^[a-f0-9]{64}$/.test(token||''))fail('Server did not issue a short-lived backup token');
   const {data:manifest}=await request('/api/admin/backup/manifest');
   if(manifest.format!=='LEGWORK-PORTABLE-1')fail('Unsupported backup protocol');
-  const pages=[];
+  const pages=[],imageDigests=[];
   async function* chunks(){
    yield {type:'manifest',data:manifest};
    for(const table of manifest.tables){
@@ -96,6 +96,7 @@ if(!originArg||!outputArg){
     const data=Buffer.from(await response.arrayBuffer());
     const sha=crypto.createHash('sha256').update(data).digest('hex');
     if(data.length!==item.bytes||sha!==response.headers.get('x-legwork-sha256'))fail('Image changed during export: '+item.name);
+    imageDigests.push({name:item.name,bytes:item.bytes,sha});
     yield {type:'image',name:item.name,data_base64:data.toString('base64'),sha256:sha};
    }
    // A row update can leave table counts unchanged. Re-read content digests
@@ -103,6 +104,13 @@ if(!originArg||!outputArg){
    for(const p of pages){
     const checked=(await request('/api/admin/backup/table/'+encodeURIComponent(p.name)+'?offset='+p.offset+'&limit='+p.limit+'&digest=1')).data;
     if(checked.table!==p.name||checked.offset!==p.offset||checked.count!==p.count||checked.sha256!==p.digest)fail('Table content changed during backup: '+p.name+'; retry during maintenance');
+   }
+   // The registry can stay unchanged when bytes are replaced. Re-read the
+   // actual images, rather than trusting names, sizes and timestamps alone.
+   for(const item of imageDigests){
+    const response=await request('/api/admin/backup/media/'+encodeURIComponent(item.name),{binary:true});
+    const data=Buffer.from(await response.arrayBuffer());
+    if(data.length!==item.bytes||crypto.createHash('sha256').update(data).digest('hex')!==item.sha||response.headers.get('x-legwork-sha256')!==item.sha)fail('Public image content changed during export; retry during maintenance');
    }
    const ending=(await request('/api/admin/backup/manifest')).data;
    if(fingerprint(ending)!==fingerprint(manifest))fail('Database records or images changed during export; retry in a maintenance window');
@@ -114,7 +122,7 @@ if(!originArg||!outputArg){
   console.log('Encrypted backup verified locally:',check.tables,'tables,',check.rows,'rows,',check.images,'images.');
   console.log('Saved to',output);
   console.log('Copy it to access-controlled storage outside Cloudflare. This is not an automatic recurring backup.');
-  console.log('Two-pass row digest checks passed. This is not an atomic snapshot; use a maintenance window.');
+  console.log('Two-pass row and public image digest checks passed. This is not an atomic snapshot; use a maintenance window.');
  }catch(error){
   // Only remove an archive THIS command wrote. Never delete an existing
   // owner backup on a filename conflict, authentication or network error.
