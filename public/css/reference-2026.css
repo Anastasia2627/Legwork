@@ -927,3 +927,10 @@ body:has(.ref-mentor-hero) .ref-prices .price-card.featured{border:2px solid var
 .certificate-requirement[data-requirement-state="done"]>span:first-child{font-weight:700;color:#285c39}
 .mobile-class-action{display:none}
 @media(max-width:640px){.mobile-class-action{display:flex;min-height:44px;width:100%;justify-content:center;margin-top:10px}.lesson-detail-purchase{scroll-margin-top:90px}.catalog-finder-form{grid-template-columns:repeat(2,minmax(0,1fr))}.catalog-finder-form>.btn{grid-column:1/-1}.certificate-requirement{font-size:12px}}
+
+
+/* Foreground videos show the complete frame; decorative backgrounds remain cropped. */
+.public-promo:has(video[controls]){aspect-ratio:16/9;min-width:0;min-height:0;height:auto;background:#202022}
+.public-promo video[controls]{width:100%;height:100%;max-width:100%;object-fit:contain;filter:none;opacity:1}
+.lesson-teaser-player video.lesson-detail-art,.quick-preview-panel video{object-fit:contain;background:#202022}
+@media(max-width:680px){.public-promo:has(video[controls]){aspect-ratio:16/9;min-height:180px}}
