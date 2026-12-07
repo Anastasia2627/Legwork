@@ -196,3 +196,42 @@ test('Bag labels follow direct and bundled items across pages and preserve focus
  await expect(page.locator('.cart-item')).toHaveCount(1);
  await expect(page.locator('.cart-item-price')).toHaveText('$20');
 });
+
+
+test('Undo the last removal restores the original item and promo without ordering',async({page})=>{
+ await setup(page);
+ let requests=0;
+ await page.route('**/api/orders/batch',r=>{requests++;return r.fulfill({json:{ok:true}})});
+ await page.goto('/#/lesson/1');
+ await page.locator('.lesson-detail-purchase [data-cart="1"]').click();
+ await page.locator('#cartBtn').click();
+ await page.locator('#bagPromoCode').fill('TEST-CODE');
+ await page.locator('[data-remove="1"]').click();
+ await expect(page.locator('.cart-empty')).toBeVisible();
+ await expect(page.locator('#cartUndo')).toBeFocused();
+ await page.locator('#cartUndo').click();
+ await expect(page.locator('.cart-item')).toHaveCount(1);
+ await expect(page.locator('[data-remove="1"]')).toBeFocused();
+ await expect(page.locator('#bagPromoCode')).toHaveValue('TEST-CODE');
+ await expect(page.locator('#cartUndo')).toHaveCount(0);
+ await page.locator('[data-remove="1"]').click();
+ await page.locator('#closeCart').click();
+ await page.locator('#cartBtn').click();
+ await expect(page.locator('#cartUndo')).toHaveCount(0);
+ expect(requests).toBe(0);
+});
+
+test('Undo restores a bundle as one item in the Spanish mobile bag',async({page})=>{
+ await setup(page);
+ await page.setViewportSize({width:360,height:780});
+ await page.addInitScript(()=>localStorage.setItem('legwork_lang','es'));
+ await page.goto('/#/bundle/10');
+ await page.locator('.lesson-detail-purchase [data-cart-bundle="10"]').click();
+ await page.locator('#cartBtn').click();
+ await page.locator('[data-remove-bundle="10"]').click();
+ await expect(page.locator('#cartUndo')).toHaveText('Deshacer eliminación');
+ await page.locator('#cartUndo').click();
+ await expect(page.locator('.cart-item')).toHaveCount(1);
+ await expect(page.locator('.cart-item-price')).toHaveText('$20');
+ await expect(page.locator('[data-remove-bundle="10"]')).toBeFocused();
+});
