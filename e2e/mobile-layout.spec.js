@@ -66,7 +66,7 @@ test('Cart removal retains promo text and focus instead of jumping to the drawer
  await expect(page.locator('[data-remove="3"]')).toBeFocused();
  await page.locator('[data-remove="3"]').click();
  await expect(page.locator('#cartExplore')).toBeVisible();
- await expect(page.locator('#closeCart')).toBeFocused();
+ await expect(page.locator('#cartUndo')).toBeFocused();
  await page.keyboard.press('Escape');
  await expect(page.locator('#cartBtn')).toBeFocused();
 });

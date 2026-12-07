@@ -1629,7 +1629,7 @@ async function adminBundlePanel(a){
  root.insertAdjacentHTML('beforeend','<h3>LESSON BUNDLES · SHOP</h3><p class="description">Combine elements, preparation and warm-up into a discounted package. Sold bundle membership becomes immutable.</p><div class="stack">'+(bundles||'<p>No bundles created yet.</p>')+'</div><h3>CREATE A BUNDLE</h3><form class="form" id="bundleCreateForm">'+fields()+'<button class="btn btn-red">CREATE BUNDLE</button></form>');
 }
 function parseYouTube(url){try{const u=new URL(url);let id='';if(['youtu.be','www.youtu.be'].includes(u.hostname))id=u.pathname.slice(1);else if(['youtube.com','www.youtube.com','m.youtube.com','www.youtube-nocookie.com'].includes(u.hostname))id=u.searchParams.get('v')||u.pathname.match(/\/(?:embed|shorts)\/([^/]+)/)?.[1]||'';return /^[\w-]{11}$/.test(id)?id:null}catch{return null}}
-let cartPreviousFocus=null,returnToBag=false;
+let cartPreviousFocus=null,returnToBag=false,cartUndo=null,cartRevision=0,cartRequestPending=false;
 function setMobileMenu(open){if(!open){document.querySelector('.header-course-menu')?.classList.remove('is-open');document.querySelector('#courseMenuToggle')?.setAttribute('aria-expanded','false');}
  const nav=$('#nav'),toggle=$('#menuBtn');
  nav.classList.toggle('open',open);
@@ -1644,9 +1644,9 @@ function cartOwnership(){
  const ownedBundle=b=>b.lesson_ids.length>0&&b.lesson_ids.every(id=>owns(state.lessons.find(l=>Number(l.id)===Number(id))));
  return {owns,ownedBundle};
 }
-function showCart({removedButton=null}={}){
+function showCart({removedButton=null,promoOverride=null}={}){
  const drawer=$('#cartDrawer'),wasOpen=drawer.classList.contains('open');
- const priorScroll=wasOpen?drawer.scrollTop:0,promo=wasOpen?$('#bagPromoCode')?.value||'':'';
+ const priorScroll=wasOpen?drawer.scrollTop:0,promo=promoOverride??(wasOpen?($('#bagPromoCode')?.value??cartUndo?.promo??''):'');
  const active=removedButton||document.activeElement,removeButtons=[...drawer.querySelectorAll('[data-remove],[data-remove-bundle]')];
  const removeIndex=wasOpen?removeButtons.indexOf(active):-1;
  const activeId=wasOpen&&drawer.contains(active)?active.id:'';
@@ -1665,8 +1665,9 @@ function showCart({removedButton=null}={}){
   return '<article class="item-row cart-item"><a class="cart-item-cover" href="#/'+(isBundle?'bundle':'lesson')+'/'+item.id+'" aria-label="'+esc(item.title)+'">'+image+'</a><div class="cart-item-info"><strong>'+esc(item.title)+'</strong><small>'+(isBundle?t('Bundle','Paquete')+' · '+item.lesson_ids.length+' '+t('classes','clases'):t('Lesson','Clase')+' · '+Number(item.duration||0)+' min')+'</small>'+(owned?'<small class="cart-ownership">'+t('Already accessible','Ya disponible')+'</small>':partial?'<small class="cart-ownership">'+partial+' / '+item.lesson_ids.length+' '+t('classes already accessible; full bundle price applies.','clases ya disponibles; se aplica el precio completo.')+'</small>':'')+'<button type="button" class="cart-remove" '+(isBundle?'data-remove-bundle':'data-remove')+'="'+item.id+'" aria-label="'+esc(t('Remove ','Eliminar ')+item.title)+'">'+t('REMOVE','ELIMINAR')+'</button></div><strong class="cart-item-price">'+money(item.price)+'</strong></article>';
  };
  const ownedWarning=ownedItems?'<div class="cart-unavailable" role="status"><p>'+ownedItems+' '+t('items are already accessible. Remove them before purchase.','artículos ya están disponibles. Elimínalos antes de comprar.')+'</p><button type="button" class="btn btn-outline btn-small" id="cartRemoveOwned">'+t('Remove accessible items','Eliminar artículos disponibles')+'</button></div>':'';
+ const undoMarkup=cartUndo?'<div class="cart-unavailable" data-no-i18n><p role="status">'+t('Item removed from your bag.','Artículo eliminado de tu cesta.')+'</p><button type="button" class="btn btn-outline btn-small" id="cartUndo">'+t('Undo removal','Deshacer eliminación')+'</button></div>':'';
  const warning=unavailable?'<div class="cart-unavailable" role="status"><p>'+unavailable+' '+t('items are currently unavailable. Remove them before requesting purchase.','artículos no están disponibles. Elimínalos antes de solicitar la compra.')+'</p><button type="button" class="btn btn-outline btn-small" id="cartRemoveUnavailable">'+t('Remove unavailable items','Eliminar artículos no disponibles')+'</button></div>':'';
- $('#cartBody').innerHTML='<div class="cart-items">'+(itemCount?lessons.map(l=>row(l,false)).join('')+bundles.map(b=>row(b,true)).join(''):'<div class="cart-empty"><span aria-hidden="true">▱</span><h3>'+t('Your bag is empty.','Tu cesta está vacía.')+'</h3><p>'+t('Find your next class in the library.','Encuentra tu próxima clase en la biblioteca.')+'</p><a class="btn btn-outline" href="#/shop" id="cartExplore">'+t('Explore classes','Explorar clases')+'</a></div>')+warning+ownedWarning+'</div>'+(itemCount?'<div class="cart-summary"><div class="cart-subtotal"><span>'+t('Total:','Total:')+' · '+itemCount+' '+t('items','artículos')+'</span><strong>'+money(total)+'</strong></div><label>'+t('Promo code (optional)','Código promocional (opcional)')+'<input class="field" id="bagPromoCode" maxlength="40" autocomplete="off"></label><button class="btn btn-red" id="requestCart" '+(unavailable||ownedItems||itemCount>30?'disabled':'')+'>REQUEST PURCHASE</button><p class="description">'+t('Purchase requests are manual. No money is charged at this stage.','Las solicitudes de compra son manuales. No se cobra nada en este paso.')+'</p></div>':'');translatePage($('#cartDrawer'),state.lang);
+ $('#cartBody').innerHTML='<div class="cart-items">'+(itemCount?lessons.map(l=>row(l,false)).join('')+bundles.map(b=>row(b,true)).join(''):'<div class="cart-empty"><span aria-hidden="true">▱</span><h3>'+t('Your bag is empty.','Tu cesta está vacía.')+'</h3><p>'+t('Find your next class in the library.','Encuentra tu próxima clase en la biblioteca.')+'</p><a class="btn btn-outline" href="#/shop" id="cartExplore">'+t('Explore classes','Explorar clases')+'</a></div>')+warning+ownedWarning+undoMarkup+'</div>'+(itemCount?'<div class="cart-summary"><div class="cart-subtotal"><span>'+t('Total:','Total:')+' · '+itemCount+' '+t('items','artículos')+'</span><strong>'+money(total)+'</strong></div><label>'+t('Promo code (optional)','Código promocional (opcional)')+'<input class="field" id="bagPromoCode" maxlength="40" autocomplete="off"></label><button class="btn btn-red" id="requestCart" '+(unavailable||ownedItems||itemCount>30?'disabled':'')+'>REQUEST PURCHASE</button><p class="description">'+t('Purchase requests are manual. No money is charged at this stage.','Las solicitudes de compra son manuales. No se cobra nada en este paso.')+'</p></div>':'');translatePage($('#cartDrawer'),state.lang);
  if(!wasOpen)cartPreviousFocus=document.activeElement;
  if($('#bagPromoCode'))$('#bagPromoCode').value=promo;
  drawer.inert=false;drawer.classList.add('open');document.body.classList.add('cart-open');
@@ -1674,10 +1675,10 @@ function showCart({removedButton=null}={}){
  $('#shade').hidden=false;$('#cartBtn').setAttribute('aria-expanded','true');
  const nextButtons=[...drawer.querySelectorAll('[data-remove],[data-remove-bundle]')];
  const nextFocus=wasOpen?(removeIndex>=0?nextButtons[Math.min(removeIndex,nextButtons.length-1)]:activeId?document.getElementById(activeId):null):null;
- (nextFocus&&!nextFocus.disabled?nextFocus:$('#closeCart')).focus({preventScroll:true});
+ (nextFocus&&!nextFocus.disabled?nextFocus:removedButton&&$('#cartUndo')?$('#cartUndo'):$('#closeCart')).focus({preventScroll:true});
  drawer.scrollTop=priorScroll;
 }
-function closeCart(restoreFocus=true){const drawer=$('#cartDrawer'),wasOpen=drawer.classList.contains('open');$('#shade').hidden=true;drawer.classList.remove('open');drawer.inert=true;document.body.classList.remove('cart-open');if(wasOpen)for(const el of [$('.header'),app,$('.site-footer')])if(el)el.inert=false;$('#cartBtn').setAttribute('aria-expanded','false');if(wasOpen&&restoreFocus){const target=cartPreviousFocus?.isConnected?cartPreviousFocus:$('#cartBtn');target?.focus()}cartPreviousFocus=null}
+function closeCart(restoreFocus=true){const drawer=$('#cartDrawer'),wasOpen=drawer.classList.contains('open');$('#shade').hidden=true;drawer.classList.remove('open');drawer.inert=true;document.body.classList.remove('cart-open');if(wasOpen)for(const el of [$('.header'),app,$('.site-footer')])if(el)el.inert=false;$('#cartBtn').setAttribute('aria-expanded','false');if(wasOpen&&restoreFocus){const target=cartPreviousFocus?.isConnected?cartPreviousFocus:$('#cartBtn');target?.focus()}cartPreviousFocus=null;cartUndo=null}
 function closeShopFilters(restoreFocus=true){
  const panel=$('#shopFilterPanel'),shade=$('#shopFilterShade'),toggle=$('#shopFiltersToggle');
  if(!panel?.classList.contains('is-open'))return;
@@ -1697,7 +1698,7 @@ function syncBagButtons(){
   if(button.textContent!==label)button.textContent=label;
  }
 }
-function updateCart(){localStorage.setItem('legwork_cart',JSON.stringify(state.cart));localStorage.setItem('legwork_bundle_cart',JSON.stringify(state.bundleCart));syncHeader();syncBagButtons()}
+function updateCart(){cartRevision++;localStorage.setItem('legwork_cart',JSON.stringify(state.cart));localStorage.setItem('legwork_bundle_cart',JSON.stringify(state.bundleCart));syncHeader();syncBagButtons()}
 const publicOptionalLoads={};
 async function loadOptionalPublic(key){
  const cached=publicOptionalLoads[key];
@@ -2181,10 +2182,25 @@ if(button.dataset.order){
 if(button.dataset.cart){const id=Number(button.dataset.cart);const item=state.lessons.find(l=>l.id===id);if(!item||item.free){notice(t('This class is not available for purchase','Esta clase no está disponible para compra'));return}if(state.cart.includes(id)||state.bundleCart.some(bid=>state.bundles.find(b=>b.id===bid)?.lesson_ids.includes(id))){showCart();return}if(state.cart.length+state.bundleCart.length>=30){notice(t('Maximum 30 items per purchase request','Máximo 30 artículos por solicitud'));return}state.cart.push(id);updateCart();notice('Lesson added to bag')}
 if(button.dataset.cartBundle){const id=Number(button.dataset.cartBundle),b=state.bundles.find(x=>x.id===id);if(!b){notice('Bundle unavailable');return}if(state.bundleCart.includes(id)){showCart();return}if(state.bundleCart.some(bid=>state.bundles.find(x=>x.id===bid)?.lesson_ids.some(lid=>b.lesson_ids.includes(lid)))){notice('This bundle overlaps another bundle already in your bag');return}const remaining=state.cart.filter(lid=>!b.lesson_ids.includes(lid));if(remaining.length+state.bundleCart.length>=30){notice(t('Maximum 30 items per purchase request','Máximo 30 artículos por solicitud'));return}state.cart=remaining;state.bundleCart.push(id);updateCart();notice('Complete bundle added to bag')}
 if(button.id==='cartExplore'||button.classList.contains('cart-item-cover')){closeCart(false);return}
-if(button.id==='cartRemoveOwned'){const {owns,ownedBundle}=cartOwnership();state.cart=state.cart.filter(id=>!owns(state.lessons.find(l=>l.id===id)));state.bundleCart=state.bundleCart.filter(id=>{const b=state.bundles.find(b=>b.id===id);return !b||!ownedBundle(b)});updateCart();showCart();return}
-if(button.id==='cartRemoveUnavailable'){state.cart=state.cart.filter(id=>state.lessons.some(l=>l.id===id));state.bundleCart=state.bundleCart.filter(id=>state.bundles.some(b=>b.id===id));updateCart();showCart();return}
-if(button.dataset.removeBundle){state.bundleCart=state.bundleCart.filter(id=>id!==Number(button.dataset.removeBundle));updateCart();showCart({removedButton:button});return}
-if(button.dataset.remove){state.cart=state.cart.filter(id=>id!==Number(button.dataset.remove));updateCart();showCart({removedButton:button});return}
+if(button.id==='cartRemoveOwned'){cartUndo=null;const {owns,ownedBundle}=cartOwnership();state.cart=state.cart.filter(id=>!owns(state.lessons.find(l=>l.id===id)));state.bundleCart=state.bundleCart.filter(id=>{const b=state.bundles.find(b=>b.id===id);return !b||!ownedBundle(b)});updateCart();showCart();return}
+if(button.id==='cartRemoveUnavailable'){cartUndo=null;state.cart=state.cart.filter(id=>state.lessons.some(l=>l.id===id));state.bundleCart=state.bundleCart.filter(id=>state.bundles.some(b=>b.id===id));updateCart();showCart();return}
+if(button.dataset.removeBundle||button.dataset.remove){
+ const bundle=!!button.dataset.removeBundle,id=Number(bundle?button.dataset.removeBundle:button.dataset.remove);
+ const items=bundle?state.bundleCart:state.cart;
+ const index=items.indexOf(id);
+ if(index<0)return;
+ cartUndo={bundle,id,index,promo:$('#bagPromoCode')?.value??cartUndo?.promo??''};
+ items.splice(index,1);updateCart();showCart({removedButton:button});return
+}
+if(button.id==='cartUndo'){
+ if(!cartUndo||!$('#cartDrawer').classList.contains('open'))return;
+ const {bundle,id,index,promo}=cartUndo;cartUndo=null;
+ const items=bundle?state.bundleCart:state.cart;
+ if(!items.includes(id))items.splice(Math.min(index,items.length),0,id);
+ updateCart();showCart({promoOverride:$('#bagPromoCode')?.value??promo});
+ const restored=$('#cartDrawer').querySelector('['+(bundle?'data-remove-bundle':'data-remove')+'="'+id+'"]');
+ restored?.focus({preventScroll:true});return
+}
 if(button.dataset.watch){
  const id=Number(button.dataset.watch),item=state.lessons.find(l=>Number(l.id)===id);
  if(!state.user){beginLogin({hash:'#/'+(item?.free?'study':'lesson')+'/'+id});notice(t('Create a free account or log in to watch lessons.','Crea una cuenta gratuita o inicia sesión para ver las clases.'));return}
@@ -2208,27 +2224,29 @@ if(button.dataset.category){const next='#/shop?category='+encodeURIComponent(but
   }
  }
 if(button.id==='requestCart'){
+ if(cartRequestPending)return;
+ cartUndo=null;$('#cartUndo')?.closest('.cart-unavailable')?.remove();
  if(!state.user){loginDestination=null;mentorshipDraft=null;sessionStorage.setItem('legwork_return_to_bag','1');location.hash='#/login';notice('Log in to request purchase');return}
  if(button.disabled)return;
  const items=state.cart.slice(),packages=state.bundleCart.slice();
  if(!items.length&&!packages.length){notice('Your bag is empty');return}
- button.disabled=true;
+ button.disabled=true;cartRequestPending=true;const revision=cartRevision;
  try{
  const prices=[...items.map(id=>({kind:'lesson',id,amount:state.lessons.find(l=>l.id===id)?.price})),...packages.map(id=>({kind:'bundle',id,amount:state.bundles.find(b=>b.id===id)?.price}))];
  const user=state.user;
  const before=cartOwnership();
  const partialCounts=packages.map(id=>state.bundles.find(b=>b.id===id)?.lesson_ids.filter(id=>before.owns(state.lessons.find(l=>Number(l.id)===Number(id)))).length||0);
  const [dashboard]=await Promise.all([api('/dashboard'),refreshPublicCatalog()]);
- if(user!==state.user||!$('#cartDrawer').classList.contains('open')||JSON.stringify(items)!==JSON.stringify(state.cart)||JSON.stringify(packages)!==JSON.stringify(state.bundleCart))return;
+ if(revision!==cartRevision||user!==state.user||!$('#cartDrawer').classList.contains('open')||JSON.stringify(items)!==JSON.stringify(state.cart)||JSON.stringify(packages)!==JSON.stringify(state.bundleCart))return;
  state.dashboard=dashboard;
  const {owns,ownedBundle}=cartOwnership();
  const changed=prices.some(ref=>{const current=(ref.kind==='lesson'?state.lessons:state.bundles).find(item=>item.id===ref.id);return !current||current.price!==ref.amount||(ref.kind==='lesson'?owns(current):ownedBundle(current))});
  const ownershipChanged=packages.some((id,i)=>state.bundles.find(b=>b.id===id)?.lesson_ids.filter(id=>owns(state.lessons.find(l=>Number(l.id)===Number(id)))).length!==partialCounts[i]);
  if(changed||ownershipChanged){showCart();notice(t('Your bag has changed. Review current prices and access before confirming.','Tu cesta ha cambiado. Revisa los precios y el acceso antes de confirmar.'));return}
- const code=$('#bagPromoCode')?.value.trim()||'';let promo={};if(code){const quote=await api('/discounts/quote','POST',{code,items:prices});if(user!==state.user||!$('#cartDrawer').classList.contains('open')||JSON.stringify(items)!==JSON.stringify(state.cart)||JSON.stringify(packages)!==JSON.stringify(state.bundleCart))return;if(!askConfirmation(t('Discount','Descuento')+': '+money(quote.discount)+' · '+t('Total','Total')+': '+money(quote.total)))return;promo={promo_code:quote.code,expected_total:quote.total}}
+ const code=$('#bagPromoCode')?.value.trim()||'';let promo={};if(code){const quote=await api('/discounts/quote','POST',{code,items:prices});if(revision!==cartRevision||user!==state.user||!$('#cartDrawer').classList.contains('open')||JSON.stringify(items)!==JSON.stringify(state.cart)||JSON.stringify(packages)!==JSON.stringify(state.bundleCart))return;if(!askConfirmation(t('Discount','Descuento')+': '+money(quote.discount)+' · '+t('Total','Total')+': '+money(quote.total)))return;promo={promo_code:quote.code,expected_total:quote.total}}
  const result=await api('/orders/batch','POST',{lesson_ids:items,bundle_ids:packages,expected_prices:prices,...promo});state.cart=state.cart.filter(id=>!items.includes(id));state.bundleCart=state.bundleCart.filter(id=>!packages.includes(id));updateCart();closeCart();notice(result.message);state.tab='overview';location.hash='#/account'}
  catch(error){if(/catalog prices changed/i.test(error.message)){await refreshPublicCatalog();if($('#cartDrawer').classList.contains('open'))showCart()}throw error}
- finally{button.disabled=false}
+ finally{cartRequestPending=false;button.disabled=false}
  return
 }
 }catch(err){notice(err.message)}}
