@@ -42,7 +42,12 @@ export function paymentHistoryMarkup(attempts,config){
  const spanish=document.documentElement.lang==='es';
  if(!attempts.length)return '<p class="description">'+(spanish?'Todavía no hay intentos de pago online.':'No online payment attempts yet.')+'</p>';
  const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c]));
- return '<div class="stack">'+attempts.map(a=>'<div class="item-row row"><div><b>Payment #'+a.id+'</b><p class="meta">'+(a.uah_kopecks/100).toFixed(2)+' UAH · '+esc(a.status.toUpperCase())+'</p></div><div class="row"><a class="btn btn-small btn-outline" href="#/payment/'+a.id+'">VIEW STATUS</a>'+(a.status==='pending'&&config?.enabled&&a.order_epoch>0&&Date.now()/1000-a.order_epoch<86400?'<button type="button" class="btn btn-small btn-red" data-resume-payment="'+a.id+'">CONTINUE PAYMENT</button>':'')+'</div></div>').join('')+'</div>';
+ const labels={approved:spanish?'CONFIRMADO':'CONFIRMED',declined:spanish?'RECHAZADO':'DECLINED',pending:spanish?'PENDIENTE':'PENDING',review_required:spanish?'EN REVISIÓN':'UNDER REVIEW'};
+ return '<div class="stack">'+attempts.map(a=>{
+  const resumable=a.status==='pending'&&a.order_epoch>0&&Date.now()/1000-a.order_epoch<86400;
+  const guidance=a.status==='review_required'?(spanish?'No vuelvas a pagar hasta que la escuela revise el pago.':'Do not pay again until the school reviews this payment.'):a.status==='pending'&&!resumable?(spanish?'La página de pago ha caducado. Contacta con la escuela antes de volver a pagar.':'The payment page has expired. Contact the school before paying again.'):'';
+  return '<div class="item-row row"><div><b>'+ (spanish?'Pago #':'Payment #')+Number(a.id)+'</b><p class="meta">'+(a.uah_kopecks/100).toFixed(2)+' UAH · '+esc(labels[a.status]||a.status)+'</p>'+(guidance?'<p class="description">'+esc(guidance)+'</p>':'')+'</div><div class="row"><a class="btn btn-small btn-outline" href="#/payment/'+Number(a.id)+'">'+(spanish?'VER ESTADO':'VIEW STATUS')+'</a>'+(resumable&&config?.enabled?'<button type="button" class="btn btn-small btn-red" data-resume-payment="'+Number(a.id)+'">'+(spanish?'CONTINUAR PAGO':'CONTINUE PAYMENT')+'</button>':'')+'</div></div>';
+ }).join('')+'</div>';
 }
 export function orderSelectionMarkup(orders,config,attempts=[],describeOrder=o=>o.kind+' #'+o.item_id){
  const spanish=document.documentElement.lang==='es';
