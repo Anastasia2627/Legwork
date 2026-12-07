@@ -934,3 +934,7 @@ body:has(.ref-mentor-hero) .ref-prices .price-card.featured{border:2px solid var
 .public-promo video[controls]{width:100%;height:100%;max-width:100%;object-fit:contain;filter:none;opacity:1}
 .lesson-teaser-player video.lesson-detail-art,.quick-preview-panel video{object-fit:contain;background:#202022}
 @media(max-width:680px){.public-promo:has(video[controls]){aspect-ratio:16/9;min-height:180px}}
+
+/* Retry feedback for foreground marketing media, outside native controls. */
+.promo-video-recovery{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:12px;background:#f4f3f2;color:#333;font-size:.85rem;line-height:1.4}
+.public-promo:has(.promo-video-recovery){aspect-ratio:auto;min-height:0}.public-promo:has(.promo-video-recovery) video{height:auto;aspect-ratio:16/9}
