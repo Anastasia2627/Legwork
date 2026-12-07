@@ -153,3 +153,7 @@
 .study-playback-marker>span{margin-right:auto}
 @media(max-width:900px){.study-video-grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:680px){.study-video-host{border-radius:8px;box-shadow:none}.study-playback-marker{gap:6px}.study-playback-marker>span{flex-basis:100%}.study-playback-marker .btn{flex:1;min-width:0}}
+
+.study-player-status{margin:10px 0 0;padding:10px 12px;border-radius:6px;background:#f0efee;color:#454545;font-size:.86rem;line-height:1.5}
+.study-player-status[hidden]{display:none}
+@media (max-height:520px) and (orientation:landscape){.study-video-host{max-width:calc((100dvh - 70px)*16/9);margin-inline:auto}.study-content{padding-block-start:16px}.study-video-card{width:100%}}
