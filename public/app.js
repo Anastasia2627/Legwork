@@ -853,15 +853,16 @@ function authPage(register=false){
  form.addEventListener('input',()=>{const error=form.querySelector('.auth-form-error');error.hidden=true;error.textContent=''});
 }
 function forgotPasswordPage(){
- layout(section('RESET YOUR PASSWORD','<div class="auth-panel"><p class="description">'+(state.emailDelivery===false?t('Password reset by email is temporarily unavailable. Please contact the school for account assistance.','El restablecimiento por correo no está disponible temporalmente. Contacta con la escuela.'):t('Enter your account email. If the address is registered, we will send a secure reset link. The link expires in 30 minutes.','Introduce tu correo. Si está registrado, enviaremos un enlace seguro que caduca en 30 minutos.'))+'</p><form id="forgotPasswordForm" class="form"><label>Email address<input class="field" type="email" name="email" autocomplete="email" required></label><button class="btn btn-red" '+(state.emailDelivery===false?'disabled':'')+'>'+t('SEND RESET LINK','ENVIAR ENLACE')+'</button><a href="#/login">← Back to login</a></form></div>','ACCOUNT RECOVERY','muted-section'));
+ layout(section('RESET YOUR PASSWORD','<div class="auth-panel"><p class="description">'+(state.emailDelivery===false?t('Password reset by email is temporarily unavailable. Please contact the school for account assistance.','El restablecimiento por correo no está disponible temporalmente. Contacta con la escuela.'):t('Enter your account email. If the address is registered, we will send a secure reset link. The link expires in 30 minutes.','Introduce tu correo. Si está registrado, enviaremos un enlace seguro que caduca en 30 minutos.'))+'</p><form id="forgotPasswordForm" class="form"><label>Email address<input class="field" type="email" name="email" autocomplete="email" required></label><p class="auth-form-error" role="alert" hidden></p><p class="auth-recovery-status" role="status" hidden></p><button type="submit" class="btn btn-red" '+(state.emailDelivery===false?'disabled':'')+'>'+t('SEND RESET LINK','ENVIAR ENLACE')+'</button><a href="#/login">← Back to login</a></form></div>','ACCOUNT RECOVERY','muted-section'));
 }
 function resetPasswordPage(token){
  if(!/^[a-f0-9]{64}$/.test(token))return layout(section('INVALID RESET LINK','<p>This password reset link is invalid.</p>'+btn('REQUEST A NEW LINK','forgot-password')));
- layout(section('CHOOSE A NEW PASSWORD','<div class="auth-panel"><form id="resetPasswordForm" class="form"><label>New password (at least 12 characters)<input class="field" type="password" name="password" autocomplete="new-password" minlength="12" maxlength="128" required></label><label>Confirm new password<input class="field" type="password" name="confirm_password" autocomplete="new-password" minlength="12" maxlength="128" required></label><button class="btn btn-red">RESET PASSWORD</button></form></div>','SECURE ACCOUNT RECOVERY','muted-section'));
+ layout(section('CHOOSE A NEW PASSWORD','<div class="auth-panel"><form id="resetPasswordForm" class="form"><label>New password (at least 12 characters)<input class="field" type="password" name="password" autocomplete="new-password" minlength="12" maxlength="128" required></label><label>Confirm new password<input class="field" type="password" name="confirm_password" autocomplete="new-password" minlength="12" maxlength="128" required></label><p class="auth-form-error" role="alert" hidden></p><button type="submit" class="btn btn-red">'+t('RESET PASSWORD','RESTABLECER CONTRASEÑA')+'</button></form></div>','SECURE ACCOUNT RECOVERY','muted-section'));
 }
 async function verifyEmailPage(token){
  const expectedHash=location.hash;
  if(!/^[a-f0-9]{64}$/.test(token))return layout(section('INVALID VERIFICATION LINK','<p>The link is invalid.</p>'+btn('MY ACCOUNT','account')));
+ layout(section(t('Confirming your email','Confirmando tu correo'),'<p role="status">'+t('Checking your confirmation link…','Comprobando tu enlace de confirmación…')+'</p>'));
  try{
   const r=await api('/auth/verify-email','POST',{token});
   if(location.hash!==expectedHash)return;
@@ -1927,12 +1928,23 @@ if(form.id==='catalogFinder'){
  for(const key of ['focus','level','equipment','duration']){const value=String(data[key]||'');if(value)params.set(key,value);else params.delete(key)}
  refreshShopFilter(params,form.querySelector('button[type="submit"]'));return
 }
-else if(form.id==='forgotPasswordForm'){const response=await api('/auth/forgot-password','POST',{email:data.email,language:state.lang});notice(response.message);form.reset();return}
+else if(form.id==='forgotPasswordForm'){
+ if(form.dataset.sending==='true'||state.emailDelivery===false)return;
+ const submit=form.querySelector('button[type=submit]'),error=form.querySelector('.auth-form-error'),status=form.querySelector('.auth-recovery-status');
+ form.dataset.sending='true';submit.disabled=true;submit.setAttribute('aria-busy','true');error.hidden=true;status.hidden=true;
+ try{const response=await api('/auth/forgot-password','POST',{email:data.email,language:state.lang});status.textContent=response.message||t('If an account exists, check your email for a reset link.','Si existe una cuenta, revisa tu correo para obtener el enlace.');status.hidden=false;form.reset()}
+ catch(e){error.textContent=e.message;error.hidden=false}
+ finally{delete form.dataset.sending;submit.disabled=false;submit.removeAttribute('aria-busy')}return
+}
 else if(form.id==='resetPasswordForm'){
- if(data.password!==data.confirm_password){notice('Passwords do not match');return}
- const token=location.hash.split('/').pop();
- const response=await api('/auth/reset-password','POST',{token,password:data.password});
- clearAccountState();location.hash='#/login';await navigate();notice(response.message);return
+ if(form.dataset.sending==='true')return;
+ const submit=form.querySelector('button[type=submit]'),error=form.querySelector('.auth-form-error');error.hidden=true;
+ if(data.password!==data.confirm_password){error.textContent=t('Passwords do not match','Las contraseñas no coinciden');error.hidden=false;form.elements.confirm_password.focus();return}
+ const expectedHash=location.hash,token=expectedHash.split('/').pop();
+ form.dataset.sending='true';submit.disabled=true;submit.setAttribute('aria-busy','true');
+ try{const response=await api('/auth/reset-password','POST',{token,password:data.password});if(location.hash!==expectedHash)return;clearAccountState();location.hash='#/login';await navigate();notice(response.message)}
+ catch(e){error.textContent=e.message;error.hidden=false}
+ finally{delete form.dataset.sending;submit.disabled=false;submit.removeAttribute('aria-busy')}return
 }
 else if(form.id==='authForm'){if(form.dataset.sending==='true')return;const submit=form.querySelector('button[type=submit]'),error=form.querySelector('.auth-form-error');form.dataset.sending='true';submit.disabled=true;error.hidden=true;let r;try{r=await api('/auth/'+data.mode,'POST',{...data,language:state.lang});}catch(e){error.textContent=e.message;error.hidden=false;notice(e.message);return}finally{delete form.dataset.sending;submit.disabled=false}clearAccountState();state.user=r.user;if(r.user?.role==='admin'){loginDestination=null;mentorshipDraft=null;selectedCoursePlan=null;sessionStorage.removeItem('legwork_return_to_bag');location.hash='#/account';return}if(loginDestination){const destination=loginDestination;loginDestination=null;if(destination.plan)selectedCoursePlan=destination.plan;if(location.hash===destination.hash)await navigate();else location.hash=destination.hash;return}if(mentorshipDraft){location.hash='#/mentorship#request';return}if(sessionStorage.getItem('legwork_return_to_bag')==='1'){sessionStorage.removeItem('legwork_return_to_bag');location.hash='#/shop';returnToBag=true;return}if(location.hash==='#/account')await navigate();else location.hash='#/account'}
 else if(form.id==='mentorshipForm'){
