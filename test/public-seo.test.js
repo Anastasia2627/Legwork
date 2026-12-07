@@ -75,3 +75,14 @@ test('Indexing requires exact configured HTTPS production origin and explicit op
  assert.ok(robotsText(origin,true).includes(origin+'/sitemap.xml'));
  assert.ok(renderPublicSeo(template,publicSeoModel(db,'/'),origin,true).includes('content="index,follow"'));
 });
+
+ test('Spanish catalog and directory have direct localized metadata and reciprocal alternates',()=>{
+ for(const path of ['/shop','/courses']){
+  const en=publicSeoModel(db,path),es=publicSeoModel(db,'/es'+path);
+  assert.equal(es.lang,'es');assert.equal(es.path,'/es'+path);
+  assert.notEqual(es.title,en.title);assert.notEqual(es.description,en.description);
+  assert.deepEqual(es.alternates,en.alternates);
+  assert.ok(publicSeoModel(db,'sitemap').paths.includes('/es'+path));
+  assert.ok(es.links.some(link=>link.path==='/es/shop'));
+ }
+});
