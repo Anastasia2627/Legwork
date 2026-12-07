@@ -23,11 +23,11 @@ permissions:
 jobs:
   availability:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - name: Check public site and Durable Object database health
-        run: node scripts/production-health.mjs https://legwork-school.vlasiuk-anastasiia15.workers.dev --require-payments-disabled --require-mail-configured
+        run: node scripts/production-health.mjs https://legwork-school.vlasiuk-anastasiia15.workers.dev --require-payments-disabled --require-mail-configured --require-demo-ready
