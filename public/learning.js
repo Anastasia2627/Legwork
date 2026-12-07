@@ -124,7 +124,7 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,isCurrent=
  const reset=(send=true)=>{
   clearInterval(timer);timer=null;clearInterval(watchdog);watchdog=null;
   const old=current;current=null;
-  if(old){old.controller?.abort();old.host.replaceChildren(old.trigger);old.marker?.remove();if(send)release(old.lease)}
+  if(old){clearTimeout(old.loadTimer);old.controller?.abort();old.host.replaceChildren(old.trigger);old.marker?.remove();old.status?.remove();if(send)release(old.lease)}
  };
  const expire=()=>{if(current&&isExpired(current)){reset();notice(label('Playback expired. Start the video again.','La reproducción ha caducado. Inicia el vídeo de nuevo.'))}};
  const onVisibility=()=>{if(document.hidden){pendingStart?.abort();reset()}else expire()};
@@ -145,7 +145,14 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,isCurrent=
    const marker=el('div',{className:'study-playback-marker'},[el('span',{text:label('Private playback · ','Reproducción privada · ')+result.watermark}),el('button',{type:'button',className:'btn btn-small btn-outline',text:label('Stop video','Detener vídeo')}),el('button',{type:'button',className:'btn btn-small btn-outline',text:label('Reload video','Recargar vídeo')})]);
    marker.querySelector('button').addEventListener('click',()=>{reset();trigger.focus()});
    marker.querySelectorAll('button')[1].addEventListener('click',()=>{reset();start(host,clip,title,trigger)});
-   host.replaceChildren(frame);host.after(marker);current={host,trigger,marker,lease:result.lease_id,controller:null};setDeadline(current,started,result.ttl_ms);
+   const status=el('p',{className:'study-player-status',role:'status',text:label('Loading video player…','Cargando reproductor…')});
+   const entry={host,trigger,marker,status,lease:result.lease_id,controller:null,loadTimer:null};
+   const loaded=()=>{if(current!==entry)return;clearTimeout(entry.loadTimer);status.hidden=true};
+   frame.addEventListener('load',loaded,{once:true});
+   frame.addEventListener('error',()=>{if(current!==entry)return;clearTimeout(entry.loadTimer);status.hidden=false;status.textContent=label('The player could not load. Select Reload video to try again.','No se pudo cargar el reproductor. Pulsa Recargar vídeo para volver a intentarlo.')},{once:true});
+   current=entry;setDeadline(entry,started,result.ttl_ms);
+   host.replaceChildren(frame);host.after(status,marker);
+   entry.loadTimer=setTimeout(()=>{if(current!==entry)return;status.hidden=false;status.textContent=label('The player is taking longer than expected. If it stays blank, reload the video.','El reproductor tarda más de lo esperado. Si no aparece, recarga el vídeo.')},15000);
    watchdog=setInterval(expire,1000);
    frame.focus({preventScroll:true});
    let checking=false;
