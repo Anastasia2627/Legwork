@@ -46,3 +46,13 @@ The supplied public course copy identifies 17 main lessons, six Prestart lessons
 
 ## Registration availability update
 New accounts may be created independently of email delivery; an explicit REGISTRATION_OPEN=false pauses signup. Unverified accounts may use free lessons but cannot purchase or submit paid mentorship requests in production. Email confirmation and password recovery still require verified provider configuration and real inbox testing.
+
+
+## Commercial acceptance checks added in December
+
+- The public production availability monitor checks the designated free demo, its duration, registration availability, anonymous access restrictions, and the disabled merchant configuration. Its public browser check verifies the demo-to-login-to-registration journey. If no separate public teaser is configured, playback is explicitly skipped.
+- The manually triggered **LEGWORK verified student smoke** workflow requires a dedicated verified non-staff student without paid entitlements. Store its credentials as GitHub Actions secrets LEGWORK_SMOKE_EMAIL and LEGWORK_SMOKE_PASSWORD; never in source. A successful run must observe actual embedded video time progression and denial of a paid lesson. It does not create accounts or orders, and does not record private URLs, screenshots or credentials.
+- The account overview remains usable during auxiliary-service outages. Payment selection and cancellation controls are unavailable if the necessary ledger data cannot be obtained. Active payment attempts must not be recharged or cancelled through ordinary request controls.
+- Selected pending orders display their names and indicative total in USD and UAH using the configured store rate. The server remains authoritative; verify the signed final amount before proceeding. No automatic retries of payment writes are made.
+- Before enabling real payments: reconcile expired invoices and review-required attempts, complete a genuine controlled purchase and callback verification, check student access and refunds, confirm mail in an external inbox, validate all published videos, and record an independently verified backup. Automated browser fixtures do not establish external provider availability.
+
