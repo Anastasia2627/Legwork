@@ -17,6 +17,10 @@ const el=(tag,attrs,children)=>{
  return element;
 };
 let studyRenderSequence=0;
+// One in-memory client identity per document, not per lesson render. A new
+// tab still gets a distinct ID; no identity is persisted or shared.
+let playbackClientId;
+const documentPlaybackClient=()=>playbackClientId??=(crypto.randomUUID().replaceAll('-',''));
 export async function renderStudy(id,{api,layout,notice,lang,practice,isCurrent=()=>true}){
  if(!isCurrent()||window.location.hash!=='#/study/'+id)return;
  const version=++studyRenderSequence;
@@ -119,7 +123,7 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,isCurrent=
  const stamp=()=>({wall:Date.now(),mono:performance.now()});
  const setDeadline=(entry,started,ttl)=>{entry.wallDeadline=started.wall+ttl;entry.monoDeadline=started.mono+ttl};
  const isExpired=entry=>Date.now()>=entry.wallDeadline||performance.now()>=entry.monoDeadline;
- const clientId=crypto.randomUUID().replaceAll('-','');
+ const clientId=documentPlaybackClient();
  const release=lease=>fetch('/api/learning/playback/stop',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({lease_id:lease}),keepalive:true}).catch(()=>{});
  const reset=(send=true)=>{
   clearInterval(timer);timer=null;clearInterval(watchdog);watchdog=null;
