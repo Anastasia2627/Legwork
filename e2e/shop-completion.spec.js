@@ -514,3 +514,39 @@ test('Mobile new student can register from a demo, confirm email, and return to 
  expect(confirmed).toBe(true);
  expect(plays).toBe(2);
 });
+
+
+test('Lesson navigation reuses playback identity even while previous stop is delayed',async({page})=>{
+ await setup(page);
+ const student={id:99,name:'Demo student',role:'student'};
+ const syllabus=lessons.map(l=>({...l,accessible:true,completed:false}));
+ const requests=[];
+ let releaseStop;
+ const stopGate=new Promise(resolve=>{releaseStop=resolve});
+ await page.route('**/api/me',r=>r.fulfill({json:{user:student}}));
+ await page.route(/\/api\/learning\/[12]$/,r=>{
+  const id=Number(new URL(r.request().url()).pathname.split('/').pop());
+  return r.fulfill({json:{lesson:{...lessons[id-1],video_available:true,content:{}},course:{...course,tier:'self'},syllabus}});
+ });
+ await page.route(/\/api\/learning\/[12]\/materials$/,r=>r.fulfill({json:{materials:[]}}));
+ await page.route('**/api/account/activity',r=>r.fulfill({json:{ok:true}}));
+ await page.route('**/api/learning/playback/stop',async r=>{await stopGate;await r.fulfill({json:{ok:true}})});
+ await page.route(/\/api\/learning\/[12]\/playback$/,r=>{
+  const body=r.request().postDataJSON();
+  requests.push(body.client_id);
+  if(requests.length>1&&requests[0]!==body.client_id)return r.fulfill({status:409,json:{error:'Another playback is active'}});
+  return r.fulfill({json:{lease_id:String(requests.length).repeat(32),watermark:'LGW-'+'A'.repeat(20),provider:'youtube',video_id:'abcdefghijk',ttl_ms:90000}});
+ });
+ await page.route('https://www.youtube-nocookie.com/**',r=>r.fulfill({contentType:'text/html',body:'<html>Test player</html>'}));
+ try{
+  await page.goto('/#/study/1');
+  await page.locator('#studyVideoHost button').click();
+  await expect(page.locator('#studyVideoHost iframe')).toBeVisible();
+  await page.evaluate(()=>{location.hash='#/study/2'});
+  await expect(page.locator('.study-title')).toHaveText(lessons[1].title);
+  await page.locator('#studyVideoHost button').click();
+  await expect(page.locator('#studyVideoHost iframe')).toBeVisible();
+  expect(requests).toHaveLength(2);
+  expect(requests[1]).toBe(requests[0]);
+ }finally{releaseStop()}
+});
