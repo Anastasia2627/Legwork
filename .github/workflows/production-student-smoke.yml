@@ -1,0 +1,31 @@
+name: LEGWORK verified student smoke (manual)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: legwork-production-student-smoke
+  cancel-in-progress: false
+
+jobs:
+  student-smoke:
+    runs-on: ubuntu-24.04
+    container: mcr.microsoft.com/playwright:v1.64.1-noble
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browser client
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Verify protected free lesson as a dedicated student
+        env:
+          LEGWORK_SMOKE_EMAIL: ${{ secrets.LEGWORK_SMOKE_EMAIL }}
+          LEGWORK_SMOKE_PASSWORD: ${{ secrets.LEGWORK_SMOKE_PASSWORD }}
+        run: node scripts/production-student-smoke.mjs
