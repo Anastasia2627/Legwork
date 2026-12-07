@@ -56,7 +56,7 @@ try{
    const play=frame.locator('button.ytp-large-play-button');
    // Browser automation, not application JS, may inspect the embedded player.
    // A consent interstitial, regional restriction, or unavailable video fails.
-   await play.click({timeout:20000});
+   if(await play.isVisible().catch(()=>false))await play.click({timeout:10000});
    const video=frame.locator('video');
    await video.waitFor({state:'attached',timeout:15000});
    stage='actual video progression';
