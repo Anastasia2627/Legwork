@@ -30,7 +30,7 @@ Last updated: 2026-12-07. This is the single operational backlog for the researc
 - [x] P07 Activity calendar and weekly recap, separate opened/completed/manual practice, no mandatory streak or inflated minutes (40–42, 47, 56). Acceptance: local timezone, no invented history, no shame copy. Implemented 28-day device-local calendar, rolling seven-day unique opened/marked-complete classes and finished manual timers (not minutes); bounded per-account records, no server changes or historical backfill.
 - [x] P08 Personal collections and training calendar (59, 147). Acceptance: rename/delete, local isolation, accessible lessons only for practice. Collections and dated plans up to 90 days ahead; private device-local storage, no completion changes.
 - [x] P09 Optional rhythm aid/metronome and eight-count (24, 25); explicit start, 40–180 BPM, independent visual count, opt-in sound with volume control, stop on collapse/background/navigation. No claims about soundtrack BPM. Candidate pending verification.
-- [ ] P10 Review progress map based on real completion and clearly labelled self-assessment (37–39, 45, 46, 48). No automatically inferred skill percentage.
+- [x] P10 Review progress map based on real completion and clearly labelled self-assessment (37–39, 45, 46, 48). Group accessible classes by course; filter all, unfinished, completed or review; separate account completion and device-local reflection. Candidate pending verification and merge. No inferred skill percentage.
 
 ## Phase 2 — video experience (dependency gate)
 
@@ -130,3 +130,7 @@ P01–P06 final audit green, including homework and security integration. P07 CI
 ### P09 rhythm aid
 
 - Independent, muted-by-default count from 1 to 8. User sets tempo; elapsed-time visual count does not accrue drift from missed interval callbacks. Optional synthesized clicks (accent on beat one), no video/audio analysis or synchronization, no new permissions or server data. Stop on collapse, document hide, navigation and cleanup. Audio unavailable falls back to visual count. Unit and browser tests cover count, explicit start/stop and collapse.
+
+### P10 review map candidate
+
+- Collapsible overview map, grouped by accessible course and existing syllabus order. Completion counts use actual account progress; repeat marks and self-assessments are separate device-local information, not skill scores. Review includes explicit repeat marks and difficult/needs-practice reflections without double-counting. Filtered rows retain the full available-course denominator. No backend writes, new personal tracking or access changes. EN/ES, native controls and keyboard links. Unit and browser regressions; verify after P09 before release.

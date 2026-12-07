@@ -120,6 +120,13 @@ test('Student account shows true owned progress and clear lesson completion',asy
  await expect(page.locator('.account-continue .btn')).toHaveText('REVISIT');
  await expect(page.locator('#practiceActivityMount .practice-activity-stats strong')).toHaveText(['1','1','0']);
  await expect(page.locator('#practiceActivityMount [aria-current="date"]')).toHaveClass(/has-activity/);
+ await page.locator('#reviewMapMount summary').click();
+ await expect(page.locator('#reviewMapMount .review-map-stats strong')).toHaveText(['1 / 1','1','1']);
+ await page.locator('#reviewMapFilter').selectOption('review');
+ await expect(page.locator('#reviewMapMount a[href="#/study/1"]')).toHaveCount(1);
+ await expect(page.locator('#reviewMapMount [data-reflection="difficult"]')).toBeVisible();
+ await page.locator('#reviewMapFilter').selectOption('unfinished');
+ await expect(page.locator('#reviewMapMount a[href="#/study/1"]')).toHaveCount(0);
  await page.locator('#trainingCalendarMount summary').click();
  await expect(page.locator('.training-calendar-list a[href="#/study/1"]')).toHaveCount(1);
  await page.getByRole('button',{name:/Remove planned class/}).click();
