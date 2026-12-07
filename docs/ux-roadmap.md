@@ -46,7 +46,7 @@ Last updated: 2026-12-07. This is the single operational backlog for the researc
 ## Phase 3 — catalog and purchase UX
 
 - [x] C01 Added-to-bag state, owned/free badge when server confirms, consistent action across duplicate cards, undo removal without creating order (74, 105). Candidate pending verification: all visible purchase buttons update, owned actions use existing account data, last removal undo preserves promo, no order writes.
-- [ ] C02 Restore search/scroll after returning from lesson detail; stable filter state, mobile results count (108, 111, 113). Acceptance: back/forward and refresh, no jump when changing focus.
+- [x] C02 Restore search/scroll after returning from lesson detail; stable filter state, mobile results count (108, 111, 113). Candidate pending verification: exact filtered catalog route, bounded session-local vertical and rail offsets, breadcrumb and history return, live results count. No account data stored.
 - [ ] C03 Card metadata and clear purchase information; free, price, level, duration, equipment; accurate plan comparison (65–72, 82). Use existing metadata/approved teaser only, no invented outcome.
 - [ ] C04 Bundle suggestion and savings based on current server prices, exclude overlaps and owned items (73). No auto-add, no fake discount.
 - [ ] C05 Quick preview using available public teaser, no extra video request (65–67, 112). Keep normal detail link, native player, keyboard/mobile fallback.
@@ -138,3 +138,7 @@ P01–P06 final audit green, including homework and security integration. P07 CI
 ### C01 bag action candidate
 
 - P09 branch Verify 47764441038 and Docker 47764441113 passed; P10 branch Verify 47764750867 and Docker 47764750901 passed; both fast-forward integrated into main. C01 updates purchase controls in place, preserves current promo while drawer is open including when the last item is removed, and supports one undo of an individual removal. Existing server pricing/access checks remain unchanged. No payments enabled. Full combined tests required before release.
+
+### C02 catalog navigation candidate
+
+- Remember the exact hash-based catalog URL and scroll offsets before opening a class/bundle; the detail breadcrumb returns to those results. Restore after render only for matching routes and connected catalog, including reload from session storage. Invalid or unavailable storage cannot open external URLs or prevent ordinary navigation. Filter/search changes retain the existing in-place focus preservation. Results count exposed to assistive technology. Unit and browser tests added; actual visual scroll restoration still requires release verification.

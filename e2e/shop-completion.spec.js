@@ -195,3 +195,24 @@ test('Bag actions update across duplicate cards and undo restores last item with
  await expect(page.locator('.lesson-detail-purchase [data-cart="1"]')).toHaveAttribute('data-bag-state','add');
  expect(orders).toBe(0);
 });
+
+test('Returning from a class restores exact catalog filters, sort, and results',async({page})=>{
+ await setup(page);
+ await page.goto('/#/shop?q=leg&sort=price_low');
+ await expect(page.locator('#shopSearch')).toHaveValue('leg');
+ const original=page.url();
+ const card=page.locator('.shop-results-grid .lesson-card').filter({hasText:'Leg Wave Flow'});
+ await card.locator('h3 a').click();
+ await expect(page).toHaveURL(/#\/lesson\/1/);
+ const breadcrumb=page.locator('.lesson-breadcrumbs a').first();
+ await expect(breadcrumb).toHaveAttribute('href','#/shop?q=leg&sort=price_low');
+ await breadcrumb.click();
+ await expect(page).toHaveURL(original);
+ await expect(page.locator('#shopSearch')).toHaveValue('leg');
+ await expect(page.locator('#shopSort')).toHaveValue('price_low');
+ await expect(page.locator('.shop-results-meta')).toContainText('2 found');
+ await card.locator('h3 a').click();
+ await page.goBack();
+ await expect(page).toHaveURL(original);
+ await expect(page.locator('#shopSearch')).toHaveValue('leg');
+});
