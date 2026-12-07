@@ -1,14 +1,22 @@
 #!/usr/bin/env node
-// Read-only, anonymous playback probe. Never signs in or requests private media.
+// Read-only guest journey and optional public teaser playback. No accounts or
+// private videos are requested; the protected classroom has its own test.
 import {chromium,devices} from 'playwright';
 
 const origin=process.argv[2];
-let target;
+let base;
 try{
  const u=new URL(origin);
  if(u.protocol!=='https:'||u.pathname!=='/'||u.search||u.hash||u.username||u.password||u.port)throw Error();
- target=u.origin+'/course#/lesson/24';
+ base=u.origin;
 }catch{console.error('Expected a public HTTPS origin');process.exit(2)}
+const catalog=await fetch(base+'/api/lessons',{redirect:'error',signal:AbortSignal.timeout(15000)});
+if(!catalog.ok)throw Error('Public catalog unavailable');
+const {lessons}=await catalog.json();
+const demo=lessons?.find(l=>Number(l.id)===24&&l.free&&l.slug==='legwork-lab');
+if(!demo)throw Error('Free demo not published');
+const validTeaser=l=>{try{const u=new URL(l.public_preview_url);return u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&!u.hash&&/\.(mp4|webm)$/i.test(u.pathname)}catch{return false}};
+const teaser=validTeaser(demo)?demo:lessons.find(validTeaser);
 const browser=await chromium.launch({headless:true});
 let failed=false;
 try{
@@ -18,13 +26,27 @@ try{
  ]){
   const context=await browser.newContext(options);
   const page=await context.newPage();
+  let stage='opening demo';
   try{
-   await page.goto(target,{waitUntil:'domcontentloaded',timeout:25000});
-   if(new URL(page.url()).origin!==new URL(target).origin)throw Error('Unexpected page origin');
+   await page.goto(base+'/course#/lesson/24',{waitUntil:'domcontentloaded',timeout:25000});
+   if(new URL(page.url()).origin!==base)throw Error();
+   await page.locator('.lesson-detail h1').waitFor({state:'visible',timeout:25000});
+   const watch=page.locator('[data-watch="24"]');
+   await watch.waitFor({state:'visible',timeout:10000});
+   stage='guest sign-in';
+   await watch.click();
+   await page.locator('#authForm input[name=email]').waitFor({state:'visible',timeout:15000});
+   if(await page.locator('iframe[src*="youtube"]').count())throw Error();
+   stage='guest registration entry';
+   await page.locator('#authForm a[href="#/register"]').click();
+   await page.locator('#authForm input[name=name]').waitFor({state:'visible',timeout:15000});
+   console.log(label+': PASS (demo, login and registration form; no account created)');
+   if(!teaser){console.log(label+': SKIP (no separate public MP4/WebM teaser configured; protected lesson playback not tested)');continue}
+   stage='opening configured public teaser';
+   await page.goto(base+'/#/lesson/'+Number(teaser.id),{waitUntil:'domcontentloaded',timeout:25000});
    const video=page.locator('.lesson-teaser-player video');
    await video.waitFor({state:'visible',timeout:25000});
-   // Muted playback checks media delivery and decoding without relying on
-   // the host audio device or browser autoplay permission. No source URL is logged.
+   stage='public teaser playback';
    await video.evaluate(v=>{v.muted=true;v.play().catch(()=>{})});
    const observed=await page.waitForFunction(()=>{
     const v=document.querySelector('.lesson-teaser-player video');
@@ -33,9 +55,9 @@ try{
    const status=await video.evaluate(v=>({position:v.currentTime,duration:Number.isFinite(v.duration)?Math.round(v.duration):null,error:v.error?.code??null,readyState:v.readyState,networkState:v.networkState}));
    if(!observed||status.error||status.position<0.75){
     failed=true;console.log(label+': FAIL '+JSON.stringify(status));
-   }else console.log(label+': PASS '+JSON.stringify(status));
+   }else console.log(label+': PASS (configured public teaser) '+JSON.stringify(status));
   }catch{
-   failed=true;console.log(label+': FAIL (public lesson or preview player did not become available)');
+   failed=true;console.log(label+': FAIL ('+stage+')');
   }finally{await context.close()}
  }
 }finally{await browser.close()}
