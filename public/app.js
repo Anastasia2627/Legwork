@@ -102,14 +102,17 @@ function syncCourseNavigation(){
  const start=document.querySelector('.header-cta');if(start)start.href='#/'+courseEntryRoute();
 }
 function courseLockup(name,color='',signature=false){return '<span class="legwork-lockup '+esc(color)+(signature?' course-identity':'')+'" role="img" aria-label="'+esc((name==='LEGWORK'?'Legwork':name)+' Like a Boss')+'"><span aria-hidden="true" class="lockup-legwork">'+esc(name)+'</span><span aria-hidden="true" class="lockup-like">LIKE A</span><span aria-hidden="true" class="lockup-boss">BOSS</span></span>'}
-function legworkLockup(signature=false){return courseLockup('LEGWORK','',signature)}
+function legworkLockup(title,signature=false){
+ const name=String(title||'Legwork Lab'),parts=name.trim().split(/\s+/),last=parts.length>1?parts.pop():null;
+ return '<span class="legwork-lockup'+(signature?' course-identity':'')+'" role="img" aria-label="'+esc(name)+'"><span aria-hidden="true" class="lockup-legwork">'+esc(parts.join(' ').toUpperCase())+'</span>'+(last?'<span aria-hidden="true" class="lockup-boss">'+esc(last.toUpperCase())+'</span>':'')+'</span>';
+}
 function homeCoursePrograms(){
  const courses=orderedPublicCourses();
  if(!courses.length)return '<p class="description">'+t('No courses are on sale right now. Explore the class library or check your account.','No hay cursos a la venta. Explora las clases o consulta tu cuenta.')+'</p>'+btn(t('Explore classes','Explorar clases'),'shop','btn-outline');
  const [primary,...others]=courses;
  const featured=primary.slug==='legwork-lab';
  const cover=featured?publicPromo('home_course_video','home_course_poster','home-program-media','',true):'';
- const main='<a class="home-program-primary'+(cover?' has-program-media':'')+'" href="#/'+courseRoute(primary)+'">'+cover+'<span class="program-top">'+(featured?t('THE SIGNATURE COURSE','EL CURSO PRINCIPAL'):t('ONLINE COURSE','CURSO ONLINE'))+'</span><strong class="program-name">'+(featured?legworkLockup():esc(primary.title))+'</strong><span class="program-bottom"><small>'+esc(primary.description||'')+'</small><span class="program-cta">'+t('To course page','Ver curso')+' →</span></span></a>';
+ const main='<a class="home-program-primary'+(cover?' has-program-media':'')+'" href="#/'+courseRoute(primary)+'">'+cover+'<span class="program-top">'+(featured?t('THE SIGNATURE COURSE','EL CURSO PRINCIPAL'):t('ONLINE COURSE','CURSO ONLINE'))+'</span><strong class="program-name">'+(featured?legworkLockup(primary.title):esc(primary.title))+'</strong><span class="program-bottom"><small>'+esc(primary.description||'')+'</small><span class="program-cta">'+t('To course page','Ver curso')+' →</span></span></a>';
  const planned=[['wave-lab','WAVE','course-color-wave'],['split-lab','SPLIT','course-color-split'],['high-heels','HIGH HEELS','course-color-heels']].filter(([slug])=>!courses.some(c=>c.slug===slug));
  const upcoming=planned.map(([,name,color])=>'<article class="home-program-link is-coming-soon" aria-label="'+esc(name)+' · '+t('Coming soon','Próximamente')+'"><span class="program-top">'+t('COMING SOON','PRÓXIMAMENTE')+'</span><h3>'+courseLockup(name,color)+'</h3><small>'+t('In development','En desarrollo')+'</small></article>').join('');
  const cards=others.map(c=>'<a class="home-program-link" href="#/'+courseRoute(c)+'"><span class="program-top">'+t('AVAILABLE COURSE','CURSO DISPONIBLE')+'</span><h3>'+esc(c.title)+'</h3><small>'+t('From','Desde')+' '+courseMoney(c.price)+'</small><span class="program-cta">'+t('To course page','Ver curso')+' →</span></a>').join('');
@@ -493,8 +496,8 @@ function course(){
   ['What is the refund policy?','Review the refund terms before payment or contact the school about your order.']
  ];
  layout(
-  '<div class="ref-course-bar" id="courseSticky"><div class="ref-wrap"><span class="course-sticky-title">LEGWORK LIKE A BOSS</span><span>'+t('from','desde')+' '+price+'</span><a class="btn btn-red" href="#/course#prices">'+t('Join the course','Únete al curso')+'</a></div></div>'+
-  '<section class="ref-course-hero legwork-signature-hero"><div class="ref-wrap"><p class="course-kicker" data-no-i18n>'+editorial('course','eyebrow')+'</p><h1 data-no-i18n>'+editorial('course','headline')+'</h1><div class="course-hero-layout"><div class="course-hero-copy">'+legworkLockup(true)+'<p data-no-i18n>'+editorial('course','intro')+'</p><div class="course-hero-actions"><a href="#/course#prices" class="btn btn-red" data-no-i18n>'+editorial('course','cta')+'</a>'+(freeLesson?'<a class="btn btn-outline" href="#/lesson/'+freeLesson.id+'">Try a free lesson</a>':'')+'</div></div>' +publicPromo('course_hero_video','course_hero','course-photo',mediaFigure('stage','course-photo'))+'</div></div></section>'+
+  '<div class="ref-course-bar" id="courseSticky"><div class="ref-wrap"><span class="course-sticky-title">'+esc(c.title)+'</span><span>'+t('from','desde')+' '+price+'</span><a class="btn btn-red" href="#/course#prices">'+t('Join the course','Únete al curso')+'</a></div></div>'+
+  '<section class="ref-course-hero legwork-signature-hero"><div class="ref-wrap"><p class="course-kicker" data-no-i18n>'+editorial('course','eyebrow')+'</p><h1 data-no-i18n>'+editorial('course','headline')+'</h1><div class="course-hero-layout"><div class="course-hero-copy">'+legworkLockup(c.title,true)+'<p data-no-i18n>'+editorial('course','intro')+'</p><div class="course-hero-actions"><a href="#/course#prices" class="btn btn-red" data-no-i18n>'+editorial('course','cta')+'</a>'+(freeLesson?'<a class="btn btn-outline" href="#/lesson/'+freeLesson.id+'">Try a free lesson</a>':'')+'</div></div>' +publicPromo('course_hero_video','course_hero','course-photo',mediaFigure('stage','course-photo'))+'</div></div></section>'+
   section('Who is this for?','<div class="course-fit-list">'+audience.map(([title,desc],i)=>'<div class="course-fit-item"><span>'+String(i+1).padStart(2,'0')+'</span><div><h3>'+title+'</h3><p>'+desc+'</p></div></div>').join('')+'</div>'+courseJoin(),'EVERY STAGE HAS A STARTING POINT')+
   section('What will change?','<div class="course-results-layout'+(state.media?.course_result_video?.url?' has-promo':'')+'"><div class="course-results">'+outcomes.map(([title,desc])=>'<div class="course-result"><span aria-hidden="true">✓</span><div><h3>'+title+'</h3><p>'+desc+'</p></div></div>').join('')+'</div>'+publicPromo('course_result_video','course_preview','course-result-promo')+'</div>','MORE THAN JUST MORE MOVES','muted-section')+
   '<section class="course-author"><div class="ref-wrap">'+(state.media?.mentorship_portrait?.url?mediaInline('mentorship_portrait','course-author-portrait'):'')+'<div class="course-author-copy"><span class="eyebrow">YOUR COACH</span><strong>Svitlana Yurchak</strong><p>Exotic pole artist and creator of the Flexi Legs technique.</p></div><a class="course-text-link" href="#/">More about Svitlana →</a></div></section>'+
@@ -866,7 +869,9 @@ async function verifyEmailPage(token){
  try{
   const r=await api('/auth/verify-email','POST',{token});
   if(location.hash!==expectedHash)return;
-  layout(section('EMAIL CONFIRMED','<p class="description">'+esc(r.message)+'. You can now purchase courses and request mentorship.</p>'+btn('GO TO MY ACCOUNT','account'),'WELCOME TO LEGWORK','muted-section'));
+  const demo=featuredFreeLesson(state.lessons);
+  const next=demo?'<a class="btn btn-dark" href="#/lesson/'+Number(demo.id)+'">'+t('Continue to your free lesson','Continúa con tu clase gratuita')+'</a> ':'';
+  layout(section(t('EMAIL CONFIRMED','CORREO CONFIRMADO'),'<p class="description">'+esc(r.message)+' '+t('You can now purchase courses and request mentorship.','Ya puedes comprar cursos y solicitar mentoría.')+'</p>'+next+btn('GO TO MY ACCOUNT','account'),'WELCOME TO LEGWORK','muted-section'));
  }catch(e){if(location.hash!==expectedHash)return;layout(section('VERIFICATION FAILED','<p class="description">'+esc(e.message)+'</p><p>Request another link from your account if this one has expired or has already been used.</p>'+btn('MY ACCOUNT','account'),'EMAIL CONFIRMATION','muted-section'))}
 }
 
