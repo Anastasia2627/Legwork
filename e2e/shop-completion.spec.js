@@ -196,3 +196,31 @@ test('Bag labels follow direct and bundled items across pages and preserve focus
  await expect(page.locator('.cart-item')).toHaveCount(1);
  await expect(page.locator('.cart-item-price')).toHaveText('$20');
 });
+
+
+test('Filtered catalog restores exact search, sort and scroll after lesson, reload and breadcrumb return',async({page})=>{
+ await setup(page);
+ await page.setViewportSize({width:390,height:844});
+ const many=Array.from({length:24},(_,i)=>lesson(i+20,'Flow practice '+(i+1),1000+i*100,15));
+ await page.route('**/api/lessons',r=>r.fulfill({json:{lessons:many}}));
+ await page.goto('/#/shop?q=Flow&sort=price_low');
+ const target=page.locator('.shop-results-grid .lesson-card h3 a').nth(8);
+ await target.scrollIntoViewIfNeeded();
+ const y=await page.evaluate(()=>scrollY);
+ expect(y).toBeGreaterThan(400);
+ await target.click();
+ await expect(page).toHaveURL(/#\/lesson\/28$/);
+ await page.goBack();
+ await expect(page.locator('#shopSearch')).toHaveValue('Flow');
+ await expect(page.locator('#shopSort')).toHaveValue('price_low');
+ await expect.poll(async()=>Math.abs((await page.evaluate(()=>scrollY))-y)).toBeLessThan(100);
+ await page.reload();
+ await expect(page.locator('#shopSort')).toHaveValue('price_low');
+ await expect.poll(async()=>Math.abs((await page.evaluate(()=>scrollY))-y)).toBeLessThan(100);
+ await target.click();
+ const back=page.locator('.lesson-breadcrumbs [data-catalog-return]');
+ await expect(back).toHaveAttribute('href','#/shop?q=Flow&sort=price_low');
+ await back.click();
+ await expect(page.locator('#shopSearch')).toHaveValue('Flow');
+ await expect.poll(async()=>Math.abs((await page.evaluate(()=>scrollY))-y)).toBeLessThan(100);
+});
