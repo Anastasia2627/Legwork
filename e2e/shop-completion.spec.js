@@ -65,7 +65,7 @@ test('Approved public clip is visible on the class page without loading paid vid
  await page.goto('/#/lesson/1');
  const player=page.locator('.lesson-teaser-player video');
  await expect(player).toHaveAttribute('src',publicUrl);
- await expect(player).toHaveAttribute('preload','none');
+ await expect(player).toHaveAttribute('preload','metadata');
  await expect(page.locator('.lesson-detail-purchase [data-watch="1"]')).toBeVisible();
  await page.goto('/#/lesson/2');
  await expect(page.locator('.lesson-teaser-player')).toHaveCount(0);
@@ -365,4 +365,55 @@ test('Practice finder uses published metadata, free entry and a mobile purchase 
  await page.goto('/#/lesson/2');
  await page.locator('[data-jump-class-action]').click();
  await expect(page.locator('.lesson-detail-purchase [data-watch]')).toBeFocused();
+});
+
+
+test('Catalog waits for lesson data instead of showing an empty library',async({page})=>{
+ await setup(page);
+ let release;
+ const gate=new Promise(resolve=>{release=resolve});
+ await page.route('**/api/lessons',async r=>{await gate;await r.fulfill({json:{lessons}})});
+ try{
+  await page.goto('/#/shop',{waitUntil:'domcontentloaded'});
+  await expect(page.getByRole('status',{name:'Loading classes'})).toBeVisible();
+  await expect(page.locator('.shop-empty')).toHaveCount(0);
+ }finally{release()}
+ await expect(page.locator('.lesson-card h3').first()).toBeVisible();
+});
+
+test('Missing lesson duration is not rendered as zero or guessed',async({page})=>{
+ await setup(page);
+ await page.route('**/api/lessons',r=>r.fulfill({json:{lessons:lessons.map(l=>l.id===1?{...l,duration:0}:l)}}));
+ await page.goto('/#/lesson/1');
+ await expect(page.locator('.lesson-detail-meta')).toContainText('Duration not listed');
+ await expect(page.locator('.lesson-details-list')).toContainText('Duration not listed');
+ await page.goto('/#/shop');
+ await expect(page.locator('.lesson-card').filter({hasText:'Leg Wave Flow'}).first()).toContainText('Duration not listed');
+});
+
+test('Server denial of a classroom has a clear route back and does not request playback',async({page})=>{
+ await setup(page);
+ await page.route('**/api/me',r=>r.fulfill({json:{user:{id:99,name:'Test student',role:'student'}}}));
+ await page.route('**/api/learning/1',r=>r.fulfill({status:403,json:{error:'Purchase required'}}));
+ await page.route('**/api/learning/1/materials',r=>r.fulfill({status:403,json:{error:'Purchase required'}}));
+ let playbackRequests=0;
+ await page.route('**/api/learning/1/playback',r=>{playbackRequests++;return r.abort()});
+ await page.goto('/#/study/1');
+ await expect(page.getByRole('heading',{name:'This lesson is not included in your access'})).toBeVisible();
+ await expect(page.getByRole('link',{name:'Back to class'})).toHaveAttribute('href','#/lesson/1');
+ expect(playbackRequests).toBe(0);
+});
+
+test('Failed public preview exposes a retry without requesting protected media',async({page})=>{
+ await setup(page);
+ await page.route('**/api/lessons',r=>r.fulfill({json:{lessons:lessons.map(l=>l.id===1?{...l,public_preview_url:'https://media.example.org/approved-teaser.mp4'}:l)}}));
+ await page.route('https://media.example.org/**',r=>r.abort());
+ let playbackRequests=0;
+ await page.route('**/api/learning/**',r=>{playbackRequests++;return r.abort()});
+ await page.goto('/#/lesson/1');
+ const retry=page.getByRole('button',{name:'Retry preview'});
+ await expect(retry).toBeVisible();
+ await retry.click();
+ await expect(retry).toBeVisible();
+ expect(playbackRequests).toBe(0);
 });
