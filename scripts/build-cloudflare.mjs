@@ -105,8 +105,8 @@ if (transportStart === -1 || transportEnd === -1) throw new Error('Cloudflare bu
 mail = mail.slice(0, transportStart) + `
  const transport={
   async sendMail({to,subject,text,idempotencyKey}){
+   if(env.DEPLOYMENT_STAGE==='staging'&&(!env.GMAIL_STAGING_RECIPIENT||to.toLowerCase()!==String(env.GMAIL_STAGING_RECIPIENT).toLowerCase()))throw Error('Staging email recipient is not permitted');
    if(cloudMailProvider==='gmail'){
-    if(process.env.DEPLOYMENT_STAGE==='staging'&&(!env.GMAIL_STAGING_RECIPIENT||to.toLowerCase()!==env.GMAIL_STAGING_RECIPIENT.toLowerCase()))throw Error('Staging Gmail recipient is not permitted');
     return sendGmailEmail({user:env.GMAIL_USER,appPassword:env.GMAIL_APP_PASSWORD,to,subject,text,idempotencyKey,connectImpl:smtpConnect});
    }
    if(cloudMailProvider==='brevo')return sendBrevoEmail({apiKey:env.BREVO_API_KEY,senderEmail:env.BREVO_SENDER_EMAIL,to,subject,text,idempotencyKey});

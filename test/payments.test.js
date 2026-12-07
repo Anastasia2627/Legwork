@@ -146,3 +146,15 @@ test('Payment readiness fails closed, redacts secrets and keeps callback process
  assert.equal(paymentReadiness({...values,WAYFORPAY_CHECKOUT_PAUSED:'typo'}).enabled,false);
  assert.equal(JSON.stringify(ready).includes(secret),false);assert.equal(JSON.stringify(ready).includes(merchant),false);
 });
+
+test('Public WayForPay test credentials cannot enable production checkout or callbacks',()=>{
+ const values={NODE_ENV:'production',SITE_ORIGIN:'https://school.example',WAYFORPAY_DOMAIN:'merchant.example',WAYFORPAY_MERCHANT_ACCOUNT:'test_merch_n1',WAYFORPAY_SECRET_KEY:'fixture-secret-not-real',WAYFORPAY_UAH_PER_USD:'42.50',PAYMENT_PROVIDER:'wayforpay'};
+ for(const merchant of ['test_merch_n1','TEST_MERCH_N2','test_merch_p2p','p2p_credit']){
+  const result=paymentReadiness({...values,WAYFORPAY_MERCHANT_ACCOUNT:merchant});
+  assert.equal(result.enabled,false);assert.equal(result.callbacks_enabled,false);assert.ok(result.issues.includes('production_merchant'));
+ }
+ const publicKey=paymentReadiness({...values,WAYFORPAY_MERCHANT_ACCOUNT:'actual-merchant-placeholder',WAYFORPAY_SECRET_KEY:'flk3409refn54t54t*FNJRET'});
+ assert.equal(publicKey.enabled,false);assert.equal(publicKey.callbacks_enabled,false);
+ assert.equal(JSON.stringify(publicKey).includes('flk3409'),false);
+ assert.equal(paymentReadiness({...values,NODE_ENV:'test'}).enabled,true);
+});

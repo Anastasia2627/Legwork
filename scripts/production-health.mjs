@@ -12,8 +12,10 @@ const PUBLIC_ENDPOINTS=[
  {path:'/api/bundles',kind:'bundles'},
  {path:'/api/content',kind:'content'},
  {path:'/api/media',kind:'media'},
+ {path:'/api/email/config',kind:'email-config'},
+ {path:'/api/payments/config',kind:'payment-config'},
 ];
-const PRIVATE_ENDPOINTS=['/api/dashboard','/api/admin/overview'];
+const PRIVATE_ENDPOINTS=['/api/dashboard','/api/admin/overview','/api/admin/email-outbox','/api/admin/payments/readiness','/api/admin/mfa/status'];
 const MAX_PAYLOAD_BYTES=512_000;
 
 function statusReason(status,kind) {
@@ -41,6 +43,11 @@ function verifyPublic(kind,data) {
   if(!Array.isArray(data?.[kind]))throw Error('Public '+kind+' array missing');
   if((kind==='courses'||kind==='lessons')&&data[kind].length===0)throw Error('Public '+kind+' catalog empty');
   if(kind==='lessons'&&JSON.stringify(data).includes('"video_url"'))throw Error('Public catalog exposes a private video field');
+ } else if(kind==='email-config'){
+  if(typeof data?.enabled!=='boolean'||!['disabled','gmail','brevo','resend','smtp'].includes(data?.provider)||typeof data?.registration_open!=='boolean'||data?.verification_required!==true)throw Error('Invalid mail configuration or production verification disabled');
+  if(data.enabled&&data.provider==='disabled')throw Error('Inconsistent mail configuration');
+ } else if(kind==='payment-config'){
+  if(typeof data?.enabled!=='boolean'||data?.currency!=='UAH'||(data.enabled?data.provider!=='WayForPay':data.provider!==null))throw Error('Invalid payment configuration');
  } else if(kind==='content') {
   if(!data?.pages?.home?.en)throw Error('Public editorial content missing');
  } else if(kind==='media') {
@@ -87,6 +94,8 @@ export async function probeSchool(origin,{fetchImpl=fetch,timeoutMs=8000,delayMs
      const json=await responseBody(response);
      verifyPublic(kind,json);
      if(kind==='lessons')return {path,status:'ok',attempt,data:json};
+     if(kind==='email-config')return {path,status:'ok',attempt,summary:{enabled:json.enabled,provider:json.provider,registration_open:json.registration_open,verification_required:json.verification_required}};
+     if(kind==='payment-config')return {path,status:'ok',attempt,summary:{enabled:json.enabled,provider:json.provider,currency:json.currency}};
     }
     return {path,status:'ok',attempt};
    } catch(error){
@@ -115,7 +124,7 @@ if(process.argv[1]&&import.meta.url===new URL('file://'+process.argv[1]).href){
  if(!origin){console.error('Usage: node scripts/production-health.mjs https://your-production-worker');process.exitCode=2}
  else try{
   const result=await probeSchool(origin);
-  for(const check of result.checks) console.log(check.path+': '+check.status+(check.reason?' ('+check.reason+')':''));
+  for(const check of result.checks) console.log(check.path+': '+check.status+(check.reason?' ('+check.reason+')':'')+(check.summary?' '+JSON.stringify(check.summary):''));
   if(!result.ok)process.exitCode=1;
  }catch(error){console.error('Health monitor failed:',error.message);process.exitCode=1}
 }

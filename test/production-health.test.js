@@ -8,7 +8,9 @@ const records={
  '/api/lessons':{lessons:[{id:1,free:true},{id:2,free:false}]},
  '/api/bundles':{bundles:[]},
  '/api/content':{pages:{home:{en:{headlineTop:'Svitlana'}}}},
- '/api/media':{assets:{}}
+ '/api/media':{assets:{}},
+ '/api/email/config':{enabled:true,provider:'gmail',registration_open:true,verification_required:true},
+ '/api/payments/config':{enabled:false,provider:null,currency:'UAH'}
 };
 const json=(body,status=200)=>({
  status,ok:status>=200&&status<300,
@@ -24,7 +26,7 @@ function fakeFetch({overrides={},seen=[]}={}){
   const path=new URL(url).pathname; seen.push({path,options});
   if(overrides[path])return overrides[path];
   if(path==='/')return html();
-  if(path==='/api/dashboard'||path==='/api/admin/overview'||path==='/api/lessons/2/watch')
+  if(path==='/api/dashboard'||path.startsWith('/api/admin/')||path==='/api/lessons/2/watch')
    return json({error:'Sign in first'},401);
   if(records[path])return json(records[path]);
   return json({error:'Not found'},404);
@@ -35,10 +37,12 @@ test('Read-only availability checks database, catalog, static HTML and access co
  const seen=[];
  const result=await probeSchool('https://legwork.example/',{fetchImpl:fakeFetch({seen}),timeoutMs:500,delayMs:0});
  assert.equal(result.ok,true);
- assert.equal(result.checks.length,10);
+ assert.equal(result.checks.length,15);
+ assert.deepEqual(result.checks.find(x=>x.path==='/api/email/config').summary,records['/api/email/config']);
+ assert.deepEqual(result.checks.find(x=>x.path==='/api/payments/config').summary,records['/api/payments/config']);
  assert.deepEqual(seen.map(x=>x.path),[
-  '/health','/','/api/courses','/api/lessons','/api/bundles','/api/content','/api/media',
-  '/api/dashboard','/api/admin/overview','/api/lessons/2/watch'
+  '/health','/','/api/courses','/api/lessons','/api/bundles','/api/content','/api/media','/api/email/config','/api/payments/config',
+  '/api/dashboard','/api/admin/overview','/api/admin/email-outbox','/api/admin/payments/readiness','/api/admin/mfa/status','/api/lessons/2/watch'
  ]);
  assert.ok(seen.every(x=>x.options.method==='GET'&&x.options.redirect==='error'));
  assert.ok(seen.every(x=>!x.options.headers.Authorization&&!x.options.headers.Cookie));
@@ -75,4 +79,14 @@ test('Missing catalog or malformed API response is a failure, invalid origins re
  assert.match(result.checks.find(x=>x.path==='/api/courses').reason,/catalog empty/);
  assert.match(result.checks.find(x=>x.path==='/api/media').reason,/Expected JSON/);
  await assert.rejects(probeSchool('http://legwork.example',{}),/HTTPS/);
+});
+
+test('Read-only monitor rejects bypassed verification and unauthenticated operational APIs without exposing arbitrary fields',async()=>{
+ const result=await probeSchool('https://legwork.example/',{fetchImpl:fakeFetch({overrides:{
+  '/api/email/config':json({...records['/api/email/config'],verification_required:false,secret:'not-for-logs'}),
+  '/api/admin/email-outbox':json({private:'not-for-logs'},200),
+  '/api/payments/config':json({...records['/api/payments/config'],secret:'not-for-logs'})
+ }}),delayMs:0});
+ assert.equal(result.ok,false);assert.equal(result.checks.find(x=>x.path==='/api/email/config').status,'failed');assert.equal(result.checks.find(x=>x.path==='/api/admin/email-outbox').status,'failed');
+ assert.ok(!JSON.stringify(result).includes('not-for-logs'));
 });

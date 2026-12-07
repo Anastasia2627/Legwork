@@ -125,3 +125,7 @@ For emergency stop after accepting live payments, set WAYFORPAY_CHECKOUT_PAUSED=
 ### Late callback reconciliation
 
 A correctly signed late approval for a cancelled or already approved order, or an inconsistent amount/ownership snapshot, is acknowledged and recorded as `review_required` without granting access. Related pending invoices are held to prevent repeated checkout. Staff must reconcile against the provider ledger; no refund or payment is automatically initiated by this rule. Continuing an existing invoice rechecks its immutable amount snapshot. Signed callback fields reject non-scalar values and ambiguous delimiters. Automated tests use synthetic callbacks, not live charges.
+
+## December 7 integration gate
+
+The operator reported a successful signed Purchase request using the official test merchant and a hosted payment link, without entering card details or collecting money. This is not settlement or live merchant validation. Repository tests independently cover signed callback acceptance, decline, replay protection and entitlement changes. The deployed production checkout and callback handler reject the published WayForPay test merchant family and public test secret; production remains disabled until real merchant details and approved conversion rate are supplied. Keep staging payments disabled; run synthetic callback tests in an isolated local test database. Confirm merchant activation and a controlled live transaction only after owner approval. Official test credentials: https://wiki.wayforpay.com/en/view/852472 .

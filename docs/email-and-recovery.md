@@ -27,3 +27,7 @@ NODE_ENV=test plus MAIL_TEST_OUTBOX_PATH enables local synthetic delivery to a t
 Run npm test for token, reset, verification and delivery tests. Run npm run test:e2e for user interface journeys. This implementation has not yet been tested with a real SMTP account.
 
 Privacy policy, sender reputation, bounce/unsubscribe processing where applicable, backups and production monitoring are needed before public launch.
+
+## December 7 Cloudflare configuration
+
+Gmail SMTP transport is implemented in main, with implicit TLS on port 465 and an app password. Brevo and Resend remain available. Staging restricts every provider to the single configured test recipient (`GMAIL_STAGING_RECIPIENT`). SMTP acceptance is separate from inbox delivery. Actual deployed provider and delivery remain to be checked; never infer them from GitHub tests. Production may permit account creation with mail disabled, but verification is still required for purchases and mentorship. This supersedes the earlier registration limitation described above.

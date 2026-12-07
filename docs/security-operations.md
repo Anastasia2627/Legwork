@@ -86,3 +86,7 @@ This is a targeted security review, not a penetration-test certification. Before
 - Private-file backup pages must contain at most one file, matching the owner CLI and bounding server memory usage. Backup-start and other sensitive password-confirmed administrative writes have a separate rate limit.
 - The daily recovery checkpoint cap is rechecked atomically after awaiting the storage bookmark. Concurrent requests cannot exceed the quota.
 - No production recovery was performed; recovery must be rehearsed on an isolated environment with a verified encrypted backup. Existing customer data and payments are unchanged.
+
+## December 7 pre-release audit
+
+Production availability monitoring also reads the public mail/payment configuration and checks anonymous denial for admin mail outbox, payment readiness and MFA status. It reports only allowlisted flags and never logs raw responses. Enabled email is configuration, not delivery confirmation. Payment enabled is configuration, not proof of settlement. All staging provider transports now restrict delivery to the explicitly configured test recipient, not just Gmail. Public test merchant credentials are blocked in production. Verify administrator MFA is actually enrolled, not just implemented; do not forcibly turn it on without a recovery-code handover. Check the owner-controlled inbox for a genuine verification and reset email. The public test does not authenticate, create accounts, send mail, initiate checkout, or change settings.
