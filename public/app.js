@@ -1102,7 +1102,10 @@ function editorSnapshot(form,defaults=false){
  return controls.map(f=>[f.name,f.type==='file'?(defaults?[]:[...f.files].map(file=>[file.name,file.size,file.lastModified])):f.type==='checkbox'||f.type==='radio'?(defaults?f.defaultChecked:f.checked):f.tagName==='SELECT'?(defaults?[...f.options].filter(o=>o.defaultSelected).map(o=>o.value).concat(!f.multiple&&![...f.options].some(o=>o.defaultSelected)&&f.options.length?[f.options[0].value]:[]):[...f.selectedOptions].map(o=>o.value)):(defaults?f.defaultValue:f.value)]);
 }
 function editorDirty(form){return JSON.stringify(editorSnapshot(form))!==JSON.stringify(editorBaselines.get(form)||editorSnapshot(form,true))}
-function dirtyAdminEditors(root=$('#adminMount')){return root?[...root.querySelectorAll(guardedEditorSelector)].filter(editorDirty):[]}
+function dirtyAdminEditors(root=$('#adminMount')){
+ if(!root)return [];
+ return [...[...root.querySelectorAll(guardedEditorSelector)].filter(editorDirty),...[...root.querySelectorAll('.admin-lesson-content')].filter(panel=>panel._hasUnsavedLessonContent?.())];
+}
 function updateEditorDirty(form){
  if(!form?.matches(guardedEditorSelector))return;
  const dirty=editorDirty(form);form.dataset.unsaved=String(dirty);
@@ -1355,7 +1358,7 @@ async function renderAdminPanel(mount,user){try{const a=await api('/admin/overvi
   ['Lesson content',async()=>{
    const root=$('#adminMount');if(!root)return;
    const panel=document.createElement('section');panel.className='admin-lesson-content';
-   const {mountLessonContentEditor}=await import('./admin-lesson-content.js?v=20261206-source-drafts');
+   const {mountLessonContentEditor}=await import('./admin-lesson-content.js?v=20261207-editor-guard');
    if(root!==$('#adminMount'))return;
    root.append(panel);mountLessonContentEditor(panel,a.lessons||[],{api,notice,lang:state.lang,courses:a.courses||[],onSaved:updates=>updateStructuredReadiness(a,root,updates)});
   }],

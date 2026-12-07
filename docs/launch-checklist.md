@@ -62,3 +62,5 @@ New accounts may be created independently of email delivery; an explicit REGISTR
 - The classroom opens as soon as authorized lesson metadata arrives; PDF notes load separately. A slow or unavailable materials API must not prevent playback, and a failed notes request can be retried without reloading the lesson. Verify this against the browser regression test.
 
 - Classroom completion and homework link requests have an 18-second browser timeout; private uploads allow 30 seconds. A lost response may mean the mutation already succeeded, so the classroom displays an explicit uncertain-outcome message and never automatically retries. The entered link and current player remain intact on a failed ordinary save. Regression coverage exercises a stalled link submission and manual recovery.
+
+- Structured lesson content and public teaser drafts participate in the Admin Studio leave/refresh guard. Private video URLs are not persisted in browser storage. Failed reads can be retried from the editor; writes have bounded waits and are not automatically repeated. A timeout can leave an uncertain revision or import result; verify the saved state before retrying.

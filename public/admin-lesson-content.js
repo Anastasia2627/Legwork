@@ -46,15 +46,15 @@ export function mountLessonContentEditor(root,lessons,{api,notice,lang,courses=[
   const ticket=++previewRequest;previewRevision=null;previewSave.disabled=true;previewUrl.disabled=true;approved.disabled=true;previewUrl.value='';approved.checked=false;previewDirty=false;
   previewStatus.textContent=t('Loading teaser…','Cargando avance…');
   try{const result=await api('/admin/lessons/'+id+'/public-preview');if(ticket!==previewRequest||!root.isConnected)return;previewUrl.value=result.url||'';previewRevision=result.revision;previewStatus.textContent=result.url?t('Public teaser configured','Avance público configurado'):t('No public teaser configured','Sin avance público');previewSave.disabled=false;previewUrl.disabled=false;approved.disabled=false}
-  catch(error){if(ticket===previewRequest)previewStatus.textContent=error.message}
+  catch(error){if(ticket!==previewRequest||!root.isConnected)return;previewStatus.textContent=error.message+' ';const retry=el('button',{type:'button',className:'btn btn-outline btn-small',text:t('Retry teaser loading','Reintentar carga del avance')});retry.onclick=()=>{if(!saving&&!previewSaving&&!batchSaving&&active===id)loadPreview(id)};previewStatus.append(retry)}
  };
  previewForm.addEventListener('input',()=>{previewDirty=true;previewStatus.textContent=t('Unsaved changes','Cambios sin guardar')});
  previewForm.addEventListener('submit',async event=>{
-  event.preventDefault();event.stopPropagation();if(previewRevision===null||previewSaving)return;
+  event.preventDefault();event.stopPropagation();if(previewRevision===null||previewSaving||saving||batchSaving)return;
   const url=previewUrl.value.trim();
   if(url&&!approved.checked){previewStatus.textContent=t('Confirm that the teaser can be public.','Confirma que el avance puede ser público.');return}
   previewSaving=true;previewSave.disabled=true;previewUrl.disabled=true;approved.disabled=true;select.disabled=true;
-  try{const result=await api('/admin/lessons/'+active+'/public-preview','PUT',{url,expected_revision:previewRevision,confirm_public:approved.checked});previewRevision=result.revision;previewUrl.value=result.url;approved.checked=false;previewDirty=false;previewStatus.textContent=t('Saved. Reload the public catalog to see changes.','Guardado. Recarga el catálogo público para ver los cambios.');notice(t('Public teaser saved','Avance público guardado'))}
+  try{const result=await write('/admin/lessons/'+active+'/public-preview',{url,expected_revision:previewRevision,confirm_public:approved.checked});previewRevision=result.revision;previewUrl.value=result.url;approved.checked=false;previewDirty=false;previewStatus.textContent=t('Saved. Reload the public catalog to see changes.','Guardado. Recarga el catálogo público para ver los cambios.');notice(t('Public teaser saved','Avance público guardado'))}
   catch(error){previewStatus.textContent=error.message}
   finally{previewSaving=false;previewSave.disabled=false;previewUrl.disabled=false;approved.disabled=false;select.disabled=saving;syncBatch()}
  });
@@ -70,6 +70,15 @@ export function mountLessonContentEditor(root,lessons,{api,notice,lang,courses=[
  matchButton.disabled=true;
  const savedSources=new Map();
  let pendingSource=null,batchSaving=false,fileRequest=0;
+ // Integrate private content and teaser changes into the studio-wide leave guard.
+ // Never persist private URLs or unsaved lesson content to browser storage.
+ root._hasUnsavedLessonContent=()=>dirty||previewDirty||saving||previewSaving||batchSaving;
+ const write=async(path,data,ms=25000)=>{
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),ms);
+  try{return await api(path,'PUT',data,{signal:controller.signal})}
+  catch(error){if(controller.signal.aborted)throw Error(t('The request timed out. Changes may already be saved. Check the current revision before retrying.','Se agotó el tiempo de espera. Es posible que los cambios ya estén guardados. Comprueba la versión actual antes de reintentar.'));throw error}
+  finally{clearTimeout(timer)}
+ };
  const normalized=value=>String(value||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
  const updateImport=()=>{
   const index=Number(source.value),row=imported[index];
@@ -102,7 +111,7 @@ export function mountLessonContentEditor(root,lessons,{api,notice,lang,courses=[
   if(!window.confirm(t('Create unpublished drafts for these missing source titles? Review pricing, duration and order before publishing:','¿Crear borradores sin publicar para estos títulos? Revisa precios, duración y orden antes de publicar:')+'\n\n'+items.map(item=>item.title).join('\n')))return;
   batchSaving=true;const controls=[...root.querySelectorAll('input,textarea,select,button')].filter(node=>!node.disabled);controls.forEach(node=>node.disabled=true);
   try{
-   const result=await api('/admin/lesson-content/import-drafts','PUT',{course_id:courseId,items,confirm:true});
+   const result=await write('/admin/lesson-content/import-drafts',{course_id:courseId,items,confirm:true},45000);
    for(const saved of result.saved){
     const entry=entries.find(entry=>entry.row.title.trim()===saved.title);if(!entry)continue;
     const lesson={id:saved.lesson_id,title:saved.title,course_id:saved.course_id,published:0,structured_content_revision:1};
@@ -169,7 +178,7 @@ export function mountLessonContentEditor(root,lessons,{api,notice,lang,courses=[
   const controls=[...root.querySelectorAll('input,select,button,textarea')].filter(node=>!node.disabled);
   controls.forEach(node=>node.disabled=true);
   try{
-   const result=await api('/admin/lesson-content/import','PUT',{items,confirm_published:confirmPublished});
+   const result=await write('/admin/lesson-content/import',{items,confirm_published:confirmPublished},45000);
    const updated=[];for(const entry of entries){const saved=result.saved.find(row=>row.lesson_id===Number(entry.target.id));if(saved){entry.target.structured_content_revision=saved.revision;savedSources.set(entry.index,Number(entry.target.id));updated.push({id:Number(entry.target.id),revision:saved.revision,group:entry.row.content.group,videoCount:entry.row.content.tutorials.length})}}onSaved(updated);
    importStatus.textContent=result.saved.length+' '+t('private lessons saved together','clases privadas guardadas juntas');
    notice(importStatus.textContent);
@@ -257,7 +266,7 @@ export function mountLessonContentEditor(root,lessons,{api,notice,lang,courses=[
   const save=el('button',{type:'submit',className:'btn btn-dark',text:t('Save private lesson content','Guardar contenido privado')});form.append(save);
   form.addEventListener('input',mark);form.addEventListener('change',mark);
   form.addEventListener('submit',async event=>{
-   event.preventDefault();event.stopPropagation();if(saving||previewSaving)return;
+   event.preventDefault();event.stopPropagation();if(saving||previewSaving||batchSaving)return;
    const data={group:group.value};
    for(const [key,field] of Object.entries(fields))data[key]=field.value;
    for(const [key,rows] of Object.entries(lists))data[key]=[...rows.children].map(row=>({title:row.querySelector('[data-video-title]').value,url:row.querySelector('[data-video-url]').value}));
@@ -265,7 +274,7 @@ export function mountLessonContentEditor(root,lessons,{api,notice,lang,courses=[
    saving=true;save.disabled=true;select.disabled=true;apply.disabled=true;file.disabled=true;
    const controls=[...form.querySelectorAll('input,textarea,select,button')].filter(node=>!node.disabled);controls.forEach(node=>node.disabled=true);
    try{
-    const result=await api('/admin/lessons/'+active+'/content','PUT',{expected_revision:revision,content:data});
+    const result=await write('/admin/lessons/'+active+'/content',{expected_revision:revision,content:data});
     content.revision=result.content.revision;loadedRevision=content.revision;const target=lessons.find(lesson=>Number(lesson.id)===active);if(target)target.structured_content_revision=content.revision;onSaved([{id:active,revision:content.revision,group:result.content.group,videoCount:result.content.tutorials.length}]);dirty=false;if(pendingSource!==null){savedSources.set(pendingSource,active);pendingSource=null;updateImport()}renderBatch();status.textContent=t('Saved · revision ','Guardado · versión ')+content.revision;notice(t('Private lesson content saved','Contenido privado guardado'));
    }catch(error){status.textContent=error.message;notice(error.message)}
    finally{saving=false;save.disabled=false;select.disabled=previewSaving;file.disabled=false;apply.disabled=!imported.length||loadedRevision===null;controls.forEach(node=>node.disabled=false);syncBatch()}
@@ -273,9 +282,9 @@ export function mountLessonContentEditor(root,lessons,{api,notice,lang,courses=[
   body.replaceChildren(form);dirty=false;
  };
  const load=async id=>{
-  const current=++request;active=id;pendingSource=null;updateImport();loadPreview(id);loadedRevision=null;apply.disabled=true;body.replaceChildren();status.textContent=t('Loading lesson…','Cargando clase…');
+  const current=++request;active=id;dirty=false;pendingSource=null;updateImport();loadPreview(id);loadedRevision=null;apply.disabled=true;body.replaceChildren();status.textContent=t('Loading lesson…','Cargando clase…');
   try{const response=await api('/admin/lessons/'+id+'/content');if(current!==request||!root.isConnected)return;loadedRevision=response.content.revision;const target=lessons.find(lesson=>Number(lesson.id)===id);if(target)target.structured_content_revision=loadedRevision;render(response.content);apply.disabled=!imported.length;status.textContent=t('Revision ','Versión ')+response.content.revision}
-  catch(error){if(current!==request)return;status.textContent=error.message}
+  catch(error){if(current!==request||!root.isConnected)return;status.textContent=error.message+' ';const retry=el('button',{type:'button',className:'btn btn-outline btn-small',text:t('Retry lesson loading','Reintentar carga de la clase')});retry.onclick=()=>{if(saving||previewSaving||batchSaving)return;if(previewDirty&&!window.confirm(t('Discard unsaved teaser changes?','¿Descartar cambios del avance sin guardar?')))return;load(id)};status.append(retry)}
  };
  select.addEventListener('change',()=>{
   if(saving||previewSaving||batchSaving){select.value=String(active);return}if((dirty||previewDirty)&&!window.confirm(t('Discard unsaved lesson changes?','¿Descartar cambios sin guardar?'))){select.value=String(active);return}
