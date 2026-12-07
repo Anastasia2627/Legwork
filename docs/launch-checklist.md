@@ -56,3 +56,5 @@ New accounts may be created independently of email delivery; an explicit REGISTR
 - Selected pending orders display their names and indicative total in USD and UAH using the configured store rate. The server remains authoritative; verify the signed final amount before proceeding. No automatic retries of payment writes are made.
 - Before enabling real payments: reconcile expired invoices and review-required attempts, complete a genuine controlled purchase and callback verification, check student access and refunds, confirm mail in an external inbox, validate all published videos, and record an independently verified backup. Automated browser fixtures do not establish external provider availability.
 
+
+- Public decorative videos load only when visible, pause when offscreen or the document is hidden, and are suppressed for reduced motion, Save-Data and reported 2G/3G connections. Explicit video controls remain available. Hover previews wait briefly before loading. Before launch, record real-device loading and playback on a slow connection; these optimizations do not establish measured speed improvements or external video availability.
