@@ -501,6 +501,11 @@ test('Mobile new student can register from a demo, confirm email, and return to 
  const geometry=await frame.evaluate(el=>{const r=el.getBoundingClientRect(),p=el.parentElement.getBoundingClientRect();return {width:r.width,height:r.height,hostWidth:p.width,hostHeight:p.height}});
  expect(geometry.width).toBeGreaterThan(0);expect(geometry.height).toBeGreaterThanOrEqual(200);
  expect(Math.abs(geometry.width-geometry.hostWidth)).toBeLessThan(2);expect(Math.abs(geometry.height-geometry.hostHeight)).toBeLessThan(2);
+ await page.setViewportSize({width:780,height:360});
+ await expect(frame).toBeVisible();
+ const landscape=await frame.evaluate(el=>{const r=el.getBoundingClientRect();return {width:r.width,height:r.height,viewport:document.documentElement.clientWidth,windowHeight:window.innerHeight}});
+ expect(landscape.width).toBeLessThanOrEqual(landscape.viewport);expect(landscape.height).toBeLessThan(landscape.windowHeight);
+ await page.setViewportSize({width:360,height:780});
  await page.route('**/api/learning/playback/stop',r=>r.fulfill({json:{ok:true}}));
  await page.getByRole('button',{name:'Reload video'}).click();
  await expect(frame).toBeVisible();
