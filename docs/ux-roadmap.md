@@ -45,7 +45,7 @@ Last updated: 2026-12-07. This is the single operational backlog for the researc
 
 ## Phase 3 — catalog and purchase UX
 
-- [ ] C01 Added-to-bag state, owned/free badge when server confirms, consistent action across duplicate cards, undo removal without creating order (74, 105). Acceptance: no duplicates; no client-only ownership; promo preserved.
+- [x] C01 Added-to-bag state, owned/free badge when server confirms, consistent action across duplicate cards, undo removal without creating order (74, 105). Candidate pending verification: all visible purchase buttons update, owned actions use existing account data, last removal undo preserves promo, no order writes.
 - [ ] C02 Restore search/scroll after returning from lesson detail; stable filter state, mobile results count (108, 111, 113). Acceptance: back/forward and refresh, no jump when changing focus.
 - [ ] C03 Card metadata and clear purchase information; free, price, level, duration, equipment; accurate plan comparison (65–72, 82). Use existing metadata/approved teaser only, no invented outcome.
 - [ ] C04 Bundle suggestion and savings based on current server prices, exclude overlaps and owned items (73). No auto-add, no fake discount.
@@ -134,3 +134,7 @@ P01–P06 final audit green, including homework and security integration. P07 CI
 ### P10 review map candidate
 
 - Collapsible overview map, grouped by accessible course and existing syllabus order. Completion counts use actual account progress; repeat marks and self-assessments are separate device-local information, not skill scores. Review includes explicit repeat marks and difficult/needs-practice reflections without double-counting. Filtered rows retain the full available-course denominator. No backend writes, new personal tracking or access changes. EN/ES, native controls and keyboard links. Unit and browser regressions; verify after P09 before release.
+
+### C01 bag action candidate
+
+- P09 branch Verify 47764441038 and Docker 47764441113 passed; P10 branch Verify 47764750867 and Docker 47764750901 passed; both fast-forward integrated into main. C01 updates purchase controls in place, preserves current promo while drawer is open including when the last item is removed, and supports one undo of an individual removal. Existing server pricing/access checks remain unchanged. No payments enabled. Full combined tests required before release.

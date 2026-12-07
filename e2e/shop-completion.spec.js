@@ -171,3 +171,27 @@ test('Free lesson copy is Spanish and long class names fit at 320 pixels',async(
  expect(width.scroll).toBeLessThanOrEqual(width.page+1);
  await expect(page.locator('.lesson-detail-purchase [data-cart]')).toHaveCount(0);
 });
+
+test('Bag actions update across duplicate cards and undo restores last item without losing promo or creating an order',async({page})=>{
+ await setup(page);
+ let orders=0;await page.route('**/api/orders/batch',r=>{orders++;return r.fulfill({json:{message:'Unexpected order'}})});
+ await page.goto('/#/shop');
+ await page.locator('[data-cart="1"]').first().click();
+ await expect(page.locator('[data-cart="1"]').first()).toHaveAttribute('data-bag-state','in-bag');
+ await page.goto('/#/lesson/1');
+ await expect(page.locator('.lesson-detail-purchase [data-cart="1"]')).toHaveText('In bag · View');
+ await page.locator('.lesson-detail-purchase [data-cart="1"]').click();
+ await expect(page.locator('.cart-item')).toHaveCount(1);
+ await page.locator('#bagPromoCode').fill('SAMPLE');
+ await page.locator('[data-remove="1"]').click();
+ await expect(page.locator('.cart-empty')).toBeVisible();
+ await expect(page.locator('#cartUndoRemove')).toBeFocused();
+ await page.locator('#cartUndoRemove').click();
+ await expect(page.locator('.cart-item')).toHaveCount(1);
+ await expect(page.locator('#bagPromoCode')).toHaveValue('SAMPLE');
+ await expect(page.locator('#cartUndoRemove')).toHaveCount(0);
+ await page.locator('[data-remove="1"]').click();
+ await page.locator('#closeCart').click();
+ await expect(page.locator('.lesson-detail-purchase [data-cart="1"]')).toHaveAttribute('data-bag-state','add');
+ expect(orders).toBe(0);
+});
