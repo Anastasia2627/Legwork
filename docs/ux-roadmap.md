@@ -134,3 +134,8 @@ P01–P06 final audit green, including homework and security integration. P07 CI
 ### P10 review map candidate
 
 - Collapsible overview map, grouped by accessible course and existing syllabus order. Completion counts use actual account progress; repeat marks and self-assessments are separate device-local information, not skill scores. Review includes explicit repeat marks and difficult/needs-practice reflections without double-counting. Filtered rows retain the full available-course denominator. No backend writes, new personal tracking or access changes. EN/ES, native controls and keyboard links. Unit and browser regressions; verify after P09 before release.
+
+### C03 / C08 / C09 and A02 existing-flow polish (candidate)
+
+- Paid lesson purchase is the primary action. Confirmed unowned students are not shown a misleading watch button; guests and unknown-access states retain a sign-in/check-access action. Free and owned lessons prioritize watching. Mobile jump focuses the primary action. Missing equipment metadata is explicitly unknown.
+- Free lesson login and registration name the selected class and state that no payment is required. Password reset has independent reveal controls, a back-to-login link and clears stale errors on edit. No new entitlements, pricing, payment or email features. Full acceptance remains subject to CI and deployed checks.
