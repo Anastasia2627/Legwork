@@ -19,7 +19,7 @@ test('Reference system uses bold condensed typography, true red CTAs and graysca
  expect(design.heading).toBe('uppercase');
  expect(design.body).toBe('rgb(255, 255, 255)');
  await expect(page.locator('.home-program-primary')).toContainText('LEGWORK');
- await expect(page.locator('.home-program-primary')).toContainText('BOSS');
+ await expect(page.locator('.home-program-primary')).toContainText('LAB');
  await expect(page.locator('.home-program-link.is-coming-soon')).toHaveCount(3);
  await expect(page.locator('a.home-program-link')).toHaveCount(0);
  await expect(page.locator('.home-program-grid')).not.toHaveClass(/is-single/);
@@ -46,7 +46,7 @@ test('Courses menu exposes published courses without invented future offers',asy
 test('Course program offers four cards per desktop row and a real carousel mode',async({page})=>{
  await page.setViewportSize({width:1280,height:850});
  await page.goto('/#/course');
- await expect(page.locator('.legwork-signature-hero .legwork-lockup')).toHaveAttribute('aria-label','Legwork Like a Boss');
+ await expect(page.locator('.legwork-signature-hero .legwork-lockup')).toHaveAttribute('aria-label','Legwork Lab');
  await page.locator('.course-plan-comparison summary').click();
  await expect(page.locator('.course-plan-comparison table')).toBeVisible();
  const cards=page.locator('.course-program-card');
