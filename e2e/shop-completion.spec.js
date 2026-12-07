@@ -417,3 +417,40 @@ test('Failed public preview exposes a retry without requesting protected media',
  await expect(retry).toBeVisible();
  expect(playbackRequests).toBe(0);
 });
+
+
+test('Password recovery blocks duplicate requests and keeps a visible neutral confirmation',async({page})=>{
+ await setup(page);
+ await page.route('**/api/email/config',r=>r.fulfill({json:{enabled:true,registration_open:true}}));
+ let count=0,release;
+ const gate=new Promise(resolve=>{release=resolve});
+ await page.route('**/api/auth/forgot-password',async r=>{count++;await gate;await r.fulfill({json:{message:'If an account exists, check your email for a reset link.'}})});
+ await page.goto('/#/forgot-password');
+ const form=page.locator('#forgotPasswordForm'),submit=form.locator('button[type=submit]');
+ await form.locator('[name=email]').fill('student@example.org');
+ try{
+  await submit.click();
+  await expect(submit).toBeDisabled();
+  await form.evaluate(el=>el.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true})));
+ }finally{release()}
+ await expect(form.locator('.auth-recovery-status')).toContainText('If an account exists');
+ await expect(submit).toBeEnabled();
+ expect(count).toBe(1);
+});
+
+test('Password reset validates matching passwords and keeps server errors inline',async({page})=>{
+ await setup(page);
+ let count=0;
+ await page.route('**/api/auth/reset-password',r=>{count++;return r.fulfill({status:400,json:{error:'Reset link expired'}})});
+ await page.goto('/#/reset-password/'+'a'.repeat(64));
+ const form=page.locator('#resetPasswordForm');
+ await form.locator('[name=password]').fill('new-password-123');
+ await form.locator('[name=confirm_password]').fill('different-password-123');
+ await form.locator('button[type=submit]').click();
+ await expect(form.getByRole('alert')).toHaveText('Passwords do not match');
+ expect(count).toBe(0);
+ await form.locator('[name=confirm_password]').fill('new-password-123');
+ await form.locator('button[type=submit]').click();
+ await expect(form.getByRole('alert')).toHaveText('Reset link expired');
+ expect(count).toBe(1);
+});
