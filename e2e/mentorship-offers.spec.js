@@ -41,7 +41,7 @@ test('Owner publishes an approved Mentorship quote, student sees its immutable o
  await expect(page.locator('.cabinet-main')).toContainText('25.00 USD · 7 business days after payment confirmation');
  await expect(page.locator('.cabinet-main')).toContainText('7 business days after payment confirmation');
  await page.locator('.cabinet-nav [data-tab="overview"]').click();
- await expect(page.locator('.payment-order-list')).toContainText('mentorship');
+ await expect(page.locator('.payment-order-list')).toContainText('Mentorship');
  await expect(page.locator('.payment-order-list input[data-pay-order]')).toBeDisabled();
  // Restore the school preview to unquoted offers, leaving no fake production terms.
  await page.goto('/#/login');
