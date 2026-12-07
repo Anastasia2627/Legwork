@@ -7,6 +7,9 @@ on:
       - '.github/workflows/production-availability.yml'
       - 'cloudflare/worker.js'
       - 'public/index.html'
+      - 'server.js'
+      - 'public/app.js'
+      - 'scripts/production-preview.mjs'
       - 'scripts/production-health.mjs'
       - 'lib/payments.js'
       - 'lib/mailing.js'
@@ -31,3 +34,19 @@ jobs:
           node-version: '22'
       - name: Check public site and Durable Object database health
         run: node scripts/production-health.mjs https://legwork-school.vlasiuk-anastasiia15.workers.dev --require-payments-disabled --require-mail-configured --require-demo-ready
+
+  public-preview:
+    runs-on: ubuntu-24.04
+    container: mcr.microsoft.com/playwright:v1.64.1-noble
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browser client
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Verify public demo playback without authentication
+        run: node scripts/production-preview.mjs https://legwork-school.vlasiuk-anastasiia15.workers.dev
