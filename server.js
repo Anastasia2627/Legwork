@@ -57,6 +57,10 @@ if(!db.pragma('table_info(lessons)').some(column=>column.name==='cover_url'))db.
 if(!db.pragma('table_info(lessons)').some(column=>column.name==='published'))db.exec('ALTER TABLE lessons ADD COLUMN published INTEGER NOT NULL DEFAULT 1 CHECK(published IN (0,1))');
 db.prepare('INSERT OR IGNORE INTO courses(slug,title,description,price) VALUES(?,?,?,?)').run('legwork-lab','Legwork Lab','Improve your legwork without exhausting stretching.',16000);
 const c=db.prepare('SELECT id FROM courses WHERE slug=?').get('legwork-lab');if(!db.prepare('SELECT COUNT(*) n FROM lessons').get().n){const add=db.prepare('INSERT INTO lessons(course_id,title,category,kind,level,duration,price,free,sort_order) VALUES(?,?,?,?,?,?,?,?,?)');['Prestart · The basics','Warm-up for ankles','Flexi Legs foundation','Point your feet','Knee Circle','Leg Wave','Hip mobility','Floorwork fundamentals','Beautiful transitions','Knee balance','Extended lines','Power and control','Advanced leg circles','Wave combinations','Floor flow','Musicality','Choreography practice','Signature movement','Final routine','Recovery','Technique notes','Practice checklist','Final challenge'].forEach((name,i)=>add.run(c.id,name,i<4?'Warm-up':i<14?'Legwork':'Floor work',i<4?'Warm-up':'Element',i<7?'Beginner':i<17?'Intermediate':'Advanced',10+i%8,1500,i===0?1:0,i+1))}
+// Backfill only the identified published free demo with missing duration.
+// The reported player metadata is 11:08; catalog durations are whole minutes.
+// Do not replace an instructor-supplied duration or touch other lesson IDs.
+db.prepare("UPDATE lessons SET duration=? WHERE id=? AND course_id=? AND title=? AND free=1 AND (duration IS NULL OR duration=0)").run(11,24,c.id,'Lesson 8 · Leg Throw Over the Pole (Free Demo)');
 // Public teaser clips are intentionally separate from every private lesson source.
 db.exec("CREATE TABLE IF NOT EXISTS lesson_public_previews (lesson_id INTEGER PRIMARY KEY REFERENCES lessons(id) ON DELETE CASCADE, clip_url TEXT NOT NULL DEFAULT '', revision INTEGER NOT NULL DEFAULT 0)");
 const validPublicClip=value=>{
