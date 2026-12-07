@@ -47,7 +47,7 @@ Last updated: 2026-12-07. This is the single operational backlog for the researc
 
 - [x] C01 Added-to-bag state, owned/free badge when server confirms, consistent action across duplicate cards, undo removal without creating order (74, 105). Candidate pending verification: all visible purchase buttons update, owned actions use existing account data, last removal undo preserves promo, no order writes.
 - [x] C02 Restore search/scroll after returning from lesson detail; stable filter state, mobile results count (108, 111, 113). Candidate pending verification: exact filtered catalog route, bounded session-local vertical and rail offsets, breadcrumb and history return, live results count. No account data stored.
-- [ ] C03 Card metadata and clear purchase information; free, price, level, duration, equipment; accurate plan comparison (65–72, 82). Use existing metadata/approved teaser only, no invented outcome.
+- [x] C03 Card metadata and clear purchase information; free, price, level, duration, equipment; accurate plan comparison (65–72, 82). Candidate: preserve existing approved prices/free status and plan comparison, replace inferred duration/level/equipment with explicit unknown labels; exclude unknown duration from time filters and sort last. Pending verification.
 - [ ] C04 Bundle suggestion and savings based on current server prices, exclude overlaps and owned items (73). No auto-add, no fake discount.
 - [ ] C05 Quick preview using available public teaser, no extra video request (65–67, 112). Keep normal detail link, native player, keyboard/mobile fallback.
 - [ ] C06 Course finder and time/skill filters using existing published metadata, no unsupported results (68–70, 81, 64).
@@ -142,3 +142,7 @@ P01–P06 final audit green, including homework and security integration. P07 CI
 ### C02 catalog navigation candidate
 
 - Remember the exact hash-based catalog URL and scroll offsets before opening a class/bundle; the detail breadcrumb returns to those results. Restore after render only for matching routes and connected catalog, including reload from session storage. Invalid or unavailable storage cannot open external URLs or prevent ordinary navigation. Filter/search changes retain the existing in-place focus preservation. Results count exposed to assistive technology. Unit and browser tests added; actual visual scroll restoration still requires release verification.
+
+### C03 catalog metadata candidate
+
+- Use actual approved class metadata in cards, detail pages, course previews and bundle totals. Unknown duration/level/equipment is explicitly labelled rather than shown as 0 minutes, 12 minutes, all levels or any support. Bundle duration is unknown when any included class is missing or has no duration. Duration filtering excludes unknown values and sorting places them last. Existing plan comparison, payment and entitlement paths remain unchanged. EN/ES, unit and browser regression tests; verify C01–C03 before integration.

@@ -216,3 +216,20 @@ test('Returning from a class restores exact catalog filters, sort, and results',
  await expect(page).toHaveURL(original);
  await expect(page.locator('#shopSearch')).toHaveValue('leg');
 });
+
+
+test('Missing class metadata is not presented as zero minutes or any equipment',async({page})=>{
+ await setup(page);
+ await page.route('**/api/lessons',r=>r.fulfill({json:{lessons:lessons.map(l=>l.id===1?{...l,duration:null,equipment:'',level:''}:l)}}));
+ await page.goto('/#/shop');
+ await page.locator('#shopSort').selectOption('duration');
+ await expect(page.locator('.shop-results-grid .lesson-card h3').last()).toHaveText('Leg Wave Flow');
+ const card=page.locator('.shop-results-grid .lesson-card').filter({hasText:'Leg Wave Flow'});
+ await expect(card.locator('.meta')).toContainText('Duration not specified');
+ await expect(card.locator('.meta')).toContainText('Equipment not specified');
+ await card.locator('h3 a').click();
+ await expect(page.locator('.lesson-detail-meta')).toContainText('Level not specified');
+ await expect(page.locator('.lesson-details-list')).toContainText('Duration not specified');
+ await page.goto('/#/bundle/10');
+ await expect(page.locator('.lesson-detail-meta')).toContainText('Duration not specified');
+});
