@@ -23,9 +23,7 @@ try{
    await page.locator('#authForm input[name=email]').fill(email);
    await page.locator('#authForm input[name=password]').fill(password);
    await page.locator('#authForm button[type=submit]').click();
-   await page.waitForURL('**/#/study/24',{timeout:25000}).catch(async()=>{
-    if(!page.url().endsWith('#/study/24'))throw Error();
-   });
+   await page.waitForURL(url=>url.origin===base&&url.hash==='#/study/24',{timeout:25000});
    signedIn=true;
    const account=await page.evaluate(async()=>{
     const response=await fetch('/api/me',{credentials:'same-origin',cache:'no-store'});
@@ -50,11 +48,11 @@ try{
    stage='free classroom';
    await page.locator('.study-title').waitFor({state:'visible',timeout:25000});
    stage='authorized playback';
-   await page.locator('#studyVideoHost .study-play-button').click({timeout:15000});
-   const iframe=page.locator('#studyVideoHost iframe');
+   await page.locator('#studyVideoHost .study-play-button, .study-main-tutorial .study-play-button').first().click({timeout:15000});
+   const iframe=page.locator('.study-content iframe[src*="youtube-nocookie.com/embed/"]');
    await iframe.waitFor({state:'visible',timeout:20000});
    stage='embedded player';
-   const frame=page.frameLocator('#studyVideoHost iframe');
+   const frame=page.frameLocator('.study-content iframe[src*="youtube-nocookie.com/embed/"]');
    const play=frame.locator('button.ytp-large-play-button');
    // Browser automation, not application JS, may inspect the embedded player.
    // A consent interstitial, regional restriction, or unavailable video fails.
