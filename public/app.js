@@ -326,20 +326,20 @@ function toggleQuickPreview(button){
 document.addEventListener('visibilitychange',()=>{if(document.hidden){closeQuickPreview();stopHoverPreviews()}});
 window.addEventListener('pagehide',()=>{closeQuickPreview();stopHoverPreviews()});
 function setupPublicPreviews(){
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const hover=matchMedia('(hover: hover) and (pointer: fine)');
  if(!hover.matches||constrainedMedia())return;
  for(const badge of app.querySelectorAll('[data-public-clip]')){
   const host=badge.parentElement;
-  let video=null;
-  const stop=()=>{if(!video)return;video.pause();video.removeAttribute('src');video.load();video.remove();video=null};
-  host.addEventListener('pointerenter',()=>{
-   if(video||activeQuickPreview||constrainedMedia()||document.hidden)return;
+  let video=null,timer=null;
+  const stop=()=>{clearTimeout(timer);timer=null;if(!video)return;video.pause();video.removeAttribute('src');video.load();video.remove();video=null};
+  const start=()=>{
+   timer=null;if(!host.isConnected||!host.matches(':hover')||video||activeQuickPreview||constrainedMedia()||document.hidden)return;
    const player=document.createElement('video');
    player.className='public-preview-hover';player.muted=true;player.defaultMuted=true;player.loop=true;player.playsInline=true;player.setAttribute('aria-hidden','true');player.preload='none';player._stopPreview=stop;video=player;
    player.addEventListener('error',()=>{if(video===player)stop()},{once:true});
    host.append(player);player.src=badge.dataset.publicClip;player.play().catch(()=>{if(video===player)stop()});
-  });
+  };
+  host.addEventListener('pointerenter',()=>{clearTimeout(timer);timer=setTimeout(start,200)});
   host.addEventListener('pointerleave',stop);
   host.addEventListener('click',stop);
  }
@@ -391,7 +391,9 @@ function setupBackgroundVideos(){
  for(const video of videos)backgroundVideoObserver.observe(video);
 }
 document.addEventListener('visibilitychange',()=>{for(const video of visibleBackgroundVideos)syncBackgroundVideo(video)});
-function layout(markup){backgroundVideoObserver?.disconnect();visibleBackgroundVideos.clear();closeQuickPreview();stopHoverPreviews();document.querySelector('.study-content')?._releasePlayback?.();closeShopFilters(false);const offline=state.serviceIssue?'<div class="site-service-notice" role="status">'+t('Some school services are temporarily unavailable. You can still explore the school; account and purchase features may need attention.','Algunos servicios no están disponibles temporalmente. Puedes explorar la escuela; el acceso y las compras pueden verse afectados.')+'</div>':'';app.innerHTML=offline+markup;syncHeader();syncFooterLinks();translatePage(app,state.lang);syncBagButtons();translatePage(document.querySelector('footer'),state.lang);refreshMeta();setupRailControls();setupPublicPreviews();setupPromoRecovery();setupBackgroundVideos()}
+matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',()=>{for(const video of visibleBackgroundVideos)syncBackgroundVideo(video);if(constrainedMedia())stopHoverPreviews()});
+navigator.connection?.addEventListener?.('change',()=>{for(const video of visibleBackgroundVideos)syncBackgroundVideo(video);if(constrainedMedia())stopHoverPreviews()});
+function layout(markup){backgroundVideoObserver?.disconnect();for(const video of visibleBackgroundVideos)video.pause();visibleBackgroundVideos.clear();closeQuickPreview();stopHoverPreviews();document.querySelector('.study-content')?._releasePlayback?.();closeShopFilters(false);const offline=state.serviceIssue?'<div class="site-service-notice" role="status">'+t('Some school services are temporarily unavailable. You can still explore the school; account and purchase features may need attention.','Algunos servicios no están disponibles temporalmente. Puedes explorar la escuela; el acceso y las compras pueden verse afectados.')+'</div>':'';app.innerHTML=offline+markup;syncHeader();syncFooterLinks();translatePage(app,state.lang);syncBagButtons();translatePage(document.querySelector('footer'),state.lang);refreshMeta();setupRailControls();setupPublicPreviews();setupPromoRecovery();setupBackgroundVideos()}
 function renderCatalogLoading(){layout(section(t('Loading classes','Cargando clases'),'<div class="account-skeleton" role="status" aria-label="'+t('Loading classes','Cargando clases')+'"><span></span><span></span><span></span></div>'))}
 function renderCatalogUnavailable(){layout(section(t('Classes are temporarily unavailable','Las clases no están disponibles temporalmente'),'<p role="alert">'+t('We could not retrieve the catalog. Please try again.','No pudimos obtener el catálogo. Inténtalo de nuevo.')+'</p><button type="button" class="btn btn-outline" data-catalog-retry="1">'+t('Try again','Reintentar')+'</button>'))}
 function section(title,content,kicker='',cls=''){return '<section class="section '+cls+'"><div class="section-inner">'+(kicker?'<p class="eyebrow">'+kicker+'</p>':'')+(title?'<h2>'+title+'</h2>':'')+content+'</div></section>'}
