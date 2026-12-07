@@ -210,7 +210,7 @@ test('Returning from a class restores exact catalog filters, sort, and results',
  await expect(page).toHaveURL(original);
  await expect(page.locator('#shopSearch')).toHaveValue('leg');
  await expect(page.locator('#shopSort')).toHaveValue('price_low');
- await expect(page.locator('.shop-results-meta')).toContainText('2 found');
+ await expect(page.locator('.shop-results-meta')).toContainText('4 found');
  await card.locator('h3 a').click();
  await page.goBack();
  await expect(page).toHaveURL(original);

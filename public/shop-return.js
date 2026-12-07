@@ -7,9 +7,9 @@ export function normalizeShopReturn(value){
  return {hash:value.hash,detail:value.detail,y:offset(value.y),rails:Array.isArray(value.rails)?value.rails.slice(0,100).map(offset):[]};
 }
 export function shopReturnStore(storage){
- const key='legwork_shop_return_v1';let memory=null;
+ const key='legwork_shop_return_v1';let memory=null,temporary=false;
  return {
-  read(){try{const raw=storage.getItem(key);if(raw!==null)memory=normalizeShopReturn(JSON.parse(raw));else memory=null}catch{}return memory},
-  save(value){memory=normalizeShopReturn(value);try{if(memory)storage.setItem(key,JSON.stringify(memory));else storage.removeItem(key)}catch{}return memory}
+  read(){if(temporary)return memory;try{const raw=storage.getItem(key);if(raw!==null)memory=normalizeShopReturn(JSON.parse(raw));else memory=null}catch{}return memory},
+  save(value){memory=normalizeShopReturn(value);try{if(memory)storage.setItem(key,JSON.stringify(memory));else storage.removeItem(key);temporary=false}catch{temporary=true}return memory}
  };
 }

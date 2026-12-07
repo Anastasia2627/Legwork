@@ -15,3 +15,8 @@ test('Navigation context persists in session storage and degrades safely when un
  storage.getItem=()=>{throw Error('unavailable')};assert.deepEqual(store.read(),value);
  store.save(null);assert.equal(store.read(),null);
 });
+
+test('Write failure keeps the current navigation context in memory',()=>{
+ const store=shopReturnStore({getItem:()=>null,setItem:()=>{throw Error('quota')}}),value={hash:'#/shop?q=leg',detail:'#/lesson/1',y:20,rails:[]};
+ store.save(value);assert.deepEqual(store.read(),value);
+});
