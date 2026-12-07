@@ -656,3 +656,26 @@ test('Spanish public catalog retains its language across direct navigation and m
  await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href',/\/es\/courses$/);
  await expect(page.locator('meta[name=robots]')).toHaveAttribute('content','noindex,nofollow');
 });
+
+
+test('Data saver suppresses decorative video requests but preserves explicit video controls',async({page})=>{
+ await setup(page);
+ await page.addInitScript(()=>Object.defineProperty(navigator,'connection',{configurable:true,value:{saveData:true,effectiveType:'4g'}}));
+ await page.route('**/api/media',r=>r.fulfill({json:{assets:{
+  home_hero_video:{type:'video',url:'https://media.example.org/background.mp4'},
+  home_hero_poster:{type:'image',url:'https://media.example.org/poster.webp'},
+  course_hero_video:{type:'video',url:'https://media.example.org/preview.mp4'}
+ }}}));
+ let backgroundRequests=0;
+ await page.route('https://media.example.org/**',r=>{
+  if(r.request().url().endsWith('background.mp4'))backgroundRequests++;
+  return r.fulfill({status:200,body:''});
+ });
+ await page.goto('/#/');
+ await expect(page.locator('.home-hero-photo img, img.home-hero-photo')).toBeVisible();
+ await expect(page.locator('.home-hero-video')).toHaveCount(0);
+ expect(backgroundRequests).toBe(0);
+ await page.goto('/#/course');
+ await expect(page.locator('.course-hero-layout .public-promo video[controls]')).toBeVisible();
+ await expect(page.locator('.course-hero-layout .public-promo video')).toHaveAttribute('preload','none');
+});
