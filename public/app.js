@@ -157,7 +157,7 @@ const mediaPicture=(slot,className,fallback)=>{
  return '<figure class="'+esc(className)+' media-slot">'+mediaInline(slot,'media-photo','',['home_hero_poster','course_hero'].includes(slot))+credit+'</figure>';
 };
 
-const syncHeader=()=>{$('#accountLink').textContent=state.user?(state.lang==='es'?'Mi cuenta':'My account'):(state.lang==='es'?'Iniciar sesión':'Log in');$('#cartCount').textContent=state.cart.length+state.bundleCart.length;$('#langBtn').textContent=state.lang.toUpperCase()+' / '+(state.lang==='en'?'ES':'EN');document.documentElement.lang=state.lang;const cartLabel=$('#cartBtn')?.firstChild;if(cartLabel)cartLabel.nodeValue=(state.lang==='es'?'Cesta ':'Bag ');$('#cartDrawer')?.setAttribute('aria-label',state.lang==='es'?'Cesta de compra':'Shopping cart');document.querySelectorAll('#nav [data-i18n]').forEach(a=>{const labels={about:['About','Sobre mí'],courses:['Courses','Cursos'],classes:['Classes','Clases'],mentorship:['Mentorship','Mentoría']};a.textContent=labels[a.dataset.i18n]?.[state.lang==='es'?1:0]||a.textContent});const start=document.querySelector('.header-cta');if(start)start.textContent=state.lang==='es'?'Empezar':'Get started';syncCourseNavigation();}
+const syncHeader=()=>{$('#accountLink').textContent=state.user?(state.lang==='es'?'Mi cuenta':'My account'):(state.lang==='es'?'Iniciar sesión':'Log in');$('#cartCount').textContent=state.cart.length+state.bundleCart.length;$('#langBtn').textContent=state.lang.toUpperCase()+' / '+(state.lang==='en'?'ES':'EN');$('#langBtn').setAttribute('aria-label',t('Switch to Spanish','Cambiar a inglés'));document.querySelector('.skip-link').textContent=t('Skip to main content','Saltar al contenido principal');$('#cartBtn').setAttribute('aria-label',t('Shopping bag','Cesta de compra'));$('#closeCart').setAttribute('aria-label',t('Close shopping cart','Cerrar cesta de compra'));document.documentElement.lang=state.lang;const cartLabel=$('#cartBtn')?.firstChild;if(cartLabel)cartLabel.nodeValue=(state.lang==='es'?'Cesta ':'Bag ');$('#cartDrawer')?.setAttribute('aria-label',state.lang==='es'?'Cesta de compra':'Shopping cart');document.querySelectorAll('#nav [data-i18n]').forEach(a=>{const labels={about:['About','Sobre mí'],courses:['Courses','Cursos'],classes:['Classes','Clases'],mentorship:['Mentorship','Mentoría']};a.textContent=labels[a.dataset.i18n]?.[state.lang==='es'?1:0]||a.textContent});const start=document.querySelector('.header-cta');if(start)start.textContent=state.lang==='es'?'Empezar':'Get started';syncCourseNavigation();}
 const editorial=(page,key)=>{
  const value=state.content?.[page]?.[state.lang]?.[key]??EDITORIAL_DEFAULTS[page]?.[state.lang]?.[key]??'';
  // Old locally seeded editorial values can outlive a redesign.
@@ -169,7 +169,7 @@ const editorial=(page,key)=>{
  return esc(outdated[state.lang]?.[page]?.[key]?.[value]??value)
 };
 const currentRoute=()=>location.hash.startsWith('#/')?location.hash.slice(2):location.pathname.replace(/^\/es(?=\/|$)/,'').replace(/^\//,'');
-const localizedRoutes=new Set(['','course','mentorship']);
+const localizedRoutes=new Set(['','course','mentorship','shop','courses']);
 const publicRoutePath=(route,lang=state.lang)=>{
  if(route==='course/legwork-lab')route='course';
  if(route==='course'&&!courseByRoute('course'))return null;
@@ -195,8 +195,8 @@ const refreshMeta=()=>{
  const values=page?(state.content?.[page]?.[state.lang]||EDITORIAL_DEFAULTS[page]?.[state.lang]):null;
  const dynamic=route.startsWith('course/')&&route!=='course/legwork-lab'?courseByRoute(route):null;
  const shop=route==='shop',directory=route==='courses';
- document.title=dynamic?dynamic.title+' | Legwork':values?.metaTitle||(shop?'Online Dance Classes & Bundles | Legwork':directory?'Online Dance Courses | Legwork':'Legwork · Online Dance School');
- const description=dynamic?.description||values?.metaDescription||(shop?'Browse individual online dance technique classes and lesson bundles.':directory?'Explore published online dance courses and training programs.':'Online dance lessons and mentorship at Legwork.');
+ document.title=dynamic?dynamic.title+' | Legwork':values?.metaTitle||(shop?t('Online Dance Classes & Bundles | Legwork','Clases de baile en línea | Legwork'):directory?t('Online Dance Courses | Legwork','Cursos de baile en línea | Legwork'):t('Legwork · Online Dance School','Legwork · Escuela de baile en línea'));
+ const description=dynamic?.description||values?.metaDescription||(shop?t('Browse individual online dance technique classes and lesson bundles.','Explora clases de técnica de baile en línea y paquetes de clases.'):directory?t('Explore published online dance courses and training programs.','Descubre los cursos y programas de formación publicados.'):t('Online dance lessons and mentorship at Legwork.','Clases de baile en línea y mentoría en Legwork.'));
  const setMeta=(selector,attrs,content)=>{let node=document.querySelector(selector);if(!node){node=document.createElement('meta');for(const [k,v] of Object.entries(attrs))node.setAttribute(k,v);document.head.append(node);}node.content=content;};
  setMeta('meta[name="description"]',{name:'description'},description.slice(0,170));
  const path=publicRoutePath(route),canonical=document.querySelector('link[rel="canonical"]');
@@ -254,6 +254,8 @@ function setupRailControls(){
   rail._legworkRailReady=true;railObserver?.observe(rail);update();
  });
 }
+const availablePolicy=(policy,lang)=>typeof state.documents?.[policy]?.[lang]==='string'&&Boolean(state.documents[policy][lang].trim());
+const publicLink=key=>{const asset=state.media?.[key];if(asset?.type!=='link'||!asset.url)return null;try{const url=new URL(asset.url);return url.protocol==='https:'&&!url.username&&!url.password&&!url.port?url.href:null}catch{return null}};
 function schoolPublicLinks(){
  const links=[
   ['school_instagram',t('School Instagram','Instagram de la escuela'),'Instagram'],
@@ -266,10 +268,8 @@ function schoolPublicLinks(){
  ];
  return links.flatMap(([key,label,category])=>{
   const policy=({school_privacy:'privacy',school_terms:'terms',school_refunds:'refunds'})[key];
-  if(policy&&typeof state.documents?.[policy]?.[state.lang]==='string')return [{key,label,category,url:'#/policy/'+policy,internal:true}];
-  const asset=state.media?.[key];
-  if(asset?.type!=='link'||!asset.url)return [];
-  try{const url=new URL(asset.url);if(url.protocol!=='https:'||url.username||url.password)return [];return [{key,label,category,url:url.href}]}catch{return []}
+  if(policy&&availablePolicy(policy,state.lang))return [{key,label,category,url:'#/policy/'+policy,internal:true}];
+  const url=publicLink(key);return url?[{key,label,category,url}]:[];
  });
 }
 function syncFooterLinks(){
@@ -278,7 +278,7 @@ function syncFooterLinks(){
  target.innerHTML=links.map(({url,label,internal})=>'<a href="'+esc(url)+'"'+(internal?'':' target="_blank" rel="noopener noreferrer"')+'>'+esc(label)+'</a>').join('');
  target.hidden=!links.length;
 }
-function policyPage(key){const labels={privacy:t('Privacy policy','Privacidad'),terms:t('Terms of service','Condiciones'),refunds:t('Refund policy','Reembolsos')};const content=Object.hasOwn(labels,key)?state.documents?.[key]?.[state.lang]:null;layout(section(esc(labels[key]||t('Policy','Política')),typeof content==='string'?'<div data-no-i18n class="policy-document">'+content.split(/\n\s*\n/).map(p=>'<p style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(p)+'</p>').join('')+'</div>':'<p>'+t('This document is not available in the current language. Contact the school.','Este documento no está disponible en el idioma actual. Contacta con la escuela.')+'</p>'));}
+function policyPage(key){const labels={privacy:t('Privacy policy','Privacidad'),terms:t('Terms of service','Condiciones'),refunds:t('Refund policy','Reembolsos')};const content=Object.hasOwn(labels,key)?state.documents?.[key]?.[state.lang]:null;layout(section(esc(labels[key]||t('Policy','Política')),typeof content==='string'&&content.trim()?'<div data-no-i18n class="policy-document">'+content.split(/\n\s*\n/).map(p=>'<p style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(p)+'</p>').join('')+'</div>':'<p>'+t('This document is not available in the current language. Contact the school.','Este documento no está disponible en el idioma actual. Contacta con la escuela.')+'</p>'));}
 function publicClip(l){
  try{const u=new URL(l.public_preview_url);return u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&!u.hash&&/\.(mp4|webm)$/i.test(u.pathname)?u.href:''}catch{return ''}
 }
@@ -1738,7 +1738,7 @@ async function adminLaunchPanel(){
  const value=r=>r.status==='fulfilled'?r.value:null;
  const p=value(payments),e=value(email),o=value(offers),pd=value(paymentDetails),md=value(mailDetails);
  const media=state.media||{},legal=['school_contact','school_privacy','school_terms','school_refunds'];
- const legalCount=legal.filter(key=>media[key]?.url||(['school_privacy','school_terms','school_refunds'].includes(key)&&['en','es'].every(lang=>typeof state.documents?.[key.replace('school_','')]?.[lang]==='string'))).length;
+ const legalCount=legal.filter(key=>Boolean(publicLink(key))||(['school_privacy','school_terms','school_refunds'].includes(key)&&['en','es'].every(lang=>availablePolicy(key.replace('school_',''),lang)))).length;
  const offerCount=Array.isArray(o?.offers)?o.offers.filter(x=>x.published&&Number(x.price_usd_cents)>0&&Number(x.turnaround_business_days)>0).length:null;
  const configured=t('Configured','Configurado'),missing=t('Not configured','Sin configurar'),unknown=t('Unable to check','No se pudo verificar');
  const flagship=state.courses.find(c=>c.slug==='legwork-lab');
