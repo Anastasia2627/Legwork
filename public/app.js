@@ -31,16 +31,25 @@ const practiceShelf=(title,rows)=>rows?'<section class="practice-shelf"><div cla
 const clearAccountState=()=>{practiceStore=null;practiceOwner=null;if(state.user){for(const id of ['courseForm','lessonForm'])try{sessionStorage.removeItem('legwork_creation_draft_v1_'+state.user.id+'_'+id)}catch{}}state.user=null;state.dashboard=null;state.admin=null;state.tab='overview';state.libraryFilter='all';state.libraryCourse=null;};
 const api=async(url,method='GET',data,{signal}={})=>{
  const previousUser=state.user;
- let r;
- try{r=await fetch('/api'+url,{method,headers:{...(data?{'Content-Type':'application/json'}:{})},body:data?JSON.stringify(data):undefined,credentials:'same-origin',signal});}
- catch(error){if(error.name==='AbortError')throw error;throw Error(t('Connection lost. Check your internet connection and try again.','Sin conexión. Comprueba tu conexión a internet e inténtalo de nuevo.'))}
- const d=await r.json().catch(()=>null);
+ let r,d;
+ // Bound ordinary read requests so a stalled auxiliary API cannot leave
+ // the account loading forever. Never automatically retry a write.
+ const controller=method==='GET'&&!signal?new AbortController():null;
+ const timer=controller?setTimeout(()=>controller.abort(),18000):null;
+ try{
+  r=await fetch('/api'+url,{method,headers:{...(data?{'Content-Type':'application/json'}:{})},body:data?JSON.stringify(data):undefined,credentials:'same-origin',signal:signal||controller?.signal});
+  d=await r.json().catch(error=>{if(error.name==='AbortError')throw error;return null});
+ }catch(error){
+  if(controller?.signal.aborted)throw Error(t('The request timed out. Please try again.','Se agotó el tiempo de espera. Inténtalo de nuevo.'));
+  if(error.name==='AbortError')throw error;
+  throw Error(t('Connection lost. Check your internet connection and try again.','Sin conexión. Comprueba tu conexión a internet e inténtalo de nuevo.'));
+ }finally{if(timer!==null)clearTimeout(timer)}
  if(!r.ok){
   if(r.status===401&&previousUser&&state.user===previousUser&&!url.startsWith('/auth/')){
    clearAccountState();
    location.hash='#/login';
   }
-  const error=Error(translateText(d?.error||t('The service is temporarily unavailable. Try again.','El servicio no está disponible temporalmente. Inténtalo de nuevo.'),state.lang));error.status=r.status;throw error;
+  const error=Error(translateText(d?.error||t('The service is temporarily unavailable. Try again.','El servicio no está disponible temporalmente. Inténtalo de nuevo.'),state.lang));error.status=r.status;error.code=typeof d?.code==='string'?d.code:undefined;throw error;
  }
  if(d===null)throw Error(t('The server returned an unexpected response. Please try again.','El servidor devolvió una respuesta inesperada. Inténtalo de nuevo.'));
  return d;
@@ -2412,7 +2421,7 @@ if(button.id==='requestCart'){
  const ownershipChanged=packages.some((id,i)=>state.bundles.find(b=>b.id===id)?.lesson_ids.filter(id=>owns(state.lessons.find(l=>Number(l.id)===Number(id)))).length!==partialCounts[i]);
  if(changed||ownershipChanged){showCart();notice(t('Your bag has changed. Review current prices and access before confirming.','Tu cesta ha cambiado. Revisa los precios y el acceso antes de confirmar.'));return}
  const code=$('#bagPromoCode')?.value.trim()||'';let promo={};if(code){const quote=await api('/discounts/quote','POST',{code,items:prices});if(revision!==cartRevision||user!==state.user||!$('#cartDrawer').classList.contains('open')||JSON.stringify(items)!==JSON.stringify(state.cart)||JSON.stringify(packages)!==JSON.stringify(state.bundleCart))return;if(!askConfirmation(t('Discount','Descuento')+': '+money(quote.discount)+' · '+t('Total','Total')+': '+money(quote.total)))return;promo={promo_code:quote.code,expected_total:quote.total}}
- const result=await api('/orders/batch','POST',{lesson_ids:items,bundle_ids:packages,expected_prices:prices,...promo});if(user!==state.user)return;state.cart=state.cart.filter(id=>!items.includes(id));state.bundleCart=state.bundleCart.filter(id=>!packages.includes(id));updateCart();closeCart();notice(result.message);state.tab='overview';location.hash='#/account'}
+ const result=await api('/orders/batch','POST',{lesson_ids:items,bundle_ids:packages,expected_prices:prices,...promo});if(user!==state.user)return;const stillInBag=$('#cartDrawer').classList.contains('open');state.cart=state.cart.filter(id=>!items.includes(id));state.bundleCart=state.bundleCart.filter(id=>!packages.includes(id));updateCart();notice(result.message);if(stillInBag){closeCart();state.tab='overview';location.hash='#/account'}}
  catch(error){if(/catalog prices changed/i.test(error.message)){await refreshPublicCatalog();if($('#cartDrawer').classList.contains('open'))showCart()}throw error}
  finally{cartRequestPending=false;button.disabled=false}
  return
