@@ -11,7 +11,7 @@ import { publishDeploymentDemoLesson } from './deployment-demo-lesson.js';
 
 const API_PATHS = ['/api/', '/media/'];
 import {canonicalOrigin,seoIndexAllowed,renderPublicSeo,sitemapXml,robotsText,publicSeoModel} from '../lib/public-seo.js';
-const fixedPublicPages=new Set(['/','/courses','/course','/shop','/mentorship','/es','/es/course','/es/mentorship']);
+const fixedPublicPages=new Set(['/','/courses','/course','/shop','/mentorship','/es','/es/course','/es/mentorship','/es/shop','/es/courses']);
 const isPublicPage=path=>fixedPublicPages.has(path)||/^\/course\/[a-z0-9-]{2,80}$/.test(path);
 const security=secureCloudflareResponse;
 
