@@ -158,9 +158,9 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,isCurrent=
  const clientId=documentPlaybackClient();
  const release=lease=>fetch('/api/learning/playback/stop',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({lease_id:lease}),keepalive:true}).catch(()=>{});
  const reset=(send=true)=>{
-  clearInterval(timer);timer=null;clearInterval(watchdog);watchdog=null;
+  clearTimeout(timer);timer=null;clearInterval(watchdog);watchdog=null;
   const old=current;current=null;
-  if(old){clearTimeout(old.loadTimer);old.controller?.abort();old.host.replaceChildren(old.trigger);old.marker?.remove();old.status?.remove();if(send)release(old.lease)}
+  if(old){clearTimeout(old.loadTimer);old.controller?.abort();old.host.replaceChildren(old.trigger);old.marker?.remove();old.status?.remove();old.connection?.remove();if(send)release(old.lease)}
  };
  const expire=()=>{if(current&&isExpired(current)){reset();notice(label('Playback expired. Start the video again.','La reproducción ha caducado. Inicia el vídeo de nuevo.'))}};
  const onVisibility=()=>{if(document.hidden){pendingStart?.abort();reset()}else expire()};
@@ -182,24 +182,52 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,isCurrent=
    marker.querySelector('button').addEventListener('click',()=>{reset();trigger.focus()});
    marker.querySelectorAll('button')[1].addEventListener('click',()=>{reset();start(host,clip,title,trigger)});
    const status=el('p',{className:'study-player-status',role:'status',text:label('Loading video player…','Cargando reproductor…')});
-   const entry={host,trigger,marker,status,lease:result.lease_id,controller:null,loadTimer:null};
+   const connection=el('p',{className:'study-player-status study-connection-status',role:'status',hidden:''});
+   const entry={host,trigger,marker,status,connection,lease:result.lease_id,controller:null,loadTimer:null};
    const loaded=()=>{if(current!==entry)return;clearTimeout(entry.loadTimer);status.hidden=true};
    frame.addEventListener('load',loaded,{once:true});
    frame.addEventListener('error',()=>{if(current!==entry)return;clearTimeout(entry.loadTimer);status.hidden=false;status.textContent=label('The player could not load. Select Reload video to try again.','No se pudo cargar el reproductor. Pulsa Recargar vídeo para volver a intentarlo.')},{once:true});
    current=entry;setDeadline(entry,started,result.ttl_ms);
-   host.replaceChildren(frame);host.after(status,marker);
+   host.replaceChildren(frame);host.after(status,connection,marker);
    entry.loadTimer=setTimeout(()=>{if(current!==entry)return;status.hidden=false;status.textContent=label('The player is taking longer than expected. If it stays blank, reload the video.','El reproductor tarda más de lo esperado. Si no aparece, recarga el vídeo.')},15000);
    watchdog=setInterval(expire,1000);
    frame.focus({preventScroll:true});
-   let checking=false;
-   timer=setInterval(async()=>{
-    if(checking)return;if(disposed||!screen.isConnected){cleanup();return}
-    const entry=current;if(!entry)return;if(isExpired(entry)){expire();return}
-    checking=true;const heartbeat=new AbortController();entry.controller=heartbeat;const requested=stamp();
-    try{const result=await timedApi('/learning/playback/heartbeat',{lease_id:entry.lease},heartbeat,10000);if(current!==entry)return;if(!result.ok||!validTtl(result.ttl_ms)||isExpired(entry))throw Error('Playback expired');setDeadline(entry,requested,result.ttl_ms);expire()}
-    catch{if(current===entry){reset();notice(label('Playback stopped. Start the video again.','Reproducción detenida. Inicia el vídeo de nuevo.'))}}
-    finally{checking=false;entry.controller=null}
-   },30000);
+   // Renew the same lease only. Transient failures never extend its local deadline.
+   const stopDenied=()=>{reset();notice(label('Playback stopped. Start the video again.','Reproducción detenida. Inicia el vídeo de nuevo.'))};
+   const scheduleHeartbeat=delay=>{
+    if(current!==entry)return;
+    const remaining=Math.min(entry.wallDeadline-Date.now(),entry.monoDeadline-performance.now());
+    if(remaining<=0){expire();return}
+    clearTimeout(timer);timer=setTimeout(checkHeartbeat,Math.min(delay,remaining));
+   };
+   const checkHeartbeat=async()=>{
+    if(current!==entry||entry.controller)return;
+    if(disposed||!screen.isConnected){cleanup();return}
+    if(isExpired(entry)){expire();return}
+    const heartbeat=new AbortController();entry.controller=heartbeat;
+    const requested=stamp();
+    try{
+     const result=await timedApi('/learning/playback/heartbeat',{lease_id:entry.lease},heartbeat,10000);
+     if(current!==entry)return;
+     if(isExpired(entry)){expire();return}
+     if(result.ok!==true||!validTtl(result.ttl_ms)){stopDenied();return}
+     setDeadline(entry,requested,result.ttl_ms);
+     if(isExpired(entry)){expire();return}
+     connection.hidden=true;connection.textContent='';
+     scheduleHeartbeat(30000);
+    }catch(error){
+     if(current!==entry)return;
+     if(isExpired(entry)){expire();return}
+     const status=error?.status;
+     // An explicit denial or unexpected client error must fail closed immediately.
+     const transient=status===undefined||status===408||status===429||(status>=500&&status<=599);
+     if(!transient){stopDenied();return}
+     connection.textContent=label('Connection interrupted. Reconnecting…','Conexión interrumpida. Reconectando…');
+     connection.hidden=false;
+     scheduleHeartbeat(status===429?15000:5000);
+    }finally{if(entry.controller===heartbeat)entry.controller=null}
+   };
+   scheduleHeartbeat(30000);
   }catch(error){if(!disposed&&!document.hidden)notice(error.name==='AbortError'?label('Playback connection timed out. Try again.','Se agotó el tiempo de conexión. Inténtalo de nuevo.'):error.message)}
   finally{if(pendingStart===controller)pendingStart=null;busy=false;trigger.disabled=false;trigger.removeAttribute('aria-busy')}
  };

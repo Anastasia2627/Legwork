@@ -62,3 +62,52 @@ test('Slow or unavailable study notes do not block playback and can be retried i
   expect(attempts).toBe(2);
  }finally{finishFirst()}
 });
+
+
+for(const scenario of ['recover','deny','expire']){
+ test('Playback renewal: '+scenario,async({page})=>{
+  const lesson={id:2,title:'Playback renewal',kind:'Element',level:'Beginner',duration:15,video_available:true,completed:false,homework_url:'',content:{}};
+  await page.clock.install();
+  await page.route('**/api/me',route=>route.fulfill({json:{user:{id:11,role:'student',name:'Test Student'}}}));
+  await page.route('**/api/learning/2',route=>route.fulfill({json:{lesson,course:{id:1,title:'Legwork Lab',tier:'self'},syllabus:[{id:2,title:lesson.title,duration:15,kind:'Element',accessible:true}]}}));
+  await page.route('**/api/learning/2/materials',route=>route.fulfill({json:{materials:[]}}));
+  await page.route('**/api/learning/2/playback',route=>route.fulfill({json:{provider:'youtube',ttl_ms:scenario==='expire'?40000:120000,lease_id:'a'.repeat(32),watermark:'LGW-'+'A'.repeat(20),video_id:'abcdefghijk'}}));
+  await page.route('**/api/learning/playback/stop',route=>route.fulfill({json:{ok:true}}));
+  await page.route('https://www.youtube-nocookie.com/**',route=>route.fulfill({body:'<!doctype html><title>Video fixture</title>'}));
+  let attempts=0;
+  await page.route('**/api/learning/playback/heartbeat',route=>{
+   attempts++;
+   if(scenario==='deny')return route.fulfill({status:409,json:{error:'Playback expired'}});
+   if(scenario==='recover'&&attempts>1)return route.fulfill({json:{ok:true,ttl_ms:120000}});
+   return route.fulfill({status:503,json:{error:'Unavailable'}});
+  });
+  await page.goto('/#/study/2');
+  await page.getByRole('button',{name:'Play Playback renewal'}).click();
+  const frame=page.locator('#studyVideoHost iframe');
+  await expect(frame).toHaveCount(1);
+  await expect(frame).toBeVisible();
+  const original=await frame.elementHandle();
+  await page.clock.runFor(31000);
+  const connection=page.locator('.study-connection-status');
+  if(scenario==='deny'){
+   await expect(frame).toHaveCount(0);
+   await expect(page.getByRole('button',{name:'Play Playback renewal'})).toBeEnabled();
+   expect(attempts).toBe(1);
+   return;
+  }
+  await expect(connection).toContainText('Reconnecting');
+  await expect(connection).toBeVisible();
+  await expect(frame).toHaveCount(1);
+  if(scenario==='recover'){
+   await page.clock.runFor(6000);
+   await expect(connection).toBeHidden();
+   expect(await original.evaluate(node=>node.isConnected)).toBe(true);
+   expect(attempts).toBe(2);
+  }else{
+   await page.clock.runFor(10000);
+   await expect(frame).toHaveCount(0);
+   await expect(connection).toHaveCount(0);
+   await expect(page.getByRole('button',{name:'Play Playback renewal'})).toBeEnabled();
+  }
+ });
+}
