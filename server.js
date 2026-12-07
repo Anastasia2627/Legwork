@@ -16,7 +16,7 @@ import {registerMarketingRoutes} from './lib/marketing.js';
 import {registerSiteMediaRoutes} from './lib/site-media.js';
 import {registerImageUploads,safePublicImageUrl} from './lib/image-upload.js';
 import {registerAccountDataRoutes} from './lib/account-data.js';
-import {registerLearningRoutes} from './lib/learning.js';
+import {registerLearningRoutes,lessonVideoReadiness} from './lib/learning.js';
 import {registerPlaybackProtection} from './lib/playback-protection.js';
 import {registerSchoolManagement} from './lib/school-management.js';
 import {initDiscounts,registerDiscountRoutes,quoteDiscount,reserveDiscount} from './lib/discounts.js';
@@ -294,9 +294,8 @@ app.patch('/api/profile',auth,(req,res)=>{
 });
 app.get('/api/admin/overview',auth,admin,(req,res)=>res.json({counts:{users:db.prepare('SELECT COUNT(*) n FROM users').get().n,pending_orders:db.prepare("SELECT COUNT(*) n FROM orders WHERE status='pending' AND kind<>'mentorship'").get().n,paid_mentorships:db.prepare("SELECT COUNT(*) n FROM mentorships WHERE status='paid'").get().n},users:db.prepare('SELECT id,email,name,role FROM users ORDER BY id DESC LIMIT 100').all(),orders:db.prepare('SELECT o.*,u.email FROM orders o JOIN users u ON u.id=o.user_id ORDER BY o.id DESC LIMIT 100').all(),mentorships:db.prepare('SELECT m.*,u.email FROM mentorships m JOIN users u ON u.id=m.user_id ORDER BY m.id DESC LIMIT 100').all(),courses:db.prepare('SELECT * FROM courses').all(),lessons:db.prepare("SELECT l.*,COALESCE(lc.curriculum_group,'unassigned') AS curriculum_group,COALESCE(lc.revision,0) AS structured_content_revision,lc.content_json AS private_content_for_readiness FROM lessons l LEFT JOIN lesson_content lc ON lc.lesson_id=l.id ORDER BY l.course_id,l.sort_order,l.id").all().map(row=>{
  const {private_content_for_readiness,...lesson}=row;
- let structured_video_count=0;
- try{const content=JSON.parse(private_content_for_readiness||'{}');structured_video_count=Array.isArray(content.tutorials)?content.tutorials.filter(video=>youtubeVideoId(video?.url)).length:0}catch{}
- return {...lesson,structured_video_count};
+ const readiness=lessonVideoReadiness(lesson.video_url,private_content_for_readiness);
+ return {...lesson,structured_video_count:readiness.structuredCount,video_ready:readiness.ready,invalid_structured_content:readiness.invalidContent};
 })}));
 app.get('/api/admin/mentorship-queue',auth,admin,(req,res)=>{
  const statuses=['all','awaiting_payment','paid','answered','cancelled'];
@@ -335,13 +334,13 @@ app.post('/api/admin/courses',auth,admin,(req,res)=>{
 // A keyed revision detects changes between review and approval without exposing private URLs.
 function publicationReview(kind,id){
  const course=kind==='course'?db.prepare('SELECT * FROM courses WHERE id=?').get(id):null;
- const lesson=kind==='lesson'?db.prepare('SELECT l.*,c.active AS course_active,c.title AS course_title FROM lessons l JOIN courses c ON c.id=l.course_id WHERE l.id=?').get(id):null;
+ const lesson=kind==='lesson'?db.prepare('SELECT l.*,c.active AS course_active,c.title AS course_title,lc.content_json,lc.revision AS content_revision FROM lessons l JOIN courses c ON c.id=l.course_id LEFT JOIN lesson_content lc ON lc.lesson_id=l.id WHERE l.id=?').get(id):null;
  if(!course&&!lesson)return null;
  const record=course||lesson;
- const rows=course?db.prepare('SELECT id,title,video_url,cover_url,price,free,duration,published,sort_order FROM lessons WHERE course_id=? ORDER BY sort_order,id').all(id):[];
+ const rows=course?db.prepare('SELECT l.id,l.title,l.video_url,l.cover_url,l.price,l.free,l.duration,l.published,l.sort_order,lc.content_json,lc.revision AS content_revision FROM lessons l LEFT JOIN lesson_content lc ON lc.lesson_id=l.id WHERE l.course_id=? ORDER BY l.sort_order,l.id').all(id):[];
  const approved=rows.filter(l=>l.published===1);
  const blockers=[];
- const validVideo=l=>Boolean(l.video_url&&youtubeVideoId(l.video_url));
+ const validVideo=l=>lessonVideoReadiness(l.video_url,l.content_json).ready;
  const validCover=l=>Boolean(l.cover_url&&safePublicImageUrl(l.cover_url,safeExternalUrl));
  const missing=approved.filter(l=>!validVideo(l)||!validCover(l));
  if(course){
@@ -383,8 +382,8 @@ app.post('/api/admin/courses/:id/publish',auth,admin,(req,res)=>{
   if(c.active===1)return {status:200,active:1,already_published:true};
   if(c.active!==0)return {status:409,error:'Use Restore sales for an archived course'};
   if(req.body.expected_revision!==undefined&&publicationReview('course',id)?.revision!==req.body.expected_revision)return {status:409,error:'Course changed after preview. Review again before publishing.'};
-  const lessons=db.prepare('SELECT id,video_url,cover_url FROM lessons WHERE course_id=? AND published=1 ORDER BY sort_order,id').all(id);
-  const missing=lessons.filter(l=>!l.video_url||!youtubeVideoId(l.video_url)||!l.cover_url||!safePublicImageUrl(l.cover_url,safeExternalUrl)).map(l=>l.id);
+  const lessons=db.prepare('SELECT l.id,l.video_url,l.cover_url,lc.content_json FROM lessons l LEFT JOIN lesson_content lc ON lc.lesson_id=l.id WHERE l.course_id=? AND l.published=1 ORDER BY l.sort_order,l.id').all(id);
+  const missing=lessons.filter(l=>!lessonVideoReadiness(l.video_url,l.content_json).ready||!l.cover_url||!safePublicImageUrl(l.cover_url,safeExternalUrl)).map(l=>l.id);
   if(!String(c.description||'').trim()||!lessons.length||missing.length||!validCents(c.price)||!validCents(c.guru_price))
    return {status:409,error:'Complete the course description, prices, and at least one approved lesson with valid video and cover URLs before publication. Draft lessons remain hidden.',missing_lesson_ids:missing};
   db.prepare('UPDATE courses SET active=1 WHERE id=? AND active=0').run(id);
@@ -468,12 +467,12 @@ app.post('/api/admin/lessons/bulk',auth,admin,(req,res)=>{
  const keys=Object.keys(patch);
  if(!keys.length&&!publish)return res.status(400).json({error:'Choose at least one field or publication'});
  const result=db.transaction(()=>{
-  const get=db.prepare('SELECT l.*,c.active AS course_active FROM lessons l JOIN courses c ON c.id=l.course_id WHERE l.id=?');
+  const get=db.prepare('SELECT l.*,c.active AS course_active,lc.content_json FROM lessons l JOIN courses c ON c.id=l.course_id LEFT JOIN lesson_content lc ON lc.lesson_id=l.id WHERE l.id=?');
   const rows=ids.map(id=>get.get(id));
   const missing=ids.filter((id,i)=>!rows[i]);
   if(missing.length)return {status:404,error:'One or more selected lessons no longer exist',lesson_ids:missing};
   const drafts=publish?rows.filter(l=>l.published!==1):[];
-  const blocked=drafts.filter(l=>l.course_active===2||!String(l.title||'').trim()||!validCents(patch.price??l.price)||!validLessonMinutes(l.duration)||!youtubeVideoId(l.video_url)||!safePublicImageUrl(l.cover_url,safeExternalUrl));
+  const blocked=drafts.filter(l=>l.course_active===2||!String(l.title||'').trim()||!validCents(patch.price??l.price)||!validLessonMinutes(l.duration)||!lessonVideoReadiness(l.video_url,l.content_json).ready||!safePublicImageUrl(l.cover_url,safeExternalUrl));
   if(blocked.length)return {status:409,error:'No changes saved. Some drafts lack valid saved materials or belong to archived courses: '+blocked.map(l=>l.id).join(', '),lesson_ids:blocked.map(l=>l.id)};
   // Column names come only from the server-side allowlist.
   if(keys.length){
@@ -496,13 +495,13 @@ app.post('/api/admin/lessons/:id/publish',auth,admin,(req,res)=>{
  if(!Number.isSafeInteger(id)||id<1)return res.status(400).json({error:'Invalid lesson ID'});
  if(req.body?.confirm!==true)return res.status(400).json({error:'Explicit publication confirmation required'});
  const result=db.transaction(()=>{
-  const l=db.prepare('SELECT l.*,c.active AS course_active FROM lessons l JOIN courses c ON c.id=l.course_id WHERE l.id=?').get(id);
+  const l=db.prepare('SELECT l.*,c.active AS course_active,lc.content_json FROM lessons l JOIN courses c ON c.id=l.course_id LEFT JOIN lesson_content lc ON lc.lesson_id=l.id WHERE l.id=?').get(id);
   if(!l)return {status:404,error:'Lesson not found'};
   if(l.published===1)return {status:200,published:1,already_published:true,course_active:l.course_active};
   if(l.course_active===2)return {status:409,error:'Restore course sales before publishing new lessons'};
   if(req.body.expected_revision!==undefined&&publicationReview('lesson',id)?.revision!==req.body.expected_revision)return {status:409,error:'Lesson changed after preview. Review again before publishing.'};
-  if(!String(l.title||'').trim()||!validCents(l.price)||!validLessonMinutes(l.duration)||!youtubeVideoId(l.video_url)||!safePublicImageUrl(l.cover_url,safeExternalUrl))
-   return {status:409,error:'Save valid lesson details, a YouTube video URL and a public cover before publication.'};
+  if(!String(l.title||'').trim()||!validCents(l.price)||!validLessonMinutes(l.duration)||!lessonVideoReadiness(l.video_url,l.content_json).ready||!safePublicImageUrl(l.cover_url,safeExternalUrl))
+   return {status:409,error:'Save valid lesson details, a main video or structured tutorial, and a public cover before publication.'};
   db.prepare('UPDATE lessons SET published=1 WHERE id=? AND published=0').run(id);
   return {status:200,published:1,already_published:false,course_active:l.course_active};
  })();
