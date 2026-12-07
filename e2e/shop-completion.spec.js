@@ -263,3 +263,26 @@ test('Undo restores a bundle as one item in the Spanish mobile bag',async({page}
  await expect(page.locator('.cart-item-price')).toHaveText('$20');
  await expect(page.locator('[data-remove-bundle="10"]')).toBeFocused();
 });
+
+
+test('Catalog shows only server-confirmed lesson ownership, including direct and course access',async({page})=>{
+ await setup(page);
+ await page.route('**/api/me',r=>r.fulfill({json:{user:{id:99,name:'Student',role:'student'}}}));
+ const items=lessons.map(l=>l.id===2?{...l,course_id:2}:l);
+ await page.route('**/api/lessons',r=>r.fulfill({json:{lessons:items}}));
+ let available=true;
+ await page.route('**/api/dashboard',r=>available?r.fulfill({json:{enrollments:[{id:2}],lessonAccess:[1],progress:[],orders:[]}}):r.fulfill({status:503,json:{error:'Unavailable'}}));
+ await page.goto('/#/shop?sort=title');
+ await expect(page.locator('.shop-results-grid [data-catalog-owned]')).toHaveCount(2);
+ await expect(page.locator('.shop-results-grid [data-cart="1"]')).toHaveCount(0);
+ await expect(page.locator('.shop-results-grid [data-cart="2"]')).toHaveCount(0);
+ await expect(page.locator('.shop-results-grid [data-cart="3"]')).toBeVisible();
+ await page.goto('/#/lesson/1');
+ await expect(page.locator('.lesson-detail-purchase [data-catalog-owned]')).toBeVisible();
+ await expect(page.locator('.lesson-detail-purchase [data-cart]')).toHaveCount(0);
+ await expect(page.locator('.lesson-detail-purchase [data-watch="1"]')).toHaveText(/Study now/);
+ available=false;
+ await page.reload();
+ await expect(page.locator('.lesson-detail-purchase [data-cart="1"]')).toBeVisible();
+ await expect(page.locator('.lesson-detail-purchase [data-catalog-owned]')).toHaveCount(0);
+});
