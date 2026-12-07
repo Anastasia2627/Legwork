@@ -3,6 +3,7 @@ import {test,expect} from '@playwright/test';
 test('Structured classroom displays source sections and opens clips only on request',async({page})=>{
  const lesson={id:2,title:'Leg Throw Over the Pole',category:'Legwork',kind:'Element',level:'Beginner',duration:15,equipment:'Pole',video_url:null,completed:false,homework_url:'',teacher_feedback:'',content:{group:'tutorial',intro:'Welcome to the class.',intro_videos:[],preparation_notes:'',preparation:[{title:'Warm up',url:'https://youtu.be/abcdefghijk'}],tutorial_notes:'Watch closely.',tutorials:[{title:'Main tutorial',url:'https://youtu.be/lmnopqrstuv'},{title:'Second tutorial',url:'https://youtu.be/zyxwvutsrqp'}],homework:'Practise the move.',examples:[{title:'Example',url:'https://youtu.be/abcdefghijk'}],closing:'See you next time.',closing_videos:[]}};
  await page.route('**/api/me',route=>route.fulfill({json:{user:{id:11,role:'student',name:'Test Student'}}}));
+ await page.route('**/api/account/activity',route=>route.fulfill({json:{ok:true}}));
  await page.route('**/api/learning/2',route=>route.fulfill({json:{lesson,course:{id:1,title:'Legwork Lab',tier:'guru'},syllabus:[{id:1,title:'Preparation',duration:10,kind:'Warm-up',completed:false,accessible:true,curriculum_group:'prestart'},{id:2,title:lesson.title,duration:15,kind:'Element',completed:false,accessible:true,curriculum_group:'tutorial'}]}}));
  await page.route('**/api/learning/2/materials',route=>route.fulfill({json:{materials:[]}}));
  await page.route('**/api/learning/2/playback',async route=>{
@@ -10,7 +11,6 @@ test('Structured classroom displays source sections and opens clips only on requ
   await route.fulfill({json:{provider:'youtube',ttl_ms:120000,lease_id:'a'.repeat(32),watermark:'LGW-'+'A'.repeat(20),video_id:clip==='tutorials-1'?'zyxwvutsrqp':'abcdefghijk'}});
  });
  await page.route('**/api/learning/playback/stop',route=>route.fulfill({json:{ok:true}}));
- await page.route('**/api/account/activity',route=>route.fulfill({json:{ok:true}}));
  await page.route('https://www.youtube-nocookie.com/**',route=>route.fulfill({body:'<!doctype html><title>Video fixture</title>'}));
  await page.goto('/#/study/2');
  await expect(page.locator('.study-title')).toContainText(lesson.title);
@@ -35,6 +35,7 @@ test('Structured classroom displays source sections and opens clips only on requ
 test('Slow or unavailable study notes do not block playback and can be retried independently',async({page})=>{
  const lesson={id:2,title:'Independent materials',kind:'Element',level:'Beginner',duration:15,video_available:true,completed:false,homework_url:'',content:{}};
  await page.route('**/api/me',route=>route.fulfill({json:{user:{id:11,role:'student',name:'Test Student'}}}));
+ await page.route('**/api/account/activity',route=>route.fulfill({json:{ok:true}}));
  await page.route('**/api/learning/2',route=>route.fulfill({json:{lesson,course:{id:1,title:'Legwork Lab',tier:'self'},syllabus:[{id:2,title:lesson.title,duration:15,kind:'Element',accessible:true}]}}));
  let finishFirst;
  const firstResponse=new Promise(resolve=>{finishFirst=resolve});
@@ -69,6 +70,7 @@ for(const scenario of ['recover','deny','expire']){
   const lesson={id:2,title:'Playback renewal',kind:'Element',level:'Beginner',duration:15,video_available:true,completed:false,homework_url:'',content:{}};
   await page.clock.install();
   await page.route('**/api/me',route=>route.fulfill({json:{user:{id:11,role:'student',name:'Test Student'}}}));
+ await page.route('**/api/account/activity',route=>route.fulfill({json:{ok:true}}));
   await page.route('**/api/learning/2',route=>route.fulfill({json:{lesson,course:{id:1,title:'Legwork Lab',tier:'self'},syllabus:[{id:2,title:lesson.title,duration:15,kind:'Element',accessible:true}]}}));
   await page.route('**/api/learning/2/materials',route=>route.fulfill({json:{materials:[]}}));
   await page.route('**/api/learning/2/playback',route=>route.fulfill({json:{provider:'youtube',ttl_ms:scenario==='expire'?40000:120000,lease_id:'a'.repeat(32),watermark:'LGW-'+'A'.repeat(20),video_id:'abcdefghijk'}}));
