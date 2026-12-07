@@ -134,16 +134,17 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,isCurrent=
  if(screen)screen._releasePlayback=cleanup;
  const start=async(host,clip,title,trigger)=>{
   if(disposed||busy||!screen?.isConnected)return;
-  busy=true;trigger.disabled=true;const controller=new AbortController();pendingStart=controller;const started=stamp();
+  busy=true;trigger.disabled=true;trigger.setAttribute('aria-busy','true');const controller=new AbortController();pendingStart=controller;const started=stamp();
   try{
    const result=await timedApi('/learning/'+l.id+'/playback',{clip,client_id:clientId},controller);
    if(!/^[a-f0-9]{32}$/.test(result.lease_id||'')||!/^LGW-[A-F0-9]{20}$/.test(result.watermark||'')||result.provider!=='youtube'||! /^[a-zA-Z0-9_-]{11}$/.test(result.video_id||''))throw Error(label('Invalid playback response','Respuesta de vídeo no válida'));
    if(!validTtl(result.ttl_ms)){release(result.lease_id);throw Error(label('Invalid playback expiry','Caducidad de reproducción no válida'))}
    if(disposed||controller.signal.aborted||document.hidden||!screen.isConnected||Date.now()-started.wall>=result.ttl_ms||performance.now()-started.mono>=result.ttl_ms){release(result.lease_id);return}
    reset(false); // The server atomically replaced the same-tab lease.
-   const frame=el('iframe',{src:'https://www.youtube-nocookie.com/embed/'+result.video_id+'?rel=0&playsinline=1',title:title+' · Legwork',loading:'lazy',referrerpolicy:'strict-origin-when-cross-origin',allow:'accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen',allowfullscreen:'true'});
-   const marker=el('div',{className:'study-playback-marker'},[el('span',{text:label('Private playback · ','Reproducción privada · ')+result.watermark}),el('button',{type:'button',className:'btn btn-small btn-outline',text:label('Stop video','Detener vídeo')})]);
+   const frame=el('iframe',{src:'https://www.youtube-nocookie.com/embed/'+result.video_id+'?rel=0&playsinline=1&autoplay=1',title:title+' · Legwork',loading:'eager',referrerpolicy:'strict-origin-when-cross-origin',allow:'accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen',allowfullscreen:'true'});
+   const marker=el('div',{className:'study-playback-marker'},[el('span',{text:label('Private playback · ','Reproducción privada · ')+result.watermark}),el('button',{type:'button',className:'btn btn-small btn-outline',text:label('Stop video','Detener vídeo')}),el('button',{type:'button',className:'btn btn-small btn-outline',text:label('Reload video','Recargar vídeo')})]);
    marker.querySelector('button').addEventListener('click',()=>{reset();trigger.focus()});
+   marker.querySelectorAll('button')[1].addEventListener('click',()=>{reset();start(host,clip,title,trigger)});
    host.replaceChildren(frame);host.after(marker);current={host,trigger,marker,lease:result.lease_id,controller:null};setDeadline(current,started,result.ttl_ms);
    watchdog=setInterval(expire,1000);
    frame.focus({preventScroll:true});
@@ -157,7 +158,7 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,isCurrent=
     finally{checking=false;entry.controller=null}
    },30000);
   }catch(error){if(!disposed&&!document.hidden)notice(error.name==='AbortError'?label('Playback connection timed out. Try again.','Se agotó el tiempo de conexión. Inténtalo de nuevo.'):error.message)}
-  finally{if(pendingStart===controller)pendingStart=null;busy=false;trigger.disabled=false}
+  finally{if(pendingStart===controller)pendingStart=null;busy=false;trigger.disabled=false;trigger.removeAttribute('aria-busy')}
  };
  const mainHost=document.getElementById('studyVideoHost');
  if(mainHost){
