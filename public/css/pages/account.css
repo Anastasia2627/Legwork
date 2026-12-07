@@ -275,3 +275,13 @@
 .studio-unsaved-status{margin:0;color:#a51b35;font-size:.82rem;font-weight:600}.studio-unsaved-status[hidden]{display:none!important}details[data-unsaved=true]>summary::after{content:'•';color:#a51b35;font-size:1.2rem;margin-inline-start:8px}#studioRefreshDeferred{margin:8px 0 16px}
 
 .studio-publication-review{border:1px solid #dedade;padding:16px;margin:12px 0;border-radius:8px;display:grid;gap:10px}.studio-publication-review h4,.studio-publication-review p{margin:0}.studio-publication-review dl{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.studio-publication-review dt,.studio-history-row small{font-size:.8rem;color:#666}.studio-publication-review dd{margin:3px 0;font-weight:600}.studio-publication-review button{justify-self:start}.studio-history-row{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #dedade}.studio-history-row p{margin:4px 0}.studio-history-row small{display:block;text-align:right}.studio-catalog-history .row{align-items:end}.studio-catalog-history [hidden]{display:none!important}
+
+/* Payment actions remain legible and selectable on narrow screens. */
+.payment-order{display:flex;align-items:flex-start;gap:12px;min-width:0}
+.payment-order input{flex:0 0 auto;margin-top:3px;width:19px;height:19px}
+.payment-order>span:not(.badge-label){flex:1;min-width:0;overflow-wrap:anywhere}
+.payment-selection-summary{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:18px;padding:16px;border:1px solid var(--border,#dedede);border-radius:6px}
+.payment-selection-summary p{margin:0;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.5}
+.payment-selection-summary .btn{min-height:44px}
+.account-partial-warning{margin-bottom:20px}
+@media(max-width:520px){.payment-order{flex-wrap:wrap}.payment-order .badge-label{margin-left:31px}.payment-selection-summary{align-items:stretch;flex-direction:column}.payment-selection-summary .btn{width:100%}}
