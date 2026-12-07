@@ -1,12 +1,26 @@
 const isSpanish=()=>document.documentElement.lang==='es';
 const say=(en,es)=>isSpanish()?es:en;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c]));
+export function certificateChecklist(x){
+ const total=x.total;
+ const checks=[
+  [say('Complete every lesson','Completar todas las clases'),x.completed],
+  [say('Submit homework for each lesson','Entregar las tareas de cada clase'),x.submitted],
+  [say('Receive instructor approval','Recibir la aprobación de la profesora'),x.approved]
+ ];
+ const rows=checks.map(([label,value])=>{
+  const known=Number.isSafeInteger(total)&&total>0&&Number.isSafeInteger(value)&&value>=0&&value<=total;
+  const done=known&&value===total;
+  return '<li class="certificate-requirement" data-requirement-state="'+(done?'done':known?'pending':'unknown')+'"><span aria-hidden="true">'+(done?'✓':'○')+'</span><span>'+esc(label)+'</span><strong>'+(known?value+' / '+total:say('Not available','No disponible'))+'</strong><span class="sr-only">'+(done?say('Complete','Completado'):known?say('Not complete','Pendiente'):say('Unknown','Desconocido'))+'</span></li>';
+ }).join('');
+ return '<ul class="certificate-requirements" aria-label="'+say('Certificate requirements','Requisitos del certificado')+'">'+rows+'</ul><p class="description">'+(x.eligible===true?say('All requirements approved. Waiting for final certificate issuance by the school.','Todos los requisitos aprobados. Pendiente de la emisión final por la escuela.'):say('Complete every lesson, submit homework and receive instructor approval.','Completa cada clase, entrega las tareas y recibe la aprobación de la profesora.'))+'</p>'+ (x.eligible===true?'':'<button type="button" class="btn btn-outline btn-small" data-tab="lessons">'+say('Open my lessons','Abrir mis clases')+'</button>');
+}
 export function studentCertificatesMarkup(items){
  if(!items.length)return '<p class="description">Certificates are offered with Guru course enrollments. Your courses will appear here when enrolled.</p>';
  return '<div class="stack">'+items.map(x=>{
   const c=x.certificate;
   const body=c?(c.revoked_at?'<p class="notice">This certificate has been revoked. Contact the school for details.</p>':'<p class="certificate-success">'+say('Certificate issued on ','Certificado emitido el ')+esc(c.issued_at.slice(0,10))+'</p><div class="row"><a class="btn btn-red" href="/api/certificates/'+encodeURIComponent(c.serial)+'/pdf">DOWNLOAD PDF ↓</a><a href="#/verify-certificate/'+encodeURIComponent(c.serial)+'" class="btn btn-outline">VERIFY ONLINE</a></div>'):
-    '<p class="description">'+say('Completed: ','Completadas: ')+x.completed+'/'+x.total+say(' · Homework submitted: ',' · Entregadas: ')+x.submitted+'/'+x.total+say(' · Instructor approved: ',' · Aprobadas: ')+x.approved+'/'+x.total+'</p><p>'+(x.eligible?'All requirements approved. Waiting for final certificate issuance by the school.':'Complete every lesson, submit homework and receive instructor approval.')+'</p>';
+    certificateChecklist(x);
   return '<div class="item-row certificate-item"><span class="eyebrow">GURU · COURSE CERTIFICATE</span><h3>'+esc(x.course_title)+'</h3>'+body+'</div>';
  }).join('')+'</div>';
 }

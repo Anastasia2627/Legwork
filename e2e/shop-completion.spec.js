@@ -342,3 +342,27 @@ test('Mobile quick preview is explicit, public-only, closable and leaves catalog
  await expect(panel).toHaveCount(0);
  expect(paidRequests).toBe(0);
 });
+
+
+test('Practice finder uses published metadata, free entry and a mobile purchase jump',async({page})=>{
+ await setup(page);
+ await page.setViewportSize({width:360,height:780});
+ await page.route('**/api/lessons',r=>r.fulfill({json:{lessons:lessons.map(l=>l.id===1?{...l,free:1,price:0}:l.id===3?{...l,duration:0}:l)}}));
+ await page.goto('/#/shop');
+ await page.locator('.catalog-free-start a').click();
+ await expect(page).toHaveURL(/free=1/);
+ await expect(page.locator('.shop-results-grid .lesson-card')).toHaveCount(1);
+ await expect(page.locator('.shop-results-grid .bundle-card')).toHaveCount(0);
+ await page.goto('/#/shop');
+ await page.locator('.catalog-finder summary').click();
+ await page.locator('#catalogFinder [name="focus"]').selectOption('Feet');
+ await page.locator('#catalogFinder [name="duration"]').selectOption('15');
+ await page.locator('#catalogFinder button').click();
+ await expect(page).toHaveURL(/duration=15/);
+ await expect(page.locator('.shop-results-grid .lesson-card h3')).toHaveText('Ankle Preparation');
+ await page.reload();
+ await expect(page.locator('#catalogFinder [name="duration"]')).toHaveValue('15');
+ await page.goto('/#/lesson/2');
+ await page.locator('[data-jump-class-action]').click();
+ await expect(page.locator('.lesson-detail-purchase [data-watch]')).toBeFocused();
+});

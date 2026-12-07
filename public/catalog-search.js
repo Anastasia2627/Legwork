@@ -35,3 +35,11 @@ export function recommendBundle(lessonId,bundles,lessons,{owns=()=>false,cart=[]
   .map(({bundle,comparison})=>({bundle,savings:comparison.savings,separate:comparison.separate}))
   .sort((a,b)=>b.savings-a.savings||a.bundle.price-b.bundle.price||a.bundle.id-b.bundle.id)[0]||null;
 }
+
+
+// Missing/zero duration is unknown, never a match for a time-limited search.
+export function matchesPracticeBudget(lesson,budget){
+ if(!budget)return true;
+ const limit=Number(budget),duration=Number(lesson?.duration);
+ return Number.isFinite(limit)&&limit>0&&Number.isFinite(duration)&&duration>0&&duration<=limit;
+}

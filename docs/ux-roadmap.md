@@ -45,7 +45,7 @@ Last updated: 2026-12-07. This is the single operational backlog for the researc
 
 ## Phase 3 — catalog and purchase UX
 
-- [ ] C01 Added-to-bag state, owned/free badge when server confirms, consistent action across duplicate cards, undo removal without creating order (74, 105). Acceptance: no duplicates; no client-only ownership; promo preserved.
+- [x] C01 Added-to-bag state, owned/free badge when server confirms, consistent action across duplicate cards, undo removal without creating order (74, 105). Acceptance: no duplicates; no client-only ownership; promo preserved. Integrated and verified in 1ed1727621c3f0dc9a63751ea01592e2eff2eb52.
 - [x] C02 Restore search/scroll after returning from lesson detail; stable filter state, mobile results count (108, 111, 113). Acceptance: back/forward and refresh, no jump when changing focus. Catalog navigation and reload browser coverage passed in 14b2f993a61b535e56dd467100749460fd133405.
 - [ ] C03 Card metadata and clear purchase information; free, price, level, duration, equipment; accurate plan comparison (65–72, 82). Use existing metadata/approved teaser only, no invented outcome.
 - [x] C04 Bundle suggestion and savings based on current server prices, exclude overlaps and owned items (73). No auto-add, no fake discount. Current catalog comparison and overlap/ownership exclusions verified in 86576a9eafb4a65dec2b46654517fb13b5004280 (Verify, quality and Docker passed).

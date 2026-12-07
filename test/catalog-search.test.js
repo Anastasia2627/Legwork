@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {catalogSearch,exactCatalogFacet,bundlePriceComparison,recommendBundle} from '../public/catalog-search.js';
+import {catalogSearch,exactCatalogFacet,bundlePriceComparison,recommendBundle,matchesPracticeBudget} from '../public/catalog-search.js';
 test('catalog matches words in any order with accents ignored',()=>{
  assert.equal(catalogSearch('flow leg')('Leg Wave Flow'),true);
  assert.equal(catalogSearch('preparacion')('Preparación'),true);
@@ -38,4 +38,14 @@ test('Recommendations reject owned, free, overlapping, missing and non-saving bu
  assert.equal(recommendBundle(1,[a,b,c],rows,{bundleCart:[1]}),null);
  assert.equal(recommendBundle(1,[{...a,price:3000}],rows),null);
  assert.equal(recommendBundle(1,[a],rows,{owns:l=>l.id===1}),null);
+});
+
+
+test('Time-limited class search never recommends unknown or over-budget durations',()=>{
+ assert.equal(matchesPracticeBudget({duration:15},'15'),true);
+ assert.equal(matchesPracticeBudget({duration:16},'15'),false);
+ assert.equal(matchesPracticeBudget({duration:0},'15'),false);
+ assert.equal(matchesPracticeBudget({},'15'),false);
+ assert.equal(matchesPracticeBudget({},''),true);
+ assert.equal(matchesPracticeBudget({duration:12},'bad'),false);
 });

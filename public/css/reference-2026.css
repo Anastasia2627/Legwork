@@ -909,3 +909,21 @@ body:has(.ref-mentor-hero) .ref-prices .price-card.featured{border:2px solid var
 .quick-preview-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;font-size:12px}
 .quick-preview-actions a{overflow-wrap:anywhere;max-width:100%;padding:10px 0;text-decoration:underline}
 .quick-preview-toggle:focus-visible,.quick-preview-close:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+
+
+/* Course finder and next steps: native inputs, editorial layout, no overlay. */
+.catalog-finder,.catalog-free-start{border:1px solid #d7d4d4;padding:14px 16px;margin:12px 0;min-width:0}
+.catalog-finder summary{font-weight:700;cursor:pointer;min-height:32px}
+.catalog-finder p,.catalog-free-start p{font-size:12px;margin:6px 0 10px}
+.catalog-finder-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr));gap:10px;align-items:end}
+.catalog-finder-form label{display:grid;gap:5px;font-size:12px;min-width:0}
+.catalog-finder-form .field{width:100%;min-width:0}
+.catalog-finder-form .btn{min-height:44px;white-space:normal}
+.catalog-free-start{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.catalog-free-start .btn{white-space:normal}
+.order-next-step{flex-basis:100%;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12px}
+.certificate-requirements{padding:0;margin:12px 0;list-style:none;display:grid;gap:8px}
+.certificate-requirement{display:grid;grid-template-columns:20px minmax(0,1fr) auto;align-items:center;gap:8px;border-bottom:1px solid #ddd;padding:8px 0;font-size:13px}
+.certificate-requirement[data-requirement-state="done"]>span:first-child{font-weight:700;color:#285c39}
+.mobile-class-action{display:none}
+@media(max-width:640px){.mobile-class-action{display:flex;min-height:44px;width:100%;justify-content:center;margin-top:10px}.lesson-detail-purchase{scroll-margin-top:90px}.catalog-finder-form{grid-template-columns:repeat(2,minmax(0,1fr))}.catalog-finder-form>.btn{grid-column:1/-1}.certificate-requirement{font-size:12px}}
