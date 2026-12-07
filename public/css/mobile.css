@@ -192,3 +192,16 @@ form[aria-busy="true"] button:disabled,button[aria-busy="true"]{cursor:progress}
 .practice-activity-day:focus-visible{outline:2px solid #a41432;outline-offset:2px}
 .practice-activity-details{min-height:1.5em;margin:10px 0;font-weight:600}
 @media(max-width:480px){.practice-activity{padding:12px}.practice-activity-stats>div{padding:8px 6px}.practice-activity-grid{gap:3px}}
+
+.personal-practice{margin:16px 0;border:1px solid #dedbd9;border-radius:6px;padding:12px 16px;min-width:0;background:#fff}
+.personal-practice summary{font-weight:700;cursor:pointer;min-height:44px;display:list-item;padding:10px 0}
+.personal-practice-form{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0;align-items:stretch}
+.personal-practice-form .field{flex:1 1 170px;min-width:0;max-width:100%;min-height:44px}
+.personal-practice .btn{min-height:44px;white-space:normal}
+.personal-practice-list{list-style:none;padding:0;margin:10px 0}
+.personal-practice-list li{display:flex;justify-content:space-between;gap:10px;align-items:center;border-bottom:1px solid #eee;padding:5px 0;min-width:0}
+.personal-practice-list li>a,.personal-practice-list li>span{flex:1;min-width:0;overflow-wrap:anywhere}
+.personal-practice-list li>a{font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.personal-practice-status{font-size:13px;min-height:1.2em;margin:8px 0 0}
+.training-calendar-day{margin-top:14px}.training-calendar-day h4{margin:0;font-size:14px}
+@media(max-width:480px){.personal-practice{padding:10px 12px}.personal-practice-form .field{flex-basis:100%}.personal-practice-form .btn{flex:1}}
