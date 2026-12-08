@@ -19,3 +19,11 @@ test('promo usage is reserved once per group and released only if all discounted
 });
 
 test('assigned promo cannot be redeemed by another account',()=>{const db=new Database(':memory:');try{db.exec("CREATE TABLE users(id INTEGER PRIMARY KEY);CREATE TABLE orders(id INTEGER PRIMARY KEY,status TEXT);INSERT INTO users VALUES(1),(2)");initDiscounts(db);db.prepare("INSERT INTO promo_codes(code,kind,value,scope,enabled,expires_at,max_uses,per_user,created_at,assigned_user_id) VALUES('PRIVATE10','percent',10,'all',1,?,1,1,?,1)").run(Date.now()+60000,Date.now());const rows=[{kind:'lesson',id:1,amount:1000}];assert.equal(quoteDiscount(db,1,'PRIVATE10',rows).total,900);assert.throws(()=>quoteDiscount(db,2,'PRIVATE10',rows));}finally{db.close()}});
+
+test('promo product scope and minimum order value respect actual basket items',()=>{
+ const rows=[{kind:'lesson',id:1,amount:1000},{kind:'lesson',id:2,amount:2000}];
+ const coupon={scope:'all',kind:'percent',value:20,product_keys:'["lesson:2"]',minimum_amount:2500};
+ assert.equal(discountedItems(rows,coupon)[0].discount,0);
+ assert.equal(discountedItems(rows,coupon)[1].discount,400);
+ assert.throws(()=>discountedItems([rows[0]],coupon));
+});
