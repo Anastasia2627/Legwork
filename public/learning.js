@@ -86,6 +86,7 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
  '<div class="study-material-state" aria-live="polite" aria-busy="true"><p class="description">'+label('Loading study notes…','Cargando guías…')+'</p></div>'+ 
  '</section>'+
  '<section class="study-homework"><p class="eyebrow">'+label('YOUR PRACTICE','PRÁCTICA')+'</p><h2>'+label('Homework submission','Entrega de tarea')+'</h2><p class="description">'+label('Share a secure link to your practice video. Personalized instructor feedback is included in the Guru plan.','Comparte un enlace seguro a tu video de práctica. El feedback personal está incluido en el plan Guru.')+'</p>'+
+ '<p class="study-homework-state" role="status">'+(l.approved?label('Approved','Aprobada'):l.homework_url?label('Submitted','Entregada'):label('Not submitted','Sin entregar'))+'</p>'+
  (feedbackExpiry?'<p class="notice">'+(feedbackExpired?label('The Guru submission period has ended. Existing work and course videos remain available.','El plazo Guru ha terminado. Tus tareas y vídeos siguen disponibles.'):label('Guru submissions until ','Entregas Guru hasta ')+htmlEscape(new Date(feedbackExpiry).toLocaleDateString()))+'</p>':'')+
  '<form id="studyHomeworkForm" class="form"><label for="homeworkUrl">'+label('Homework video link (HTTPS)','Enlace de tarea (HTTPS)')+'</label><input class="field" type="url" id="homeworkUrl" name="homework" value="'+htmlEscape(privateHomework?'':l.homework_url)+'" placeholder="https://" autocomplete="off" '+(feedbackExpired?'readonly':'')+'><button type="submit" class="btn btn-dark" '+(feedbackExpired?'disabled':'')+'>'+label('Save homework link','Guardar entrega')+'</button></form>'+
 
@@ -117,7 +118,7 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
    const list=el('div',{className:'study-material-list'});
    for(const m of materials){
     const link=el('a',{className:'study-material-link',href:'/api/learning/materials/'+m.id+'/download',download:''},[
-     el('span',{},[el('strong',{text:m.title}),el('small',{text:'PDF · '+Math.ceil(m.bytes/1024)+' KB'})]),
+     el('span',{className:'study-material-info'},[el('span',{className:'study-file-icon','aria-hidden':'true',text:'PDF'}),el('span',{},[el('strong',{text:m.title}),el('small',{text:Math.ceil(m.bytes/1024)+' KB'})])]),
      el('span',{text:label('↓ Download','↓ Descargar')})
     ]);
     list.append(link);
@@ -281,7 +282,7 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
   controls.forEach(button=>{button.disabled=true;button.setAttribute('aria-busy','true')});
   return ()=>controls.forEach((button,i)=>{button.disabled=prior[i];button.removeAttribute('aria-busy')});
  };
- const showAward=award=>{if(!award||!Number.isSafeInteger(award.lesson_id)||!currentView())return;const existing=screen.querySelector('.study-award-notice');existing?.remove();const panel=el('aside',{className:'study-award-notice',role:'status'});panel.innerHTML='<div class="study-award-art">'+medal(award.lesson_id,true)+'</div><div><strong>'+label('Achievement unlocked','Logro desbloqueado')+'</strong><p>'+htmlEscape(award.title)+'</p><small>'+label('Complete the lesson and attach homework.','Completa la clase y adjunta la tarea.')+'</small></div><div class="study-award-actions"><button type="button" class="btn btn-outline btn-small" data-award-expand>'+label('View badge','Ver insignia')+'</button><button type="button" class="btn btn-red btn-small" data-award-close>'+label('Keep going','Sigue adelante')+'</button><a class="btn btn-outline btn-small" href="#/account?tab=achievements">'+label('View achievements','Ver logros')+'</a></div>';screen.append(panel);panel.querySelector('[data-award-expand]').onclick=()=>panel.classList.toggle('is-expanded');panel.querySelector('[data-award-close]').onclick=()=>panel.remove()};
+ const showAward=award=>{if(!award||!Number.isSafeInteger(award.lesson_id)||!currentView())return;const existing=screen.querySelector('.study-award-notice');existing?.remove();const panel=el('aside',{className:'study-award-notice',role:'status'});panel.innerHTML='<div class="study-award-art">'+medal(award.lesson_id,true)+'</div><div><strong>'+label('Achievement unlocked','Logro desbloqueado')+'</strong><p>'+htmlEscape(award.title)+'</p><small>'+label('Complete the lesson and attach homework.','Completa la clase y adjunta la tarea.')+'</small></div><div class="study-award-actions"><button type="button" class="btn btn-outline btn-small" data-award-expand>'+label('View badge','Ver insignia')+'</button><button type="button" class="btn btn-red btn-small" data-award-close>'+label('Keep going','Sigue adelante')+'</button><a class="btn btn-outline btn-small" href="#/account?tab=achievements">'+label('View achievements','Ver logros')+'</a></div>';(screen.querySelector('.study-controls')||screen.querySelector('.study-title')).after(panel);panel.querySelector('[data-award-expand]').onclick=()=>panel.classList.toggle('is-expanded');panel.querySelector('[data-award-close]').onclick=()=>panel.remove()};
  const refreshAtSamePosition=async(award=null)=>{
   if(!screen.isConnected||!currentView())return;
   const scroll=window.scrollY,open=document.getElementById('studySidebar')?.classList.contains('open'),activeTab=[...panes].find(([,v])=>!v.pane.hidden)?.[0],unsavedNote=noteEditor.value!==noteBaseline?noteEditor.value:null,previousRevision=noteRevision;
@@ -306,7 +307,7 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
    if(Object.hasOwn(patch,'completed'))practice?.activity?.record(completed?'completed':'undo',Number(l.id));
    if((privateHomework||homework_url.startsWith('/api/learning/homework-files/'))&&homework_url!==l.homework_url){await refreshAtSamePosition(result.achievement)}
    else{
-    l.completed=completed;l.homework_url=homework_url;
+    const homeworkChanged=l.homework_url!==homework_url;l.completed=completed;l.homework_url=homework_url;if(homeworkChanged||!completed){l.approved=false;const approval=screen.querySelector('.study-feedback-head .account-state');if(approval){approval.className='account-state neutral';approval.textContent=label('Feedback received','Comentarios recibidos')}}const submission=screen.querySelector('.study-homework-state');if(submission)submission.textContent=l.approved?label('Approved','Aprobada'):homework_url?label('Submitted','Entregada'):label('Not submitted','Sin entregar');
     if(Object.hasOwn(patch,'homework_url')){const input=screen.querySelector('#homeworkUrl');if(input&&input.value.trim()===patch.homework_url)input.value=homework_url}
     const selected=lessons.find(row=>row.id===l.id);if(selected){selected.completed=completed;selected.homework_url=homework_url}
     const finished=accessible.filter(row=>row.completed).length,pct=accessible.length?Math.round(finished/accessible.length*100):0;

@@ -49,6 +49,15 @@ test('Private PDF and Guru attachments are gated, preserve progress and reset ap
   const id=uploaded.body.material.id;
   assert.equal((await call('/api/learning/materials/'+id+'/download',{cookie:other})).status,403);
   assert.equal((await call('/api/admin/enroll',{cookie:admin,method:'POST',body:{user_id:uid,course_id:1,tier:'guru'}})).status,200);
+  const note='/api/learning/2/notes';
+  assert.equal((await call(note)).status,401);
+  assert.equal((await call(note,{cookie:other})).status,403);
+  const savedNote=await call(note,{cookie:student,method:'PUT',body:{body:'Private technique note',expected_revision:0}});
+  assert.equal(savedNote.status,200);assert.equal(savedNote.body.note.revision,1);
+  assert.equal((await call(note,{cookie:student,method:'PUT',body:{body:'Stale note',expected_revision:0}})).status,409);
+  assert.equal((await call(note,{cookie:admin})).body.note.body,'');
+  assert.equal((await call(note,{cookie:student})).body.note.body,'Private technique note');
+  assert.equal((await call('/api/account/data-export',{cookie:student})).body.personal_lesson_notes[0].body,'Private technique note');
   const list=await call('/api/learning/2/materials',{cookie:student});
   assert.equal(list.body.materials[0].title,'Flexi Legs');
   assert.equal(JSON.stringify(list.body).includes('base64_data'),false);
@@ -64,7 +73,8 @@ test('Private PDF and Guru attachments are gated, preserve progress and reset ap
   assert.equal((await call(link,{cookie:other})).status,403);
   assert.deepEqual((await call(link,{cookie:student})).body,jpeg);
   const completionOnly=await call('/api/progress/2',{cookie:student,method:'POST',body:{completed:true}});
-  assert.equal(completionOnly.status,200);
+  assert.equal(completionOnly.status,200);assert.equal(completionOnly.body.achievement.lesson_id,2);
+  assert.equal((await call('/api/progress/2',{cookie:student,method:'POST',body:{completed:true}})).body.achievement,null);
   assert.equal((await call(link,{cookie:student})).status,200,'Completion must not delete the submitted attachment');
   assert.equal((await call('/api/progress/2',{cookie:student,method:'POST',body:{homework_url:link}})).status,200);
   const afterPartial=await call('/api/learning/2',{cookie:student});

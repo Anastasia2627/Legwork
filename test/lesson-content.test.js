@@ -28,10 +28,11 @@ test('Structured content uses existing learning entitlements and rejects stale w
  CREATE TABLE enrollments(user_id INTEGER,course_id INTEGER,tier TEXT);
  CREATE TABLE lesson_access(user_id INTEGER,lesson_id INTEGER);
  CREATE TABLE progress(user_id INTEGER,lesson_id INTEGER,completed INTEGER,homework_url TEXT);
- CREATE TABLE homework_reviews(user_id INTEGER,lesson_id INTEGER,feedback TEXT);
+ CREATE TABLE homework_reviews(user_id INTEGER,lesson_id INTEGER,feedback TEXT,reviewed_at TEXT,approved INTEGER DEFAULT 0);
+ ALTER TABLE lessons ADD COLUMN cover_url TEXT DEFAULT '';
  INSERT INTO courses VALUES(1,'Course','course',1);
- INSERT INTO lessons VALUES(1,1,'Free','Warm-up','Warm-up','Beginner',12,1,1,1,'Floor','','',NULL);
- INSERT INTO lessons VALUES(2,1,'Paid','Legwork','Element','Advanced',12,2,0,1,'Pole','','',NULL);
+ INSERT INTO lessons VALUES(1,1,'Free','Warm-up','Warm-up','Beginner',12,1,1,1,'Floor','','',NULL,'');
+ INSERT INTO lessons VALUES(2,1,'Paid','Legwork','Element','Advanced',12,2,0,1,'Pole','','',NULL,'');
  INSERT INTO enrollments VALUES(11,1,'guru');
  `);
  const routes=new Map();
@@ -84,7 +85,7 @@ test('Structured content uses existing learning entitlements and rejects stale w
   assert.equal(invoke(bulk,0,staff,{items,confirm_published:true}).status,409);
   assert.equal(invoke(read,1,staff).body.content.revision,1);
   // The fixture's original lesson table predates catalog price and cover fields.
-  db.exec("ALTER TABLE lessons ADD COLUMN price INTEGER DEFAULT 0; ALTER TABLE lessons ADD COLUMN cover_url TEXT DEFAULT ''");
+  db.exec("ALTER TABLE lessons ADD COLUMN price INTEGER DEFAULT 0");
   const drafts='PUT /api/admin/lesson-content/import-drafts';
   const request={course_id:1,confirm:true,items:[{title:'New source lesson',content:content()}]};
   assert.equal(invoke(drafts,0,stranger,request).status,403);
