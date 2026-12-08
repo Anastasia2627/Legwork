@@ -19,10 +19,7 @@ const groups={
   "All submissions",
   "Todas las tareas",
   "All pages",
-  "Todas las páginas",
-  "All courses",
-  "Todos los cursos",
-  "Усі курси"
+  "Todas las páginas"
  ],
  "chevron-right": [
   "Next",
@@ -462,8 +459,8 @@ const compactActions=[
  ['#applyCheckoutPromo','check'],
  ['#toggleSyllabus','panel-left'],
  ['#studyRepeat',el=>el.getAttribute('aria-pressed')==='true'?'check':'rotate-ccw'],
- ['#studyKeepAwake','sun'],
- ['#studyPracticeMode','maximize'],
+ ['#studyKeepAwake',el=>el.getAttribute('aria-pressed')==='true'?'sun':'monitor'],
+ ['#studyPracticeMode',el=>el.getAttribute('aria-pressed')==='true'?'x':'maximize'],
  ['[data-rhythm-mute]',el=>el.getAttribute('aria-pressed')==='true'?'volume-x':'volume-2'],
  ['[data-rhythm-start]',el=>el.getAttribute('aria-pressed')==='true'?'square':'play'],
  ['[data-practice-timer="start"]',el=>/pause|pausar|пауза/i.test(el.textContent)?'pause':'play'],

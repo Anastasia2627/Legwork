@@ -1,5 +1,5 @@
 /* Shared local SVG masks; primary actions and menus retain labels. */
-body :is(button,a.btn)[data-action-icon-mode="compact"]:not([hidden]){
+body :is(button,a.btn)[data-action-icon-mode="compact"]:not([hidden]):not(.hidden):not(.is-hidden){
  display:inline-flex!important;align-items:center;justify-content:center;
  font-size:0!important;line-height:0!important;letter-spacing:0!important;text-transform:none!important;
  width:40px!important;min-width:40px!important;max-width:40px!important;min-height:40px!important;
@@ -17,6 +17,7 @@ body :is([role="menu"],.studio-commerce-menu,.studio-student-menu,.dropdown-menu
 body :is(button,a.btn)[data-action-icon]:focus-visible{outline:2px solid var(--brand-primary,#cf003c);outline-offset:2px}
 body :is(button,a.btn)[data-action-icon]:disabled{opacity:.45;cursor:not-allowed}
 body .auth-password-wrap{display:block;position:relative}
+body :is(button,a.btn)[data-action-icon][hidden],body :is(button,a.btn)[data-action-icon].hidden{display:none!important}
 body .auth-password-wrap .field{width:100%;padding-inline-end:54px}
 body .auth-password-wrap button.auth-password-toggle[data-action-icon]{
  position:absolute;inset-inline-end:4px;top:50%;transform:translateY(-50%);
@@ -28,7 +29,7 @@ body .study-pagination>span:empty{width:40px;flex:none}
 body .cart-item .cart-remove[data-action-icon]{border:0;background:transparent;color:#767278}
 body .cart-item .cart-remove[data-action-icon]:hover{color:var(--brand-primary,#cf003c)}
 @media(max-width:700px){
- body :is(button,a.btn)[data-action-icon-mode="compact"]:not([hidden]){width:44px!important;min-width:44px!important;max-width:44px!important;min-height:44px!important}
+ body :is(button,a.btn)[data-action-icon-mode="compact"]:not([hidden]):not(.hidden):not(.is-hidden){width:44px!important;min-width:44px!important;max-width:44px!important;min-height:44px!important}
  body .auth-password-wrap button.auth-password-toggle[data-action-icon]{height:44px!important;min-height:44px!important}
 }
 @media(forced-colors:active){body :is(button,a.btn)[data-action-icon]::before{forced-color-adjust:none;background:ButtonText}}
