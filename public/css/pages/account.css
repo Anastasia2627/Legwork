@@ -348,7 +348,7 @@ body.is-student-workspace #app{max-width:none;width:100%;padding:0;margin:0}
 
 .student-more-menu{display:none;position:relative}.student-more-menu summary{list-style:none;cursor:pointer}.student-more-menu summary::-webkit-details-marker{display:none}.student-more-items{position:absolute;right:0;top:100%;z-index:45;width:220px;padding:6px;background:var(--surface);border:1px solid var(--border);border-radius:8px;box-shadow:0 8px 24px #2021240c}.student-more-items button{width:100%;display:flex;align-items:center;gap:8px;padding:8px;text-align:left;border:0;background:none;min-height:44px;color:var(--text-primary)}.student-more-items button[aria-current=page]{color:var(--brand-primary);background:var(--brand-soft)}.student-library-cover{background:var(--workspace-canvas)}.student-cover-brand{color:var(--text-readable);font-size:14px}.student-library-cover.artwork-unavailable .student-cover-brand{display:block}.student-library-copy h3{margin-bottom:6px}.student-profile-surface{border:0;padding:0;background:transparent}.profile-group-label{font:600 13px/1.3 var(--font-body);color:var(--text-readable);margin:20px 0 6px}.student-setting-row{flex-wrap:nowrap;gap:8px;padding:8px 0;min-height:48px}.student-setting-row>div{flex:1;min-width:0}.student-setting-row h3{font-size:14px;margin:0}.student-setting-row p{font-size:12px;margin:3px 0 0;overflow-wrap:anywhere}.profile-row-action{display:inline-grid;place-items:center;flex:none;width:44px;height:44px;background:transparent;border:0;border-radius:6px;color:var(--text-readable)}.student-profile-surface .profile-heading{padding-bottom:8px}.student-profile-surface .profile-heading h2{font-size:20px}.student-setting-row #studentLanguage{width:112px;border:0;background:var(--workspace-canvas)}
 @media(max-width:850px){.cabinet-extra-nav{display:none}.cabinet-nav{border:0;padding:0}.student-more-menu{display:block}.student-library-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.student-library-copy{padding:9px}.student-library-copy h3{font-size:15px}.student-library-copy .meta{font-size:12px}.student-topbar-title{display:none}.student-profile-surface{padding:0}.student-library-filter-popover summary{min-height:44px}}
-@media(max-width:340px){.student-library-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:340px){.student-library-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* Approved mobile reference: student overview 437:871 and library 437:1029. */
 .student-continue-thumb{position:relative}
@@ -381,4 +381,16 @@ body.is-student-workspace #app{max-width:none;width:100%;padding:0;margin:0}
  .student-video-grid .student-library-copy h3{font-size:14px}
  .student-video-grid .student-library-copy{padding:10px}
 }
-@media(max-width:340px){.student-library-course{grid-template-columns:90px minmax(0,1fr)}}
+@media(max-width:340px){.student-library-course{grid-template-columns:92px minmax(0,1fr)}}
+
+/* Mobile First responsive library proof 446:845: preserve two-column tiles at 320. */
+@media(max-width:850px){
+ .cabinet-main{padding:24px var(--mobile-gutter) calc(78px + env(safe-area-inset-bottom,0px))}
+ .cabinet-primary-nav{padding:3px 0 calc(3px + env(safe-area-inset-bottom,0px));min-height:62px}
+ .cabinet-primary-nav button{min-height:55px;font-size:11px}
+ .student-library-grid.student-video-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ .student-library-filter-popover summary{border:1px solid var(--border);background:var(--surface);width:44px;border-radius:7px}
+ .student-library-segment{background:var(--border)}
+ .student-library-search input.field{min-height:44px}
+}
+@media(max-width:359px){.student-welcome h2,.cabinet-main>h2{font-size:23px}.student-library-segment{width:100%;max-width:100%}.student-library-segment button{padding-inline:5px;flex:1;min-width:0;white-space:normal}.student-video-grid .student-library-copy{padding:9px}.student-library-course .student-library-cover{aspect-ratio:92/66}}
