@@ -1,0 +1,17 @@
+# LEGWORK design system
+Editorial Identity × Premium Commerce × Soft Workspace. Stage 12 foundation, based on approved brief and SAAS_DESIGN_KNOWLEDGE_BASE_v1.1 principles (product profiles, hierarchy, states, accessibility, definition of done).
+
+## Tokens
+Canonical source: public/css/tokens.css. Brand #CF003C; text #202124; secondary #73757C; white #FFFFFF; canvas #F5F5F7; selection #FCE9EF; border #E5E5E8. Use readable secondary #62646B for small text. Success #287649 on #E8F4EC, warning #805014 on #FFF3DF, error #A30B32 on #FCE9EF, info #245D85 on #E8F2FA. Status needs meaningful text or icon, not color alone.
+## Type and geometry
+DM Sans for interfaces; Archivo Black for marketing display; preserve existing logo and approved home hero type. Interface 12 caption, 14 body, 20 section, 28 page. Editorial responsive display 35–92. Spacing 4/8/12/16/20/24/32. Controls 6px radius, surfaces 10px; public 44–48px, workspace 36–40px. Visible focus, adequate touch targets.
+## Profiles
+Editorial: real imagery, asymmetric layouts, contrasting surfaces, no template card grids. Commerce: consistent covers, prices, compact filters and clear purchase actions. Soft Workspace: neutral canvas, white surfaces, compact controls, pink selected states, functional icons. Keep approved Studio layout and navigation.
+## Components
+Reuse .btn variants, .field, native select/checkbox/radio, .pill, tabs, segmented controls, .card, lesson-card, studio tables/status chips, progress-bar, dialog, drawer, toast, skeleton and existing empty/error components. Define default, hover, focus-visible, active, disabled, loading, success, error, empty, no results and permission states where applicable. Preserve native semantics, dialog focus return, keyboard navigation, unsaved-change guards. SVG icons: consistent stroke, localized accessible names.
+## CSS ownership
+tokens.css owns global tokens; core.css base typography/navigation; components.css shared media/product patterns; pages/ and learning.css own layout; mobile.css responsive exceptions. Legacy styles.css, premium.css and reference-2026.css still contain overlapping component rules; their global token declarations have been removed. Consolidate remaining rules progressively in the original owner; no final override layer.
+## UX
+Clear primary action, progressive disclosure, real data, preserve context and recover from errors. No redundant subtitles, decorative gradients, nested cards or invented reviews/metrics. No business logic changes.
+## Acceptance
+Check canonical token ownership, desktop/mobile 360/768/1440, focus, reduced motion, contrast, EN/ES/UK, long labels, empty/loading/error states, checkout/auth/learning/Studio scenarios. Compare home composition against baseline. CI alone does not establish visual or WCAG compliance.

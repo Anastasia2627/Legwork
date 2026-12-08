@@ -1,0 +1,17 @@
+/* Canonical LEGWORK tokens; loaded before legacy and page styles. */
+:root {
+ --brand-primary:#CF003C;--brand-hover:#A9042D;--brand-soft:#FCE9EF;
+ --text-primary:#202124;--text-secondary:#73757C;--text-readable:#62646B;
+ --surface:#FFFFFF;--workspace-canvas:#F5F5F7;--border:#E5E5E8;
+ --success:#287649;--success-bg:#E8F4EC;--warning:#805014;--warning-bg:#FFF3DF;
+ --error:#A30B32;--error-bg:#FCE9EF;--info:#245D85;--info-bg:#E8F2FA;
+ --font-body:'DM Sans',Arial,sans-serif;--font-display:'Archivo Black',Impact,sans-serif;
+ --font-logo:'Barlow Condensed','Arial Narrow',Impact,sans-serif;
+ --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:20px;--space-6:24px;--space-8:32px;
+ --radius-control:6px;--radius-surface:10px;--radius:var(--radius-control);
+ --control-public:44px;--control-workspace:38px;--container:1240px;
+ --type-caption:12px;--type-body:14px;--type-section:20px;--type-page:28px;
+ --ink:var(--text-primary);--black:var(--text-primary);--muted:var(--text-readable);
+ --red:var(--brand-primary);--cyan:var(--info);--soft:var(--workspace-canvas);
+ --cream:var(--workspace-canvas);--light:#EEEEF1;--line:var(--border);
+}

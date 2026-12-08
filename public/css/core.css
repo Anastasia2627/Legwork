@@ -1,11 +1,5 @@
 /* Shared type, rhythm and navigation. Page compositions belong in css/pages/. */
-:root{
- --ink:#1d1b1c;--muted:#696265;--red:#c90836;--cyan:#267f97;
- --surface:#fff;--soft:#f5f2f1;--border:#e7e0e1;
- --font-body:'DM Sans',Arial,sans-serif;
- --font-display:'Archivo Black',Impact,sans-serif;
- --container:1240px;--radius:5px;
-}
+
 html{scroll-behavior:smooth;scroll-padding-top:92px}
 body{color:var(--ink);background:#fff;font:400 16px/1.65 var(--font-body);-webkit-font-smoothing:antialiased}
 h1,h2,h3,p{overflow-wrap:break-word}

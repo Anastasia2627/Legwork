@@ -1,5 +1,5 @@
 .cabinet{display:grid;grid-template-columns:210px minmax(0,1fr);background:#fff;min-height:calc(100vh - 76px)}
-.cabinet-nav{background:#f4f2f1;border-right:1px solid var(--border);padding:30px 17px}
+.cabinet-nav{background:var(--workspace-canvas);border-right:1px solid var(--border);padding:30px 17px}
 .cabinet-nav button{font:600 13px var(--font-body);border-radius:var(--radius);text-align:left;padding:13px 15px}
 .cabinet-nav button.active{background:white;border-left:3px solid var(--red);color:var(--ink)}
 .cabinet-main{padding:clamp(24px,4vw,54px);max-width:1400px}

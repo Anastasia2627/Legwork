@@ -1,5 +1,5 @@
 /* Student classroom. Independent layout; does not affect shop or public landing pages. */
-.study-shell{display:grid;grid-template-columns:minmax(255px,310px) minmax(0,1fr);min-height:calc(100vh - 76px);background:#faf9f8}
+.study-shell{display:grid;grid-template-columns:minmax(255px,310px) minmax(0,1fr);min-height:calc(100vh - 76px);background:var(--workspace-canvas)}
 .study-sidebar{position:sticky;top:76px;height:calc(100vh - 76px);min-width:0;display:flex;flex-direction:column;background:#fff;border-right:1px solid #e6e3e1}
 .study-sidebar-head{padding:25px 21px 18px;border-bottom:1px solid #ece9e7}
 .study-sidebar-head h3{margin:15px 0 12px;font-size:1.5rem;letter-spacing:-.04em}
@@ -8,10 +8,10 @@
 .study-outline{overflow-y:auto;padding:10px 0 24px;display:block;scrollbar-width:thin}
 .study-lesson{display:flex;gap:12px;padding:15px 20px;color:#252525;align-items:center;border-left:3px solid transparent;transition:background .16s}
 .study-lesson:hover{background:#f5f4f3}
-.study-lesson.selected{border-left-color:#d70736;background:#fff4f6}
+.study-lesson.selected{border-left-color:var(--brand-primary);background:var(--brand-soft)}
 .study-lesson.locked{color:#888}
 .study-check{display:grid;flex:0 0 27px;height:27px;place-items:center;border-radius:50%;background:#f0eeee;font-weight:700;font-size:.8rem}
-.study-lesson.selected .study-check{background:#d70736;color:#fff}
+.study-lesson.selected .study-check{background:var(--brand-primary);color:#fff}
 .study-row-title{display:grid;gap:7px;min-width:0}
 .study-row-title b{font-weight:700;font-size:.85rem;line-height:1.4}
 .study-row-title small{font-size:.72rem;color:#777}
@@ -24,14 +24,14 @@
 .study-video-host iframe{display:block;width:100%;height:100%;border:0}
 .study-video-empty{color:#fff;text-align:center;padding:20px;display:grid;justify-items:center;gap:15px;max-width:540px}
 .study-video-empty .btn{margin-top:4px}
-.study-play-icon{width:82px;height:82px;border-radius:50%;display:grid;place-items:center;background:#d70736;color:white;font-size:1.8rem;padding-left:5px}
+.study-play-icon{width:82px;height:82px;border-radius:50%;display:grid;place-items:center;background:var(--brand-primary);color:white;font-size:1.8rem;padding-left:5px}
 .study-controls{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:25px 0 60px}
 .study-pagination{display:flex;align-items:center;gap:10px}
 .study-homework{border-top:1px solid #e2dfdd;padding:38px 0 0}
 .study-homework h2{font-size:clamp(1.65rem,2.6vw,2.5rem)}
 .study-homework .form{max-width:710px;margin-top:24px}
 .study-homework .form .btn{justify-self:start}
-.study-feedback{background:#f0ebe6;border-left:4px solid #d70736;padding:22px 24px;margin-top:24px;border-radius:4px}
+.study-feedback{background:#f0ebe6;border-left:4px solid var(--brand-primary);padding:22px 24px;margin-top:24px;border-radius:4px}
 .study-feedback p{line-height:1.6;white-space:pre-wrap}
 .study-note{font-size:.74rem;line-height:1.7;color:#888;margin-top:38px;max-width:680px}
 .study-toggle{display:none}
@@ -127,7 +127,7 @@
 .study-mode-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:18px 0 12px}
 .study-mode-toolbar [hidden]{display:none!important}
 .study-mode-toolbar button{min-height:44px}
-.study-mode-toolbar button[aria-pressed=true]{border-color:var(--red,#d70736);color:var(--red,#d70736)}
+.study-mode-toolbar button[aria-pressed=true]{border-color:var(--red,var(--brand-primary));color:var(--red,var(--brand-primary))}
 .study-mode-status{flex-basis:100%;font-size:13px;color:#666;margin:0}
 .study-shell.is-practice-mode{display:block}
 .study-shell.is-practice-mode .study-sidebar,.study-shell.is-practice-mode #toggleSyllabus{display:none}

@@ -1,10 +1,5 @@
 /* LEGWORK editorial refresh — applied after legacy page styles. */
-:root{
- --ink:#24211e;--black:#24211e;--muted:#776f69;--red:#87515c;--cyan:#87515c;
- --surface:#fffdfb;--soft:#f4f0eb;--cream:#f4f0eb;--light:#f4f0eb;
- --border:#e4dcd3;--line:#e4dcd3;--radius:3px;
- --font-body:'DM Sans',Arial,sans-serif;--font-display:'Instrument Serif',Georgia,serif;--container:1250px;
-}
+
 body{background:#fffdfb;color:var(--ink);font-family:var(--font-body)}
 h1,h2,h3,.display{letter-spacing:-.035em}
 h1,h2,.section h2{font-family:var(--font-display);font-weight:400;letter-spacing:-.04em}
