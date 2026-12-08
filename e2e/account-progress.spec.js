@@ -13,10 +13,7 @@ test('Student account shows true owned progress and clear lesson completion',asy
  await expect(page.locator('#dailyPracticeMount')).toBeVisible();
  await expect(page.locator('#practiceActivityMount .practice-activity-day')).toHaveCount(28);
  await expect(page.locator('#practiceActivityMount .practice-activity-stats strong')).toHaveText(['0','0','0']);
- await page.locator('#trainingCalendarMount summary').click();
- await page.locator('#trainingLesson').selectOption('1');
- await page.getByRole('button',{name:'Schedule class',exact:true}).click();
- await expect(page.locator('.training-calendar-list a[href="#/study/1"]')).toHaveCount(1);
+ await expect(page.locator('#trainingCalendarMount')).toHaveCount(0);
  await page.locator('#dailyPracticeBudget').selectOption('60');
  await expect(page.locator('#dailyPracticeMount a[href="#/study/1"]')).toHaveCount(1);
  await page.locator('#dailyPracticeGoal').selectOption('repeat');
@@ -127,10 +124,6 @@ test('Student account shows true owned progress and clear lesson completion',asy
  await expect(page.locator('#reviewMapMount [data-reflection="difficult"]')).toBeVisible();
  await page.locator('#reviewMapFilter').selectOption('unfinished');
  await expect(page.locator('#reviewMapMount a[href="#/study/1"]')).toHaveCount(0);
- await page.locator('#trainingCalendarMount summary').click();
- await expect(page.locator('.training-calendar-list a[href="#/study/1"]')).toHaveCount(1);
- await page.getByRole('button',{name:/Remove planned class/}).click();
- await expect(page.locator('.training-calendar-list a')).toHaveCount(0);
  await expect(page.locator('#dailyPracticeBudget')).toHaveValue('60');
  await expect(page.locator('#dailyPracticeGoal')).toHaveValue('continue');
  await page.locator('#dailyPracticeGoal').selectOption('repeat');
