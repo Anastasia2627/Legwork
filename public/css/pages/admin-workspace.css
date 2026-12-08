@@ -494,3 +494,11 @@ body.is-admin-workspace{--studio-bg:var(--workspace-canvas);--studio-surface:var
  #studioPaymentHeading .studio-commerce-kpis>div+div{border-top:1px solid var(--border)}
  #studioPaymentHeading .studio-commerce-kpis strong{font-size:16px}
 }
+
+/* One-program school: settings are the editor, not a second selection screen. */
+.studio-course-catalog.studio-single-program{display:block;max-width:none}
+.studio-single-program>.studio-course-card{width:100%;max-width:none;min-width:0}
+.studio-single-program>.studio-course-card>summary[hidden],.studio-single-program-lessons .admin-course-group-heading{display:none!important}
+.studio-single-program>.studio-course-card>form{max-width:760px}
+.studio-single-program>.studio-course-card[open]{padding:16px}
+@media(max-width:850px){.studio-single-program>.studio-course-card[open]{padding:12px}.studio-single-program>.studio-course-card>form{max-width:100%}}
