@@ -5,15 +5,15 @@
 const csp=[
  "default-src 'self'",
  "base-uri 'self'",
- "script-src 'self' https://www.youtube.com https://s.ytimg.com",
+ "script-src 'self' https://www.youtube.com https://s.ytimg.com https://challenges.cloudflare.com",
  "style-src 'self' https://fonts.googleapis.com",
  "style-src-attr 'unsafe-inline'",
  "font-src 'self' https://fonts.gstatic.com",
  "img-src 'self' data: https:",
  "media-src 'self' https: blob:",
- "frame-src 'self' https://www.youtube-nocookie.com",
+ "frame-src 'self' https://www.youtube-nocookie.com https://challenges.cloudflare.com",
  "form-action 'self' https://secure.wayforpay.com",
- "connect-src 'self'",
+ "connect-src 'self' https://challenges.cloudflare.com",
  "object-src 'none'",
  "frame-ancestors 'none'",
  "upgrade-insecure-requests"
