@@ -45,18 +45,22 @@ test('Account menu rows never overlap and owner returns to Studio without signin
  await expect(page.locator('.studio-website-shortcut')).toBeVisible();await page.locator('.studio-website-shortcut').click();await expect(page).toHaveURL(/#\/$/);await expect(page.locator('#accountLink')).toHaveAttribute('href','#/admin/overview');await page.locator('#accountLink').click();await expect(page.locator('.studio-topbar')).toBeVisible();
 });
 
-test('Seven primary workspaces retain old deep links and contextual views',async({page},info)=>{
+test('Six primary workspaces retain old deep links and contextual views',async({page},info)=>{
  await fixture(page);await page.setViewportSize({width:1440,height:900});await page.goto('/#/admin/overview');
  const nav=page.locator('.studio-nav-items');
- await expect(nav.locator(':scope > button[data-studio-tab]')).toHaveCount(7);
+ await expect(nav.locator(':scope > button[data-studio-tab]')).toHaveCount(6);
  await expect(nav.locator('.studio-nav-family')).toHaveCount(0);
- await nav.locator('[data-studio-tab="courses"]').click();
+ await nav.locator('[data-studio-tab="school"]').click();
+ await expect(page.locator('#studio-school')).toBeVisible();
+ await page.locator('#studio-school [data-studio-view="courses"]').click();
  await expect(page.locator('#studio-courses')).toBeVisible();
  await page.locator('#studio-courses [data-studio-view="school"]').click();
  await expect(page.locator('#studio-school')).toBeVisible();
- await expect(nav.locator('[data-studio-tab="courses"]')).toHaveAttribute('aria-current','page');
+ await expect(nav.locator('[data-studio-tab="school"]')).toHaveAttribute('aria-current','page');
  await page.locator('#studio-school [data-studio-view="bundles"]').click();
  await expect(page).toHaveURL(/#\/admin\/bundles$/);
+ await page.goto('/#/admin/marketing');await expect(page.locator('#studio-marketing')).toBeVisible();await expect(nav.locator('[data-studio-tab="business"]')).toHaveAttribute('aria-current','page');
+ await page.goto('/#/admin/waitlist');await expect(page.locator('#studio-waitlist')).toBeVisible();await expect(nav.locator('[data-studio-tab="website"]')).toHaveAttribute('aria-current','page');
  await page.goto('/#/admin/payments');await expect(page.locator('#studio-payments')).toBeVisible();
  await expect(nav.locator('[data-studio-tab="business"]')).toHaveAttribute('aria-current','page');
  await nav.locator('[data-studio-tab="system"]').click();
@@ -64,8 +68,8 @@ test('Seven primary workspaces retain old deep links and contextual views',async
  await page.locator('#studio-system [data-settings-tab="security"]').click();
  await expect(page.locator('#settings-panel-security')).toBeVisible();
  await page.setViewportSize({width:390,height:844});await page.locator('.studio-mobile-nav-toggle').click();
- await expect(nav).toBeVisible();await expect(nav.locator(':scope > button[data-studio-tab]')).toHaveCount(7);
- await page.screenshot({path:info.outputPath('studio-seven-workspaces-390.png'),animations:'disabled'});
+ await expect(nav).toBeVisible();await expect(nav.locator(':scope > button[data-studio-tab]')).toHaveCount(6);
+ await page.screenshot({path:info.outputPath('studio-six-workspaces-390.png'),animations:'disabled'});
  await nav.locator('[data-studio-tab="students"]').click();
  await expect(page.locator('#studio-students')).toBeVisible();
  await expect(page.locator('#studio-students .studio-space-tabs > button')).toHaveCount(4);
