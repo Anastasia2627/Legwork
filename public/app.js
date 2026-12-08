@@ -1,5 +1,5 @@
 import {headerMarkup,headerIcon,schoolBrand} from './workspace-header.js?v=20261209-lucide';
-import {apiErrorMessage} from './error-messages.js?v=1';
+import {apiErrorMessage} from './error-messages.js?v=20261209-playback';
 import {skeletonKind,skeletonMarkup} from './skeletons.js?v=20261208-mobile-first-1';
 import {icon,iconButton,studioGlyph} from './ui-icons.js?v=20261209-lucide';
 import {workspaceIcon,metricStrip,achievementMarkup,bindStudentWorkspace} from './student-workspace.js?v=20261209-lucide';
@@ -16,7 +16,7 @@ import {accessibleLessons,learningProgress,courseLearningProgress,studentLearnin
 import {updateAdminLessonPreview,releaseAdminLessonPreviews} from './admin-lesson-preview.js?v=20261208-usd';
 const loadEditorialEditor=()=>import('./editorial-admin.js?v=20261209-lucide');
 import {studentCertificatesMarkup,adminCertificatesMarkup,verifyCertificateView,bindCertificateWorkspace,copyCertificateLink} from './certificates.js?v=20261209-lucide';
-const renderStudy=(...args)=>import('./learning.js?v=20261209-classroom-clean2').then(m=>m.renderStudy(...args));
+const renderStudy=(...args)=>import('./learning.js?v=20261209-playback').then(m=>m.renderStudy(...args));
 import {beginCheckout,resumeCheckout,renderPaymentStatus,orderSelectionMarkup,paymentHistoryMarkup,updatePaymentSelection} from './checkout.js?v=20261209-lucide';
 const $=s=>document.querySelector(s),app=$('#app');
 const readCart=()=>{try{const v=JSON.parse(localStorage.getItem('legwork_cart')||'[]');return Array.isArray(v)?[...new Set(v.filter(Number.isSafeInteger))].slice(0,30):[]}catch{return []}};
