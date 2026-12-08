@@ -260,6 +260,10 @@ app.post('/api/progress/:id',auth,(req,res)=>{
  const achievement=db.transaction(()=>{
   db.prepare('INSERT INTO progress(user_id,lesson_id,completed,homework_url,completed_at) VALUES(?,?,?,?,CASE WHEN ?=1 THEN CAST(strftime(\'%s\',\'now\') AS INTEGER)*1000 ELSE NULL END) ON CONFLICT(user_id,lesson_id) DO UPDATE SET completed=excluded.completed,homework_url=excluded.homework_url,completed_at=CASE WHEN excluded.completed=0 THEN NULL WHEN progress.completed=1 THEN progress.completed_at ELSE excluded.completed_at END')
    .run(req.user.id,l.id,completed,url,completed?1:0);
+  if(url!==oldUrl){
+   db.prepare('UPDATE progress SET homework_submitted_at=? WHERE user_id=? AND lesson_id=?').run(url?Date.now():null,req.user.id,l.id);
+   db.prepare('INSERT INTO homework_review_drafts(user_id,lesson_id,feedback,revision) VALUES(?,?,NULL,1) ON CONFLICT(user_id,lesson_id) DO UPDATE SET feedback=NULL,revision=homework_review_drafts.revision+1').run(req.user.id,l.id);
+  }
   if(existingFile&&url!==currentPrivate)db.prepare('DELETE FROM private_learning_files WHERE id=?').run(existingFile.id);
   if(!existing||completed!==1||String(existing.homework_url||'')!==String(url||'')){
    db.prepare('UPDATE homework_reviews SET approved=0,approved_at=NULL,approved_by=NULL WHERE user_id=? AND lesson_id=?').run(req.user.id,l.id);

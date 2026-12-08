@@ -1155,7 +1155,7 @@ function editorSnapshot(form,defaults=false){
 function editorDirty(form){return JSON.stringify(editorSnapshot(form))!==JSON.stringify(editorBaselines.get(form)||editorSnapshot(form,true))}
 function dirtyAdminEditors(root=$('#adminMount')){
  if(!root)return [];
- return [...[...root.querySelectorAll(guardedEditorSelector)].filter(editorDirty),...[...root.querySelectorAll('.admin-lesson-content')].filter(panel=>panel._hasUnsavedLessonContent?.()),...[...root.querySelectorAll('[data-student-directory]')].filter(panel=>panel._hasUnsavedStudentNote?.()),...[...root.querySelectorAll('#adminMentorshipQueue')].filter(panel=>panel._hasUnsavedMentorship?.())];
+ return [...[...root.querySelectorAll(guardedEditorSelector)].filter(editorDirty),...[...root.querySelectorAll('.admin-lesson-content')].filter(panel=>panel._hasUnsavedLessonContent?.()),...[...root.querySelectorAll('[data-student-directory]')].filter(panel=>panel._hasUnsavedStudentNote?.()),...[...root.querySelectorAll('#adminMentorshipQueue')].filter(panel=>panel._hasUnsavedMentorship?.()),...[...root.querySelectorAll('#studioHomeworkHeading')].filter(panel=>panel._hasUnsavedHomework?.())];
 }
 function updateEditorDirty(form){
  if(!form?.matches(guardedEditorSelector))return;
@@ -1396,6 +1396,7 @@ function organizeAdminStudio(root,defaultGroup='overview'){
  const validGroups=new Set(groups.map(([key])=>key));
  const activate=(key,{focus=false,scroll=false,route=true}={})=>{
   if(!validGroups.has(key))return;
+  if(key!=='homework'&&root.querySelector('#studioHomeworkHeading')?._hasUnsavedHomework?.()&&!askConfirmation(t('Leave unsaved homework feedback?','¿Salir sin guardar los comentarios?')))return;
   if(key!=='mentorship'&&root.querySelector('#adminMentorshipQueue')?._hasUnsavedMentorship?.()&&!askConfirmation(t('Leave unsaved feedback?','¿Salir sin guardar los comentarios?')))return;
   const directory=root.querySelector('[data-student-directory]');
   if(key!=='students'&&directory?.querySelector('dialog[open]')&&!directory._closeStudent?.()){if(studioRoute(location.hash)!=='students')history.pushState(history.state,'','/#/admin/students');return}
@@ -1823,12 +1824,10 @@ async function adminExtras(a){
  // Render the lesson editors before waiting for independent review queues.
  root.insertAdjacentHTML('beforeend',editCourses+editLessons);
  updateAdminBulkSelection();
- const [homeworkResult]=await Promise.allSettled([api('/admin/homework?status='+encodeURIComponent(status)+'&limit='+limit+'&offset='+(page*limit))]);
- const homework=homeworkResult.status==='fulfilled'?homeworkResult.value:{homework:[],totals:{},count:0,has_more:false};
- const homeworkCards='<h3 id="studioHomeworkHeading">GURU HOMEWORK REVIEW QUEUE</h3><p class="description">Review only verified Guru assignments. Filter status and paginate instead of loading every private submission.</p><div class="row homework-queue-filters" role="group" aria-label="Homework status">'+['pending','reviewed','approved','all'].map(x=>'<button type="button" class="btn btn-small '+(status===x?'btn-dark':'btn-outline')+'" data-homework-status="'+x+'">'+x.toUpperCase()+' · '+Number(homework.totals?.[x]||0)+'</button>').join('')+'</div><div class="stack">'+(homework.homework.map(h=>'<div class="item-row"><p class="eyebrow">'+esc(h.course)+' · '+esc(h.email)+'</p><h3>'+esc(h.lesson)+'</h3><a href="'+esc(h.homework_url)+'" target="_blank" rel="noopener noreferrer">VIEW HOMEWORK</a><p class="meta">'+(h.reviewed_at?'Answered: '+esc(h.reviewed_at):'Awaiting review')+'</p><form class="form" data-homework-review="'+h.user_id+'-'+h.lesson_id+'"><label>Feedback<textarea class="field" rows="4" name="feedback" required>'+esc(h.feedback||'')+'</textarea></label><button class="btn btn-red">SAVE FEEDBACK</button></form><div class="row" style="margin-top:12px"><span class="badge-label">'+(h.approved?'APPROVED':'AWAITING APPROVAL')+'</span>'+(h.feedback?'<button type="button" class="btn btn-outline btn-small" data-homework-approval="'+h.user_id+'-'+h.lesson_id+'" data-approved="'+(h.approved?'false':'true')+'">'+(h.approved?'REVOKE APPROVAL':'APPROVE HOMEWORK')+'</button>':'')+'</div></div>').join('')||'<p class="empty">No Guru homework submissions in this filter.</p>')+'</div><div class="row homework-queue-paging"><button type="button" class="btn btn-outline btn-small" data-homework-page="'+(page-1)+'" '+(page?'':'disabled')+'>PREVIOUS</button><span>Page '+(page+1)+' · '+Number(homework.count||0)+' submissions</span><button type="button" class="btn btn-outline btn-small" data-homework-page="'+(page+1)+'" '+(homework.has_more?'':'disabled')+'>NEXT</button></div>';
+ const {mountHomeworkWorkspace}=await import('./admin-homework-workspace.js?v=20261208-stage19');
  if(!root.isConnected)return;
- root.insertAdjacentHTML('beforeend',
-  (homeworkResult.status==='fulfilled'?homeworkCards:'<section class="admin-section-unavailable" role="status"><strong>Guru homework queue unavailable</strong><p>Lesson editing is still available. Reload to retry this queue.</p></section>'));
+ const panel=document.createElement('section');panel.id='studioHomeworkHeading';root.append(panel);
+ await mountHomeworkWorkspace(panel,{api,esc,t,state,notice,askConfirmation,courses:a.courses||[],lessons:a.lessons||[]});
 
 }
 

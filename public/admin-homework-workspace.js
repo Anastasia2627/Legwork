@@ -1,0 +1,60 @@
+// Owner-only Guru review. Reuses the mentorship split layout and existing authorization.
+export async function mountHomeworkWorkspace(root,{api,esc:e,t,state,notice,askConfirmation,courses,lessons}){
+ const tr=(en,es)=>e(t(en,es)),labels={pending:t('Awaiting review','Pendiente de revisión'),reviewed:t('Feedback provided','Comentarios enviados'),approved:t('Approved','Aprobada'),all:t('All','Todas')};
+ const key=h=>h.user_id+'-'+h.lesson_id;
+ const date=v=>v?new Date(v).toLocaleDateString(state.lang||'en'):'—';
+ const chip=h=>'<span class="studio-status '+(h.review_status==='approved'?'is-success':h.review_status==='pending'?'is-warning':'is-neutral')+'">'+e(labels[h.review_status])+'</span>';
+ const p={status:state.homeworkQueueStatus||'pending',q:'',course:'0',lesson:'0',from:'',to:'',offset:0};
+ let data=null,busy=false,baseline='',request=0,selected=null;
+ const btn=(label,attrs='',primary=false)=>'<button type="button" class="btn btn-small '+(primary?'btn-red':'btn-outline')+'" '+attrs+'>'+e(label)+'</button>';
+ const editor=()=>root.querySelector('[data-guru-feedback]');
+ const dirty=()=>!!editor()&&editor().value!==baseline;
+ root._hasUnsavedHomework=()=>busy||dirty();
+ const canLeave=()=>!busy&&(!dirty()||askConfirmation(t('Discard unsaved feedback changes?','¿Descartar cambios sin guardar?')));
+ root.classList.add('studio-commerce','studio-mentorship-workspace');
+ root.innerHTML='<div class="studio-commerce-head"><h3>'+tr('Homework','Tareas')+'</h3></div><div data-kpis></div><div data-filters></div><div data-queue></div>';
+ const controls=root.querySelector('[data-filters]'),queue=root.querySelector('[data-queue]'),kpis=root.querySelector('[data-kpis]');
+ const select=(name,values,chosen)=>'<select class="field" name="'+name+'">'+values.map(([k,v])=>'<option value="'+e(k)+'" '+(String(k)===String(chosen)?'selected':'')+'>'+e(v)+'</option>').join('')+'</select>';
+ function filters(){
+  controls.innerHTML='<div class="studio-commerce-tabs" role="group">'+Object.entries(labels).map(([k,l])=>'<button type="button" data-homework-status="'+k+'" aria-pressed="'+(p.status===k)+'">'+e(l)+'</button>').join('')+'</div><form class="studio-marketing-filters"><input class="field" type="search" name="q" maxlength="160" value="'+e(p.q)+'" placeholder="'+tr('Search student','Buscar alumna')+'" aria-label="'+tr('Search student','Buscar alumna')+'">'+select('course',[['0',t('All courses','Todos los cursos')],...courses.map(c=>[c.id,c.title])],p.course)+select('lesson',[['0',t('All lessons','Todas las clases')],...lessons.filter(l=>p.course==='0'||String(l.course_id)===p.course).map(l=>[l.id,l.title])],p.lesson)+'<label>'+tr('From','Desde')+'<input class="field" type="date" name="from" value="'+e(p.from)+'"></label><label>'+tr('To','Hasta')+'<input class="field" type="date" name="to" value="'+e(p.to)+'"></label><button class="btn btn-outline btn-small">'+tr('Filter','Filtrar')+'</button></form>';
+  controls.querySelectorAll('[data-homework-status]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();if(!canLeave())return;p.status=b.dataset.homeworkStatus;state.homeworkQueueStatus=p.status;p.offset=0;filters();void load()});
+  const f=controls.querySelector('form');f.onsubmit=ev=>{ev.preventDefault();ev.stopPropagation();if(!canLeave())return;for(const [k,v] of new FormData(f))p[k]=v;p.offset=0;void load()};
+  f.elements.course.onchange=()=>{if(!canLeave()){filters();return}p.course=f.elements.course.value;p.lesson='0';p.q=f.elements.q.value;p.from=f.elements.from.value;p.to=f.elements.to.value;filters()};
+ }
+ function table(){
+  selected=null;baseline='';
+  queue.innerHTML=(data.homework.length?'<div class="studio-table-wrap" tabindex="0"><table class="studio-commerce-table"><thead><tr>'+[t('Student','Alumna'),t('Lesson','Clase'),t('Course','Curso'),t('Submitted','Enviado'),t('Status','Estado'),''].map(l=>'<th scope="col">'+e(l)+'</th>').join('')+'</tr></thead><tbody>'+data.homework.map(h=>'<tr><td><button type="button" data-guru-open="'+key(h)+'" class="studio-commerce-link studio-mentor-student"><span class="studio-student-avatar">'+e((h.name||h.email||'?').slice(0,1).toUpperCase())+'</span><span><strong>'+e(h.name||h.email)+'</strong><small>'+e(h.email)+'</small></span></button></td><td>'+e(h.lesson)+'</td><td>'+e(h.course)+'</td><td>'+e(date(h.submitted_at))+'</td><td>'+chip(h)+'</td><td><details class="studio-commerce-menu"><summary aria-label="'+tr('Actions','Acciones')+'">⋯</summary><div>'+btn(t('Review','Revisar'),'data-guru-open="'+key(h)+'"')+'</div></details></td></tr>').join('')+'</tbody></table></div>':'<p class="studio-commerce-empty">'+tr('No matching submissions','No hay tareas')+'</p>')+'<div class="studio-commerce-pager">'+btn(t('Previous','Anterior'),'data-guru-page="-1" '+(!p.offset?'disabled':''))+'<span>'+ (data.count?p.offset+1:0)+'–'+Math.min(p.offset+data.homework.length,data.count)+' / '+data.count+'</span>'+btn(t('Next','Siguiente'),'data-guru-page="1" '+(!data.has_more?'disabled':''))+'</div>';
+ }
+ async function load(){
+  const n=++request;selected=null;baseline='';queue.setAttribute('aria-busy','true');
+  try{const r=await api('/admin/homework?'+new URLSearchParams({...p,limit:'25',offset:String(p.offset)}));if(n!==request||!root.isConnected)return;data=r;kpis.innerHTML='<div class="studio-commerce-kpis">'+['pending','reviewed','approved'].map(s=>'<div><span>'+e(labels[s])+'</span><strong>'+Number(r.totals?.[s]||0)+'</strong></div>').join('')+'</div>';table()}catch(err){if(n===request){queue.innerHTML='<p role="alert">'+e(err.message)+'</p>'+btn(t('Try again','Reintentar'),'data-guru-retry')}}finally{if(n===request)queue.removeAttribute('aria-busy')}
+ }
+ function material(h){
+  const raw=String(h.homework_url||''),privatePath='/api/learning/homework-files/'+h.user_id+'/'+h.lesson_id+'/download';
+  if(raw===privatePath)return '<a class="btn btn-outline" href="'+e(privatePath)+'">'+tr('Download private attachment','Descargar archivo privado')+'</a>';
+  try{const u=new URL(raw);if(u.protocol==='https:'&&!u.username&&!u.password)return '<a class="btn btn-outline" href="'+e(u.href)+'" target="_blank" rel="noopener noreferrer">'+tr('Open submitted video or material','Abrir vídeo o material enviado')+'</a>'}catch{}
+  return '<p>'+tr('No supported material link','Sin enlace compatible')+'</p>';
+ }
+ function open(id){
+  if(!canLeave())return;const h=data.homework.find(h=>key(h)===id);if(!h)return;selected=id;
+  const scroll=queue.querySelector('.studio-mentor-nav')?.scrollTop||0;
+  queue.innerHTML='<div class="studio-mentor-split"><aside class="studio-mentor-nav"><div class="studio-mentor-nav-head">'+btn(t('All submissions','Todas las tareas'),'data-guru-back')+'</div>'+data.homework.map(r=>'<button type="button" class="studio-mentor-nav-row" data-guru-open="'+key(r)+'" aria-current="'+(key(r)===id)+'"><strong>'+e(r.name||r.email)+'</strong><small>'+e(r.lesson)+' · '+e(date(r.submitted_at))+'</small>'+chip(r)+'</button>').join('')+'</aside><section class="studio-mentor-editor"><header><div class="studio-mentor-student"><span class="studio-student-avatar">'+e((h.name||h.email||'?').slice(0,1).toUpperCase())+'</span><div><h3>'+e(h.name||h.email)+'</h3><small>'+e(h.course)+' · Guru · '+e(h.lesson)+'</small></div></div>'+chip(h)+'</header><div class="studio-mentor-material">'+material(h)+'</div><p class="meta">'+tr('Submitted','Enviado')+' · '+e(date(h.submitted_at))+'</p><form class="form studio-mentor-feedback"><label>'+tr('Teacher feedback','Comentarios de la profesora')+'<textarea class="field" data-guru-feedback name="feedback" maxlength="8000" rows="7">'+e(h.draft_feedback??h.feedback??'')+'</textarea></label><div class="studio-mentor-savebar"><span role="status" data-guru-save-status></span>'+btn(t('Save draft','Guardar borrador'),'data-guru-draft')+'<button type="submit" class="btn btn-red">'+tr('Send feedback','Enviar comentarios')+'</button>'+(!h.approved&&h.feedback&&h.completed?btn(t('Approve homework','Aprobar tarea'),'data-guru-approve'):h.approved?btn(t('Revoke approval','Retirar aprobación'),'data-guru-revoke'):'')+'</div></form></section></div>';
+  queue.querySelector('.studio-mentor-nav').scrollTop=scroll;const f=queue.querySelector('form'),field=editor(),status=f.querySelector('[data-guru-save-status]');let revision=h.draft_revision||0;baseline=field.value;
+  const sync=()=>{status.textContent=dirty()?t('Unsaved changes','Cambios sin guardar'):h.draft_feedback!=null?t('Draft saved','Borrador guardado'):''};
+  field.addEventListener('input',sync);sync();
+  const run=async action=>{
+   if(busy)return;if(action==='send'&&(!field.value.trim()||!askConfirmation(t('Send feedback to the student?','¿Enviar comentarios a la alumna?'))))return;
+   if(['approve','revoke'].includes(action)&&(dirty()||h.draft_feedback!=null)){notice(t('Send or resolve the feedback draft before changing approval.','Envía o resuelve el borrador antes de cambiar la aprobación.'));return}
+   if(['approve','revoke'].includes(action)&&!askConfirmation(t('Confirm the homework approval change?','¿Confirmar el cambio de aprobación?')))return;
+   const value=field.value;busy=true;field.readOnly=true;f.querySelectorAll('button').forEach(b=>b.disabled=true);status.textContent=t('Saving…','Guardando…');
+   try{const path='/admin/homework/'+h.user_id+'/'+h.lesson_id;
+    if(action==='draft'){const r=await api(path+'/draft','PUT',{feedback:value,expected_revision:revision});revision=r.revision;h.draft_revision=revision;h.draft_feedback=value;baseline=value;sync()}
+    else if(action==='send'){await api(path+'/review','POST',{feedback:value,expected_draft_revision:revision});baseline=value;notice(t('Feedback sent','Comentarios enviados'));await load()}
+    else{await api(path+'/approve','POST',{approved:action==='approve'});notice(t('Approval updated','Aprobación actualizada'));await load()}
+   }catch(err){status.textContent=err.message;notice(err.message)}finally{busy=false;field.readOnly=false;f.querySelectorAll('button').forEach(b=>b.disabled=false)}
+  };
+  f.onsubmit=ev=>{ev.preventDefault();ev.stopPropagation();void run('send')};f.querySelector('[data-guru-draft]').onclick=()=>run('draft');f.querySelector('[data-guru-approve]')?.addEventListener('click',()=>run('approve'));f.querySelector('[data-guru-revoke]')?.addEventListener('click',()=>run('revoke'));
+ }
+ queue.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.guruOpen)return open(b.dataset.guruOpen);if(b.hasAttribute('data-guru-back')&&canLeave())return table();if(b.dataset.guruPage&&canLeave()){p.offset=Math.max(0,p.offset+25*Number(b.dataset.guruPage));void load()}if(b.hasAttribute('data-guru-retry'))void load()});
+ filters();await load();
+}
