@@ -272,12 +272,16 @@ export function mountLessonContentEditor(root,lessons,{api,notice,lang,courses=[
    const data={group:group.value};
    for(const [key,field] of Object.entries(fields))data[key]=field.value;
    for(const [key,rows] of Object.entries(lists))data[key]=[...rows.children].map(row=>({title:row.querySelector('[data-video-title]').value,url:row.querySelector('[data-video-url]').value}));
+   const oldSources=Object.keys(lists).flatMap(key=>(content[key]||[]).map(v=>v.url));
+   const newSources=Object.keys(lists).flatMap(key=>data[key].map(v=>v.url));
+   const replaced=oldSources.some(url=>!newSources.includes(url));
+   if(replaced&&!window.confirm(t('Replace or remove an existing video? Lesson purchases and progress remain unchanged. Disable the old video in YouTube Studio if its link was leaked.','¿Reemplazar o quitar un vídeo existente? Se conservan las compras y el progreso. Desactiva el vídeo anterior en YouTube Studio si su enlace se filtró.')))return;
    const revision=content.revision;
    saving=true;save.disabled=true;select.disabled=true;apply.disabled=true;file.disabled=true;
    const controls=[...form.querySelectorAll('input,textarea,select,button')].filter(node=>!node.disabled);controls.forEach(node=>node.disabled=true);
    try{
     const result=await write('/admin/lessons/'+active+'/content',{expected_revision:revision,content:data});
-    content.revision=result.content.revision;loadedRevision=content.revision;const target=lessons.find(lesson=>Number(lesson.id)===active);if(target)target.structured_content_revision=content.revision;onSaved([{id:active,revision:content.revision,group:result.content.group,videoCount:result.content.tutorials.length}]);dirty=false;if(pendingSource!==null){savedSources.set(pendingSource,active);pendingSource=null;updateImport()}renderBatch();status.textContent=t('Saved · revision ','Guardado · versión ')+content.revision;notice(t('Private lesson content saved','Contenido privado guardado'));
+    Object.assign(content,result.content);loadedRevision=content.revision;const target=lessons.find(lesson=>Number(lesson.id)===active);if(target)target.structured_content_revision=content.revision;onSaved([{id:active,revision:content.revision,group:result.content.group,videoCount:result.content.tutorials.length}]);dirty=false;if(pendingSource!==null){savedSources.set(pendingSource,active);pendingSource=null;updateImport()}renderBatch();status.textContent=t('Saved · revision ','Guardado · versión ')+content.revision;notice(replaced?t('Video updated. Disable the old source in YouTube Studio if needed.','Vídeo actualizado. Desactiva el enlace anterior en YouTube Studio si es necesario.'):t('Private lesson content saved','Contenido privado guardado'));
    }catch(error){status.textContent=error.message;notice(error.message)}
    finally{saving=false;save.disabled=false;select.disabled=previewSaving;file.disabled=false;apply.disabled=!imported.length||loadedRevision===null;controls.forEach(node=>node.disabled=false);syncBatch()}
   });
