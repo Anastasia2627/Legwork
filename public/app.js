@@ -959,7 +959,7 @@ function authPage(register=false){
  const destination=/^#\/study\/(\d+)$/.exec(loginDestination?.hash||'');
  const freeClass=destination&&state.lessons.find(item=>Number(item.id)===Number(destination[1])&&item.free);
  const continuation=freeClass?'<div class="notice auth-continuation"><strong>'+t('Your free lesson is ready','Tu clase gratuita está lista')+'</strong><p>'+esc(freeClass.title)+'</p><small>'+t('Create an account or sign in to continue directly to the lesson. No payment required.','Crea una cuenta o inicia sesión para continuar directamente a la clase. No necesitas pagar.')+'</small></div>':'';
- layout(section(register?t('CREATE AN ACCOUNT','CREAR UNA CUENTA'):t('WELCOME BACK','BIENVENIDA'),'<div class="auth-panel">'+continuation+'<form class="form" id="authForm"><input type="hidden" name="mode" value="'+(register?'register':'login')+'">'+(register?'<label>'+t('Full name','Nombre completo')+'<input class="field" required name="name" maxlength="80" autocomplete="name"></label>':'')+'<label>'+t('Email','Correo electrónico')+'<input class="field" required name="email" '+(register?'type="email"':'type="text" inputmode="email"')+' maxlength="254" autocomplete="username" autocapitalize="none" spellcheck="false"></label><label>'+t('Password','Contraseña')+'<span class="auth-password-wrap"><input class="field" required type="password" name="password" minlength="'+(register?12:1)+'" maxlength="128" autocomplete="'+(register?'new-password':'current-password')+'"><button type="button" class="auth-password-toggle" aria-pressed="false">'+t('Show','Mostrar')+'</button></span></label>'+(register?'<p class="meta auth-password-hint">'+t('Use at least 12 characters.','Usa al menos 12 caracteres.')+'</p><label>'+t('Invitation code (optional)','Código de invitación (opcional)')+'<input class="field" name="referral_code" maxlength="28" value="'+esc(code)+'" autocomplete="off"></label>':'<label>'+t('Authenticator or recovery code (if enabled)','Código de autenticador o recuperación (si está activado)')+'<input class="field" name="otp" maxlength="30" autocomplete="one-time-code" placeholder="'+t('Optional','Opcional')+'"></label>')+'<p class="auth-form-error" role="alert" hidden></p><button class="btn btn-red" type="submit">'+(register?t('SIGN UP','REGISTRARME'):t('LOG IN','INICIAR SESIÓN'))+'</button><p class="description">'+(register?t('Already have an account?','¿Ya tienes cuenta?')+' <a href="#/login">'+t('Log in','Iniciar sesión')+'</a>':t('New to the school?','¿Nueva en la escuela?')+' <a href="#/register">'+t('Create an account','Crear cuenta')+'</a> · <a href="#/forgot-password">'+t('Forgot password?','¿Olvidaste tu contraseña?')+'</a>')+'</p></form></div>',t('YOUR PERSONAL LEARNING SPACE','TU ESPACIO DE APRENDIZAJE'),'muted-section'));
+ layout(section(register?t('CREATE AN ACCOUNT','CREAR UNA CUENTA'):t('WELCOME BACK','BIENVENIDA'),'<div class="auth-panel">'+continuation+'<form class="form" id="authForm"><input type="hidden" name="mode" value="'+(register?'register':'login')+'">'+(register?'<label>'+t('Full name','Nombre completo')+'<input class="field" required name="name" maxlength="80" autocomplete="name"></label>':'')+'<label>'+t('Email','Correo electrónico')+'<input class="field" required name="email" '+(register?'type="email"':'type="text" inputmode="email"')+' maxlength="254" autocomplete="username" autocapitalize="none" spellcheck="false"></label><label>'+t('Password','Contraseña')+'<span class="auth-password-wrap"><input class="field" required type="password" name="password" minlength="'+(register?12:1)+'" maxlength="128" autocomplete="'+(register?'new-password':'current-password')+'"><button type="button" class="auth-password-toggle" aria-pressed="false">'+t('Show','Mostrar')+'</button></span></label>'+(register?'<p class="meta auth-password-hint">'+t('Use at least 12 characters.','Usa al menos 12 caracteres.')+'</p>'+(state.features?.referrals?'<label>'+t('Invitation code (optional)','Código de invitación (opcional)')+'<input class="field" name="referral_code" maxlength="28" value="'+esc(code)+'" autocomplete="off"></label>':''):'<label>'+t('Authenticator or recovery code (if enabled)','Código de autenticador o recuperación (si está activado)')+'<input class="field" name="otp" maxlength="30" autocomplete="one-time-code" placeholder="'+t('Optional','Opcional')+'"></label>')+'<p class="auth-form-error" role="alert" hidden></p><button class="btn btn-red" type="submit">'+(register?t('SIGN UP','REGISTRARME'):t('LOG IN','INICIAR SESIÓN'))+'</button><p class="description">'+(register?t('Already have an account?','¿Ya tienes cuenta?')+' <a href="#/login">'+t('Log in','Iniciar sesión')+'</a>':t('New to the school?','¿Nueva en la escuela?')+' <a href="#/register">'+t('Create an account','Crear cuenta')+'</a> · <a href="#/forgot-password">'+t('Forgot password?','¿Olvidaste tu contraseña?')+'</a>')+'</p></form></div>',t('YOUR PERSONAL LEARNING SPACE','TU ESPACIO DE APRENDIZAJE'),'muted-section'));
  const form=$('#authForm'),password=form.elements.password,toggle=form.querySelector('.auth-password-toggle');
  toggle.addEventListener('click',()=>{const show=password.type==='password';password.type=show?'text':'password';toggle.textContent=show?t('Hide','Ocultar'):t('Show','Mostrar');toggle.setAttribute('aria-pressed',String(show))});
  form.addEventListener('input',()=>{const error=form.querySelector('.auth-form-error');error.hidden=true;error.textContent=''});
@@ -1052,10 +1052,10 @@ async function account(){
  if(!state.user)return authPage(false);
  const renderSequence=++accountRenderSequence,expectedHash=location.hash,expectedUser=state.user,tab=state.tab;
  const current=()=>renderSequence===accountRenderSequence&&location.hash===expectedHash&&state.user===expectedUser&&state.tab===tab;
- const nav=['overview','lessons','reviews','achievements','orders','profile',...(state.user.role==='admin'?['admin']:[]),...((state.user.staff||state.user.staff_mfa)?['staff']:[])];
+ const nav=['overview','lessons','reviews','achievements','orders','profile',...(state.user.role==='admin'?['admin']:[]),...(state.features?.staff&&(state.user.staff||state.user.staff_mfa)?['staff']:[])];
  const navNames={overview:t('Overview','Resumen'),lessons:t('My lessons','Mis clases'),reviews:t('Feedback','Comentarios'),achievements:t('Achievements','Logros'),orders:t('Orders & payments','Pedidos y pagos'),profile:t('Settings','Configuración'),admin:'Admin Studio',staff:t('Staff workspace','Área de trabajo')};
  const shell=body=>'<div class="cabinet"><aside class="cabinet-nav" aria-label="'+t('Account navigation','Navegación de cuenta')+'"><div class="cabinet-identity"><span class="cabinet-avatar" aria-hidden="true">'+esc(String(state.user.name||'?').trim().slice(0,1).toUpperCase())+'</span><div><strong>'+esc(state.user.name||'')+'</strong><small>'+t('My learning space','Mi espacio de aprendizaje')+'</small></div></div>'+nav.map(n=>'<button data-tab="'+n+'" class="'+(n===tab?'active':'')+'" '+(n===tab?'aria-current="page"':'')+'>'+navNames[n]+'</button>').join('')+'</aside><div class="cabinet-main">'+body+'</div></div>';
- if(tab==='staff'&&(state.user.staff||state.user.staff_mfa)){layout(shell('<h2>'+t('STAFF WORKSPACE','ÁREA DE TRABAJO')+'</h2><div id="staffMount"></div>'));const {renderStaff}=await import('./staff-workspace.js?v=20261206-polish');if(current())await renderStaff({api,esc,t,notice,askConfirmation,root:$('#staffMount'),reload:account,assignment:state.user.staff});return;}
+ if(tab==='staff'&&state.features?.staff&&(state.user.staff||state.user.staff_mfa)){layout(shell('<h2>'+t('STAFF WORKSPACE','ÁREA DE TRABAJO')+'</h2><div id="staffMount"></div>'));const {renderStaff}=await import('./staff-workspace.js?v=20261206-polish');if(current())await renderStaff({api,esc,t,notice,askConfirmation,root:$('#staffMount'),reload:account,assignment:state.user.staff});return;}
  if(tab==='admin'){if(state.user.role!=='admin'){state.tab='overview';return account()}history.replaceState(history.state,'','/#/admin/overview');return openAdminWorkspace('overview')}
  layout(shell('<div class="account-skeleton" role="status" aria-label="'+t('Loading your account','Cargando tu cuenta')+'"><span></span><span></span><span></span></div>'));
  const needed={
@@ -1126,7 +1126,7 @@ if(tab==='profile'){
   '<form id="deletionRequestForm" class="form"><label>Confirm your current password<input class="field" name="password" type="password" autocomplete="current-password" required maxlength="128"></label><button type="submit" class="btn btn-outline">REQUEST ACCOUNT CLOSURE</button></form>')+'</section>';
  }
 }
-if(current()){layout(shell(unavailableSections+body));if(tab==='overview'&&state.user.role==='student'){mountDailyPractice($('#dailyPracticeMount'),{model,practice:practice(),t});mountPracticeActivity($('#practiceActivityMount'),{practice:practice(),t,lang:state.lang});mountReviewMap($('#reviewMapMount'),{model,courseNames,practice:practice(),t})}if(tab==='lessons'&&state.user.role==='student')mountCollections($('#practiceCollectionsMount'),{model,practice:practice(),t,lang:state.lang});if(tab==='achievements'&&state.user.role==='student'){const root=$('.cabinet-main');try{const r=await api('/account/rewards');if(current()&&root?.isConnected)root.insertAdjacentHTML('beforeend','<section class="account-data-tools"><h3>'+t('LOYALTY POINTS','PUNTOS DE FIDELIDAD')+'</h3><p><strong>'+r.balance+'</strong> '+t('points','puntos')+'</p><p class="description">'+t('The school awards and converts points after review. Points are not cash.','La escuela concede y convierte los puntos tras revisión. No son dinero.')+'</p>'+r.entries.slice(0,20).map(e=>'<div class="item-row"><strong>'+(e.points>0?'+':'')+e.points+' · '+esc(e.source)+'</strong><p class="meta">'+esc(new Date(e.created_at).toLocaleDateString())+'</p>'+(e.code?'<p>'+esc(e.code)+' · '+e.value+'% · '+(e.used?t('Used or reserved','Usado o reservado'):e.enabled&&e.expires_at>Date.now()?t('Available','Disponible'):t('Unavailable','No disponible'))+'</p>':'')+'</div>').join('')+'</section>')}catch{}}if(tab==='profile'&&state.user.role==='student'){const root=$('.cabinet-main');try{const referral=await api('/account/referrals');if(current()&&root?.isConnected&&(referral.enabled||referral.code||referral.rewards.length)){root.insertAdjacentHTML('beforeend','<section class="account-data-tools"><h3>'+t('INVITE FRIENDS','INVITA A AMIGAS')+'</h3><p class="description">'+t('Rewards require an eligible first purchase and school approval.','Las recompensas requieren una primera compra elegible y aprobación.')+'</p>'+(referral.code?'<label>'+t('Your invitation link','Tu enlace de invitación')+'<input class="field" readonly value="'+esc(location.origin+'/#/register?ref='+referral.code)+'"></label>':referral.enabled?'<button type="button" class="btn btn-outline" id="createReferralCode">'+t('Create my invitation link','Crear mi enlace')+'</button>':'')+'<p>'+referral.stats.invited+' '+t('invited','invitadas')+' · '+referral.stats.rewarded+' '+t('rewarded','recompensadas')+'</p>'+referral.rewards.map(r=>'<div class="item-row"><strong>'+esc(r.code)+'</strong><p>'+r.value+'% · '+esc(new Date(r.expires_at).toLocaleDateString())+' · '+(r.used?t('Reserved or used','Reservado o usado'):r.enabled&&r.expires_at>Date.now()?t('Available','Disponible'):t('Unavailable','No disponible'))+'</p></div>').join('')+'</section>')}}catch{ /* Optional feature must not disable the profile. */ }}}}
+if(current()){layout(shell(unavailableSections+body));if(tab==='overview'&&state.user.role==='student'){mountDailyPractice($('#dailyPracticeMount'),{model,practice:practice(),t});mountPracticeActivity($('#practiceActivityMount'),{practice:practice(),t,lang:state.lang});mountReviewMap($('#reviewMapMount'),{model,courseNames,practice:practice(),t})}if(tab==='lessons'&&state.user.role==='student')mountCollections($('#practiceCollectionsMount'),{model,practice:practice(),t,lang:state.lang});if(tab==='achievements'&&state.user.role==='student'&&state.features?.loyalty){const root=$('.cabinet-main');try{const r=await api('/account/rewards');if(current()&&root?.isConnected)root.insertAdjacentHTML('beforeend','<section class="account-data-tools"><h3>'+t('LOYALTY POINTS','PUNTOS DE FIDELIDAD')+'</h3><p><strong>'+r.balance+'</strong> '+t('points','puntos')+'</p><p class="description">'+t('The school awards and converts points after review. Points are not cash.','La escuela concede y convierte los puntos tras revisión. No son dinero.')+'</p>'+r.entries.slice(0,20).map(e=>'<div class="item-row"><strong>'+(e.points>0?'+':'')+e.points+' · '+esc(e.source)+'</strong><p class="meta">'+esc(new Date(e.created_at).toLocaleDateString())+'</p>'+(e.code?'<p>'+esc(e.code)+' · '+e.value+'% · '+(e.used?t('Used or reserved','Usado o reservado'):e.enabled&&e.expires_at>Date.now()?t('Available','Disponible'):t('Unavailable','No disponible'))+'</p>':'')+'</div>').join('')+'</section>')}catch{}}if(tab==='profile'&&state.user.role==='student'&&state.features?.referrals){const root=$('.cabinet-main');try{const referral=await api('/account/referrals');if(current()&&root?.isConnected&&(referral.enabled||referral.code||referral.rewards.length)){root.insertAdjacentHTML('beforeend','<section class="account-data-tools"><h3>'+t('INVITE FRIENDS','INVITA A AMIGAS')+'</h3><p class="description">'+t('Rewards require an eligible first purchase and school approval.','Las recompensas requieren una primera compra elegible y aprobación.')+'</p>'+(referral.code?'<label>'+t('Your invitation link','Tu enlace de invitación')+'<input class="field" readonly value="'+esc(location.origin+'/#/register?ref='+referral.code)+'"></label>':referral.enabled?'<button type="button" class="btn btn-outline" id="createReferralCode">'+t('Create my invitation link','Crear mi enlace')+'</button>':'')+'<p>'+referral.stats.invited+' '+t('invited','invitadas')+' · '+referral.stats.rewarded+' '+t('rewarded','recompensadas')+'</p>'+referral.rewards.map(r=>'<div class="item-row"><strong>'+esc(r.code)+'</strong><p>'+r.value+'% · '+esc(new Date(r.expires_at).toLocaleDateString())+' · '+(r.used?t('Reserved or used','Reservado o usado'):r.enabled&&r.expires_at>Date.now()?t('Available','Disponible'):t('Unavailable','No disponible'))+'</p></div>').join('')+'</section>')}}catch{ /* Optional feature must not disable the profile. */ }}}}
 const lessonPreviewMarkup='<section class="admin-lesson-preview" data-preview-root aria-label="Unsaved lesson preview">'+
  '<div class="admin-preview-top"><strong>LESSON PREVIEW</strong><small>Unsaved changes · visible only in your editor</small></div>'+
  '<div class="admin-preview-layout"><div class="admin-preview-cover"><img data-preview-image alt="" hidden><div data-preview-placeholder>LESSON COVER</div></div>'+
@@ -1198,8 +1198,8 @@ function mountCreationDrafts(root,user){
  }
 }
 // Live work queues, not persistent read/unread notifications. No financial action is performed here.
-const studioGroupKeys=['overview','courses','school','classes','students','feedback','business','payments','analytics','marketing','loyalty','referrals','bundles','waitlist','website','system'];
-const studioRoute=hash=>{const m=/^#\/admin(?:\/([a-z]+))?$/.exec(hash.split('?')[0]);const key=m&&(m[1]||'overview');return studioGroupKeys.includes(key)?key:null};
+const studioGroupKeys=['overview','courses','school','homework','certificates','students','mentorship','business','payments','analytics','marketing','bundles','waitlist','website','system'];
+const studioRoute=hash=>{const m=/^#\/admin(?:\/([a-z]+))?$/.exec(hash.split('?')[0]);const key=m&&(m[1]||'overview');return (key==='classes'?'school':key==='feedback'?'homework':studioGroupKeys.includes(key)?key:key==='loyalty'||key==='referrals'||key==='campaigns'?'overview':null)};
 const studioIcon=key=>'<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+({
  overview:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
  school:'<path d="M12 5v15M3 4h4a5 5 0 0 1 5 4 5 5 0 0 1 5-4h4v15h-4a5 5 0 0 0-5 2 5 5 0 0 0-5-2H3z"/>',
@@ -1227,9 +1227,9 @@ function mountStudioAttention(root,user){
  const labels={
   payment_review:[t('Payments requiring reconciliation','Pagos que requieren conciliación'),'payments','#studioPaymentHeading'],
   orders_pending:[t('Purchase requests awaiting verification','Pedidos pendientes de verificación'),'business','#studioPurchaseHeading'],
-  homework_pending:[t('Homework awaiting feedback','Tareas pendientes de comentarios'),'feedback','#studioHomeworkHeading'],
-  homework_reviewed:[t('Reviewed homework awaiting approval','Tareas revisadas pendientes de aprobación'),'feedback','#studioHomeworkHeading'],
-  mentorship_paid:[t('Paid mentorship requests awaiting review','Mentorías pagadas pendientes de revisión'),'feedback','#adminMentorshipQueue'],
+  homework_pending:[t('Homework awaiting feedback','Tareas pendientes de comentarios'),'homework','#studioHomeworkHeading'],
+  homework_reviewed:[t('Reviewed homework awaiting approval','Tareas revisadas pendientes de aprobación'),'homework','#studioHomeworkHeading'],
+  mentorship_paid:[t('Paid mentorship requests awaiting review','Mentorías pagadas pendientes de revisión'),'mentorship','#adminMentorshipQueue'],
   payment_cases:[t('Open payment review cases','Casos de pago abiertos'),'system','[data-studio-attention="payment_cases"]'],
   privacy_requests:[t('Account closure requests','Solicitudes de cierre de cuenta'),'students','#studioPrivacyHeading'],
   mail_failed:[t('Failed email deliveries','Envíos de correo fallidos'),'system','.admin-mail-health']
@@ -1338,16 +1338,15 @@ function organizeAdminStudio(root,defaultGroup='overview'){
  const groups=[
   ['overview',t('Overview','Resumen')],
   ['courses',t('Courses','Cursos')],
-  ['school',t('Lessons','Clases')],
-  ['classes',t('Classes','Clases')],
+  ['school',t('Video lessons','Videoclases')],
+  ['homework',t('Homework','Tareas')],
+  ['certificates',t('Certificates','Certificados')],
   ['students',t('Students','Alumnas')],
-  ['feedback',t('Feedback','Comentarios')],
+  ['mentorship',t('Mentorship','Mentoría')],
   ['business',t('Orders','Pedidos')],
   ['payments',t('Payments','Pagos')],
   ['analytics',t('Analytics','Análisis')],
   ['marketing',t('Promo codes','Códigos promocionales')],
-  ['loyalty',t('Loyalty','Fidelidad')],
-  ['referrals',t('Referrals','Referidos')],
   ['bundles',t('Bundles','Paquetes')],
   ['waitlist',t('Waitlist','Lista de espera')],
   ['website',t('Website','Sitio web')],
@@ -1355,16 +1354,16 @@ function organizeAdminStudio(root,defaultGroup='overview'){
  ];
  const category=heading=>{
   const h=heading.toLowerCase();
-  if(/homework|mentorship review|mentorship queue/.test(h))return 'feedback';
+  if(/mentorship/.test(h))return 'mentorship';if(/homework/.test(h))return 'homework';if(/certificate/.test(h))return 'certificates';
   if(/student directory|give a student|certificate|closure|privacy/.test(h))return 'students';
   if(/purchase requests/.test(h))return 'business';
   if(/payment|commercial launch|mail health/.test(h))return 'system';
-  if(/loyalty/.test(h))return 'loyalty';if(/referral/.test(h))return 'referrals';if(/3\+1|bundle/.test(h))return 'bundles';if(/waitlist/.test(h))return 'waitlist';if(/promo codes/.test(h))return 'marketing';
+  if(/3\+1|bundle/.test(h))return 'bundles';if(/waitlist/.test(h))return 'waitlist';if(/promo codes/.test(h))return 'marketing';
   if(/analytics/.test(h))return 'analytics';
   if(/faq and policies|public media|page content|editorial|website|site copy/.test(h))return 'website';
   if(/staff assignments|security|recovery|backup|operations|infrastructure|two.factor|authenticator/.test(h))return 'system';
   if(/add a course|edit courses|guru terms/.test(h))return 'courses';
-  if(/bundle|mentorship.*(?:package|offer)/.test(h))return 'classes';
+  if(/bundle/.test(h))return 'bundles';
   if(/course|lesson|material|readiness/.test(h))return 'school';
   return 'overview';
  };
@@ -1408,14 +1407,14 @@ function organizeAdminStudio(root,defaultGroup='overview'){
  root._activateStudio=activate;
  const navItems=nav.querySelector('.studio-nav-items');
  if(!navItems.childElementCount){
-  const education=new Set(['courses','school','classes']),sales=new Set(['business','payments','analytics']),marketing=new Set(['marketing','loyalty','referrals','bundles','waitlist']);
+  const education=new Set(['courses','school','homework','certificates']),sales=new Set(['business','payments','analytics']),marketing=new Set(['marketing','bundles','waitlist']);
   const createFamily=(label,key)=>{const details=document.createElement('details');details.className='studio-nav-family';details.innerHTML='<summary>'+studioIcon(key)+'<span>'+esc(label)+'</span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="studio-nav-children"></div>';details.open=root.dataset.activeGroup==='overview'||(key==='school'?education:key==='marketing'?marketing:sales).has(root.dataset.activeGroup);navItems.append(details);return details.querySelector('.studio-nav-children')};
   let edu,commerce,market;
   for(const [key,label] of groups){
    if(key==='courses')edu=createFamily(t('Education','Educación'),'school');
    if(key==='business')commerce=createFamily(t('Sales','Ventas'),'business');
    if(key==='marketing')market=createFamily(t('Marketing','Marketing'),'marketing');
-   const control=document.createElement('button');control.type='button';control.innerHTML=studioIcon(key==='courses'||key==='classes'?'school':key==='feedback'?'students':key==='payments'||key==='analytics'||marketing.has(key)?'business':key)+'<span>'+esc(label)+'</span>';control.dataset.studioTab=key;control.setAttribute('aria-controls','studio-'+key);
+   const control=document.createElement('button');control.type='button';control.innerHTML=studioIcon(education.has(key)?'school':key==='mentorship'?'students':key==='payments'||key==='analytics'||marketing.has(key)?'business':key)+'<span>'+esc(label)+'</span>';control.dataset.studioTab=key;control.setAttribute('aria-controls','studio-'+key);
    control.addEventListener('click',()=>root._activateStudio(key,{focus:true,scroll:true}));(education.has(key)?edu:sales.has(key)?commerce:marketing.has(key)?market:navItems).append(control);
   }
  }
@@ -1445,7 +1444,7 @@ function mountPageEditing(){
  if(route===''||route==='shop'||route==='mentorship'||route==='course'||route==='course/legwork-lab')add(t('Images and media','Imágenes y medios'),'website','media-'+(page||'shop'));
  if(route===''||route==='courses')add(t('Website links','Enlaces del sitio'),'website','media-school');
  if(page||route==='shop')add(t('FAQ','Preguntas frecuentes'),'website','faq-'+(page||'shop'));
- if(route==='mentorship')add(t('Prices and packages','Precios y paquetes'),'classes','mentorship');
+ if(route==='mentorship')add(t('Prices and packages','Precios y paquetes'),'mentorship','mentorship');
  if(route==='courses'||route==='shop')add(t('Courses and lessons','Cursos y clases'),'school','catalog');
  if(route==='shop')add(t('Add lesson','Añadir clase'),'school','new-lesson');
  if(route==='course'||route.startsWith('course/')){const c=courseByRoute(route);if(c)add(t('Edit course','Editar curso'),'courses','course-'+Number(c.id))}
@@ -1469,7 +1468,7 @@ function focusStudioTarget(root){
  else if(/^faq-(home|course|shop|mentorship)$/.test(edit)||/^policy-(privacy|terms|refunds)$/.test(edit)){target=root.querySelector('[data-doc-key]');selectValue=edit.startsWith('policy-')?edit.slice(7):edit}
  else if(/^media-(home|course|shop|mentorship|school)$/.test(edit)){target=root.querySelector('#adminMediaSearch');selectValue=edit.slice(6)+'_'}
  else if(edit==='media')target=root.querySelector('#adminMediaSearch');
- else if(edit==='mentorship')target=root.querySelector('.admin-mentor-offers');
+ else if(edit==='mentorship')target=root.querySelector('#adminMentorshipQueue');
  else if(edit==='catalog')target=root.querySelector('#adminLessonEditor');
  else if(edit==='bundles')target=root.querySelector('#studioBundles');
  else if(edit==='new-lesson')target=root.querySelector('[data-studio-add-lesson]');
@@ -1527,13 +1526,9 @@ async function renderAdminPanel(mount,user){try{const a=await api('/admin/overvi
   ['Overview revenue',()=>commerceTool('overviewRevenue')],
   ['Business analytics',()=>commerceTool('analytics')],
   ['Promo codes',()=>commerceTool('promos')],
-  ['Referrals',()=>marketingTool('referrals')],
-  ['Loyalty points',()=>marketingTool('loyalty')],
-  ['Staff assignments',()=>schoolTool('staff')],
   ['Guru terms',()=>schoolTool('guruTerms')],
   ['Payment cases',()=>schoolTool('paymentCases')],
   ['Mentorship queue',()=>adminMentorshipQueuePanel()],
-  ['Mentorship offers',()=>adminMentorshipOffersPanel()],
   ['Course and lesson editors',()=>adminExtras(a)],
   ['Material readiness',()=>renderAdminContentReadiness(a)],
   ['Catalog history',()=>mountCatalogHistory(mount)],
@@ -1562,7 +1557,7 @@ async function renderAdminPanel(mount,user){try{const a=await api('/admin/overvi
   ['Operations',()=>adminOperationsPanel()],
   ['Two-factor authentication',()=>adminMfaPanel()]
  ];
- const panelGroupFor=name=>({'Student directory':'students','Orders':'business','Overview revenue':'overview','Business analytics':'analytics','Promo codes':'marketing','Referrals':'referrals','Loyalty points':'loyalty','Staff assignments':'system','Guru terms':'courses','Payment cases':'system','Mentorship queue':'feedback','Mentorship offers':'classes','Course and lesson editors':'school','Material readiness':'school','Catalog history':'school','Lesson content':'school','Private PDFs':'school','Bundles':'bundles','Waitlist':'waitlist','Commercial launch':'system','Payment status':'payments','Mail health':'system','Certificates':'students','Page content':'website','FAQ and policies':'website','Public media':'website','Privacy':'students','Security':'system','Content protection':'system','Recovery':'system','Portable backup':'system','Operations':'system','Two-factor authentication':'system'})[name]||'overview';
+ const panelGroupFor=name=>({'Student directory':'students','Orders':'business','Overview revenue':'overview','Business analytics':'analytics','Promo codes':'marketing','Guru terms':'courses','Payment cases':'system','Mentorship queue':'mentorship','Course and lesson editors':'school','Material readiness':'school','Catalog history':'school','Lesson content':'school','Private PDFs':'school','Bundles':'bundles','Waitlist':'waitlist','Commercial launch':'system','Payment status':'payments','Mail health':'system','Certificates':'certificates','Page content':'website','FAQ and policies':'website','Public media':'website','Privacy':'system','Security':'system','Content protection':'system','Recovery':'system','Portable backup':'system','Operations':'system','Two-factor authentication':'system'})[name]||'overview';
  const pending=panels.slice();
  while(pending.length){
   if(mount!==$('#adminMount')||state.user!==user||state.tab!=='admin')return false;
@@ -1854,30 +1849,9 @@ function mentorRecommendationFields(m){
 }
 async function adminMentorshipQueuePanel(){
  const root=$('#adminMentorshipQueue');if(!root)return;
- const status=state.mentorQueueStatus||'all',page=Number(state.mentorQueuePage)||0,limit=15;
- const data=await api('/admin/mentorship-queue?status='+encodeURIComponent(status)+'&limit='+limit+'&offset='+(page*limit));
- if(root!==$('#adminMentorshipQueue')||status!==(state.mentorQueueStatus||'all')||page!==(Number(state.mentorQueuePage)||0))return;
- const filter=['all','paid','awaiting_payment','answered','cancelled'].map(x=>
-  '<button class="btn btn-small '+(status===x?'btn-dark':'btn-outline')+'" type="button" data-mentor-status="'+x+'">'+x.replaceAll('_',' ').toUpperCase()+' · '+Number(data.totals?.[x]||0)+'</button>').join('');
- const rows=(data.requests||[]).map(m=>'<div class="item-row"><p class="eyebrow">'+esc(m.package)+' · '+esc(m.email)+' · '+esc(m.status)+'</p>'+
-  '<p><strong>'+esc(m.name||'Student')+'</strong> · request #'+m.id+'</p>'+
-  (m.order_id?'<p class="meta"><strong>Quoted order #'+m.order_id+'</strong> · '+(m.quoted_price_cents/100).toFixed(2)+' USD · '+m.turnaround_business_days+' business days · '+esc(m.order_status||'pending')+'</p>':'<p class="meta">Unquoted request; price and deadline to be confirmed manually</p>')+
-  (m.payment_review_required?'<p class="notice">Payment requires reconciliation. Do not send feedback until cleared.</p>':'')+
-  '<p class="description">'+esc(m.goals||'No goals provided')+'</p>'+
-  (m.experience?'<p class="description"><b>Experience:</b> '+esc(m.experience)+'</p>':'')+
-  (m.instagram?'<p class="description"><b>Instagram:</b> '+esc(m.instagram)+'</p>':'')+
-  (m.training_frequency?'<p class="description"><b>Training frequency:</b> '+esc(m.training_frequency)+'</p>':'')+
-  (m.teaching?'<p class="description"><b>Teaching:</b> '+esc(m.teaching)+'</p>':'')+
-  '<p><a href="'+esc(m.video_url)+'" target="_blank" rel="noopener noreferrer">Open private video link in a new tab</a></p>'+
-  (m.status==='awaiting_payment'?'<button type="button" class="btn btn-outline btn-small" data-pay="'+m.id+'">MARK PAYMENT VERIFIED (AFTER CHECKING)</button>':
-   ['paid','answered'].includes(m.status)&&!m.payment_review_required?'<form class="form" data-feedback="'+m.id+'"><label>Private teacher feedback<textarea class="field" name="feedback" rows="4" required>'+esc(m.feedback||'')+'</textarea></label>'+mentorRecommendationFields(m)+'<button type="submit" class="btn btn-small btn-red">'+(m.status==='answered'?'UPDATE FEEDBACK':'SEND PRIVATE FEEDBACK')+'</button></form>':'')+
-  '</div>').join('');
- root.innerHTML='<p class="description">These requests are private. Payment verification must be done independently; no card is charged from this screen.</p>'+
-  '<div class="row mentor-queue-filters" role="group" aria-label="Mentorship status">'+filter+'</div>'+
-  '<div class="stack">'+(rows||'<p class="empty">No requests in this filter.</p>')+'</div>'+
-  '<div class="row mentor-queue-paging"><button class="btn btn-outline btn-small" type="button" data-mentor-page="'+(page-1)+'" '+(page?'':'disabled')+'>PREVIOUS</button>'+
-  '<span>Page '+(page+1)+' · '+Number(data.count||0)+' requests</span>'+
-  '<button class="btn btn-outline btn-small" type="button" data-mentor-page="'+(page+1)+'" '+(data.has_more?'':'disabled')+'>NEXT</button></div>';
+ const {mountMentorshipWorkspace}=await import('./admin-mentorship-workspace.js?v=20261208-stage11');
+ if(root!==$('#adminMentorshipQueue'))return;
+ await mountMentorshipWorkspace(root,{state,api,esc,t,notice,askConfirmation});
 }
 
 function adminMaterialRows(materials){
@@ -2103,6 +2077,7 @@ async function init(){
  ]);
  const data=results.map(r=>r.status==='fulfilled'?r.value:null);
  state.user=data[0]?.user||null;
+ state.features=data[0]?.features||{};
  state.courses=Array.isArray(data[1]?.courses)?data[1].courses:[];
  state.lessons=Array.isArray(data[2]?.lessons)?data[2].lessons:[];
  state.bundles=Array.isArray(data[3]?.bundles)?data[3].bundles:[];
