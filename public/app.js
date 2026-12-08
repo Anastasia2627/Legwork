@@ -1196,7 +1196,7 @@ const lessonPreviewMarkup='<section class="admin-lesson-preview" data-preview-ro
  '<p class="admin-preview-note">Preview only. Video playback, ownership and access are checked separately. Save the lesson to publish these changes.</p></section>';
 async function commerceTool(name){const root=$('#adminMount'),user=state.user;const {studioCommerce}=await import('./admin-commerce.js?v=20261208-compact-sales');if(!root||root!==$('#adminMount')||user!==state.user||state.tab!=='admin')return;return studioCommerce({api,esc,t,money,notice,state,askConfirmation,root})[name]();}
 async function marketingTool(name){const root=$('#adminMount'),user=state.user;const {studioMarketing}=await import('./admin-marketing.js?v=20261208-compact-marketing');if(!root||root!==$('#adminMount')||user!==state.user||state.tab!=='admin')return;return studioMarketing({api,esc,t,notice,state,askConfirmation,root})[name]();}
-const schoolToolsModule=()=>import('./admin-school-tools.js?v=20261208-compact-students');
+const schoolToolsModule=()=>import('./admin-school-tools.js?v=20261208-profile-ux');
 async function schoolTool(name){const root=$('#adminMount'),user=state.user;const {schoolTools}=await schoolToolsModule();if(!root||root!==$('#adminMount')||user!==state.user||state.tab!=='admin')return;return schoolTools({api,esc,t,money,notice,state,askConfirmation,root})[name]();}
 // Existing course/lesson edits and excluded creation fields are never written to browser storage.
 const guardedEditorSelector='form[data-course-edit],form[data-lesson-full],#lessonForm,form[data-homework-review],form[data-editor-page],#studioGeneralForm';
@@ -2128,7 +2128,7 @@ async function adminExtras(a){
  }
  const bulk=root.querySelector('#adminLessonBulkForm');if(bulk){displayUsdPrices(bulk,['price']);bulk.elements.price.closest('label').firstChild.textContent=loc('Price (USD)','Precio (USD)','Ціна (USD)');}
  updateAdminBulkSelection();
- const {mountHomeworkWorkspace}=await import('./admin-homework-workspace.js?v=20261208-soft11');
+ const {mountHomeworkWorkspace}=await import('./admin-homework-workspace.js?v=20261208-review-ux');
  if(!root.isConnected)return;
  const panel=document.createElement('section');panel.id='studioHomeworkHeading';root.append(panel);
  await mountHomeworkWorkspace(panel,{api,esc,t,state,notice,askConfirmation,courses:a.courses||[],lessons:a.lessons||[]});
@@ -2159,7 +2159,7 @@ function mentorRecommendationFields(m){
 }
 async function adminMentorshipQueuePanel(){
  const root=$('#adminMentorshipQueue');if(!root)return;
- const {mountMentorshipWorkspace}=await import('./admin-mentorship-workspace.js?v=20261208-soft12');
+ const {mountMentorshipWorkspace}=await import('./admin-mentorship-workspace.js?v=20261208-review-ux');
  if(root!==$('#adminMentorshipQueue'))return;
  await mountMentorshipWorkspace(root,{state,api,esc,t,notice,askConfirmation});
 }
