@@ -648,6 +648,8 @@ test('Spanish public catalog retains its language across direct navigation and m
  await expect(page).toHaveTitle('Clases de baile en línea | Legwork');
  await expect(page.locator('link[rel=alternate][hreflang=es]')).toHaveAttribute('href',/\/es\/shop$/);
  await page.locator('#langBtn').click();
+ await expect(page.locator('html')).toHaveAttribute('lang','uk');
+ await page.locator('#langBtn').click();
  await expect(page).toHaveURL(/\/shop$/);
  await expect(page.locator('html')).toHaveAttribute('lang','en');
  await expect(page).toHaveTitle('Online Dance Classes & Bundles | Legwork');
