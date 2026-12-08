@@ -15,3 +15,6 @@ Follow-up: seeded commerce test added using the existing isolated fixture. Missi
 
 ## Batch 4 — mobile catalog redesign after actual user screenshot
 Removed equipment from the compact product card (Any support is an equipment field); primary product actions use compact cart/arrow controls on mobile, accessible names retained; bookmarks moved to same action row. Compact typography and narrower neutral fallback artwork, hidden redundant header Bag label. Public catalog exposes only a thumbnail-available flag, not video IDs. Server fetches fixed YouTube JPEG origin by validated video ID, only for published lessons in active courses, no redirect or upstream headers, bounded request/cache; manual artwork takes precedence. Production thumbnail success remains unverified; no actual video IDs exported, no access/payment changes.
+
+## Batch 5 — public catalog chrome
+Removed the public owner editing strip. Admin account opens Studio directly. Removed literal plus prefixes where shared icon rendering supplies the glyph. Consolidated the catalog header, search/filter, free-class category, sort/view, finder, and profile icon. Catalog promotional hero media is no longer displayed on this compact page. Existing filters and draft creation remain available. Production visual verification pending.

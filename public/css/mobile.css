@@ -378,3 +378,60 @@ form[aria-busy="true"] button:disabled,button[aria-busy="true"]{cursor:progress}
  .is-public-product .quick-preview-toggle{border:0;min-height:44px;padding:4px 2px}
 }
 @media(max-width:360px){.shop-results-grid:not(.is-list){grid-template-columns:minmax(0,1fr)}}
+
+/* Public catalog chrome: intentionally quiet, compact and shared across viewports. */
+.header #accountLink::before,.header #accountLink::after{content:none!important;display:none!important}
+.header #cartCount[hidden]{display:none!important}
+.header #accountLink{overflow:visible}
+.header #cartLabel,.shop-sort-label .sr-only{position:absolute!important;width:1px!important;height:1px!important;margin:-1px!important;padding:0!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;clip-path:inset(50%)!important;white-space:nowrap!important;border:0!important}
+.shop-heading{padding:26px max(20px,5vw) 16px;background:var(--surface)}
+.shop-heading .public-hero-backdrop{display:none}
+.shop-heading .shop-title-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.shop-heading .shop-title-row h1{font:800 clamp(32px,4vw,52px)/1.1 var(--font-display);margin:0;letter-spacing:-.025em}
+.shop-heading .shop-create-lesson{flex:none;min-height:38px;padding:8px 12px;border:0;background:var(--brand-soft);color:var(--brand-primary);font:600 13px/1.2 var(--font-body)}
+.catalog-search-field{display:flex;align-items:center;flex:1 1 auto;min-width:0;position:relative}
+.catalog-search-field #shopSearch{width:100%;padding:10px 48px 10px 12px;border:1px solid var(--border);border-radius:8px;background:var(--workspace-canvas)}
+.catalog-search-field #shopSearchApply{position:absolute;inset-inline-end:1px;top:0;background:transparent;color:var(--text-primary);border:0;border-radius:6px;box-shadow:none}
+.shop-search-row #shopFiltersToggle{flex:0 0 44px;width:44px;min-width:44px;min-height:44px;padding:0;justify-content:center;border:0;background:var(--workspace-canvas);border-radius:8px}
+.shop-category-links .catalog-free-start{display:inline-flex;flex:none;min-width:0;margin:0;padding:0;border:0}
+.shop-category-links .catalog-free-start a{background:var(--brand-soft);color:var(--brand-primary);gap:5px}
+.shop-category-links .catalog-free-start small{font-size:11px}
+.shop-catalog-tools .shop-sort-label{min-width:0;flex:none;gap:0}
+.shop-catalog-tools .shop-sort-label select{border:0;border-radius:6px;background:var(--workspace-canvas);font:600 12px/1.3 var(--font-body);padding:8px 6px;min-width:0}
+.shop-catalog-tools .shop-view-toggle{gap:2px;border:0;border-radius:8px;background:var(--workspace-canvas);padding:2px}
+.shop-catalog-tools .shop-view-toggle button{border:0;background:transparent;color:var(--text-readable)}
+.shop-catalog-tools .shop-view-toggle button[aria-pressed=true]{background:var(--surface);color:var(--brand-primary)}
+.catalog-finder{border:0;padding:0;margin:0 0 12px}
+.catalog-finder summary{font:500 13px/1.4 var(--font-body);color:var(--text-readable);min-height:36px;display:flex;gap:8px;align-items:center;list-style:none}
+.catalog-finder summary::-webkit-details-marker{display:none}
+.catalog-finder summary::before{content:"";display:block;width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);flex:none}
+.catalog-finder[open] summary::before{transform:rotate(45deg)}
+.catalog-finder[open] .catalog-finder-form{padding:6px 0 14px}
+@media(max-width:760px){
+ .header,body:has(.home-hero) .header{min-height:calc(56px + env(safe-area-inset-top,0px));height:auto;padding:calc(6px + env(safe-area-inset-top,0px)) max(10px,env(safe-area-inset-right,0px)) 6px max(10px,env(safe-area-inset-left,0px));gap:2px}
+ .header .logo{flex:1 1 auto;min-width:0;font:800 clamp(14px,4vw,19px)/1 var(--font-logo);letter-spacing:-.015em;white-space:normal}
+ .header .logo span{display:inline}
+ .header .actions{flex:none;gap:0;margin:0}
+ .header #menuBtn,.header #cartBtn,.header #accountLink,.header #langBtn.language-select{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;position:relative;flex:0 0 44px;width:44px;min-width:44px;max-width:44px;height:44px;min-height:44px;padding:0;margin:0;border:0;border-radius:6px;background:transparent;color:var(--text-primary)}
+ .header #langBtn.language-select{font:600 12px/1.2 var(--font-body);appearance:none;text-align:center}
+ .header #menuBtn svg,.header #cartBtn svg,.header #accountLink svg{width:22px;height:22px;flex:none}
+ .header #cartCount{position:absolute;top:4px;right:2px;min-width:14px;min-height:14px;border-radius:10px;padding:1px 3px;font:700 10px/12px var(--font-body);color:var(--surface);background:var(--brand-primary);text-align:center}
+ .header #accountLabel{position:absolute!important;width:1px!important;height:1px!important;margin:-1px!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap!important}
+ .header #nav.open{top:100%;padding:8px 16px 16px;box-shadow:0 8px 16px #2021240c}
+ .shop-heading{padding:18px var(--mobile-gutter) 10px;background:var(--surface)}
+ .shop-heading .shop-title-row h1{font-size:32px;margin:0}
+ .shop-heading .shop-create-lesson{min-height:44px;padding:7px 10px;font-size:12px}
+ .shop-catalog{padding-top:8px}
+ .shop-search-row{flex-wrap:nowrap;gap:6px}
+ .catalog-search-field #shopSearch{font-size:16px;min-height:44px}
+ .shop-category-links{gap:5px;padding:9px 0 5px}
+ .shop-category-links a{min-height:40px;padding:7px 11px}
+ .shop-catalog-tools{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px;align-items:center;border:0;padding:5px 0;margin:0 0 3px}
+ .shop-catalog-count{font:500 11px/1.3 var(--font-body);white-space:normal;min-width:0}
+ .shop-catalog-tools .shop-sort-label select{font-size:14px;min-height:44px;max-width:132px}
+ .shop-catalog-tools .shop-view-toggle{padding:0;gap:0}
+ body .shop-catalog-tools .shop-view-toggle button[data-action-icon-mode=compact]{border:0;min-width:44px!important;width:44px!important;min-height:44px!important}
+ .catalog-finder{margin-bottom:8px}
+ .catalog-finder summary{min-height:40px}
+}
+@media(max-width:360px){.header .logo{font-size:14px}.header .logo span{display:block}.shop-catalog-tools{grid-template-columns:minmax(0,1fr) auto}.shop-catalog-tools .shop-view-toggle{grid-column:2;grid-row:2;justify-self:end}.shop-catalog-tools .shop-sort-label{grid-column:2;grid-row:1}.shop-catalog-tools .shop-catalog-count{grid-row:1/3}}

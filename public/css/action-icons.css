@@ -114,3 +114,5 @@ body .cart-item .cart-remove[data-action-icon]:hover{color:var(--brand-primary,#
  body .is-public-product .catalog-card-actions :is(button,a.btn)[data-action-icon]:not([hidden]){display:inline-flex!important;align-items:center;justify-content:center;font-size:0!important;line-height:0!important;width:44px!important;min-width:44px!important;max-width:44px!important;height:44px;min-height:44px!important;padding:0!important;flex:none;white-space:nowrap!important}
  body .is-public-product .catalog-card-actions :is(button,a.btn)[data-action-icon]::before{width:19px;height:19px;margin:0}
 }
+
+body .catalog-search-field #shopSearchApply[data-action-icon]{border:0;background:transparent;color:var(--text-primary);width:44px!important;min-width:44px!important;max-width:44px!important;min-height:44px!important}

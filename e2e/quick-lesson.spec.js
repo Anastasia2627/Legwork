@@ -8,6 +8,9 @@ test('Only administrators see quick lesson creation and drafts use validated ser
  await page.goto('/#/shop');await expect(page.locator('.shop-heading h1')).toBeVisible();
  await expect(page.locator('#quickAddLesson')).toHaveCount(0);
  user={id:10,name:'Sveta',role:'admin'};await page.reload();
+ await expect(page.locator('.page-edit-bar')).toHaveCount(0);
+ await expect(page.locator('#accountLink')).toHaveAttribute('href','#/admin/overview');
+ await expect(page.locator('#quickAddLesson')).toHaveText('Add lesson');
  await page.locator('#quickAddLesson').click();
  const dialog=page.locator('#quickLessonDialog'),form=dialog.locator('form');
  await expect(dialog).toBeVisible();
