@@ -78,7 +78,7 @@ test('Existing lesson editor shows preview without fetching a protected video',a
  await expect(form.locator('.studio-unsaved-status')).toBeVisible();
  page.once('dialog',dialog=>dialog.accept());
  await page.reload();
- await page.locator('[data-tab="admin"]').click();
+ await expect(page).toHaveURL(/#\/admin\/school$/);
  await page.locator('[data-studio-tab="school"]').click();
  await page.locator('#adminLessonSearch').fill('Knee Circle');
  const rowAfter=page.locator('#adminLessonList .admin-edit-lesson:visible').first();

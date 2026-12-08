@@ -72,7 +72,7 @@ test('Admin sign-in opens staff dashboard',async({page})=>{
  await expect(page).toHaveURL(/#\/account/);
  await page.locator('[data-tab="admin"]').click();
  await page.locator('[data-studio-tab="students"]').click();
- await expect(page.locator('.cabinet-main')).toContainText('ADMIN STUDIO');
+ await expect(page.locator('.admin-workspace')).toBeVisible();
  await expect(page.locator('#adminMount')).toContainText('GURU HOMEWORK REVIEW QUEUE');
 });
 
@@ -148,6 +148,7 @@ test('Certificate verification and staff issuance controls appear in the interfa
  await page.locator('[data-studio-tab="students"]').click();
  await expect(page.locator('#adminMount')).toContainText('COURSE CERTIFICATES');
  await expect(page.locator('#adminMount')).toContainText('ISSUED CERTIFICATES');
+ await page.locator('.studio-owner-settings').click();
  await page.locator('.cabinet-nav [data-tab="achievements"]').click();
  await expect(page.locator('.cabinet-main')).toContainText('COURSE CERTIFICATES');
 });
@@ -170,7 +171,7 @@ test('Admin can edit mentorship copy in English without changing Spanish',async(
  await page.goto('/#/mentorship');
  await expect(page.locator('.ref-mentor-hero h1')).toHaveText('PERSONAL DANCE VIDEO REVIEW');
  await expect(page).toHaveTitle('Personal Mentorship · Legwork School');
- await page.locator('#langBtn').click();
+ await page.locator('#langBtn').selectOption('es');
  await expect(page.locator('.ref-mentor-hero h1')).toContainText('RECIBE COMENTARIOS');
  await expect(page).toHaveTitle('Mentoría | Svitlana Yurchak');
 });
@@ -179,7 +180,7 @@ test('English and Spanish interface is reversible in catalog, footer and cart',a
  await page.goto('/#/shop');
  await expect(page.locator('#filterLevel option').nth(1)).toHaveText('Beginner');
  await expect(page.locator('footer')).toContainText('Online dance education');
- await page.locator('#langBtn').click();
+ await page.locator('#langBtn').selectOption('es');
  await expect(page.locator('html')).toHaveAttribute('lang','es');
  await expect(page.locator('h1')).toContainText('CLASES');
  await expect(page.locator('#filterLevel option').nth(1)).toHaveText('Principiante');
@@ -189,12 +190,12 @@ test('English and Spanish interface is reversible in catalog, footer and cart',a
  await page.locator('#cartBtn').click();
  await expect(page.locator('#cartDrawer')).toContainText('Tu cesta está vacía');
  await page.locator('#closeCart').click();
- await page.locator('#langBtn').click();
+ await page.locator('#langBtn').selectOption('uk');
  await expect(page.locator('html')).toHaveAttribute('lang','uk');
  await expect(page.locator('h1')).toContainText('УРОКИ');
  await expect(page.locator('#filterLevel option').nth(1)).toHaveText('Початковий');
  await expect(page.locator('#filterLevel option').nth(1)).toHaveAttribute('value','Beginner');
- await page.locator('#langBtn').click();
+ await page.locator('#langBtn').selectOption('en');
  await expect(page.locator('html')).toHaveAttribute('lang','en');
  await expect(page.locator('#filterLevel option').nth(1)).toHaveText('Beginner');
  await expect(page.locator('footer')).toContainText('Online dance education');
@@ -202,7 +203,7 @@ test('English and Spanish interface is reversible in catalog, footer and cart',a
 });
 test('Spanish sign-in feedback does not reveal authentication details',async({page})=>{
  await page.goto('/#/login');
- await page.locator('#langBtn').click();
+ await page.locator('#langBtn').selectOption('es');
  await expect(page.locator('html')).toHaveAttribute('lang','es');
  await page.locator('#authForm [name="email"]').fill('unknown@example.test');
  await page.locator('#authForm [name="password"]').fill('DefinitelyWrong123456');

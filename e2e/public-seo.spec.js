@@ -8,10 +8,10 @@ test('Direct editorial routes expose localized canonical metadata and crawlable 
  await expect(page.locator('link[hreflang="en"]')).toHaveAttribute('href',/\/$/);
  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content','noindex,nofollow');
  await expect(page.locator('#nav a[data-i18n="mentorship"]')).toHaveAttribute('href','/es/mentorship');
- await page.locator('#langBtn').click();
+ await page.locator('#langBtn').selectOption('uk');
  await expect(page.locator('html')).toHaveAttribute('lang','uk');
  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content','noindex,nofollow');
- await page.locator('#langBtn').click();
+ await page.locator('#langBtn').selectOption('en');
  await expect(page).toHaveURL(/\/$/);
  await expect(page.locator('html')).toHaveAttribute('lang','en');
  await page.goto('/courses');
