@@ -38,6 +38,8 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
  const l=model.lesson,course=model.course,lessons=model.syllabus;
  const showSyllabus=course.tier!=='none'&&lessons.length>1;
  const guru=course.tier==='guru';
+ const freeLesson=l.free===true&&course.tier==='none'&&/\(Free Demo\)\s*$/i.test(l.title);
+ const displayTitle=freeLesson?l.title.replace(/\s*\(Free Demo\)\s*$/i,''):l.title;
  practice?.visit('studied',Number(l.id));practice?.activity?.record('opened',Number(l.id));
  const index=lessons.findIndex(x=>x.id===l.id);
  const accessible=lessons.filter(x=>x.accessible);
@@ -63,7 +65,7 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
   '<span class="study-lesson-thumb">'+(row.cover_url?'<img src="'+htmlEscape(row.cover_url)+'" alt="" loading="lazy">':'')+'</span><span class="study-check" aria-label="'+(row.completed?label('Completed','Completada'):row.accessible?label('To complete','Por completar'):label('Locked','Bloqueada'))+'">'+(row.completed?icon('check',14):row.accessible?String(lessons.indexOf(row)+1):icon('lock',14))+'</span>'+
   '<span class="study-row-title"><b>'+htmlEscape(row.title)+'</b><small>'+durationLabel(row.duration)+' · '+htmlEscape(row.kind)+'</small></span></a>'
  }).join('');
- const metadata='<span class="study-meta-line">'+[l.level?translateText(l.level,lang):'',durationLabel(l.duration),l.equipment?translateText(l.equipment,lang):''].filter(Boolean).map(htmlEscape).join(' · ')+'</span>';
+ const metadata='<span class="study-meta-line">'+[l.level?translateText(l.level,lang):'',Number(l.duration)>0?durationLabel(l.duration):'',l.equipment?translateText(l.equipment,lang):''].filter(Boolean).map(htmlEscape).join(' · ')+'</span>';
  const videoList=(entries,kind)=>{
   if(!Array.isArray(entries)||!entries.length)return '';
   return '<div class="study-video-grid">'+entries.map((video,i)=>'<article class="study-video-card"><div class="study-video-host study-video-trigger" data-study-video="'+kind+'-'+i+'"><button type="button" class="study-play-button" aria-label="'+htmlEscape(label('Play ','Reproducir ')+video.title)+'">'+icon('play',18)+'<span>'+label('Play video','Reproducir vídeo')+'</span></button></div><h3>'+htmlEscape(video.title)+'</h3></article>').join('')+'</div>';
@@ -84,7 +86,7 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
  '<article class="study-content">'+
  '<p class="eyebrow">'+(showSyllabus?label('Lesson','Clase')+' '+(index+1)+' / '+lessons.length+' · ':'')+'</p>'+
  (showSyllabus?'<div class="study-mobile-progress"><span data-study-progress-label>'+done+' / '+accessible.length+' '+label('lessons completed','clases completadas')+'</span><div class="progress-bar" role="progressbar" aria-label="'+label('Course progress','Progreso del curso')+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+percent+'"><i style="width:'+percent+'%"></i></div></div>':'')+
- '<h1 class="study-title">'+htmlEscape(l.title)+'</h1><div class="study-meta">'+metadata+'<span class="study-current-state'+(l.completed?' is-complete':'')+'">'+(l.completed?label('Completed','Completada'):label('To complete','Por completar'))+'</span></div>'+
+ '<div class="study-lesson-heading">'+(freeLesson?'<span class="study-demo-label">'+(lang==='uk'?'Безкоштовний урок':label('Free lesson','Clase gratis'))+'</span>':'')+'<h1 class="study-title">'+htmlEscape(displayTitle)+'</h1><div class="study-meta">'+metadata+(!freeLesson?'<span class="study-current-state'+(l.completed?' is-complete':'')+'"'+(l.completed?'':' hidden')+'>'+label('Completed','Completada')+'</span>':'')+'</div></div>'+
  '<div class="study-practice-actions"><div class="study-practice-tools"><button type="button" class="btn btn-outline btn-small" id="studyRepeat" aria-pressed="'+Boolean(practice?.has('review',Number(l.id)))+'">'+icon(practice?.has('review',Number(l.id))?'check':'refresh-cw',16)+(practice?.has('review',Number(l.id))?label('Marked for repeat','Marcada para repasar'):label('Repeat later','Repasar después'))+'</button></div></div>'+
  intro+prep+main+tasks+
 '<section class="study-materials"><p class="eyebrow">'+label('STUDY MATERIALS','MATERIALES')+'</p><h2>'+label('Lesson PDF notes','Guías de esta clase')+'</h2>'+
@@ -100,7 +102,7 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
  '<p class="description">'+(feedbackExpired?label('New uploads are closed.','Las nuevas entregas están cerradas.'):label('Private file uploads are available with the Guru plan.','La subida de archivos está disponible en el plan Guru.'))+'</p>')+
  (l.teacher_feedback?'<div class="study-feedback"><div class="study-feedback-head">'+(teacherPortrait?'<img src="'+htmlEscape(teacherPortrait)+'" alt="" loading="lazy">':'<span class="study-teacher-avatar" aria-hidden="true">SY</span>')+'<div><strong>Svitlana Yurchak</strong>'+(l.reviewed_at?'<small>'+htmlEscape(String(l.reviewed_at).slice(0,10))+'</small>':'')+'</div><span class="account-state '+(l.approved?'positive':'neutral')+'">'+(l.approved?label('Approved','Aprobada'):label('Feedback received','Comentarios recibidos'))+'</span></div><p>'+htmlEscape(l.teacher_feedback)+'</p></div>':'')+'</section>'+finish+
  '<div class="study-controls"><div class="study-pagination">'+(prev?'<a class="btn btn-outline" href="#/study/'+prev.id+'">'+icon('arrow-left',16)+label('Previous','Anterior')+'</a>':'<span></span>')+(next?'<a class="btn btn-outline" href="#/study/'+next.id+'">'+label('Next','Siguiente')+icon('arrow-right',16)+'</a>':'<span></span>')+'</div>'+
- '<button type="button" id="studyComplete" class="btn '+(l.completed?'btn-outline':'btn-red')+'">'+(l.completed?label('Completed · Undo','Completada · Desmarcar'):label('Mark as completed','Marcar como completada'))+'</button></div>'+
+ (freeLesson?'':'<button type="button" id="studyComplete" class="btn '+(l.completed?'btn-outline':'btn-red')+'">'+(l.completed?label('Completed · Undo','Completada · Desmarcar'):label('Mark as completed','Marcar como completada'))+'</button>')+'</div>'+
  '<details class="study-note"><summary>'+label('Playback information','Información de reproducción')+'</summary><p>'+label('Course access on this website is tied to your account. YouTube links cannot be fully protected from sharing or screen recording.','El acceso a esta página se comprueba con tu cuenta. Los enlaces de YouTube no pueden protegerse completamente contra compartirlos o grabar la pantalla.')+'</p></details>'+
  '</article></div>';
  layout(container);
@@ -143,9 +145,8 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
  study?.querySelector('#studyRepeat')?.addEventListener('click',event=>{const button=event.currentTarget,active=practice?.toggle('review',Number(l.id))===true,storageState=practice?.listState();if(storageState==='full'){notice(label('Repeat list is full. Remove a class first.','La lista está llena. Elimina una clase primero.'));return}button.setAttribute('aria-pressed',String(active));button.replaceChildren(iconElement(active?'check':'refresh-cw',16),document.createTextNode(active?label('Marked for repeat','Marcada para repasar'):label('Repeat later','Repasar después')));notice(storageState==='temporary'?label('Updated for this visit only. Browser storage is unavailable.','Actualizada solo para esta visita. El almacenamiento no está disponible.'):active?label('Added to your repeat list','Añadida a tu lista de repaso'):label('Removed from repeat list','Eliminada de la lista de repaso'))});
  // Move existing protected video hosts, forms and materials instead of recreating them.
  const primary=study.querySelector('.study-main-tutorial .study-video-card')||study.querySelector('#studyVideoHost')||study.querySelector('.study-video-card');
- if(primary){const original=primary.closest('.study-content-block'),grid=primary.closest('.study-video-grid');const first=el('div',{className:'study-primary-video'});study.prepend(first);first.append(primary);if(grid&&!grid.children.length)grid.remove();if(original&&!original.querySelector('.study-instruction,.study-video-card,.study-video-host'))original.remove();}
- const controls=study.querySelector('.study-controls'),title=study.querySelector('.study-title'),meta=study.querySelector('.study-meta');
- if(controls&&meta){meta.after(controls);const actions=study.querySelector('.study-practice-actions');if(actions)controls.append(actions)}
+ if(primary){const original=primary.closest('.study-content-block'),grid=primary.closest('.study-video-grid');const first=el('div',{className:'study-primary-video'});study.prepend(first);first.append(primary);const clipCaption=primary.querySelector('h3');if(clipCaption&&displayTitle.toLowerCase().includes(clipCaption.textContent.trim().toLowerCase()))clipCaption.hidden=true;if(grid&&!grid.children.length)grid.remove();if(original&&!original.querySelector('.study-instruction,.study-video-card,.study-video-host'))original.remove();}
+ const controls=study.querySelector('.study-controls'),actions=study.querySelector('.study-practice-actions'),playbackInfo=study.querySelector('.study-note');
  const tabs=el('div',{className:'study-tabs',role:'tablist','aria-label':label('Lesson resources','Recursos de clase')});
  const panes=new Map();
  function addTab(key,name){const pane=el('section',{id:'study-tab-'+key,className:'study-tab-pane',role:'tabpanel','aria-labelledby':'study-tab-button-'+key});const button=el('button',{id:'study-tab-button-'+key,type:'button',role:'tab','aria-controls':pane.id,'aria-selected':'false',tabindex:'-1',text:name});tabs.append(button);panes.set(key,{pane,button});button.onclick=()=>activate(key);return pane}
@@ -158,7 +159,12 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
  study.append(tabs,...[...panes.values()].map(x=>x.pane));activate('overview');
  tabs.addEventListener('keydown',ev=>{const items=[...panes.keys()],i=items.findIndex(k=>panes.get(k).button===ev.target);if(i<0)return;const j=ev.key==='ArrowRight'?(i+1)%items.length:ev.key==='ArrowLeft'?(i+items.length-1)%items.length:ev.key==='Home'?0:ev.key==='End'?items.length-1:-1;if(j<0)return;ev.preventDefault();activate(items[j]);panes.get(items[j]).button.focus()});
  const screen=document.querySelector('.study-content');
- const toolkit=document.createElement('div');toolkit.className='study-toolkit-mount';screen?.querySelector('.study-controls')?.after(toolkit);
+ const toolkit=el('div',{className:'study-toolkit-mount'});
+ const tools=el('details',{className:'study-secondary-tools'},[el('summary',{text:lang==='uk'?'Інструменти уроку':label('Lesson tools','Herramientas de clase')})]);
+ if(actions)tools.append(actions);
+ tools.append(toolkit);if(playbackInfo)tools.append(playbackInfo);
+ if(!freeLesson||prev||next)screen.append(controls);else controls?.remove();
+ screen.append(tools);
  const releasePractice=mountPracticeTools(toolkit,{label,practice,lessonId:Number(l.id)});
  // Preserve legacy device notes separately; server notes are private to the authenticated account.
  const noteEditor=el('textarea',{className:'field',id:'studyPrivateNote',maxlength:'4000',rows:'6','aria-label':label('My notes','Mis notas'),disabled:''});const noteStatus=el('p',{role:'status',text:label('Loading notes…','Cargando notas…')});const noteSave=el('button',{type:'button',className:'btn btn-red',disabled:'',text:label('Save note','Guardar nota')});const local=practice?.note(Number(l.id))||'';const noteImport=el('button',{type:'button',className:'btn btn-outline',text:label('Copy existing device note','Copiar nota del dispositivo'),hidden:''});notes.append(noteEditor,noteStatus,noteSave,noteImport);let noteRevision=0,noteBaseline='',noteBusy=false;
@@ -198,7 +204,7 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
    if(disposed||controller.signal.aborted||document.hidden||!screen.isConnected||Date.now()-started.wall>=result.ttl_ms||performance.now()-started.mono>=result.ttl_ms){release(result.lease_id);return}
    reset(false); // The server atomically replaced the same-tab lease.
    const frame=el('iframe',{src:'https://www.youtube-nocookie.com/embed/'+result.video_id+'?rel=0&playsinline=1&autoplay=1',title:title+' · Legwork',loading:'eager',referrerpolicy:'strict-origin-when-cross-origin',allow:'accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen',allowfullscreen:'true'});
-   const marker=el('div',{className:'study-playback-marker'},[el('span',{text:label('Private playback · ','Reproducción privada · ')+result.watermark}),el('button',{type:'button',className:'btn btn-small btn-outline',text:label('Stop video','Detener vídeo')}),el('button',{type:'button',className:'btn btn-small btn-outline',text:label('Reload video','Recargar vídeo')})]);
+   const marker=el('div',{className:'study-playback-marker'},[el('span',{className:'study-watermark',title:label('Private playback','Reproducción privada'),text:result.watermark}),el('button',{type:'button',className:'btn btn-small btn-outline',text:label('Stop video','Detener vídeo')}),el('button',{type:'button',className:'btn btn-small btn-outline',text:label('Reload video','Recargar vídeo')})]);
    marker.querySelector('button').addEventListener('click',()=>{reset();trigger.focus()});
    marker.querySelectorAll('button')[1].addEventListener('click',()=>{reset();start(host,clip,title,trigger)});
    const status=el('p',{className:'study-player-status',role:'status',text:label('Loading video player…','Cargando reproductor…')});
@@ -320,7 +326,7 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
     root.querySelectorAll('[data-study-progress-label]').forEach(node=>node.textContent=finished+' / '+accessible.length+' '+label('lessons completed','clases completadas'));
     root.querySelectorAll('[role="progressbar"]').forEach(node=>{node.setAttribute('aria-valuenow',String(pct));const bar=node.querySelector('i');if(bar)bar.style.width=pct+'%'});
     const check=root.querySelector('.study-lesson.selected .study-check');if(check){check.replaceChildren(completed?iconElement('check',14):document.createTextNode(String(index+1)));}
-    const status=screen.querySelector('.study-current-state');if(status){status.classList.toggle('is-complete',completed);status.textContent=completed?label('✓ Completed','✓ Completada'):label('To complete','Por completar')}
+    const status=screen.querySelector('.study-current-state');if(status){status.hidden=!completed;status.classList.toggle('is-complete',completed)}
     const control=screen.querySelector('#studyComplete');if(control){control.classList.toggle('btn-outline',completed);control.classList.toggle('btn-red',!completed);control.textContent=completed?label('✓ Completed · Undo','✓ Completada · Desmarcar'):label('Mark as completed','Marcar como completada')}
    }
    const message=Object.hasOwn(patch,'homework_url')?label('Homework link saved','Enlace de tarea guardado'):label('Progress saved','Progreso guardado');

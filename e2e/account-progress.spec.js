@@ -59,9 +59,11 @@ test('Student account shows true owned progress and clear lesson completion',asy
  releaseFirst();await lateResponse;
  await page.unroute('**/api/learning/1');
  await expect(page.locator('.study-content')).toHaveAttribute('data-race-preserved','yes');
+ await page.locator('.study-secondary-tools>summary').click();
  await page.locator('#studyRepeat').click();
  await expect(page.locator('#studyRepeat')).toHaveAttribute('aria-pressed','true');
  await page.reload();
+ await page.locator('.study-secondary-tools>summary').click();
  await expect(page.locator('#studyRepeat')).toHaveAttribute('aria-pressed','true');
  await page.locator('.practice-toolbox summary').click();
  await page.getByRole('button',{name:'Add one repetition'}).click();
@@ -86,6 +88,7 @@ test('Student account shows true owned progress and clear lesson completion',asy
  await page.getByRole('button',{name:'Undo clear',exact:true}).click();
  await expect(page.locator('#practicePersonalNote')).toHaveValue('Repeat slowly');
  await page.reload();
+ await page.locator('.study-secondary-tools>summary').click();
  await page.locator('.practice-toolbox summary').click();
  await expect(page.locator('#practicePersonalNote')).toHaveValue('Repeat slowly');
  await expect(page.locator('[data-rating="difficult"]')).toHaveAttribute('aria-pressed','true');
