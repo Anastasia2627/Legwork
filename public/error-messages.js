@@ -1,6 +1,16 @@
 // Human-readable messages at the API boundary. Never display raw server internals.
 const words=(en,es,uk)=>({en,es,uk});
 const rules=[
+ [/^current password is incorrect$/i,words('Your current password is incorrect. Check it and try again.','Tu contraseña actual no es correcta. Revísala e inténtalo de nuevo.','Поточний пароль неправильний. Перевірте його та спробуйте ще раз.')],
+ [/^enter your current password$/i,words('Enter your current password to confirm this change.','Introduce tu contraseña actual para confirmar este cambio.','Введіть поточний пароль, щоб підтвердити зміну.')],
+ [/^enter a valid email address$/i,words('Enter a valid email address, for example name@example.com.','Introduce un correo válido, por ejemplo nombre@example.com.','Введіть коректну електронну адресу, наприклад name@example.com.')],
+ [/invalid lesson: check course/i,words('Choose a program, enter a duration between 1 and 600 minutes, and check the price, cover and YouTube link.','Elige un programa, introduce una duración de 1 a 600 minutos y comprueba el precio, la portada y el enlace de YouTube.','Оберіть програму, вкажіть тривалість від 1 до 600 хвилин і перевірте ціну, обкладинку та посилання YouTube.')],
+ [/course slug already exists/i,words('This page address is already in use. Choose a different address.','Esta dirección ya está en uso. Elige otra.','Ця адреса сторінки вже використовується. Оберіть іншу.')],
+ [/price must be whole usd cents|whole-number prices in usd cents|invalid product price/i,words('Check the USD price. Enter a valid, non-negative amount with no more than two decimal places.','Comprueba el precio en USD. Introduce un importe válido y no negativo con un máximo de dos decimales.','Перевірте ціну в USD. Вкажіть невід’ємну суму не більш ніж із двома десятковими знаками.')],
+ [/invalid source lesson title|invalid lesson content in file|invalid import schema|invalid video entry/i,words('The lesson file is not in the supported format. Choose the original JSON file and preview it again.','El archivo no tiene el formato admitido. Elige el JSON original y vuelve a revisarlo.','Формат файлу уроків не підтримується. Оберіть вихідний JSON і перевірте його повторно.')],
+ [/verify payment first/i,words('Confirm the payment before completing this action.','Confirma el pago antes de completar esta acción.','Підтвердьте оплату перед виконанням цієї дії.')],
+ [/feedback required/i,words('Write your feedback before submitting it.','Escribe tus comentarios antes de enviarlos.','Напишіть відгук перед надсиланням.')],
+ [/invalid origin|origin or referer required/i,words('This request could not be verified. Refresh the page and try again.','No se pudo verificar la solicitud. Actualiza la página e inténtalo de nuevo.','Не вдалося перевірити запит. Оновіть сторінку та спробуйте ще раз.')],
  [/invalid credentials|current password is incorrect/i,words('The email or password is incorrect. Check your details and try again.','El correo o la contraseña no son correctos. Revisa los datos e inténtalo de nuevo.','Неправильна електронна пошта або пароль. Перевірте дані та спробуйте ще раз.')],
  [/email already registered/i,words('An account already exists with this email. Sign in or reset your password.','Ya existe una cuenta con este correo. Inicia sesión o restablece la contraseña.','Акаунт із цією поштою вже існує. Увійдіть або відновіть пароль.')],
  [/authenticator|recovery code|two.factor|backup code/i,words('Enter the current code from your authenticator app or an unused recovery code.','Introduce el código actual de tu aplicación de autenticación o un código de recuperación sin usar.','Введіть актуальний код із застосунку автентифікації або невикористаний резервний код.')],
@@ -46,6 +56,8 @@ const fallback={
 export function apiErrorMessage({status,code,raw='',method='GET',url='',lang='en'}={}){
  const pick=value=>value[lang]||value.en;
  if(status>=500||status===408||!status){
+  if(/\/playback(?:\/|$)/.test(url))return pick(words('The video connection is unavailable. Press Play to try again.','La conexión de vídeo no está disponible. Pulsa Reproducir para intentarlo de nuevo.','З’єднання з відео недоступне. Натисніть «Відтворити» ще раз.'));
+  if(method!=='GET'&&/\/payments|\/orders|\/checkout/.test(url))return pick(words('We could not confirm the purchase or payment. Check your orders before paying or submitting again.','No pudimos confirmar la compra o el pago. Revisa tus pedidos antes de pagar o enviar de nuevo.','Не вдалося підтвердити покупку або платіж. Перевірте замовлення перед повторною оплатою чи надсиланням.'));
   if(method!=='GET')return pick(words('We could not confirm that your changes were saved. Check the current status before trying again.','No pudimos confirmar que los cambios se guardaran. Comprueba el estado antes de reintentar.','Не вдалося підтвердити збереження змін. Перевірте поточний стан перед повторною спробою.'));
   return pick(words('The service is temporarily unavailable. Try again in a moment.','El servicio no está disponible temporalmente. Inténtalo en un momento.','Сервіс тимчасово недоступний. Спробуйте трохи пізніше.'));
  }
