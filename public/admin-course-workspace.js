@@ -25,16 +25,16 @@ export function mountCourseWorkspace(root,options){
  let selected=state.studioCourse?.owner===owner&&root.dataset.activeGroup==='courses'?state.studioCourse:null;
  const workspace=node('section','studio-course-workspace');
  section.insertBefore(workspace,section.querySelector('.studio-school-actions')?.nextSibling||section.firstChild);
- let relocated=null,scrollTop=0,busy=false,dragId=null,search='';
+ let relocated=null,scrollTop=selected?.scrollTop||0,busy=false,dragId=null,search=selected?.search||'';
  const course=()=>data.courses.find(c=>Number(c.id)===selected?.course);
  const lessons=()=>orderedLessons(data,selected?.course);
- const remember=()=>{state.studioCourse=selected?{...selected,owner}:null};
+ const remember=()=>{state.studioCourse=selected?{...selected,owner,scrollTop,search}:null};
  const restore=()=>{
   if(!relocated)return;
-  const {detail,marker,extra,form,submit,footer}=relocated;
+  const {detail,marker,extra,form,submit,footer,submitText}=relocated;
   extra?.remove();
-  if(footer&&submit){footer.before(submit);footer.remove()}
-  detail.classList.remove('studio-course-edit-detail','studio-course-pricing','studio-course-details');
+  if(footer&&submit){footer.before(submit);footer.remove();submit.textContent=submitText}
+  detail.classList.remove('studio-course-edit-detail','studio-course-pricing','studio-course-details','studio-course-lesson-detail');
   detail.open=false;
   if(marker.parentNode)marker.replaceWith(detail);
   relocated=null;
@@ -123,7 +123,7 @@ export function mountCourseWorkspace(root,options){
   const form=detail.querySelector('form');detail.open=true;detail.classList.add('studio-course-edit-detail',kind);host.append(detail);
   relocated={detail,marker,form};
   if(form){const submit=form.querySelector('button[type=submit],button.btn-dark');
-   if(submit){const footer=node('div','studio-course-savebar');submit.textContent=t('Save changes','Guardar cambios');submit.before(footer);footer.append(submit);relocated.submit=submit;relocated.footer=footer}
+   if(submit){const footer=node('div','studio-course-savebar');relocated.submitText=submit.textContent;submit.textContent=t('Save changes','Guardar cambios');submit.before(footer);footer.append(submit);relocated.submit=submit;relocated.footer=footer}
   }
   return true;
  }
@@ -145,7 +145,7 @@ export function mountCourseWorkspace(root,options){
   const query=node('input','field');query.type='search';query.placeholder=t('Find a lesson','Buscar clase');query.setAttribute('aria-label',query.placeholder);query.value=search;
   const list=node('div','studio-course-lesson-nav');
   const fill=()=>{list.replaceChildren();lessons().forEach((item,index)=>{if(search&&!item.title.toLowerCase().includes(search.toLowerCase()))return;const b=button(''+String(index+1).padStart(2,'0')+'  '+item.title,()=>switchView({...selected,lesson:Number(item.id)}),'studio-course-nav-item');b.setAttribute('aria-current',Number(item.id)===Number(lesson.id)?'true':'false');list.append(b)});list.scrollTop=scrollTop};
-  query.addEventListener('input',()=>{search=query.value;scrollTop=0;fill()});nav.append(heading,query,list);fill();
+  list.addEventListener('scroll',()=>{scrollTop=list.scrollTop;remember()});query.addEventListener('input',()=>{search=query.value;scrollTop=0;remember();fill()});nav.append(heading,query,list);fill();
   const host=node('section','studio-course-editor');const title=node('div','studio-course-editor-heading');title.append(node('h3','',lesson.title));if(lesson.published===1&&c.active===1)title.append(previewLink(lesson));
   host.append(title);split.append(nav,host);
   const detail=root.querySelector('#admin-lesson-detail-'+Number(lesson.id));
