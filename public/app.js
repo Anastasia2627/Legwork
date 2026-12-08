@@ -1,4 +1,5 @@
 import {headerMarkup,headerIcon,schoolBrand} from './workspace-header.js?v=1';
+import {apiErrorMessage} from './error-messages.js?v=1';
 import {skeletonKind,skeletonMarkup} from './skeletons.js?v=20261208-mobile-first-1';
 import {icon,iconButton,studioGlyph} from './ui-icons.js?v=4';
 import {workspaceIcon,metricStrip,activityMap,achievementMarkup,bindStudentWorkspace} from './student-workspace.js?v=20261208-polish-24d';
@@ -15,7 +16,7 @@ import {accessibleLessons,learningProgress,courseLearningProgress,studentLearnin
 import {updateAdminLessonPreview,releaseAdminLessonPreviews} from './admin-lesson-preview.js?v=20261208-usd';
 const loadEditorialEditor=()=>import('./editorial-admin.js?v=20261208-website-minimal');
 import {studentCertificatesMarkup,adminCertificatesMarkup,verifyCertificateView,bindCertificateWorkspace,copyCertificateLink} from './certificates.js?v=20261208-skeleton2';
-const renderStudy=(...args)=>import('./learning.js?v=20261209-playback-fix').then(m=>m.renderStudy(...args));
+const renderStudy=(...args)=>import('./learning.js?v=20261209-friendly-errors').then(m=>m.renderStudy(...args));
 import {beginCheckout,resumeCheckout,renderPaymentStatus,orderSelectionMarkup,paymentHistoryMarkup,updatePaymentSelection} from './checkout.js?v=20261208-polish-24d';
 const $=s=>document.querySelector(s),app=$('#app');
 const readCart=()=>{try{const v=JSON.parse(localStorage.getItem('legwork_cart')||'[]');return Array.isArray(v)?[...new Set(v.filter(Number.isSafeInteger))].slice(0,30):[]}catch{return []}};
@@ -48,6 +49,7 @@ const api=async(url,method='GET',data,{signal}={})=>{
  }catch(error){
   if(controller?.signal.aborted)throw Error(t('The request timed out. Please try again.','Se agotó el tiempo de espera. Inténtalo de nuevo.'));
   if(error.name==='AbortError')throw error;
+  if(method!=='GET')throw Error(apiErrorMessage({method,url,lang:state.lang}));
   throw Error(t('Connection lost. Check your internet connection and try again.','Sin conexión. Comprueba tu conexión a internet e inténtalo de nuevo.'));
  }finally{if(timer!==null)clearTimeout(timer)}
  if(!r.ok){
@@ -55,10 +57,10 @@ const api=async(url,method='GET',data,{signal}={})=>{
    clearAccountState();
    location.hash='#/login';
   }
-  const internalConfigError=r.status===503&&/Server secrets must be configured/i.test(String(d?.error||''));
-  const error=Error(translateText((!internalConfigError&&d?.error)||t('The service is temporarily unavailable. Try again.','El servicio no está disponible temporalmente. Inténtalo de nuevo.'),state.lang));error.status=r.status;error.code=typeof d?.code==='string'?d.code:undefined;throw error;
+  const raw=typeof d?.error==='string'?d.error:'';const code=typeof d?.code==='string'?d.code:undefined;
+  const error=Error(apiErrorMessage({status:r.status,code,raw,method,url,lang:state.lang}));error.status=r.status;error.code=code;error.rawMessage=raw;throw error;
  }
- if(d===null)throw Error(t('The server returned an unexpected response. Please try again.','El servidor devolvió una respuesta inesperada. Inténtalo de nuevo.'));
+ if(d===null)throw Error(apiErrorMessage({method,url,lang:state.lang}));
  return d;
 };
 // Account writes have a bounded wait, but are never automatically retried.
@@ -2562,7 +2564,7 @@ else if(form.id==='resetPasswordForm'){
  catch(e){error.textContent=e.message;error.hidden=false}
  finally{delete form.dataset.sending;submit.disabled=false;submit.removeAttribute('aria-busy')}return
 }
-else if(form.id==='authForm'){if(form.dataset.sending==='true')return;const submit=form.querySelector('button[type=submit]'),error=form.querySelector('.auth-form-error');form.dataset.sending='true';submit.disabled=true;submit.setAttribute('aria-busy','true');error.hidden=true;const authHash=location.hash,authUser=state.user;let r;try{r=await authApi('/auth/'+data.mode,{...data,language:editorialLang()});}catch(e){if(form.isConnected){error.textContent=e.message;error.hidden=false;if(/authenticator|recovery code|two.factor|2fa|autenticador|autenticaci[oó]n|автентифікац|код відновлення/i.test(e.message))form.querySelector('.auth-otp-disclosure')?.setAttribute('open','');error.scrollIntoView({block:'nearest'});notice(e.message,'error')}return}finally{delete form.dataset.sending;submit.disabled=false;submit.removeAttribute('aria-busy')}if(!r?.user||!Number.isSafeInteger(r.user.id)||!['student','admin'].includes(r.user.role)){if(form.isConnected){error.textContent=t('The sign-in response was incomplete. Try again.','La respuesta de inicio de sesión está incompleta. Inténtalo de nuevo.');error.hidden=false}return}if(state.user!==authUser)return;const stayed=location.hash===authHash&&form.isConnected;clearAccountState();state.user=r.user;rememberLoginReturn(null);if(!stayed){loginDestination=null;mentorshipDraft=null;selectedCoursePlan=null;try{sessionStorage.removeItem('legwork_return_to_bag')}catch{}await navigate();return}if(r.user?.role==='admin'){const destination=studioRoute(loginDestination?.hash||'')?loginDestination.hash:'#/account';loginDestination=null;mentorshipDraft=null;selectedCoursePlan=null;sessionStorage.removeItem('legwork_return_to_bag');if(location.hash===destination)await navigate();else location.hash=destination;return}if(loginDestination){const destination=loginDestination;loginDestination=null;if(destination.plan)selectedCoursePlan=destination.plan;if(location.hash===destination.hash)await navigate();else location.hash=destination.hash;return}if(mentorshipDraft){location.hash='#/mentorship#request';return}if(sessionStorage.getItem('legwork_return_to_bag')==='1'){sessionStorage.removeItem('legwork_return_to_bag');location.hash='#/shop';returnToBag=true;return}if(location.hash==='#/account')await navigate();else location.hash='#/account'}
+else if(form.id==='authForm'){if(form.dataset.sending==='true')return;const submit=form.querySelector('button[type=submit]'),error=form.querySelector('.auth-form-error');form.dataset.sending='true';submit.disabled=true;submit.setAttribute('aria-busy','true');error.hidden=true;const authHash=location.hash,authUser=state.user;let r;try{r=await authApi('/auth/'+data.mode,{...data,language:editorialLang()});}catch(e){if(form.isConnected){error.textContent=e.message;error.hidden=false;if(/authenticator|recovery code|two.factor|2fa|autenticador|autenticaci[oó]n|автентифікац|код відновлення/i.test(e.rawMessage||e.message))form.querySelector('.auth-otp-disclosure')?.setAttribute('open','');error.scrollIntoView({block:'nearest'});notice(e.message,'error')}return}finally{delete form.dataset.sending;submit.disabled=false;submit.removeAttribute('aria-busy')}if(!r?.user||!Number.isSafeInteger(r.user.id)||!['student','admin'].includes(r.user.role)){if(form.isConnected){error.textContent=t('The sign-in response was incomplete. Try again.','La respuesta de inicio de sesión está incompleta. Inténtalo de nuevo.');error.hidden=false}return}if(state.user!==authUser)return;const stayed=location.hash===authHash&&form.isConnected;clearAccountState();state.user=r.user;rememberLoginReturn(null);if(!stayed){loginDestination=null;mentorshipDraft=null;selectedCoursePlan=null;try{sessionStorage.removeItem('legwork_return_to_bag')}catch{}await navigate();return}if(r.user?.role==='admin'){const destination=studioRoute(loginDestination?.hash||'')?loginDestination.hash:'#/account';loginDestination=null;mentorshipDraft=null;selectedCoursePlan=null;sessionStorage.removeItem('legwork_return_to_bag');if(location.hash===destination)await navigate();else location.hash=destination;return}if(loginDestination){const destination=loginDestination;loginDestination=null;if(destination.plan)selectedCoursePlan=destination.plan;if(location.hash===destination.hash)await navigate();else location.hash=destination.hash;return}if(mentorshipDraft){location.hash='#/mentorship#request';return}if(sessionStorage.getItem('legwork_return_to_bag')==='1'){sessionStorage.removeItem('legwork_return_to_bag');location.hash='#/shop';returnToBag=true;return}if(location.hash==='#/account')await navigate();else location.hash='#/account'}
 else if(form.id==='mentorshipForm'){
  if(!state.user){loginDestination=null;sessionStorage.removeItem('legwork_return_to_bag');mentorshipDraft=Object.fromEntries(mentorDraftFields.map(key=>[key,String(data[key]||'')]));location.hash='#/login';notice(t('Log in to review and send your saved draft','Inicia sesión para revisar y enviar tu borrador'));return}
  if(form.dataset.sending==='true')return;
@@ -2991,7 +2993,7 @@ if(button.id==='continueCheckout'){
  const code=$('#checkoutPromoCode')?.value.trim()||'';let promo={};if(code){const quote=await api('/discounts/quote','POST',{code,items:prices});if(revision!==cartRevision||user!==state.user||!checkoutActive()||JSON.stringify(items)!==JSON.stringify(state.cart)||JSON.stringify(packages)!==JSON.stringify(state.bundleCart))return;if(!askConfirmation(t('Discount','Descuento')+': '+money(quote.discount)+' · '+t('Total','Total')+': '+money(quote.total)))return;promo={promo_code:quote.code,expected_total:quote.total}}
  const online=state.checkoutConfig?.enabled===true;
  const result=await api('/orders/batch','POST',{lesson_ids:items,bundle_ids:packages,expected_prices:prices,...promo});if(user!==state.user)return;const stillInBag=checkoutActive();state.cart=state.cart.filter(id=>!items.includes(id));state.bundleCart=state.bundleCart.filter(id=>!packages.includes(id));updateCart();retainPromo('');notice(result.message);if(stillInBag){if(online){try{if(await beginCheckout(result.orders.map(o=>o.id),{api,confirmAction,isCurrent:()=>state.user===user&&checkoutActive()}))return}catch(error){notice(error.message,'error')}}state.tab='orders';location.hash='#/account'}}
- catch(error){if(/catalog prices changed/i.test(error.message)){await refreshPublicCatalog();if(checkoutActive())await checkoutPage()}throw error}
+ catch(error){if(/catalog prices changed/i.test(error.rawMessage||error.message)){await refreshPublicCatalog();if(checkoutActive())await checkoutPage()}throw error}
  finally{cartRequestPending=false;button.disabled=false}
  return
 }
