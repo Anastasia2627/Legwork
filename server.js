@@ -107,7 +107,7 @@ const validLessonOrder=value=>Number.isSafeInteger(value)&&value>=0&&value<=1000
 const e2eRateMultiplier=process.env.NODE_ENV==='test'&&process.env.E2E_RATE_LIMIT_MULTIPLIER==='20'?20:1;
 const jsonRateLimit=(limit,windowMs)=>rateLimit({windowMs,limit:limit*e2eRateMultiplier,standardHeaders:'draft-7',legacyHeaders:false,handler:(req,res)=>res.status(429).json({error:'Too many requests. Please try again in a moment.'})});
 app.use('/api/auth/login',jsonRateLimit(8,15*60*1000));
-app.use(['/api/account/change-password','/api/account/sessions/revoke-others','/api/account/deletion-request'],jsonRateLimit(8,15*60*1000));
+app.use(['/api/account/change-password','/api/account/sessions/revoke-others','/api/account/sessions/manage','/api/account/deletion-request'],jsonRateLimit(8,15*60*1000));
 app.use(['/api/admin/mfa','/api/staff/mfa'],jsonRateLimit(8,15*60*1000));
 // Sensitive password re-confirmations get a separate write-only throttle; backup page reads remain unaffected.
 const privilegedWriteLimit=jsonRateLimit(12,15*60*1000);
@@ -160,11 +160,15 @@ registerMentorshipCommerceRoutes(app,db,{auth,admin});
 audit.registerRoutes(auth,admin);
 if(prod&&!mail.registrationOpen)console.warn('New account registration is paused by configuration');
 db.exec('CREATE INDEX IF NOT EXISTS sessions_user_expiry_idx ON sessions(user_id,expires_at DESC)');
-const login=(u,res)=>{
+db.exec("CREATE TABLE IF NOT EXISTS session_devices (session_hash TEXT PRIMARY KEY REFERENCES sessions(token_hash) ON DELETE CASCADE, label TEXT NOT NULL, created_at INTEGER NOT NULL, trusted INTEGER NOT NULL DEFAULT 0)");
+const publicSessionId=hash=>crypto.createHash('sha256').update('legwork-session-display:'+hash).digest('hex');
+const deviceLabel=ua=>{const value=String(ua||'');return /iPhone|iPad|iPod/i.test(value)?'iOS':/Android/i.test(value)?'Android':/Windows/i.test(value)?'Windows':/Macintosh|Mac OS/i.test(value)?'macOS':/Linux/i.test(value)?'Linux':'Browser'};
+const login=(u,res,req)=>{
  const token=newToken(),digest=tokenHash(token),ttlSeconds=u.role==='admin'||staffAssignment(db,u.id)||staffMfaActive(db,u.id)?43200:604800;
  db.transaction(()=>{
   db.prepare('DELETE FROM sessions WHERE expires_at<=?').run(Date.now());
   db.prepare('INSERT INTO sessions(token_hash,user_id,expires_at) VALUES(?,?,?)').run(digest,u.id,Date.now()+ttlSeconds*1000);
+  db.prepare('INSERT INTO session_devices(session_hash,label,created_at) VALUES(?,?,?)').run(digest,deviceLabel(req?.headers['user-agent']),Date.now());
   db.prepare('DELETE FROM sessions WHERE user_id=? AND token_hash NOT IN (SELECT token_hash FROM sessions WHERE user_id=? ORDER BY expires_at DESC LIMIT 4)').run(u.id,u.id);
  })();
  res.setHeader('Set-Cookie',cookie(token,ttlSeconds));
@@ -190,7 +194,7 @@ app.post('/api/auth/register',(req,res)=>{
   if(String(err.code||'').includes('CONSTRAINT_UNIQUE')||/UNIQUE constraint failed: users.email/i.test(String(err.message||'')))return res.status(409).json({error:'Email already registered'});
   throw err;
  }
- login(user,res);
+ login(user,res,req);
 });
 const dummyLoginHash=hashPassword('not-an-actual-login-account','0123456789abcdef0123456789abcdef');
 const accountLoginGuard=createAccountLoginGuard(db);
@@ -209,7 +213,7 @@ app.post('/api/auth/login',(req,res)=>{
   }
   accountLoginGuard.clear(u.id);
   audit.record({actorId:u.id,action:'auth.login',targetType:'account',targetId:String(u.id),outcome:'success',status:200});
-  return login(u,res);
+  return login(u,res,req);
  }
  if(u)accountLoginGuard.fail(u.id);
  audit.record({actorId:u?.id||null,action:'auth.login_rejected',targetType:'account',targetId:u?String(u.id):'',outcome:'denied',status:401});
@@ -219,7 +223,26 @@ app.post('/api/auth/logout',(req,res)=>{const token=sessionToken(req.headers.coo
 app.get('/api/account/sessions',auth,(req,res)=>{
  res.setHeader('Cache-Control','private, no-store');
  const active=db.prepare('SELECT COUNT(*) AS n FROM sessions WHERE user_id=? AND expires_at>?').get(req.user.id,Date.now()).n;
- res.json({active_sessions:active,max_sessions:4});
+ const keep=tokenHash(sessionToken(req.headers.cookie)),devices=db.prepare('SELECT s.token_hash,s.expires_at,d.label,d.created_at,COALESCE(d.trusted,0) AS trusted FROM sessions s LEFT JOIN session_devices d ON d.session_hash=s.token_hash WHERE s.user_id=? AND s.expires_at>? ORDER BY s.expires_at DESC').all(req.user.id,Date.now()).map(({token_hash,...row})=>({...row,id:publicSessionId(token_hash),current:token_hash===keep,label:row.label||'Browser'}));
+ res.json({active_sessions:active,max_sessions:4,max_trusted:3,devices});
+});
+app.post('/api/account/sessions/manage',auth,(req,res)=>{
+ const {id,action,password}=req.body||{};
+ if(typeof id!=='string'||! /^[a-f0-9]{64}$/.test(id)||!['trust','untrust','revoke'].includes(action)||typeof password!=='string'||!password||password.length>128)return res.status(400).json({error:'Invalid device request'});
+ const user=db.prepare('SELECT password_hash FROM users WHERE id=?').get(req.user.id);
+ if(!user||!verifyPassword(password,user.password_hash))return res.status(403).json({error:'Current password is incorrect'});
+ const keep=tokenHash(sessionToken(req.headers.cookie));
+ const result=db.transaction(()=>{
+  const target=db.prepare('SELECT token_hash FROM sessions WHERE user_id=? AND expires_at>?').all(req.user.id,Date.now()).find(x=>publicSessionId(x.token_hash)===id);
+  if(!target)return {status:404,error:'Device session no longer exists'};
+  if(action==='revoke'){if(target.token_hash===keep)return {status:409,error:'Use Log out for the current device'};db.prepare('DELETE FROM sessions WHERE token_hash=? AND user_id=?').run(target.token_hash,req.user.id);return {status:200}}
+  if(action==='trust'&&target.token_hash!==keep)return {status:403,error:'Only the current device can be trusted'};
+  if(action==='trust'&&!db.prepare('SELECT trusted FROM session_devices WHERE session_hash=?').get(target.token_hash)?.trusted&&db.prepare('SELECT COUNT(*) n FROM session_devices d JOIN sessions s ON s.token_hash=d.session_hash WHERE s.user_id=? AND s.expires_at>? AND d.trusted=1').get(req.user.id,Date.now()).n>=3)return {status:409,error:'Remove trust from another device first'};
+  db.prepare('INSERT INTO session_devices(session_hash,label,created_at,trusted) VALUES(?,?,?,?) ON CONFLICT(session_hash) DO UPDATE SET trusted=excluded.trusted').run(target.token_hash,'Browser',Date.now(),action==='trust'?1:0);
+  return {status:200};
+ })();
+ if(result.status!==200)return res.status(result.status).json({error:result.error});
+ audit.record({actorId:req.user.id,action:'account.device_'+action,targetType:'account',targetId:String(req.user.id)});res.json({ok:true});
 });
 app.post('/api/account/sessions/revoke-others',auth,(req,res)=>{
  const password=req.body?.password;
