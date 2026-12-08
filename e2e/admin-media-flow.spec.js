@@ -48,6 +48,7 @@ test('Admin filters structured lessons and saves one public media field without 
  await expect(page.locator('#adminLessonCourse')).toHaveValue('701');
  await expect(page.locator('#admin-lesson-detail-711 [name="title"]')).toHaveValue('Unsaved working title');
  expect(writes).toBe(1);
+ await page.locator('.studio-search summary').click();
  await page.locator('.studio-search [name="q"]').fill('Unfilled');
  await page.locator('.studio-search button[type="submit"]').click();
  await page.locator('[data-search-kind="lessons"][data-search-id="712"]').click();
@@ -77,7 +78,7 @@ test('Owner tool finder and promo search retain draft forms and suppress duplica
  const promo=page.locator('#studio-business .admin-school-tools').filter({has:page.locator('[data-promos]')});
  await expect(promo.locator('[data-promos]')).toContainText('PRIVATE10');
  await expect(promo.locator('[data-promos]')).toContainText('Private account #123');
- await expect(page.locator('#adminMount')).toContainText('1234 USERS');
+ await expect(page.locator('.studio-kpi').filter({hasText:'Registered profiles'})).toContainText('1234');
  await expect(page.locator('#studio-overview')).toBeVisible();
  await expect(page.locator('#studioAttention')).toContainText('101');
  await expect(page.locator('.studio-attention-toggle')).toContainText('Attention · 1');
@@ -88,8 +89,8 @@ test('Owner tool finder and promo search retain draft forms and suppress duplica
  await expect(page.locator('#studio-school')).toBeHidden();
  await page.locator('[data-studio-tab="school"]').click();
  await page.locator('#courseForm [name="title"]').fill('Unsaved course');
- await page.locator('.admin-tool-finder select').selectOption({label:'PROMO CODES'});
- await expect(promo.locator('h3')).toBeFocused();
+ await page.locator('[data-studio-tab="business"]').click();
+ await expect(promo).toBeVisible();
  await expect(page.locator('#studio-school')).toBeHidden();
  await expect(page.locator('#studio-business')).toBeVisible();
  await expect(page.locator('#courseForm [name="title"]')).toHaveValue('Unsaved course');
@@ -101,7 +102,7 @@ test('Owner tool finder and promo search retain draft forms and suppress duplica
  try{await form.dispatchEvent('submit');await expect.poll(()=>creates).toBe(1);await form.dispatchEvent('submit');await expect(form).toHaveAttribute('aria-busy','true');}finally{release()}
  await expect(form).not.toHaveAttribute('aria-busy','true');expect(creates).toBe(1);
  await expect(form.locator('[name="code"]')).toHaveValue('');
- await page.reload();await page.locator('[data-tab="admin"]').click();await page.locator('[data-studio-tab="school"]').click();
+ await page.reload();await page.locator('[data-studio-tab="school"]').click();
  await expect(page.locator('#courseForm [name="title"]')).toHaveValue('Unsaved course');
  await expect(page.locator('#courseForm .studio-draft-status')).toContainText('Restored unsaved draft');
 });
