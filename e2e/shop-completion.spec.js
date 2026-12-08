@@ -691,3 +691,24 @@ test('Data saver suppresses decorative video requests but preserves explicit vid
  await expect(page.locator('.course-hero-layout .public-promo video[controls]')).toBeVisible();
  await expect(page.locator('.course-hero-layout .public-promo video')).toHaveAttribute('preload','none');
 });
+
+test('Product cards retain purchase labels, use accessible bookmarks and consistent covers',async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ await setup(page);
+ await page.goto('/#/shop?sort=price_low');
+ const card=page.locator('.shop-results-grid .lesson-card').filter({has:page.locator('button[data-cart]')}).first();
+ await expect(card).toBeVisible();
+ await expect(card.locator('[data-cart]')).toHaveText('Add to bag');
+ await expect(card.locator('[data-cart]')).toHaveAttribute('data-action-icon-mode','label');
+ const save=card.locator('[data-practice-save]');
+ await expect(save.locator('svg')).toBeVisible();
+ await expect(save).toHaveAttribute('aria-pressed','false');
+ await save.click();
+ await expect(save).toHaveAttribute('aria-pressed','true');
+ await expect(save).toHaveAccessibleName('Remove from saved');
+ const ratio=await card.locator('.lesson-cover').evaluate(el=>{const r=el.getBoundingClientRect();return r.width/r.height});
+ expect(ratio).toBeCloseTo(16/9,1);
+ await page.route('**/api/lessons',r=>r.fulfill({json:{lessons:lessons.map(l=>l.id===1?{...l,duration:0}:l)}}));
+ await page.goto('/#/bundle/10');
+ await expect(page.locator('.bundle-detail-lesson').first()).toContainText('Duration not listed');
+});

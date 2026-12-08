@@ -10,3 +10,5 @@ Added a quiet reusable recovery layout for unavailable products and failed route
 
 ## Batch 3 — premium commerce
 Removed a competing 4:3 catalog cover rule in favor of the established 16:9 rule. Aligned prices and action typography, improved filter hit areas and selection contrast, changed card favorites to accessible SVG bookmarks, retained labeled purchase and preview actions, removed duplicated course title and generic product copy, used existing duration formatter for bundled classes, and switched product detail headings to a compact readable UI hierarchy without altering the Legwork Lab hero or plans. Added commerce regression coverage; no prices, access, payment or media changed. Browser/production evidence remains pending.
+
+Follow-up: seeded commerce test added using the existing isolated fixture. Missing artwork no longer includes a noninteractive play icon. Test execution pending.
