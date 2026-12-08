@@ -13,8 +13,12 @@ test('Student can cancel a pending order from the account and request again',asy
  await expect(page).toHaveURL(/#\/account/);
  const cancel=page.locator('[data-cancel-order]').first();
  await expect(cancel).toBeVisible();
- page.once('dialog',dialog=>dialog.accept());
  await cancel.click();
+ await expect(page.locator('.ui-confirm-dialog')).toBeVisible();
+ await page.locator('.ui-confirm-dialog button[value="cancel"]').click();
+ await expect(cancel).toBeVisible();
+ await cancel.click();
+ await page.locator('.ui-confirm-dialog button[value="confirm"]').click();
  await expect(page.locator('.account-order-row')).toContainText(/cancelled/i);
  await expect(page.locator('[data-cancel-order]')).toHaveCount(0);
  await page.goto('/#/course');

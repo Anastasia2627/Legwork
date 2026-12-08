@@ -8,10 +8,11 @@ test('Security activity is visible to school administrators without displaying s
  await expect(page).toHaveURL(/#\/account/);
  await page.locator('.cabinet-nav [data-tab="admin"]').click();
  await page.locator('[data-studio-tab="system"]').click();
+ await page.locator('[data-settings-tab="security"]').click();
  const section=page.locator('.admin-security-section');
  await expect(section).toBeVisible();
- await expect(section).toContainText('SECURITY ACTIVITY');
- await expect(section.locator('.audit-event').first()).toBeVisible();
+ await expect(section).toContainText('Security activity');
+ await expect(section.locator('.studio-security-table tbody tr').first()).toBeVisible();
  await expect(section).toContainText('auth · login');
  await expect(section).not.toContainText('LegworkTestAdminPassword-2026-only');
 });

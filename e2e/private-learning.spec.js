@@ -19,8 +19,8 @@ test('Teacher can publish and remove a private PDF from the admin dashboard',asy
  await expect(page.locator('#toast')).toContainText('Private lesson PDF published');
  await expect(page.locator('.admin-study-files')).toContainText('Pole technique PDF checklist');
  await expect(page.locator('.admin-study-files [data-remove-material]')).toHaveCount(1);
- page.once('dialog',dialog=>dialog.accept());
  await page.locator('.admin-study-files [data-remove-material]').click();
+ await page.locator('.ui-confirm-dialog button[value="confirm"]').click();
  await expect(page.locator('#toast')).toContainText('Private lesson PDF removed');
  await expect(page.locator('.admin-study-files')).toContainText('No PDF notes published for this lesson');
 });

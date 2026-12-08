@@ -11,14 +11,14 @@ test('Owner publishes an approved Mentorship quote, student sees its immutable o
  await page.locator('#authForm button[type="submit"]').click();
  await expect(page).toHaveURL(/#\/account/);
  await page.locator('.cabinet-nav [data-tab="admin"]').click();
- await page.locator('[data-studio-tab="classes"]').click();
+ await page.locator('[data-studio-tab="mentorship"]').click();
  const offer=page.locator('.admin-mentor-offers [data-mentor-offer="Basic"]');
  await expect(offer).toBeVisible();
  await offer.locator('[name="price_usd_cents"]').fill('2500');
  await offer.locator('[name="turnaround_business_days"]').fill('7');
  await offer.locator('[name="published"]').check();
- page.once('dialog',dialog=>dialog.accept());
  await offer.locator('button[type="submit"]').click();
+ await page.locator('.ui-confirm-dialog button[value="confirm"]').click();
  await expect(page.locator('#toast')).toContainText('Mentorship terms saved');
  await page.goto('/#/mentorship');
  await expect(page.locator('.ref-prices')).toContainText('$25.00 USD');
@@ -49,7 +49,7 @@ test('Owner publishes an approved Mentorship quote, student sees its immutable o
  await page.locator('#authForm [name="password"]').fill(testAdminPassword);
  await page.locator('#authForm button[type="submit"]').click();
  await page.locator('.cabinet-nav [data-tab="admin"]').click();
- await page.locator('[data-studio-tab="classes"]').click();
+ await page.locator('[data-studio-tab="mentorship"]').click();
  const after=page.locator('.admin-mentor-offers [data-mentor-offer="Basic"]');
  await expect(after).toBeVisible();
  await after.locator('[name="published"]').uncheck();
