@@ -1,5 +1,5 @@
 // Student workspace presentation; access and earned awards come from the server.
-import {workspaceGlyph} from './ui-icons.js?v=2';
+import {workspaceGlyph} from './ui-icons.js?v=20261209-lucide';
 export const workspaceIcon=name=>workspaceGlyph(name);
 const symbols=['<path d="m32 15 4 11 12 1-9 8 3 12-10-7-10 7 3-12-9-8 12-1Z"/>','<path d="M20 41 32 18l12 23H20Zm6-5h12M32 25v8"/>','<path d="M32 16c-7 9-12 14-12 21a12 12 0 0 0 24 0c0-7-5-12-12-21Z"/><path d="M26 38c0 4 3 6 6 6"/>','<path d="M18 32h28M32 18v28M22 22l20 20M42 22 22 42"/><circle cx="32" cy="32" r="8"/>','<path d="M19 40c6-16 20-16 26 0M19 24c6 16 20 16 26 0M24 19l16 26M40 19 24 45"/>','<path d="M22 22h20v13a10 10 0 0 1-20 0Zm5 25h10m-5-2v-4M22 26h-6v6a6 6 0 0 0 6 6m20-12h6v6a6 6 0 0 1-6 6"/>'];
 export function medal(id,earned){
