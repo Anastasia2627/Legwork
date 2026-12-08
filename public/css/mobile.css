@@ -290,7 +290,7 @@ form[aria-busy="true"] button:disabled,button[aria-busy="true"]{cursor:progress}
 }
 @media(max-width:380px){
  .header .logo{font-size:14px}
- .header #langBtn{min-width:40px}
+ .header #langBtn{min-width:44px}
  .checkout-product{grid-template-columns:48px minmax(0,1fr);gap:6px}
  .checkout-product .cart-item-cover{width:48px;grid-row:span 2}
  .checkout-product>strong:last-child{grid-column:2}
@@ -336,4 +336,12 @@ form[aria-busy="true"] button:disabled,button[aria-busy="true"]{cursor:progress}
  #cartDrawer .drawer-head{flex:none}
  #cartDrawer #cartBody{overflow-y:auto;overscroll-behavior:contain;min-height:0;flex:1}
  .header #accountLink #accountLabel{clip:rect(0,0,0,0)}
+}
+
+@media(max-width:760px){
+ .cabinet .field,.cabinet select,.cabinet textarea,.site-footer .footer-signup-line .field{font-size:16px;min-height:44px}
+ .shop-results-grid .lesson-card .btn[data-cart],.shop-lesson-rail .lesson-card .btn[data-cart],.shop-results-grid .bundle-card .btn[data-cart-bundle]{min-height:44px;max-width:100%;white-space:normal;line-height:1.3}
+ .ui-confirm-dialog{max-height:calc(100dvh - 32px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow:auto}
+ .ui-confirm-dialog .btn{min-height:44px}
+ .ui-confirm-dialog footer{flex-wrap:wrap}
 }

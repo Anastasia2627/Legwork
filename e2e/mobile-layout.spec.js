@@ -15,7 +15,7 @@ async function fits(page){
  await expect.poll(async()=>{const d=await info();return d.scroll-d.width},{message:'Horizontal overflow on '+page.url()+' '+JSON.stringify(await info())}).toBeLessThanOrEqual(1);
 }
 for(const [width,height] of [[320,568],[360,640],[375,667],[375,812],[390,844],[393,852],[412,915],[430,932],[480,800],[768,1024],[820,1180],[1024,768],[1280,800],[1440,900],[1920,1080]]){
- test('Public pages fit '+width+'×'+height+' viewport',async({page})=>{
+ test('Public pages fit '+width+'×'+height+' viewport',async({page},info)=>{
   test.setTimeout(90000);
   await page.setViewportSize({width,height});
   await setup(page);
@@ -24,6 +24,7 @@ for(const [width,height] of [[320,568],[360,640],[375,667],[375,812],[390,844],[
    await expect(page.locator('#app .loading')).toHaveCount(0);
    await expect(page.locator('#app')).not.toContainText('Unable to load');
    await fits(page);
+   if([390,1440,1920].includes(width))await page.screenshot({path:info.outputPath('student-visual-public-'+(route||'home').replace(/[^a-z0-9-]+/gi,'-')+'-'+width+'.png'),fullPage:true,animations:'disabled',timeout:15000});
   }
  });
 }

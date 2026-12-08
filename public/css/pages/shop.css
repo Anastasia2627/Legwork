@@ -67,7 +67,7 @@
 .shop-lesson-rail .lesson-card .meta,.shop-results-grid .lesson-card .meta{font:400 11px/1.5 var(--font-body);color:#777074;margin:0}
 .shop-lesson-rail .lesson-card .row,.shop-results-grid .lesson-card .row{display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:nowrap;margin-top:11px}
 .shop-lesson-rail .lesson-card .row b,.shop-results-grid .lesson-card .row b{font:700 15px/1.2 var(--font-body)}
-.shop-lesson-rail .lesson-card .btn,.shop-results-grid .lesson-card .btn{flex:none;min-height:30px;padding:7px 10px;font:600 11px/1.2 var(--font-body);border-radius:var(--radius-control)}
+.shop-lesson-rail .lesson-card .btn,.shop-results-grid .lesson-card .btn{flex:none;min-height:30px;padding:7px 10px;font:600 12px/1.25 var(--font-body);border-radius:var(--radius-control)}
 .shop-bundle-rail{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .shop-bundle-rail .bundle-card,.shop-results-grid .bundle-card{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.7fr);min-width:0;border:0;border-radius:7px;background:#f3f2f2;overflow:hidden}
 .shop-bundle-rail .bundle-cover,.shop-results-grid .bundle-cover{display:flex;align-items:center;justify-content:center;min-height:124px;padding:12px;background:#e6e4e4;border-radius:0;position:relative;isolation:isolate}

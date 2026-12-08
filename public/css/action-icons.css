@@ -14,7 +14,7 @@ body :is(button,a.btn)[data-action-icon-mode="label"]:not([hidden])::before{
 }
 body :is(button,a.btn)[data-action-icon-mode="label"]:not([hidden]){text-align:center}
 body :is([role="menu"],.studio-commerce-menu,.studio-student-menu,.dropdown-menu) button[data-action-icon-mode="label"]:not([hidden]){text-align:start}
-body :is(button,a.btn)[data-action-icon]:focus-visible{outline:2px solid var(--brand-primary,#cf003c);outline-offset:2px}
+body :is(button,a.btn)[data-action-icon]:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
 body :is(button,a.btn)[data-action-icon]:disabled{opacity:.45;cursor:not-allowed}
 body .auth-password-wrap{display:block;position:relative}
 body :is(button,a.btn)[data-action-icon][hidden],body :is(button,a.btn)[data-action-icon].hidden{display:none!important}

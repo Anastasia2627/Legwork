@@ -215,7 +215,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .course-steps>div span,.mentor-steps span{color:var(--red)}
 .course-final{background:#312b28;color:white}
 .course-final h2{color:white}
-.ref-mentor-form .field,.ref-mentor-form select,.ref-mentor-form textarea{border-color:var(--border);border-radius:2px}
+.ref-mentor-form .field,.ref-mentor-form select,.ref-mentor-form textarea{border-color:var(--control-border);border-radius:var(--radius-control)}
 
 /* Catalog: collection photography should dominate, not graphic filler. */
 .shop-heading{background:#f4f0eb;padding-block:clamp(50px,6vw,90px)}
