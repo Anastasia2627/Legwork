@@ -22,7 +22,8 @@ test('Student notes stay in the current card, use revisions and prevent accident
  await expect(save).toBeDisabled();
  await field.fill('First private note');
  expect(await directory.evaluate(node=>node._hasUnsavedStudentNote())).toBe(true);
- await root.getByRole('button',{name:'Open student'}).last().click();
+ await root.locator('[data-drawer-close]').click();
+ await expect(root.locator('dialog')).toBeVisible();
  await expect(field).toHaveValue('First private note');
  await expect(root).toHaveAttribute('data-reads','1');
  await save.click();
@@ -32,4 +33,9 @@ test('Student notes stay in the current card, use revisions and prevent accident
  await save.click();
  await expect(save).toBeDisabled();
  await expect(root).toHaveAttribute('data-reads','1');
+ await root.locator('[data-drawer-close]').click();
+ await expect(root.locator('dialog')).toBeHidden();
+ await root.getByRole('button',{name:'Open student'}).last().click();
+ await expect(root.locator('dialog')).toBeVisible();
+ await expect(root).toHaveAttribute('data-reads','2');
 });

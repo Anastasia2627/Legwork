@@ -71,7 +71,7 @@ test('Admin sign-in opens staff dashboard',async({page})=>{
  await page.locator('#authForm button[type="submit"]').click();
  await expect(page).toHaveURL(/#\/account/);
  await page.locator('[data-tab="admin"]').click();
- await page.locator('[data-studio-tab="students"]').click();
+ await page.locator('[data-studio-tab="feedback"]').click();
  await expect(page.locator('.admin-workspace')).toBeVisible();
  await expect(page.locator('#adminMount')).toContainText('GURU HOMEWORK REVIEW QUEUE');
 });
@@ -85,7 +85,7 @@ test('Admin can publish a bundle, and it appears in the shop and cart',async({pa
  await page.locator('#authForm button[type="submit"]').click();
  await expect(page).toHaveURL(/#\/account/);
  await page.locator('[data-tab="admin"]').click();
- await page.locator('[data-studio-tab="school"]').click();
+ await page.locator('[data-studio-tab="classes"]').click();
  await expect(page.locator('#bundleCreateForm')).toBeVisible();
  const form=page.locator('#bundleCreateForm');
  await form.locator('[name="title"]').fill(title);
