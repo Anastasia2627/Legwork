@@ -1463,7 +1463,7 @@ function mountCourseWorkspace(root){
   const body=workspace.querySelector('[data-course-body]'),form=card.querySelector('form[data-course-edit]');
   if(tab==='details'||tab==='pricing'){
    body.replaceChildren(card);card.hidden=false;card.open=true;card.classList.add('studio-course-active-details');
-   for(const label of form.querySelectorAll('label')){const field=label.querySelector('[name]');label.hidden=false}
+   for(const label of form.querySelectorAll('label'))label.hidden=false;
    for(const child of [...card.children])if(child!==form&&child.tagName!=='SUMMARY')child.hidden=tab==='pricing';
    return;
   }
@@ -1750,7 +1750,7 @@ function focusStudioTarget(root){
  root._lastContextEdit=edit;
  if(selectValue&&target.matches('select')&&[...target.options].some(o=>o.value===selectValue)){target.value=selectValue;target.dispatchEvent(new Event('change',{bubbles:true}))}
  if(selectValue&&target.matches('input')){target.value=selectValue;target.dispatchEvent(new Event('input',{bubbles:true}))}
- const details=target.closest('details');if(details)details.open=true;
+ for(let p=target;p&&p!==root;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;
  if(target.matches('.admin-edit-lesson')&&target.hidden){for(const [id,val] of [['#adminLessonSearch',''],['#adminLessonStatus','all'],['#adminLessonCourse','all']]){const input=$(id);if(input)input.value=val}updateAdminLessonFilter()}
  if(!target.matches('button,input,select,textarea,a'))target.tabIndex=-1;
  target.scrollIntoView({block:'start',behavior:'auto'});target.focus({preventScroll:true});
@@ -1829,7 +1829,7 @@ async function renderAdminPanel(mount,user){try{const a=await api('/admin/overvi
   const panelGroup=panelGroupFor(name);
   // Translate only newly appended panels; never detach an active editor while the rest loads.
   let editorGroup=panelGroup;
-  for(const node of [...mount.children])if(!node.matches('.admin-studio-index,.admin-studio-group,.studio-topbar,.studio-initial,#studioRefreshDeferred')){
+  for(const node of [...mount.children])if(!node.matches('.admin-studio-index,.admin-studio-group,.studio-topbar,.studio-initial,.studio-nav-backdrop,#studioRefreshDeferred')){
    if(name==='Course and lesson editors'){if(node.id==='adminCourseEditor')editorGroup='courses';if(node.id==='adminLessonEditor')editorGroup='school';if(node.id==='studioHomeworkHeading')editorGroup='homework';if(node.matches('h3')&&/WAITLIST/i.test(node.textContent))editorGroup='waitlist';node.dataset.studioGroup=editorGroup}
    else node.dataset.studioGroup=panelGroup;
    if(panelGroup==='system')node.dataset.settingsCategory=({'Privacy':'privacy','Security':'security','Two-factor authentication':'security','Content protection':'security','Payment cases':'payments','Payment configuration':'payments','Mail health':'email','Recovery':'maintenance','Portable backup':'maintenance','Operations':'maintenance','Commercial launch':'maintenance'})[name]||'maintenance';
@@ -2086,7 +2086,7 @@ async function adminExtras(a){
   return '<section class="admin-course-group" data-admin-course-group="'+course.id+'"><div class="admin-course-group-heading"><h4>'+esc(course.title)+'</h4><span>'+lessons.length+' lessons · '+lessons.filter(l=>l.published!==1).length+' '+t('drafts','borradores')+' · '+incomplete+' need materials</span></div>'+
    lessonRows(lessons,course.title)+'</section>';
  }).join('');
- const editLessons='<h3 id="adminLessonEditor" class="sr-only" tabindex="-1">'+t('Video lessons','Videoclases')+'</h3><div class="admin-lesson-tools"><label>Find a lesson<input class="field" id="adminLessonSearch" type="search" placeholder="Title, direction or hashtag" autocomplete="off"></label><label>'+t('Course','Curso')+'<select class="field" id="adminLessonCourse"><option value="all">'+t('All courses','Todos los cursos')+'</option>'+a.courses.map(c=>'<option value="'+Number(c.id)+'">'+esc(c.title)+'</option>').join('')+'</select></label><label>Show<select class="field" id="adminLessonStatus"><option value="all">All lessons</option><option value="missing-video">Missing video</option><option value="missing-cover">Missing cover</option><option value="complete">Video + cover assigned</option><option value="draft">'+t('Draft lessons','Borradores')+'</option><option value="published">'+t('Approved lessons','Clases aprobadas')+'</option></select></label><p class="admin-lesson-count" id="adminLessonCount" role="status">Showing '+a.lessons.length+' of '+a.lessons.length+'</p></div>'+'<details class="studio-catalog-optional studio-bulk-tools"><summary>'+t('Bulk edit','Edición masiva')+'</summary>'+adminLessonBulkMarkup()+'</details><div class="stack" id="adminLessonList">'+groupedLessonRows+'<p id="adminLessonNoResults" class="description" hidden>No matching lessons. Clear the search or change the material filter.</p></div>';
+ const editLessons='<h3 id="adminLessonEditor" class="studio-lesson-editor-anchor" tabindex="-1">'+t('Video lessons','Videoclases')+'</h3><div class="admin-lesson-tools"><label>Find a lesson<input class="field" id="adminLessonSearch" type="search" placeholder="Title, direction or hashtag" autocomplete="off"></label><label>'+t('Course','Curso')+'<select class="field" id="adminLessonCourse"><option value="all">'+t('All courses','Todos los cursos')+'</option>'+a.courses.map(c=>'<option value="'+Number(c.id)+'">'+esc(c.title)+'</option>').join('')+'</select></label><label>Show<select class="field" id="adminLessonStatus"><option value="all">All lessons</option><option value="missing-video">Missing video</option><option value="missing-cover">Missing cover</option><option value="complete">Video + cover assigned</option><option value="draft">'+t('Draft lessons','Borradores')+'</option><option value="published">'+t('Approved lessons','Clases aprobadas')+'</option></select></label><p class="admin-lesson-count" id="adminLessonCount" role="status">Showing '+a.lessons.length+' of '+a.lessons.length+'</p></div>'+'<details class="studio-catalog-optional studio-bulk-tools"><summary>'+t('Bulk edit','Edición masiva')+'</summary>'+adminLessonBulkMarkup()+'</details><div class="stack" id="adminLessonList">'+groupedLessonRows+'<p id="adminLessonNoResults" class="description" hidden>No matching lessons. Clear the search or change the material filter.</p></div>';
 
  // Render the lesson editors before waiting for independent review queues.
  root.insertAdjacentHTML('beforeend',editCourses+editLessons);
