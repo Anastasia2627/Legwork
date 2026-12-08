@@ -1462,7 +1462,7 @@ function mountCourseWorkspace(root){
  const catalog=root.querySelector('.studio-course-catalog'),head=root.querySelector('#adminCourseEditor'),section=root.querySelector('#studio-courses');
  if(!catalog||!head||!section||section.querySelector('[data-course-workspace]'))return;
  // A single program does not require a course selection workspace.
- if(state.admin?.courses.length===1){const card=catalog.querySelector('.studio-course-card');if(card){catalog.classList.add('studio-single-program');head.hidden=true;card.open=true;card.querySelector('summary').hidden=true;section.querySelector('[data-studio-add-course]')?.setAttribute('hidden','');}return;}
+ if(state.admin?.courses.length===1){const card=catalog.querySelector('.studio-course-card');if(card){catalog.classList.add('studio-single-program');head.hidden=true;card.open=true;card.querySelector('summary').hidden=true;const actions=section.querySelector('.studio-school-actions');if(actions)actions.hidden=true;}return;}
  const tr=(en,es,uk)=>esc(state.lang==='uk'?uk:t(en,es));
  const workspace=document.createElement('section');workspace.dataset.courseWorkspace='true';workspace.hidden=true;section.append(workspace);
  const actionbar=section.querySelector('.studio-school-actions'),title=section.querySelector('.admin-studio-group-title');
@@ -1611,6 +1611,12 @@ function organizeAdminStudio(root,defaultGroup='overview'){
  const validGroups=new Set(groups.map(([key])=>key));
  const activate=(key,{focus=false,scroll=false,route=true}={})=>{
   if(!validGroups.has(key))return;
+  const previous=root.dataset.activeGroup;
+  if(key!==previous&&(previous==='school'||(previous==='courses'&&state.admin?.courses.length===1))){
+   const currentSection=sections.get(previous);
+   if(currentSection?.querySelector('form[data-sending="true"]'))return;
+   if(currentSection&&dirtyAdminEditors(currentSection).length&&!askConfirmation(t('Leave unsaved content edits?','¿Salir sin guardar los cambios?')))return;
+  }
   if(key!=='courses'&&!root._closeCourseWorkspace?.()&&root._closeCourseWorkspace)return;
   if(key!=='system'&&root.dataset.activeGroup==='system'){const general=root.querySelector('#studioGeneralForm');if(general?.getAttribute('aria-busy')==='true'||(general&&editorDirty(general)&&!askConfirmation(t('Leave without saving settings?','¿Salir sin guardar la configuración?'))))return;}
   if(key!=='website'&&root.dataset.activeGroup==='website'&&dirtyAdminEditors(root).some(el=>el.closest('#studio-website'))&&!askConfirmation(t('Leave unsaved website content?','¿Salir sin guardar el contenido?')))return;
