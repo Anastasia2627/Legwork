@@ -36,6 +36,7 @@ app = change(app,
   "const app=express(),port=Number(process.env.PORT||3000),prod=process.env.NODE_ENV==='production',dbPath=process.env.DATABASE_PATH||'./data/legwork.sqlite';",
   "export function createCloudflareApp(db, env, ctx, smtpConnect) {\nconst app=express(),prod=process.env.NODE_ENV==='production',dbPath=':durable-object:';",
   'app factory');
+app = change(app, 'const featureFlags=studioFeatureFlags(process.env);', 'const featureFlags=studioFeatureFlags(env);', 'studio feature flags');
 app = change(app,
   "fs.mkdirSync(path.dirname(dbPath),{recursive:true});const db=new Database(dbPath);db.pragma('journal_mode=WAL');db.pragma('foreign_keys=ON');",
   "db.pragma('foreign_keys=ON');",

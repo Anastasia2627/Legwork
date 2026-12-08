@@ -21,6 +21,7 @@ import {registerPlaybackProtection} from './lib/playback-protection.js';
 import {registerSchoolManagement} from './lib/school-management.js';
 import {registerStudioSales} from './lib/studio-sales.js';
 import {registerStudioMarketing} from './lib/studio-marketing.js';
+import {studioFeatureFlags,pausedStudioFeature} from './lib/studio-feature-flags.js';
 import {initDiscounts,registerDiscountRoutes,quoteDiscount,reserveDiscount} from './lib/discounts.js';
 import {initReferrals,referralSource,recordReferral,registerReferralRoutes} from './lib/referrals.js';
 import {initGuruTerms,currentGuruDays,snapshotGuruOrder,grantGuruTerms,guruExpired,registerGuruTermsRoutes} from './lib/guru-terms.js';
@@ -143,8 +144,10 @@ registerPaymentWebhook(app,db,()=>mail);
 
 const cookie=(t,maxAge=604800)=>'legwork_session='+t+'; Path=/; HttpOnly; SameSite=Lax; Max-Age='+maxAge+(prod?'; Secure':'');
 initStaff(db);
-const current=req=>{const token=sessionToken(req.headers.cookie);const user=token?db.prepare('SELECT u.id,u.email,u.name,u.instagram,u.role FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?').get(tokenHash(token),Date.now()):null;return user?{...user,staff:staffAssignment(db,user.id),staff_mfa:user.role==='student'&&staffMfaActive(db,user.id)}:null};
+const featureFlags=studioFeatureFlags(process.env);
+const current=req=>{const token=sessionToken(req.headers.cookie);const user=token?db.prepare('SELECT u.id,u.email,u.name,u.instagram,u.role FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?').get(tokenHash(token),Date.now()):null;return user?{...user,staff:featureFlags.staff?staffAssignment(db,user.id):null,staff_mfa:featureFlags.staff&&user.role==='student'&&staffMfaActive(db,user.id)}:null};
 const auth=(req,res,next)=>{req.user=current(req);return req.user?next():res.status(401).json({error:'Please log in'})};const admin=(req,res,next)=>req.user.role==='admin'?next():res.status(403).json({error:'Forbidden'});
+app.use((req,res,next)=>{const feature=pausedStudioFeature(req.path,featureFlags);if(!feature)return next();return auth(req,res,()=>{if(req.path.toLowerCase().startsWith('/api/admin/')&&req.user.role!=='admin')return res.status(403).json({error:'Forbidden'});res.setHeader('Cache-Control','private, no-store');return res.status(feature==='staff'&&req.path.toLowerCase().startsWith('/api/staff/')?403:409).json({error:'Feature is paused'});});});
 const staffSelf=(req,res,next)=>req.user.role==='student'&&(staffAssignment(db,req.user.id)||staffMfaActive(db,req.user.id))?next():res.status(403).json({error:'No staff security access'});
 const mfa=registerAdminMfa(app,db,{auth,admin,staffSelf,verifyPassword,tokenHash});
 const mail=createMailService(app,db,{auth,hashPassword,cleanText});
@@ -164,20 +167,20 @@ const login=(u,res)=>{
  })();
  res.setHeader('Set-Cookie',cookie(token,ttlSeconds));
  res.setHeader('Cache-Control','private, no-store');
- res.json({user:{id:u.id,name:u.name,email:u.email,role:u.role,staff:staffAssignment(db,u.id),staff_mfa:u.role==='student'&&staffMfaActive(db,u.id)}});
+ res.json({user:{id:u.id,name:u.name,email:u.email,role:u.role,staff:featureFlags.staff?staffAssignment(db,u.id):null,staff_mfa:featureFlags.staff&&u.role==='student'&&staffMfaActive(db,u.id)}});
 };
-app.get('/api/me',(req,res)=>res.json({user:current(req)||null}));
+app.get('/api/me',(req,res)=>res.json({user:current(req)||null,features:featureFlags}));
 app.post('/api/auth/register',(req,res)=>{
  if(prod&&!mail.registrationOpen)return res.status(503).json({error:'New account registration is temporarily unavailable. Please try again later.'});
  const body=req.body||{},name=typeof body.name==='string'?body.name.trim():'',email=typeof body.email==='string'?body.email.trim().toLowerCase():'',password=body.password;
  if(!name||name.length>80||email.length>254||!emailPattern.test(email)||typeof password!=='string'||password.length<12||password.length>128)return res.status(400).json({error:'Name, valid email and 12–128 character password required'});
  let user,invitation;
- try{invitation=referralSource(db,body.referral_code)}catch(e){return res.status(400).json({error:e.message})}
+ try{invitation=featureFlags.referrals?referralSource(db,body.referral_code):null}catch(e){return res.status(400).json({error:e.message})}
  try{
   user=db.transaction(()=>{
    const result=db.prepare('INSERT INTO users(email,name,password_hash,registered_at) VALUES(?,?,?,?)').run(email,name,hashPassword(password),Date.now());
    const created={id:Number(result.lastInsertRowid),email,name,role:'student'};
-   recordReferral(db,created.id,invitation);
+   if(featureFlags.referrals)recordReferral(db,created.id,invitation);
    mail.signup(created,true,body.language);
    return created;
   })();
@@ -305,18 +308,21 @@ app.get('/api/admin/overview',auth,admin,(req,res)=>res.json({counts:{users:db.p
  const readiness=lessonVideoReadiness(lesson.video_url,private_content_for_readiness);
  return {...lesson,structured_video_count:readiness.structuredCount,video_ready:readiness.ready,invalid_structured_content:readiness.invalidContent};
 })}));
+db.exec("CREATE TABLE IF NOT EXISTS mentorship_feedback_drafts(mentorship_id INTEGER PRIMARY KEY REFERENCES mentorships(id) ON DELETE CASCADE,feedback TEXT NOT NULL,recommendations_json TEXT NOT NULL DEFAULT '[]',revision INTEGER NOT NULL DEFAULT 1,updated_at INTEGER NOT NULL)");
 app.get('/api/admin/mentorship-queue',auth,admin,(req,res)=>{
  const statuses=['all','awaiting_payment','paid','answered','cancelled'];
  const status=String(req.query.status||'all'),limit=Number(req.query.limit||20),offset=Number(req.query.offset||0);
  if(!statuses.includes(status)||!Number.isSafeInteger(limit)||limit<1||limit>50||
     !Number.isSafeInteger(offset)||offset<0||offset>1000000)
   return res.status(400).json({error:'Invalid mentor request filters'});
- const where=status==='all'?'':' WHERE m.status=?';
- const params=status==='all'?[]:[status];
+ const q=String(req.query.q||'').trim().toLowerCase(),pack=String(req.query.package||'all'),sort=String(req.query.sort||'priority');
+ if(q.length>160||!['all','Basic','Deep'].includes(pack)||!['priority','newest','oldest','package'].includes(sort))return res.status(400).json({error:'Invalid mentorship search'});
+ const where=" WHERE (?='all' OR m.status=?) AND (?='all' OR m.package=?) AND (?='' OR instr(lower(u.name),?)>0 OR instr(lower(u.email),?)>0)";
+ const params=[status,status,pack,pack,q,q,q];
  const base=' FROM mentorships m JOIN users u ON u.id=m.user_id';
  const count=db.prepare('SELECT COUNT(*) n'+base+where).get(...params).n;
  const items=db.prepare('SELECT m.id,m.user_id,m.package,m.video_url,m.experience,m.goals,m.instagram,m.training_frequency,m.teaching,m.status,m.feedback,m.recommendations_json,m.created_at,u.email,u.name,q.order_id,q.turnaround_business_days,o.amount AS quoted_price_cents,o.status AS order_status,EXISTS(SELECT 1 FROM payment_attempt_orders po JOIN payment_attempts pa ON pa.id=po.attempt_id WHERE po.order_id=q.order_id AND pa.status=\'review_required\') AS payment_review_required'+base+' LEFT JOIN mentorship_order_quotes q ON q.mentorship_id=m.id LEFT JOIN orders o ON o.id=q.order_id'+where+
-  ' ORDER BY CASE m.status WHEN \'paid\' THEN 0 WHEN \'awaiting_payment\' THEN 1 WHEN \'answered\' THEN 2 ELSE 3 END,m.id DESC LIMIT ? OFFSET ?').all(...params,limit,offset);
+  ' ORDER BY '+({priority:"CASE m.status WHEN 'paid' THEN 0 WHEN 'awaiting_payment' THEN 1 WHEN 'answered' THEN 2 ELSE 3 END,m.id DESC",newest:'m.id DESC',oldest:'m.id ASC',package:'m.package,m.id DESC'})[sort]+' LIMIT ? OFFSET ?').all(...params,limit,offset);
  const totals=Object.fromEntries(statuses.map(s=>[s,Number(db.prepare('SELECT COUNT(*) n'+base+(s==='all'?'':' WHERE m.status=?')).get(...(s==='all'?[]:[s])).n)]));
  res.setHeader('Cache-Control','private, no-store');
  res.json({requests:items.map(readMentorRecommendations),status,offset,limit,count:Number(count),has_more:offset+items.length<count,totals});
@@ -549,13 +555,31 @@ app.post('/api/admin/mentorships/:id/verify-payment',auth,admin,(req,res)=>{
  }
  res.status(result.status).json(result.ok?{ok:true}:{error:result.error});
 });
+app.get('/api/admin/mentorships/:id/draft',auth,admin,(req,res)=>{
+ res.setHeader('Cache-Control','private, no-store');const id=Number(req.params.id);
+ if(!Number.isSafeInteger(id)||id<1||!db.prepare("SELECT 1 FROM mentorships WHERE id=? AND status IN ('paid','answered')").get(id)||mentorshipPaymentUnderReview(db,id))return res.status(409).json({error:'Verify payment first'});
+ const d=db.prepare('SELECT * FROM mentorship_feedback_drafts WHERE mentorship_id=?').get(id);
+ res.json({draft:d?{feedback:d.feedback,recommendations:JSON.parse(d.recommendations_json),revision:d.revision,updated_at:d.updated_at}:null});
+});
+app.put('/api/admin/mentorships/:id/draft',auth,admin,(req,res)=>{
+ res.setHeader('Cache-Control','private, no-store');const id=Number(req.params.id),b=req.body||{};
+ if(!Number.isSafeInteger(id)||id<1||typeof b.feedback!=='string'||b.feedback.length>8000||!Number.isSafeInteger(b.expected_revision)||b.expected_revision<0||!Array.isArray(b.recommendations)||b.recommendations.length>5||b.recommendations.some(x=>!x||!['lesson','bundle'].includes(x.kind)||!Number.isSafeInteger(x.id)||x.id<1)||new Set(b.recommendations.map(x=>x.kind+':'+x.id)).size!==b.recommendations.length)return res.status(400).json({error:'Invalid feedback draft'});
+ const result=db.transaction(()=>{
+  if(!db.prepare("SELECT 1 FROM mentorships WHERE id=? AND status IN ('paid','answered')").get(id)||mentorshipPaymentUnderReview(db,id))return null;
+  const prior=db.prepare('SELECT revision FROM mentorship_feedback_drafts WHERE mentorship_id=?').get(id)?.revision||0;
+  if(prior!==b.expected_revision)return null;
+  const updated_at=Date.now(),revision=prior+1;
+  db.prepare("INSERT INTO mentorship_feedback_drafts(mentorship_id,feedback,recommendations_json,revision,updated_at) VALUES(?,?,?,?,?) ON CONFLICT(mentorship_id) DO UPDATE SET feedback=excluded.feedback,recommendations_json=excluded.recommendations_json,revision=excluded.revision,updated_at=excluded.updated_at").run(id,b.feedback,JSON.stringify(b.recommendations.map(({kind,id})=>({kind,id}))),revision,updated_at);
+  return {revision,updated_at};
+ })();if(!result)return res.status(409).json({error:'Draft changed or payment needs verification. Reload before saving.'});res.json(result);
+});
 app.patch('/api/admin/mentorships/:id',auth,admin,(req,res)=>{
  const id=Number(req.params.id);
  if(!Number.isSafeInteger(id)||id<1)return res.status(400).json({error:'Invalid mentorship ID'});
  if(mentorshipPaymentUnderReview(db,id))return res.status(409).json({error:'Payment refunded, voided, or under reconciliation; resolve before sending feedback'});
  const feedback=cleanText(req.body?.feedback,8000);
  if(!feedback)return res.status(400).json({error:'Feedback required'});
- const existing=db.prepare('SELECT status,recommendations_json FROM mentorships WHERE id=?').get(id);
+ const existing=db.prepare('SELECT status,feedback,recommendations_json FROM mentorships WHERE id=?').get(id);
  if(!existing||!['paid','answered'].includes(existing.status))return res.status(409).json({error:'Verify payment first'});
  let recommendations=existing.recommendations_json||'[]';
  if(req.body.recommendations!==undefined){
@@ -569,8 +593,16 @@ app.patch('/api/admin/mentorships/:id',auth,admin,(req,res)=>{
   }
   recommendations=JSON.stringify(input.map(({kind,id})=>({kind,id})));
  }
- const result=db.prepare("UPDATE mentorships SET feedback=?,recommendations_json=?,status='answered' WHERE id=? AND status IN ('paid','answered')").run(feedback,recommendations,id);
- if(result.changes){
+ const result=db.transaction(()=>{
+  const draft=db.prepare('SELECT revision FROM mentorship_feedback_drafts WHERE mentorship_id=?').get(id);
+  if(req.body.expected_draft_revision!==undefined&&req.body.expected_draft_revision!==(draft?.revision||0))return {changes:0};
+  if(mentorshipPaymentUnderReview(db,id))return {changes:0};
+  if(existing.status==='answered'&&existing.feedback===feedback&&existing.recommendations_json===recommendations){if(draft)db.prepare('DELETE FROM mentorship_feedback_drafts WHERE mentorship_id=?').run(id);return {changes:1,unchanged:true}}
+  const changed=db.prepare("UPDATE mentorships SET feedback=?,recommendations_json=?,status='answered' WHERE id=? AND status IN ('paid','answered')").run(feedback,recommendations,id);
+  if(changed.changes&&draft)db.prepare('DELETE FROM mentorship_feedback_drafts WHERE mentorship_id=?').run(id);
+  return changed;
+ })();
+ if(result.changes&&!result.unchanged){
   const buyer=db.prepare('SELECT u.email FROM mentorships m JOIN users u ON u.id=m.user_id WHERE m.id=?').get(id);
   if(buyer)mail.notify(buyer.email,'mentorship:feedback:'+id+':'+crypto.createHash('sha256').update(feedback).digest('hex'),'Legwork · Your mentorship feedback is ready','Your mentor has reviewed your video. Sign in to Legwork to see the feedback.');
  }
