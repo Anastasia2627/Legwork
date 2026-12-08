@@ -405,3 +405,14 @@ body.is-student-workspace #app{max-width:none;width:100%;padding:0;margin:0}
 .student-library-filter-popover summary:has(svg){display:flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;position:relative}
 .student-library-filter-popover summary>small{position:absolute;top:2px;right:3px;color:var(--brand-primary);font-size:10px}
 @media(max-width:850px){.student-library-tools:has(#studentLibrarySearch){flex-wrap:nowrap}.student-library-grid.student-video-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Keep the library compact, including when no lesson has been purchased. */
+.student-continue.is-empty{grid-template-columns:minmax(0,1fr) auto;padding:16px;gap:12px}
+.student-continue.is-empty .student-continue-thumb{display:none}
+.student-continue.is-empty .student-continue-copy,.student-continue.is-empty .student-continue-actions{padding:0}
+.student-library-active-filter{margin:-4px 0 10px}
+.student-library-active-filter .btn{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:5px 10px;text-transform:none}
+.student-library-search .ui-icon{flex:none}
+.student-library-tools .student-library-search:has(>svg) input.field{padding-left:36px}
+.student-profile-modal-content header [data-profile-close]{display:grid;place-items:center;min-width:40px;min-height:40px;padding:0}
+@media(max-width:760px){.student-continue.is-empty{grid-template-columns:1fr}.student-continue.is-empty .student-continue-actions{grid-column:auto}}
