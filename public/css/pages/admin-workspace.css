@@ -512,3 +512,17 @@ body.is-admin-workspace{--studio-bg:var(--workspace-canvas);--studio-surface:var
 .studio-lesson-sections .admin-study-files .item-row{flex-wrap:wrap;gap:8px;min-width:0}
 .studio-lesson-sections .field{min-width:0;max-width:100%}
 @media(max-width:600px){.studio-lesson-sections>.studio-editor-options>summary{min-height:44px}.studio-lesson-sections .admin-lesson-content,.studio-lesson-sections .admin-study-files{padding:10px}.studio-lesson-sections .admin-study-files .row{flex-wrap:wrap}}
+
+/* Compact, touch-friendly selection in the existing Studio bundle form. */
+.studio-bundle-picker{min-width:0;border:0;padding:0;margin:0;display:grid;gap:10px}
+.studio-bundle-picker legend{padding:0;margin-bottom:8px;font-size:inherit;font-weight:600;width:100%}
+.studio-bundle-picker legend small{float:right;color:var(--muted,#73757c);font-weight:400;font-variant-numeric:tabular-nums}
+.studio-bundle-picker-list{max-height:248px;overflow:auto;overscroll-behavior:contain;display:grid;gap:0;scrollbar-width:thin}
+.studio-bundle-picker-list label[data-lesson-choice]{display:grid;grid-template-columns:20px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:44px;padding:7px 2px;border-bottom:1px solid var(--line,#e5e5e8);cursor:pointer}
+.studio-bundle-picker-list label[data-lesson-choice][hidden]{display:none}
+.studio-bundle-picker-list label[data-lesson-choice] span{overflow-wrap:anywhere;font-size:14px;font-weight:500}
+.studio-bundle-picker-list label[data-lesson-choice] small{font-size:12px;white-space:nowrap;color:var(--muted,#73757c)}
+.studio-bundle-picker-list input[type=checkbox]{margin:0;accent-color:#CF003C;width:16px;height:16px}
+.studio-commerce-menu summary .ui-icon,.studio-student-menu summary .ui-icon,.studio-profile-menu summary .ui-icon{flex-shrink:0}
+.studio-commerce-controls form .studio-icon-button,.studio-marketing-filters .studio-icon-button{flex-shrink:0}
+@media(max-width:600px){.studio-bundle-picker-list{max-height:200px}.studio-bundle-picker-list label[data-lesson-choice]{min-height:48px}}
