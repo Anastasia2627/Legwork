@@ -91,6 +91,7 @@ mail = change(mail, "import nodemailer from 'nodemailer';\n", '', 'mail nodemail
 mail = change(mail, 'export function createMailService(app,db,{auth,hashPassword,cleanText}){',
   'export function createMailService(app,db,{auth,hashPassword,cleanText,env,ctx,smtpConnect}){', 'mail factory');
 mail = change(mail,"from './resend-webhook.js'","from '../../lib/resend-webhook.js'",'Resend delivery tracking import');
+mail = change(mail, " const campaignsEnabled=()=>process.env.MARKETING_CAMPAIGNS_ENABLED==='true';", " const campaignsEnabled=()=>env.MARKETING_CAMPAIGNS_ENABLED==='true';", 'marketing feature flag');
 const testLine = " const inTest=process.env.NODE_ENV==='test'&&!!process.env.MAIL_TEST_OUTBOX_PATH;";
 mail = change(mail, testLine, " const inTest=false;", 'mail test mode');
 mail = change(mail, " const registrationOpen=process.env.NODE_ENV!=='production'||process.env.REGISTRATION_OPEN!=='false';",
