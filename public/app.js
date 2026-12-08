@@ -1214,7 +1214,7 @@ function updateEditorDirty(form){
  if(!form?.matches(guardedEditorSelector))return;
  const dirty=editorDirty(form);form.dataset.unsaved=String(dirty);
  const status=form.querySelector('.studio-unsaved-status');if(status){status.hidden=!dirty;status.textContent=dirty?t('Unsaved changes','Cambios sin guardar'):''}
- const detail=form.closest('details');if(detail)detail.dataset.unsaved=String(dirty);
+ const detail=form.closest('.item-row,details');if(detail)detail.dataset.unsaved=String(dirty);
 }
 function mountEditorWarnings(root){
  for(const form of root.querySelectorAll(guardedEditorSelector)){
@@ -1395,6 +1395,17 @@ function mountStudioSearch(root,nav){
   target.open=true;updateAdminLessonPreview(target.querySelector('[data-lesson-preview]'));const summary=target.querySelector('summary');summary?.scrollIntoView({block:'center',behavior:'auto'});summary?.focus({preventScroll:true});
  });
 }
+// Move the existing controls, preserving names, values, events and server validation.
+function collapseEditorFields(form,names,label){
+ const details=document.createElement('details');details.className='studio-editor-options';const summary=document.createElement('summary');summary.textContent=label;details.append(summary);
+ const fields=document.createElement('div');fields.className='studio-editor-fields';details.append(fields);
+ const controls=names.map(name=>form.elements.namedItem(name)?.closest('label')).filter(Boolean);
+ if(!controls.length)return;
+ const last=controls[0];last.before(details);for(const control of controls)fields.append(control);
+ form.addEventListener('invalid',event=>{for(let p=event.target.parentElement;p&&p!==form;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true},true);
+ for(const grid of form.querySelectorAll('.grid'))if(!grid.children.length)grid.remove();
+ return details;
+}
 function mountCourseCreationDialog(root){
  const form=root.querySelector('#courseForm');if(!form)return;
  const heading=form.previousElementSibling,dialog=document.createElement('dialog');
@@ -1405,6 +1416,12 @@ function mountCourseCreationDialog(root){
  const controls=[['title','Course title','Título del curso','Назва курсу'],['slug','URL slug','URL del curso','Адреса курсу (URL)'],['description','Description','Descripción','Опис'],['price','Independent price · USD cents','Precio Independiente · centavos','Ціна Independent · центи USD'],['guru_price','Guru price · USD cents','Precio Guru · centavos','Ціна Guru · центи USD']];
  for(const [name,en,es,uk] of controls){const input=form.elements.namedItem(name),parent=input.closest('label');parent.firstChild.textContent=label(en,es,uk);if(input.placeholder)input.placeholder=name==='slug'?'course-url-slug':name==='title'?label('Course title','Título del curso','Назва курсу'):label('What students will learn','Qué aprenderán','Чого навчаться учениці')}
  const submit=form.querySelector('button');submit.className='btn btn-red';submit.textContent=label('Create draft','Crear borrador','Створити чернетку');
+ const advanced=collapseEditorFields(form,['slug'],label('Page address','Dirección de la página','Адреса сторінки'));
+ const titleInput=form.elements.title,slugInput=form.elements.slug;
+ const slugify=value=>String(value).normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,80).replace(/-+$/,'');
+ let slugEdited=Boolean(slugInput.value);
+ slugInput.addEventListener('input',()=>{slugEdited=Boolean(slugInput.value)});
+ titleInput.addEventListener('input',()=>{if(!slugEdited){slugInput.value=slugify(titleInput.value);slugInput.dispatchEvent(new Event('input',{bubbles:true}));slugEdited=false;}if(slugInput.value.length<2&&advanced)advanced.open=true});
  while(form.firstChild)fields.append(form.firstChild);
  const footer=document.createElement('footer'),cancel=document.createElement('button');cancel.type='button';cancel.className='btn btn-outline';cancel.dataset.closeCourseCreate='true';cancel.textContent=label('Cancel','Cancelar','Скасувати');footer.append(cancel,submit);
  const header=document.createElement('header');header.innerHTML='<h2 id="studioCourseCreateHeading">'+esc(label('Create course','Crear curso','Створити курс'))+'</h2><button type="button" class="studio-icon-button" data-close-course-create aria-label="'+esc(label('Close','Cerrar','Закрити'))+'"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>';
@@ -1422,6 +1439,7 @@ function mountLessonCreationDialog(root){
  const fields=document.createElement('div');fields.className='studio-student-modal-fields';
  const labels=[['course_id','Course','Curso','Курс'],['title','Lesson title','Título de la clase','Назва уроку'],['category','Category','Categoría','Категорія'],['level','Level','Nivel','Рівень'],['video_url','Video link','Enlace de vídeo','Посилання на відео'],['cover_url','Cover URL','URL de portada','Посилання на обкладинку']];
  for(const [name,en,es,uk] of labels){const input=form.elements.namedItem(name);if(input&&!input.closest('label')){const label=document.createElement('label');label.textContent=loc(en,es,uk);input.before(label);label.append(input)}}
+ collapseEditorFields(form,['category','level','duration'],loc('Lesson settings','Ajustes de la clase','Налаштування уроку'));
  const submit=form.querySelector('button');submit.className='btn btn-red';submit.textContent=loc('Create draft','Crear borrador','Створити чернетку');
  while(form.firstChild)fields.append(form.firstChild);
  const footer=document.createElement('footer'),cancel=document.createElement('button');cancel.type='button';cancel.className='btn btn-outline';cancel.textContent=loc('Cancel','Cancelar','Скасувати');footer.append(cancel,submit);
@@ -1460,17 +1478,14 @@ function mountCourseWorkspace(root){
   if(!course||(!force&&!canLeave(workspace)))return;restoreLesson();tab=next;
   for(const b of workspace.querySelectorAll('[data-course-tab]'))b.setAttribute('aria-pressed',String(b.dataset.courseTab===tab));
   const body=workspace.querySelector('[data-course-body]'),form=card.querySelector('form[data-course-edit]');
-  if(tab==='details'||tab==='pricing'){
+  if(tab==='details'){
    body.replaceChildren(card);card.hidden=false;card.open=true;card.classList.add('studio-course-active-details');
    for(const label of form.querySelectorAll('label'))label.hidden=false;
-   for(const child of [...card.children])if(child!==form&&child.tagName!=='SUMMARY')child.hidden=tab==='pricing';
+   for(const child of [...card.children])child.hidden=false;
    return;
   }
   // The same existing course form remains available, but outside the visible content area.
   workspace.querySelector('[data-course-form-storage]').append(card);
-  if(tab==='students'){
-   body.innerHTML='<div class="studio-course-panel"><h3>'+tr('Students','Alumnas','Учениці')+'</h3><p class="description">'+tr('Manage enrolled students in the student directory.','Gestiona las alumnas inscritas en el directorio.','Керуйте ученицями курсу в каталозі.')+'</p><button type="button" class="btn btn-outline" data-open-course-students>'+tr('Open student directory','Abrir directorio','Відкрити каталог учениць')+'</button></div>';return;
-  }
   const lessons=state.admin.lessons.filter(l=>Number(l.course_id)===Number(course.id)).sort((a,b)=>Number(a.sort_order)-Number(b.sort_order)||Number(a.id)-Number(b.id));
   const row=(l,i)=>'<button type="button" class="studio-mentor-nav-row studio-course-lesson-row" data-course-lesson="'+Number(l.id)+'"><span class="studio-course-index">'+String(i+1).padStart(2,'0')+'</span>'+(adminLessonArtwork(l)?'<img data-lesson-artwork src="'+esc(adminLessonArtwork(l))+'" alt="" loading="lazy">':'<span class="studio-course-video-icon">'+studioIcon('video')+'</span>')+'<span><strong>'+esc(l.title)+'</strong><small>'+Number(l.duration||0)+' min · '+(l.published===1?tr('Published','Publicado','Опубліковано'):tr('Draft','Borrador','Чернетка'))+'</small></span></button>';
   body.innerHTML='<div class="studio-course-content '+(view==='split'?'is-split':'')+'"><aside class="studio-course-panel studio-course-lesson-nav"><header><strong>'+tr('Course content','Contenido del curso','Зміст курсу')+'</strong><span>'+lessons.length+'</span></header><div>'+lessons.map(row).join('')+'</div></aside><div class="studio-course-mobile-back" hidden><button type="button" class="btn btn-outline" data-course-lesson-back>'+tr('Back to course content','Volver al contenido','До змісту курсу')+'</button></div><div class="studio-course-panel" data-course-lesson-editor hidden></div></div>';
@@ -1482,9 +1497,9 @@ function mountCourseWorkspace(root){
   const selected=catalog.querySelector('#admin-course-detail-'+Number(id));if(!selected)return;
   course=c;view=compactCourse()?'structure':'split';listScroll=0;card=selected;cardAnchor=document.createComment('course card anchor');card.before(cardAnchor);
   const count=state.admin.lessons.filter(l=>Number(l.course_id)===Number(id)).length,status=c.active===1?tr('Published','Publicado','Опубліковано'):c.active===2?tr('Archived','Archivado','Архів'):tr('Draft','Borrador','Чернетка');
-  workspace.innerHTML='<button type="button" class="studio-course-back" data-course-back>'+tr('All courses','Todos los cursos','Усі курси')+'</button><header class="studio-course-workspace-head"><div class="studio-course-workspace-identity">'+(card.querySelector('.studio-course-cover')?.outerHTML||'')+'<div><h2>'+esc(c.title)+'</h2><span class="studio-status '+(c.active===1?'is-success':'is-neutral')+'">'+status+'</span> <small>'+count+' '+tr('lessons','clases','уроків')+'</small></div></div><button type="button" class="btn btn-red" data-course-add-lesson '+(c.active===2?'disabled':'')+'>'+tr('Add lesson','Añadir clase','Додати урок')+'</button></header><nav class="studio-commerce-tabs">'+[['content','Content','Contenido','Зміст'],['details','Details & pricing','Detalles y precios','Деталі та ціни'],['students','Students','Alumnas','Учениці']].map(([key,en,es,uk])=>'<button type="button" data-course-tab="'+key+'">'+tr(en,es,uk)+'</button>').join('')+'</nav><div data-course-body></div><div data-course-form-storage hidden></div>';
+  workspace.innerHTML='<button type="button" class="studio-course-back" data-course-back>'+tr('All courses','Todos los cursos','Усі курси')+'</button><header class="studio-course-workspace-head"><div class="studio-course-workspace-identity">'+(card.querySelector('.studio-course-cover')?.outerHTML||'')+'<div><h2>'+esc(c.title)+'</h2><span class="studio-status '+(c.active===1?'is-success':'is-neutral')+'">'+status+'</span> <small>'+count+' '+tr('lessons','clases','уроків')+'</small></div></div><button type="button" class="btn btn-red" data-course-add-lesson '+(c.active===2?'disabled':'')+'>'+tr('Add lesson','Añadir clase','Додати урок')+'</button></header><nav class="studio-commerce-tabs">'+[['content','Content','Contenido','Зміст'],['details','Details & pricing','Detalles y precios','Деталі та ціни']].map(([key,en,es,uk])=>'<button type="button" data-course-tab="'+key+'">'+tr(en,es,uk)+'</button>').join('')+'<button type="button" data-open-course-students>'+tr('Students','Alumnas','Учениці')+' '+icon('arrow-up-right',16)+'</button></nav><div data-course-body></div><div data-course-form-storage hidden></div>';
   workspace.querySelector('[data-course-form-storage]').append(card);
-  catalog.hidden=true;head.hidden=true;if(actionbar)actionbar.hidden=true;if(title)title.hidden=true;workspace.hidden=false;showTab(next==='pricing'?'details':next,true);
+  catalog.hidden=true;head.hidden=true;if(actionbar)actionbar.hidden=true;if(title)title.hidden=true;workspace.hidden=false;showTab(next==='pricing'?'details':next==='students'?'content':next,true);
   if(lessonId&&next==='content'){const host=workspace.querySelector('[data-course-lesson-editor]');if(host)host.hidden=false;if(chooseLesson(lessonId)&&compactCourse())workspace.querySelector('.studio-course-mobile-back').hidden=false}
  }
  catalog.addEventListener('click',ev=>{const summary=ev.target.closest('.studio-course-card>summary');if(!summary)return;ev.preventDefault();open(Number(summary.parentElement.id.replace('admin-course-detail-','')))});
@@ -2088,6 +2103,12 @@ async function adminExtras(a){
 
  // Render the lesson editors before waiting for independent review queues.
  root.insertAdjacentHTML('beforeend',editCourses+editLessons);
+ const loc=(en,es,uk)=>state.lang==='uk'?uk:t(en,es);
+ for(const form of root.querySelectorAll('form[data-course-edit]'))collapseEditorFields(form,['slug'],loc('Page address','Dirección de la página','Адреса сторінки'));
+ for(const form of root.querySelectorAll('form[data-lesson-full]')){
+  collapseEditorFields(form,['category','kind','level','teacher','equipment','focus','tags'],loc('Lesson settings','Ajustes de la clase','Налаштування уроку'));
+  const preview=form.querySelector('[data-preview-root]');if(preview){const details=document.createElement('details');details.className='studio-editor-options';const summary=document.createElement('summary');summary.textContent=loc('Preview','Vista previa','Попередній перегляд');preview.before(details);details.append(summary,preview)}
+ }
  updateAdminBulkSelection();
  const {mountHomeworkWorkspace}=await import('./admin-homework-workspace.js?v=20261208-soft11');
  if(!root.isConnected)return;
