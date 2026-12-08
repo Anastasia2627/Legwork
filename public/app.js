@@ -1276,7 +1276,8 @@ const studioSpaces=()=>[
 const studioSpaceFor=key=>studioSpaces().find(([, ,views])=>views.includes(key));
 const studioRoute=hash=>{const m=/^#\/admin(?:\/([a-z]+))?$/.exec(hash.split('?')[0]);const key=m&&(m[1]||'overview');return (key==='classes'?'school':key==='feedback'?'homework':key==='catalog'||key==='content'?'school':key==='education'?'students':key==='sales'?'business':key==='settings'?'system':studioGroupKeys.includes(key)?key:key==='loyalty'||key==='referrals'||key==='campaigns'?'overview':null)};
 const studioIcon=key=>studioGlyph(key);
-const settingsCategories=()=>[['general',t('General','General'),'sliders-horizontal'],['security',t('Security','Seguridad'),'shield-check'],['payments',t('Payments','Pagos'),'credit-card'],['email',t('Email','Correo'),'mail'],['privacy',t('Privacy','Privacidad'),'lock-keyhole'],['maintenance',t('Maintenance','Mantenimiento'),'database']];
+const settingsCategories=()=>[['general',t('Account','Cuenta'),'user-round'],['services',state.lang==='uk'?'Оплата й пошта':t('Payments & email','Pagos y correo'),'credit-card'],['security',t('Security','Seguridad'),'shield-check'],['privacy',t('Privacy','Privacidad'),'lock-keyhole']];
+const settingsCategoryFor=key=>({payments:'services',email:'services',maintenance:'security'})[key]||key;
 async function openAdminWorkspace(group='overview'){
  if(!state.user){loginDestination={hash:'#/admin/'+group};authPage(false);return}
  if(state.user.role!=='admin'){state.tab='overview';layout(section(t('Access denied','Acceso denegado'),'<p>'+t('Only the school administrator can open this workspace.','Solo la administración puede acceder a este espacio.')+'</p><a class="btn btn-outline" href="#/account">'+t('My account','Mi cuenta')+'</a>'));return}
@@ -1719,7 +1720,8 @@ function mountSettingsTabs(root){
  }
  for(const node of [...section.children]){
   if(node===shell||node.classList.contains('admin-studio-group-title')||node.classList.contains('studio-empty'))continue;
-  const key=node.dataset.settingsCategory||'maintenance',items=shell.querySelector('[data-settings-panel="'+key+'"] .studio-settings-items');if(!items)continue;
+  const originalKey=node.dataset.settingsCategory||'maintenance',key=settingsCategoryFor(originalKey),items=shell.querySelector('[data-settings-panel="'+key+'"] .studio-settings-items');if(!items)continue;
+  if(originalKey==='maintenance'){let maintenance=items.querySelector(':scope > details[data-technical-maintenance]');if(!maintenance){maintenance=document.createElement('details');maintenance.dataset.technicalMaintenance='true';maintenance.className='studio-settings-advanced';maintenance.innerHTML='<summary>'+icon('database',16)+esc(state.lang==='uk'?'Резервні копії та обслуговування':t('Backups & technical maintenance','Copias y mantenimiento técnico'))+'</summary><div class="studio-settings-items"></div>';items.append(maintenance)}maintenance.lastElementChild.append(node);continue;}
   if(node.dataset.settingsAdvanced){let advanced=items.querySelector(':scope > details.studio-settings-advanced');if(!advanced){advanced=document.createElement('details');advanced.className='studio-settings-advanced';advanced.innerHTML='<summary>'+esc(t('Technical details','Detalles técnicos'))+'</summary><div class="studio-settings-items"></div>';items.append(advanced)}advanced.lastElementChild.append(node);continue;}
   // Old tools sometimes emit a heading, paragraph and list as siblings. Keep them on one surface.
   if(node.tagName==='H3'){
@@ -1728,7 +1730,7 @@ function mountSettingsTabs(root){
   else{const previous=items.lastElementChild;if(previous?.dataset.settingsLegacy===key)previous.append(node);else{const card=document.createElement('section');card.className='studio-settings-card';card.dataset.settingsLegacy=key;card.append(node);items.append(card)}}
  }
  const select=(key,{scroll=false}={})=>{
-  if(!categories.some(([id])=>id===key))key='general';state.settingsTab=key;
+  key=settingsCategoryFor(key);if(!categories.some(([id])=>id===key))key='general';state.settingsTab=key;
   const active=root.dataset.activeGroup==='system';
   for(const b of root.querySelectorAll('[data-settings-tab]')){const selected=active&&b.dataset.settingsTab===key;b.setAttribute('aria-pressed',String(selected));if(selected)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}
   for(const panel of shell.querySelectorAll('[data-settings-panel]'))panel.hidden=panel.dataset.settingsPanel!==key;
@@ -1736,7 +1738,7 @@ function mountSettingsTabs(root){
   if(scroll)section.scrollIntoView({block:'start',behavior:'auto'});
  };
  root._selectSettingsTab=select;root._changeSettingsTab=async key=>{
-  if(key===state.settingsTab&&root.dataset.activeGroup==='system')return;
+  key=settingsCategoryFor(key);if(key===state.settingsTab&&root.dataset.activeGroup==='system')return;
   const form=shell.querySelector('#studioGeneralForm');if(form?.getAttribute('aria-busy')==='true')return;
   if(state.settingsTab==='general'&&editorDirty(form)){
    if(!await confirmAction(t('Leave without saving settings?','¿Salir sin guardar la configuración?')))return;
@@ -1749,7 +1751,7 @@ function mountSettingsTabs(root){
 async function adminPaymentSettingsPanel(){
  const root=$('#adminMount'),user=state.user;const [config]=await Promise.allSettled([api('/payments/config')]);if(root!==$('#adminMount')||user!==state.user||!root)return;
  const p=config.status==='fulfilled'?config.value:null;
- const rows=[[t('Catalog currency','Moneda del catálogo'),'USD'],[t('Payment provider','Proveedor de pagos'),'WayForPay'],[t('Online checkout','Pago en línea'),p?(p.enabled?t('Enabled','Activado'):t('Not enabled','No activado')):t('Unable to check','No se pudo verificar')]];
+ const rows=[[t('Payment provider','Proveedor de pagos'),'WayForPay'],[t('Online checkout','Pago en línea'),p?(p.enabled?t('Enabled','Activado'):t('Not enabled','No activado')):t('Unable to check','No se pudo verificar')]];
  root.insertAdjacentHTML('beforeend','<section class="studio-settings-card"><h4>'+t('Online payments','Pagos en línea')+'</h4>'+rows.map(([label,value])=>'<div class="studio-setting-row"><span>'+esc(label)+'</span><strong>'+esc(value)+'</strong></div>').join('')+ (p&&!p.enabled?'<p class="studio-setting-help">'+t('Online payments are not available yet.','Los pagos en línea aún no están disponibles.')+'</p>':'')+'</section>');
 }
 function mountWebsiteTabs(root){
@@ -2240,8 +2242,8 @@ async function adminMailPanel(){
  const names={resend:'Resend',brevo:'Brevo',smtp:'SMTP',gmail:'Gmail',mailjet:'Mailjet',test:t('Test transport','Transporte de prueba')};
  const configured=response.enabled?(names[method]||t('Configured','Configurado')):t('Not configured','Sin configurar');
  const pending=Number(counts.pending||0),failed=Number(counts.failed||0);
- const rows=[[t('Student registration','Registro de alumnas'),response.registration_open?t('Open','Abierto'):t('Closed','Cerrado')],[t('Sending provider','Proveedor de envío'),configured],[t('Processed emails','Correos procesados'),Number(counts.sent||0)],[t('Pending emails','Correos pendientes'),pending],[t('Failed emails','Correos fallidos'),failed]];
- root.insertAdjacentHTML('beforeend','<section class="admin-mail-health studio-settings-card"><h4>'+t('Email delivery','Envío de correo')+'</h4>'+rows.map(([label,value],i)=>'<div class="studio-setting-row"><span>'+esc(label)+'</span><strong class="'+(i===4&&failed?'studio-setting-error':'')+'">'+esc(value)+'</strong></div>').join('')+'<p class="studio-setting-help">'+t('Processed emails are not proof of inbox delivery.','El procesamiento no confirma la entrega a la bandeja de entrada.')+'</p>'+(failed?'<div class="studio-settings-footer"><button class="btn btn-outline btn-small" id="retryEmailDelivery" type="button" '+(response.enabled?'':'disabled')+'>'+t('Retry failed emails','Reintentar correos fallidos')+'</button></div>':'')+'</section>');
+ const rows=[[t('Student registration','Registro de alumnas'),response.registration_open?t('Open','Abierto'):t('Closed','Cerrado')],[t('Sending provider','Proveedor de envío'),configured],[t('Failed emails','Correos fallidos'),failed]];
+ root.insertAdjacentHTML('beforeend','<section class="admin-mail-health studio-settings-card"><h4>'+t('Email delivery','Envío de correo')+'</h4>'+rows.map(([label,value],i)=>'<div class="studio-setting-row"><span>'+esc(label)+'</span><strong class="'+(i===2&&failed?'studio-setting-error':'')+'">'+esc(value)+'</strong></div>').join('')+'<details class="studio-editor-options studio-mail-details"><summary>'+esc(t('Delivery statistics','Estadísticas de envío'))+'</summary><div class="studio-setting-row"><span>'+esc(t('Processed emails','Correos procesados'))+'</span><strong>'+Number(counts.sent||0)+'</strong></div><div class="studio-setting-row"><span>'+esc(t('Pending emails','Correos pendientes'))+'</span><strong>'+pending+'</strong></div><p class="studio-setting-help">'+t('Processed emails are not proof of inbox delivery.','El procesamiento no confirma la entrega a la bandeja de entrada.')+'</p></details>'+(failed?'<div class="studio-settings-footer"><button class="btn btn-outline btn-small" id="retryEmailDelivery" type="button" '+(response.enabled?'':'disabled')+'>'+t('Retry failed emails','Reintentar correos fallidos')+'</button></div>':'')+'</section>');
  if(Number(response.suppressed||0)>0){
   const data=await api('/admin/email-suppressions');
   const rows=(data.suppressed||[]).map(item=>
