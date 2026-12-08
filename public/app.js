@@ -787,13 +787,13 @@ function shop(){
    ['Can I buy a bundle instead?','Yes. Available bundles group individual lessons into one purchase.']])+'</section></div></div></section>'
  );
 }
-function openQuickLesson(){
+function openQuickLesson(preselectedCourse=null){
  if(state.user?.role!=='admin'||document.querySelector('#quickLessonDialog'))return;
  const owner=state.user,trigger=document.activeElement,dialog=document.createElement('dialog');
  dialog.id='quickLessonDialog';dialog.className='quick-lesson-dialog';dialog.setAttribute('aria-labelledby','quickLessonHeading');
  const availableCourses=($('#adminMount')?state.admin?.courses||state.courses:state.courses).filter(c=>c.active!==2);
  dialog.innerHTML='<div class="quick-lesson-head"><h2 id="quickLessonHeading">'+t('Add lesson','Añadir clase')+'</h2><button type="button" class="studio-icon-button" data-close-quick-lesson aria-label="'+t('Close','Cerrar')+'"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><form class="form" id="quickLessonForm"><div class="quick-lesson-body"><label>'+t('Lesson title','Título de la clase')+'<input class="field" name="title" required maxlength="120" placeholder="'+t('Enter lesson title','Introduce el título')+'"></label><label>'+t('Course','Curso')+'<select class="field" required name="course_id"><option value="">'+t('Choose course','Seleccionar curso')+'</option>'+availableCourses.map(c=>'<option value="'+Number(c.id)+'" '+(availableCourses.length===1?'selected':'')+'>'+esc(c.title)+'</option>').join('')+'</select></label><label>'+t('Video URL','URL del vídeo')+'<input class="field" name="video_url" type="url" required maxlength="1000" placeholder="https://youtube.com/…"></label><label>'+t('Description','Descripción')+'<textarea class="field" name="description" maxlength="8000" rows="3" placeholder="'+t('Describe the lesson…','Describe la clase…')+'"></textarea></label><div class="quick-lesson-grid quick-lesson-price"><label>'+t('Price (USD)','Precio (USD)')+'<input class="field" name="price" type="number" min="0" max="1000000" step="0.01" required></label><label class="quick-lesson-free"><input type="checkbox" name="free"> '+t('Free lesson','Clase gratuita')+'</label></div><details class="quick-lesson-advanced"><summary>'+t('Additional settings','Configuración adicional')+'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="quick-lesson-grid"><label>'+t('Duration (minutes)','Duración (minutos)')+'<input class="field" name="duration" type="number" min="1" max="600" value="12" required></label><label>'+t('Level','Nivel')+'<select class="field" name="level"><option value="Beginner">'+t('Beginner','Principiante')+'</option><option value="Intermediate">'+t('Intermediate','Intermedio')+'</option><option value="Advanced">'+t('Advanced','Avanzado')+'</option></select></label><label>'+t('Category','Categoría')+'<input class="field" name="category" value="Legwork" maxlength="50" required></label><label>'+t('Type','Tipo')+'<select class="field" name="kind"><option value="Element">'+t('Element','Elemento')+'</option><option value="Warm-up">'+t('Warm-up','Calentamiento')+'</option><option value="Preparation">'+t('Preparation','Preparación')+'</option></select></label><label>'+t('Sequence','Orden')+'<input class="field" name="sort_order" type="number" min="0" max="1000000" value="100" required></label><label>'+t('Cover URL (optional)','URL de portada (opcional)')+'<input class="field" name="cover_url" maxlength="1000"></label></div></details><p class="quick-lesson-draft-hint">'+t('The lesson will be saved as a draft.','La clase se guardará como borrador.')+'</p><p role="alert" class="auth-form-error" hidden></p></div><div class="quick-lesson-footer"><button type="button" class="btn btn-outline" data-cancel-quick-lesson>'+t('Cancel','Cancelar')+'</button><button class="btn btn-red" type="submit">'+t('Create lesson','Crear clase')+'</button></div></form>';
- translatePage(dialog,state.lang);app.append(dialog);const form=dialog.querySelector('form'),submit=form.querySelector('[type=submit]'),error=form.querySelector('[role=alert]');let pending=false,dirty=false;
+ translatePage(dialog,state.lang);app.append(dialog);const form=dialog.querySelector('form'),submit=form.querySelector('[type=submit]'),error=form.querySelector('[role=alert]');if(preselectedCourse!=null&&[...form.elements.course_id.options].some(o=>o.value===String(preselectedCourse)))form.elements.course_id.value=String(preselectedCourse);let pending=false,dirty=false;
  form.addEventListener('input',()=>{dirty=true;error.hidden=true});
  form.elements.free.addEventListener('change',()=>{form.elements.price.disabled=form.elements.free.checked;if(form.elements.free.checked)form.elements.price.value='0'});
  const close=()=>{if(pending)return;if(dirty&&!askConfirmation(t('Discard the unsaved lesson?','¿Descartar la clase sin guardar?')))return;dialog.close()};
@@ -1208,6 +1208,11 @@ const studioGroupKeys=['overview','courses','school','homework','certificates','
 const studioRoute=hash=>{const m=/^#\/admin(?:\/([a-z]+))?$/.exec(hash.split('?')[0]);const key=m&&(m[1]||'overview');return (key==='classes'?'school':key==='feedback'?'homework':studioGroupKeys.includes(key)?key:key==='loyalty'||key==='referrals'||key==='campaigns'?'overview':null)};
 const studioIcon=key=>'<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+({
  overview:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+ video:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3z"/>',
+ homework:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6m-6 4h6m-6 4h3"/>',
+ certificates:'<circle cx="12" cy="9" r="6"/><path d="m8 14-2 7 6-3 6 3-2-7"/>',
+ mentorship:'<path d="M4 4h16v12H9l-5 4zM8 9h8m-8 3h5"/>',
+ marketing:'<path d="M3 10v4h4l12 5V5L7 10zM7 14l2 6h3"/>',
  school:'<path d="M12 5v15M3 4h4a5 5 0 0 1 5 4 5 5 0 0 1 5-4h4v15h-4a5 5 0 0 0-5 2 5 5 0 0 0-5-2H3z"/>',
  students:'<circle cx="9" cy="7" r="3"/><path d="M3 20v-3a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v3M16 4a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 5v2"/>',
  business:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>',
@@ -1361,6 +1366,68 @@ function openCourseCreation(root){
  const dialog=root.querySelector('#studioCourseCreate');if(!dialog||dialog.open)return;
  dialog.showModal();dialog.querySelector('[name=title]')?.focus();
 }
+function mountCourseWorkspace(root){
+ const catalog=root.querySelector('.studio-course-catalog'),head=root.querySelector('#adminCourseEditor'),section=root.querySelector('#studio-courses');
+ if(!catalog||!head||!section||section.querySelector('[data-course-workspace]'))return;
+ const tr=(en,es,uk)=>esc(state.lang==='uk'?uk:t(en,es));
+ const workspace=document.createElement('section');workspace.dataset.courseWorkspace='true';workspace.hidden=true;section.append(workspace);
+ const actionbar=section.querySelector('.studio-school-actions'),title=section.querySelector('.admin-studio-group-title');
+ let course=null,card=null,cardAnchor=null,lesson=null,lessonAnchor=null,tab='content',view='split';
+ const canLeave=(scope)=>!scope||(!scope.querySelector('form[data-sending="true"]')&&(!dirtyAdminEditors(root).some(el=>scope.contains(el))||askConfirmation(t('Leave unsaved changes?','¿Salir sin guardar los cambios?'))));
+ function restoreLesson(){if(lesson){lessonAnchor.before(lesson);lessonAnchor.remove();lesson.classList.remove('studio-course-active-lesson');lesson=null;lessonAnchor=null}}
+ function restoreCard(){if(card){cardAnchor.before(card);cardAnchor.remove();card.open=false;card.classList.remove('studio-course-active-details');card=null;cardAnchor=null}}
+ function close(force=false){if(!course)return true;if(!force&&!canLeave(workspace))return false;restoreLesson();restoreCard();workspace.hidden=true;workspace.replaceChildren();catalog.hidden=false;head.hidden=false;if(actionbar)actionbar.hidden=false;if(title)title.hidden=false;course=null;return true}
+ function chooseLesson(id){
+  if(!canLeave(workspace.querySelector('[data-course-lesson-editor]')))return;
+  restoreLesson();
+  const row=root.querySelector('#admin-lesson-detail-'+Number(id)),host=workspace.querySelector('[data-course-lesson-editor]');
+  if(!row||!host)return;lesson=row;lessonAnchor=document.createComment('lesson editor anchor');row.before(lessonAnchor);host.replaceChildren(row);row.hidden=false;row.open=true;row.classList.add('studio-course-active-lesson');
+  for(const b of workspace.querySelectorAll('[data-course-lesson]'))b.setAttribute('aria-current',String(Number(b.dataset.courseLesson)===Number(id)));
+  updateAdminLessonPreview(row.querySelector('form[data-lesson-preview]'));
+ }
+ function showTab(next,force=false){
+  if(!course||(!force&&!canLeave(workspace)))return;restoreLesson();tab=next;
+  for(const b of workspace.querySelectorAll('[data-course-tab]'))b.setAttribute('aria-pressed',String(b.dataset.courseTab===tab));
+  const body=workspace.querySelector('[data-course-body]'),form=card.querySelector('form[data-course-edit]');
+  if(tab==='details'||tab==='pricing'){
+   body.replaceChildren(card);card.hidden=false;card.open=true;card.classList.add('studio-course-active-details');
+   for(const label of form.querySelectorAll('label')){const field=label.querySelector('[name]');label.hidden=(tab==='pricing')!==['price','guru_price'].includes(field?.name)}
+   for(const child of [...card.children])if(child!==form&&child.tagName!=='SUMMARY')child.hidden=tab==='pricing';
+   return;
+  }
+  // The same existing course form remains available, but outside the visible content area.
+  workspace.querySelector('[data-course-form-storage]').append(card);
+  if(tab==='students'){
+   body.innerHTML='<div class="studio-course-panel"><h3>'+tr('Students','Alumnas','Учениці')+'</h3><p class="description">'+tr('Manage enrolled students in the student directory.','Gestiona las alumnas inscritas en el directorio.','Керуйте ученицями курсу в каталозі.')+'</p><button type="button" class="btn btn-outline" data-open-course-students>'+tr('Open student directory','Abrir directorio','Відкрити каталог учениць')+'</button></div>';return;
+  }
+  const lessons=state.admin.lessons.filter(l=>Number(l.course_id)===Number(course.id)).sort((a,b)=>Number(a.sort_order)-Number(b.sort_order)||Number(a.id)-Number(b.id));
+  const row=(l,i)=>'<button type="button" class="studio-mentor-nav-row studio-course-lesson-row" data-course-lesson="'+Number(l.id)+'"><span class="studio-course-index">'+String(i+1).padStart(2,'0')+'</span>'+(l.cover_url?'<img src="'+esc(l.cover_url)+'" alt="" loading="lazy">':'<span class="studio-course-video-icon">'+studioIcon('video')+'</span>')+'<span><strong>'+esc(l.title)+'</strong><small>'+Number(l.duration||0)+' min · '+(l.published===1?tr('Published','Publicado','Опубліковано'):tr('Draft','Borrador','Чернетка'))+'</small></span></button>';
+  body.innerHTML='<div class="studio-course-content-tools"><div class="studio-commerce-tabs"><button type="button" data-course-content-view="split" aria-pressed="'+(view==='split')+'">'+tr('Split view','Vista dividida','Розділений вигляд')+'</button><button type="button" data-course-content-view="structure" aria-pressed="'+(view==='structure')+'">'+tr('Structure','Estructura','Структура')+'</button></div></div><div class="studio-course-content '+(view==='split'?'is-split':'')+'"><aside class="studio-course-panel studio-course-lesson-nav"><header><strong>'+tr('Course content','Contenido del curso','Зміст курсу')+'</strong><span>'+lessons.length+'</span></header><div>'+lessons.map(row).join('')+'</div><button type="button" class="studio-course-add" data-course-add-lesson>+ '+tr('Add lesson','Añadir clase','Додати урок')+'</button></aside><div class="studio-course-panel" data-course-lesson-editor hidden></div></div>';
+  if(view==='split'&&lessons.length){body.querySelector('[data-course-lesson-editor]').hidden=false;chooseLesson(lessons[0].id)}
+ }
+ function open(id,next='content',lessonId=null){
+  const c=state.admin?.courses.find(x=>Number(x.id)===Number(id));if(!c)return;
+  if(course&&!close())return;
+  const selected=catalog.querySelector('#admin-course-detail-'+Number(id));if(!selected)return;
+  course=c;card=selected;cardAnchor=document.createComment('course card anchor');card.before(cardAnchor);
+  const count=state.admin.lessons.filter(l=>Number(l.course_id)===Number(id)).length,status=c.active===1?tr('Published','Publicado','Опубліковано'):c.active===2?tr('Archived','Archivado','Архів'):tr('Draft','Borrador','Чернетка');
+  workspace.innerHTML='<button type="button" class="studio-course-back" data-course-back>'+tr('All courses','Todos los cursos','Усі курси')+'</button><header class="studio-course-workspace-head"><div class="studio-course-workspace-identity">'+(card.querySelector('.studio-course-cover')?.outerHTML||'')+'<div><h2>'+esc(c.title)+'</h2><span class="studio-status '+(c.active===1?'is-success':'is-neutral')+'">'+status+'</span> <small>'+count+' '+tr('lessons','clases','уроків')+'</small></div></div><button type="button" class="btn btn-red" data-course-add-lesson '+(c.active===2?'disabled':'')+'>+ '+tr('Add lesson','Añadir clase','Додати урок')+'</button></header><nav class="studio-commerce-tabs">'+[['content','Content','Contenido','Зміст'],['details','Course details','Detalles','Деталі курсу'],['students','Students','Alumnas','Учениці'],['pricing','Pricing','Precios','Ціни']].map(([key,en,es,uk])=>'<button type="button" data-course-tab="'+key+'">'+tr(en,es,uk)+'</button>').join('')+'</nav><div data-course-body></div><div data-course-form-storage hidden></div>';
+  workspace.querySelector('[data-course-form-storage]').append(card);
+  catalog.hidden=true;head.hidden=true;if(actionbar)actionbar.hidden=true;if(title)title.hidden=true;workspace.hidden=false;showTab(next,true);
+  if(lessonId&&next==='content'){const host=workspace.querySelector('[data-course-lesson-editor]');if(host)host.hidden=false;chooseLesson(lessonId)}
+ }
+ catalog.addEventListener('click',ev=>{const summary=ev.target.closest('.studio-course-card>summary');if(!summary)return;ev.preventDefault();open(Number(summary.parentElement.id.replace('admin-course-detail-','')))});
+ workspace.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;
+  if(b.hasAttribute('data-course-back')){close();return}
+  if(b.dataset.courseTab){showTab(b.dataset.courseTab);return}
+  if(b.dataset.courseContentView){if(!canLeave(workspace))return;view=b.dataset.courseContentView;showTab('content',true);return}
+  if(b.dataset.courseLesson){if(view==='structure'){view='split';showTab('content',true)}const host=workspace.querySelector('[data-course-lesson-editor]');if(host)host.hidden=false;chooseLesson(b.dataset.courseLesson);return}
+  if(b.hasAttribute('data-course-add-lesson')){openQuickLesson(course.id);return}
+  if(b.hasAttribute('data-open-course-students')){const id=course.id;if(!close())return;root._activateStudio('students');const f=root.querySelector('[data-student-filter]');if(f&&[...f.elements.course.options].some(o=>o.value===String(id))){f.elements.course.value=String(id);f.requestSubmit()}return}
+ });
+ root._openCourseWorkspace=open;root._closeCourseWorkspace=close;
+ root._courseWorkspaceContext=()=>course?{id:course.id,tab,lessonId:lesson?Number(lesson.id.replace('admin-lesson-detail-','')):null}:null;
+}
 function organizeAdminStudio(root,defaultGroup='overview'){
  if(!root)return;
  const groups=[
@@ -1418,6 +1485,7 @@ function organizeAdminStudio(root,defaultGroup='overview'){
  const validGroups=new Set(groups.map(([key])=>key));
  const activate=(key,{focus=false,scroll=false,route=true}={})=>{
   if(!validGroups.has(key))return;
+  if(key!=='courses'&&!root._closeCourseWorkspace?.()&&root._closeCourseWorkspace)return;
   if(key!=='mentorship'&&root.querySelector('#adminMentorshipQueue')?._hasUnsavedMentorship?.()&&!askConfirmation(t('Leave unsaved feedback?','¿Salir sin guardar los comentarios?')))return;
   const directory=root.querySelector('[data-student-directory]');
   if(key!=='students'&&directory?.querySelector('dialog[open]')&&!directory._closeStudent?.()){if(studioRoute(location.hash)!=='students')history.pushState(history.state,'','/#/admin/students');return}
@@ -1443,7 +1511,7 @@ function organizeAdminStudio(root,defaultGroup='overview'){
    if(key==='courses')edu=createFamily(t('Education','Educación'),'school');
    if(key==='business')commerce=createFamily(t('Sales','Ventas'),'business');
    if(key==='marketing')market=createFamily(t('Marketing','Marketing'),'marketing');
-   const control=document.createElement('button');control.type='button';control.innerHTML=studioIcon(education.has(key)?'school':key==='mentorship'?'students':key==='payments'||key==='analytics'||marketing.has(key)?'business':key)+'<span>'+esc(label)+'</span>';control.dataset.studioTab=key;control.setAttribute('aria-controls','studio-'+key);
+   const control=document.createElement('button');control.type='button';control.innerHTML=studioIcon(key==='courses'?'school':key==='school'?'video':key==='payments'||key==='analytics'?'business':marketing.has(key)?'marketing':key)+'<span>'+esc(label)+'</span>';control.dataset.studioTab=key;control.setAttribute('aria-controls','studio-'+key);
    control.addEventListener('click',()=>root._activateStudio(key,{focus:true,scroll:true}));(education.has(key)?edu:sales.has(key)?commerce:marketing.has(key)?market:navItems).append(control);
   }
  }
@@ -1461,6 +1529,7 @@ function organizeAdminStudio(root,defaultGroup='overview'){
  for(const [key,section] of sections){const empty=section.children.length===1;const existing=section.querySelector(':scope > .studio-empty');if(!empty&&existing&&section.children.length>2)existing.remove();else if(empty){const message=document.createElement('p');message.className='studio-empty';message.setAttribute('role','status');message.textContent=t('Loading tools…','Cargando herramientas…');section.append(message)}
 
  }
+ mountCourseWorkspace(root);
  focusStudioTarget(root);
 }
 // Contextual editing uses existing authenticated editor endpoints, never editable public HTML.
@@ -1493,7 +1562,7 @@ function focusStudioTarget(root){
  let target,selectValue=null;
  if(/^text-(home|course|mentorship)$/.test(edit))target=root.querySelector('form[data-editor-page="'+edit.slice(5)+'"][data-editor-lang="'+editorialLang()+'"]');
  else if(/^lesson-\d+$/.test(edit))target=root.querySelector('#admin-lesson-detail-'+edit.slice(7));
- else if(/^course-\d+$/.test(edit))target=root.querySelector('#admin-course-detail-'+edit.slice(7));
+ else if(/^course-\d+$/.test(edit)){target=root.querySelector('#admin-course-detail-'+edit.slice(7));if(target&&root._openCourseWorkspace){root._activateStudio('courses',{route:false});root._openCourseWorkspace(Number(edit.slice(7)),'details');root._lastContextEdit=edit;return}}
  else if(/^faq-(home|course|shop|mentorship)$/.test(edit)||/^policy-(privacy|terms|refunds)$/.test(edit)){target=root.querySelector('[data-doc-key]');selectValue=edit.startsWith('policy-')?edit.slice(7):edit}
  else if(/^media-(home|course|shop|mentorship|school)$/.test(edit)){target=root.querySelector('#adminMediaSearch');selectValue=edit.slice(6)+'_'}
  else if(edit==='media')target=root.querySelector('#adminMediaSearch');
@@ -2197,6 +2266,7 @@ function updateAdminLessonFilter(){
 // Reloading a large admin workspace must not lose the exact lesson being edited.
 function captureAdminEditorContext(form){
  return {
+  workspace:$('#adminMount')?._courseWorkspaceContext?.()||null,
   id:form.closest('details')?.id||'',
   isLesson:!!form.dataset.lessonFull,
   search:$('#adminLessonSearch')?.value||'',
@@ -2205,6 +2275,7 @@ function captureAdminEditorContext(form){
 }
 async function refreshAdminEditor(context){
  if(await adminPanel()===false)return;
+ if(context.workspace){const root=$('#adminMount');root?._activateStudio('courses');root?._openCourseWorkspace?.(context.workspace.id,context.workspace.tab,context.workspace.lessonId);return}
  if(context.isLesson){
   const search=$('#adminLessonSearch'),status=$('#adminLessonStatus');
   if(search)search.value=context.search;
