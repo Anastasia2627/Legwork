@@ -15,3 +15,6 @@ tokens.css owns global tokens; core.css base typography/navigation; components.c
 Clear primary action, progressive disclosure, real data, preserve context and recover from errors. No redundant subtitles, decorative gradients, nested cards or invented reviews/metrics. No business logic changes.
 ## Acceptance
 Check canonical token ownership, desktop/mobile 360/768/1440, focus, reduced motion, contrast, EN/ES/UK, long labels, empty/loading/error states, checkout/auth/learning/Studio scenarios. Compare home composition against baseline. CI alone does not establish visual or WCAG compliance.
+
+## Stage 24 polish
+Studio uses compact named icon controls for pagination, header and page actions. Shared SVG paths are vendored from Lucide with the original license. Catalog reporting uses stored USD minor units; provider reconciliation retains actual settlement currency, amounts and signatures. Settings categories group existing controls; do not invent school configuration or claim production readiness.

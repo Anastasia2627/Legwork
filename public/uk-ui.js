@@ -796,3 +796,5 @@ Object.assign(ukUI,{
   "Revisit": "Переглянути повторно",
   "Filters": "Фільтри"
 });
+
+Object.assign(ukUI,{"Settings categories":"Категорії налаштувань","General":"Загальні","Security":"Безпека","Payments":"Платежі","Privacy":"Конфіденційність","Backups":"Резервні копії","System":"Система","School":"Школа","Interface language":"Мова інтерфейсу","Public contact details":"Публічні контактні дані","Edit website":"Редагувати сайт","Catalog currency":"Валюта каталогу","Provider settlement currency":"Валюта розрахунків провайдера","Online checkout":"Онлайн-оплата","Configuration readiness":"Готовність конфігурації","Catalog amount":"Сума в каталозі","Provider settlement amount":"Сума розрахунку провайдера","Not enabled":"Не увімкнено"});
