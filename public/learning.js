@@ -1,3 +1,4 @@
+import {apiErrorMessage} from './error-messages.js?v=1';
 import {headerMarkup,headerIcon,schoolBrand} from './workspace-header.js?v=1';
 import {icon} from './ui-icons.js?v=3';
 import {skeletonMarkup} from './skeletons.js?v=20261208-skeleton1';
@@ -189,11 +190,11 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
  if(screen)screen._releasePlayback=cleanup;
  const start=async(host,clip,title,trigger)=>{
   if(disposed||busy||!screen?.isConnected)return;
-  busy=true;trigger.disabled=true;trigger.setAttribute('aria-busy','true');const controller=new AbortController();pendingStart=controller;const started=stamp();
+  host.querySelector('[data-playback-error]')?.remove();busy=true;trigger.disabled=true;trigger.setAttribute('aria-busy','true');const controller=new AbortController();pendingStart=controller;const started=stamp();
   try{
    const result=await timedApi('/learning/'+l.id+'/playback',{clip,client_id:clientId},controller);
-   if(!/^[a-f0-9]{32}$/.test(result.lease_id||'')||!/^LGW-[A-F0-9]{20}$/.test(result.watermark||'')||result.provider!=='youtube'||! /^[a-zA-Z0-9_-]{11}$/.test(result.video_id||''))throw Error(label('Invalid playback response','Respuesta de vídeo no válida'));
-   if(!validTtl(result.ttl_ms)){release(result.lease_id);throw Error(label('Invalid playback expiry','Caducidad de reproducción no válida'))}
+   if(!/^[a-f0-9]{32}$/.test(result.lease_id||'')||!/^LGW-[A-F0-9]{20}$/.test(result.watermark||'')||result.provider!=='youtube'||! /^[a-zA-Z0-9_-]{11}$/.test(result.video_id||''))throw Error(label('The video player could not be started. Press Play to try again.','No se pudo iniciar el reproductor. Pulsa Reproducir para intentarlo de nuevo.'));
+   if(!validTtl(result.ttl_ms)){release(result.lease_id);throw Error(label('The video session could not be started. Press Play to try again.','No se pudo iniciar la sesión de vídeo. Pulsa Reproducir para intentarlo de nuevo.'))}
    if(disposed||controller.signal.aborted||document.hidden||!screen.isConnected||Date.now()-started.wall>=result.ttl_ms||performance.now()-started.mono>=result.ttl_ms){release(result.lease_id);return}
    reset(false); // The server atomically replaced the same-tab lease.
    const frame=el('iframe',{src:'https://www.youtube-nocookie.com/embed/'+result.video_id+'?rel=0&playsinline=1&autoplay=1',title:title+' · Legwork',loading:'eager',referrerpolicy:'strict-origin-when-cross-origin',allow:'accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen',allowfullscreen:'true'});
@@ -247,13 +248,13 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
     }finally{if(entry.controller===heartbeat)entry.controller=null}
    };
    scheduleHeartbeat(30000);
-  }catch(error){if(!disposed&&!document.hidden)notice(error.name==='AbortError'?label('Playback connection timed out. Try again.','Se agotó el tiempo de conexión. Inténtalo de nuevo.'):error.message)}
+  }catch(error){if(!disposed&&!document.hidden&&currentView()&&host.isConnected){const message=error.name==='AbortError'?label('The video did not start in time. Press Play to try again.','El vídeo tardó demasiado. Pulsa Reproducir para intentarlo de nuevo.'):error.message;host.querySelector('[data-playback-error]')?.remove();host.append(el('p',{'data-playback-error':'',className:'study-player-status',role:'alert',text:message}));notice(message,'error')}}
   finally{if(pendingStart===controller)pendingStart=null;busy=false;trigger.disabled=false;trigger.removeAttribute('aria-busy')}
  };
  const mainHost=document.getElementById('studyVideoHost');
  if(mainHost){
   if(l.video_available){const trigger=playButton(l.title);if(l.thumbnail_available||l.cover_url){const img=el('img',{className:'study-poster',src:l.cover_url||('/api/lessons/'+Number(l.id)+'/thumbnail'),alt:'',decoding:'async'});img.addEventListener('error',()=>img.remove());trigger.prepend(img)}mainHost.append(trigger);trigger.addEventListener('click',()=>start(mainHost,'main',l.title,trigger));}
-  else{mainHost.classList.add('is-unavailable');mainHost.append(el('div',{className:'study-video-empty'},[el('p',{text:label('The video is temporarily unavailable.','El vídeo no está disponible temporalmente.')}),el('button',{className:'btn btn-outline btn-small',type:'button',text:label('Try again','Reintentar')})]));mainHost.querySelector('button').onclick=()=>renderStudy(l.id,{api,layout,notice,lang,practice,teacherPortrait,isCurrent});}
+  else{mainHost.classList.add('is-unavailable');mainHost.append(el('div',{className:'study-video-empty'},[el('p',{text:label('This lesson has no playable video right now. Try again later or contact the school if the problem continues.','Esta clase no tiene un vídeo disponible ahora. Inténtalo más tarde o contacta con la escuela si el problema continúa.')}),el('button',{className:'btn btn-outline btn-small',type:'button',text:label('Try again','Reintentar')})]));mainHost.querySelector('button').onclick=()=>renderStudy(l.id,{api,layout,notice,lang,practice,teacherPortrait,isCurrent}).catch(error=>notice(error.message,'error'));}
  }
  for(const [kind,entries] of Object.entries({introVideos,preparation,tutorials,examples,closingVideos})){
   entries.forEach((video,i)=>{
@@ -360,7 +361,7 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
     const response=await fetch('/api/learning/'+l.id+'/homework-file',{method:'POST',
      credentials:'same-origin',headers:{'Content-Type':file.type},body:file,signal});
     const result=await response.json().catch(error=>{if(error.name==='AbortError')throw error;return {}});
-    if(!response.ok)throw Error(result.error||label('Attachment upload failed','No se pudo subir el archivo'));
+    if(!response.ok)throw Error(apiErrorMessage({status:response.status,raw:typeof result.error==='string'?result.error:'',method:'POST',url:'/learning/homework-files',lang}));
     if(result.ok!==true||typeof result.homework_url!=='string')throw Error(label('Upload could not be confirmed. Check your lesson before uploading again.','No se pudo confirmar la subida. Comprueba tu clase antes de volver a subir el archivo.'));
     return result;
    },30000);
