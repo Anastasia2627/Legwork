@@ -16,7 +16,7 @@ import {accessibleLessons,learningProgress,courseLearningProgress,studentLearnin
 import {updateAdminLessonPreview,releaseAdminLessonPreviews} from './admin-lesson-preview.js?v=20261208-usd';
 const loadEditorialEditor=()=>import('./editorial-admin.js?v=20261209-lucide');
 import {studentCertificatesMarkup,adminCertificatesMarkup,verifyCertificateView,bindCertificateWorkspace,copyCertificateLink} from './certificates.js?v=20261209-lucide';
-const renderStudy=(...args)=>import('./learning.js?v=20261209-playback').then(m=>m.renderStudy(...args));
+const renderStudy=(...args)=>import('./learning.js?v=20261209-player-clean').then(m=>m.renderStudy(...args));
 import {beginCheckout,resumeCheckout,renderPaymentStatus,orderSelectionMarkup,paymentHistoryMarkup,updatePaymentSelection} from './checkout.js?v=20261209-lucide';
 const $=s=>document.querySelector(s),app=$('#app');
 const readCart=()=>{try{const v=JSON.parse(localStorage.getItem('legwork_cart')||'[]');return Array.isArray(v)?[...new Set(v.filter(Number.isSafeInteger))].slice(0,30):[]}catch{return []}};
@@ -1770,13 +1770,13 @@ function mountWebsiteTabs(root){
  const section=root.querySelector('#studio-website');if(!section)return;
  const tabs=[['pages',t('Pages','Páginas')],['media',t('Media library','Biblioteca multimedia')],['faq','FAQ'],['legal','Legal'],['seo','SEO']];
  let nav=section.querySelector('[data-website-tabs]');
- if(!nav){nav=document.createElement('div');nav.className='studio-space-tabs website-studio-tabs';nav.dataset.websiteTabs='true';nav.setAttribute('role','group');nav.setAttribute('aria-label',t('Website tools','Herramientas del sitio'));nav.innerHTML=tabs.map(([key,label])=>'<button type="button" data-website-tab="'+key+'">'+esc(label)+'</button>').join('');(section.querySelector(':scope > nav.studio-space-tabs')||section.firstElementChild).after(nav)}
+ if(!nav){nav=document.createElement('div');nav.className='studio-space-tabs website-studio-tabs';nav.dataset.websiteTabs='true';nav.setAttribute('role','group');nav.setAttribute('aria-label',t('Website tools','Herramientas del sitio'));nav.innerHTML=tabs.map(([key,label])=>'<button type="button" data-website-tab="'+key+'">'+esc(label)+'</button>').join('')+'<label class="website-tools-mobile">'+esc(t('Website tools','Herramientas del sitio'))+'<select class="field" data-website-select>'+tabs.map(([key,label])=>'<option value="'+key+'">'+esc(label)+'</option>').join('')+'</select></label>';(section.querySelector(':scope > nav.studio-space-tabs')||section.firstElementChild).after(nav)}
  const show=key=>{
-  if(!tabs.some(([id])=>id===key))return;state.websiteTab=key;
+  if(!tabs.some(([id])=>id===key))return;state.websiteTab=key;const select=nav.querySelector('[data-website-select]');if(select)select.value=key;
   for(const b of nav.querySelectorAll('button')){const selected=b.dataset.websiteTab===key;b.setAttribute('aria-pressed',String(selected));if(selected)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}
   for(const panel of section.querySelectorAll(':scope > [data-website-panel]')){panel.hidden=!panel.dataset.websitePanel.split(' ').includes(key);if(panel.dataset.websitePanel.includes('pages'))panel._websiteMode?.(key)}
  };
- root._selectWebsiteTab=show;nav.onclick=ev=>{const key=ev.target.closest('[data-website-tab]')?.dataset.websiteTab;if(key)show(key)};show(state.websiteTab||'pages');
+ root._selectWebsiteTab=show;nav.onclick=ev=>{const key=ev.target.closest('[data-website-tab]')?.dataset.websiteTab;if(key)show(key)};nav.onchange=ev=>{if(ev.target.matches('[data-website-select]'))show(ev.target.value)};show(state.websiteTab||'pages');
 }
 // Contextual editing uses existing authenticated editor endpoints, never editable public HTML.
 function focusStudioTarget(root){

@@ -187,7 +187,7 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
  const reset=(send=true)=>{
   clearTimeout(timer);timer=null;clearInterval(watchdog);watchdog=null;
   const old=current;current=null;
-  if(old){clearTimeout(old.loadTimer);old.controller?.abort();try{old.player?.destroy()}catch{}old.host.replaceChildren(old.trigger);old.marker?.remove();old.status?.remove();old.connection?.remove();if(send)release(old.lease)}
+  if(old){clearTimeout(old.loadTimer);old.controller?.abort();try{old.player?.destroy()}catch{}old.host.replaceChildren(old.trigger);old.status?.remove();old.connection?.remove();if(send)release(old.lease)}
  };
  const expire=()=>{if(current&&isExpired(current)){reset();notice(label('Playback expired. Start the video again.','La reproducción ha caducado. Inicia el vídeo de nuevo.'))}};
  const onVisibility=()=>{if(document.hidden){pendingStart?.abort();reset()}else expire()};
@@ -205,18 +205,23 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
    if(disposed||controller.signal.aborted||document.hidden||!screen.isConnected||Date.now()-started.wall>=result.ttl_ms||performance.now()-started.mono>=result.ttl_ms){release(result.lease_id);return}
    reset(false); // The server atomically replaced the same-tab lease.
    const frame=el('iframe',{src:youtubeEmbedUrl(result.video_id,location.origin),title:title+' · Legwork',loading:'eager',referrerpolicy:'strict-origin-when-cross-origin',allow:'accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen',allowfullscreen:'true'});
-   const marker=el('div',{className:'study-playback-marker','data-no-action-icon':''},[el('span',{className:'study-watermark',title:label('Private playback','Reproducción privada'),text:result.watermark}),el('button',{type:'button',className:'btn btn-small btn-outline',text:label('Stop video','Detener vídeo')}),el('button',{type:'button',className:'btn btn-small btn-outline',text:label('Reload video','Recargar vídeo')})]);
-   marker.querySelector('button').addEventListener('click',()=>{reset();trigger.focus()});
-   marker.querySelectorAll('button')[1].addEventListener('click',()=>{reset();start(host,clip,title,trigger)});
-   const status=el('p',{className:'study-player-status',role:'status',text:label('Loading video player…','Cargando reproductor…')});
+   // The playback ID and lease remain internal; the native player handles normal controls.
+   const status=el('div',{className:'study-player-status',role:'status',text:label('Loading video player…','Cargando reproductor…')});
    const connection=el('p',{className:'study-player-status study-connection-status',role:'status',hidden:''});
-   const entry={host,trigger,marker,status,connection,lease:result.lease_id,controller:null,loadTimer:null,player:null};
+   const entry={host,trigger,status,connection,lease:result.lease_id,controller:null,loadTimer:null,player:null};
    const loaded=()=>{if(current!==entry)return;clearTimeout(entry.loadTimer);status.hidden=true};
+   const showLoadRetry=message=>{
+    if(current!==entry)return;
+    clearTimeout(entry.loadTimer);status.hidden=false;
+    const retry=el('button',{type:'button',className:'btn btn-small btn-outline','data-no-action-icon':'',text:label('Try again','Reintentar')});
+    retry.onclick=()=>{if(current!==entry)return;reset();trigger.focus({preventScroll:true});void start(host,clip,title,trigger)};
+    status.replaceChildren(el('span',{text:message}),document.createTextNode(' '),retry);
+   };
    frame.addEventListener('load',loaded,{once:true});
-   frame.addEventListener('error',()=>{if(current!==entry)return;clearTimeout(entry.loadTimer);status.hidden=false;status.textContent=label('The player could not load. Select Reload video to try again.','No se pudo cargar el reproductor. Pulsa Recargar vídeo para volver a intentarlo.')},{once:true});
+   frame.addEventListener('error',()=>showLoadRetry(label('The player could not load.','No se pudo cargar el reproductor.')),{once:true});
    current=entry;setDeadline(entry,started,result.ttl_ms);
-   host.replaceChildren(frame);host.after(status,connection,marker);
-   entry.loadTimer=setTimeout(()=>{if(current!==entry)return;status.hidden=false;status.textContent=label('The player is taking longer than expected. If it stays blank, reload the video.','El reproductor tarda más de lo esperado. Si no aparece, recarga el vídeo.')},15000);
+   host.replaceChildren(frame);host.after(status,connection);
+   entry.loadTimer=setTimeout(()=>showLoadRetry(label('The player is taking longer than expected.','El reproductor tarda más de lo esperado.')),15000);
    // A failed or completed video must not leave a playback lease or an abandoned iframe.
    // The native YouTube controls, attribution and links remain available.
    void loadYouTubeApi().then(YT=>{
