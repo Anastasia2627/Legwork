@@ -704,6 +704,7 @@ test('Product cards retain purchase labels, use accessible bookmarks and consist
  await expect(card.locator('.catalog-card-actions [data-cart]')).toHaveAccessibleName('Add to bag');
  const save=card.locator('[data-practice-save]');
  await expect(save.locator('svg')).toBeVisible();
+ expect(await save.evaluate(el=>getComputedStyle(el).position)).toBe('static');
  await expect(save).toHaveAttribute('aria-pressed','false');
  await save.click();
  await expect(save).toHaveAttribute('aria-pressed','true');
@@ -713,4 +714,21 @@ test('Product cards retain purchase labels, use accessible bookmarks and consist
  await page.route('**/api/lessons',r=>r.fulfill({json:{lessons:lessons.map(l=>l.id===1?{...l,duration:0}:l)}}));
  await page.goto('/#/bundle/10');await page.reload();
  await expect(page.locator('.bundle-detail-lesson').first()).toContainText('Duration not listed');
+});
+
+test('Published YouTube artwork uses a same-origin lesson route and a clean missing-image fallback',async({page})=>{
+ await page.setViewportSize({width:390,height:844});await setup(page);
+ await page.route('**/api/lessons',r=>r.fulfill({json:{lessons:lessons.map(l=>({...l,thumbnail_available:1}))}}));
+ await page.route('**/api/lessons/*/thumbnail',r=>r.request().url().endsWith('/1/thumbnail')?r.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><rect width="320" height="180" fill="black"/></svg>'}):r.fulfill({status:404,body:''}));
+ await page.goto('/#/shop?sort=title');
+ const first=page.locator('.shop-results-grid .lesson-card').filter({hasText:'Leg Wave Flow'});
+ const image=first.locator('img[data-lesson-artwork]');
+ await expect(image).toHaveAttribute('src','/api/lessons/1/thumbnail');
+ await image.scrollIntoViewIfNeeded();
+ await expect.poll(()=>image.evaluate(el=>el.naturalWidth)).toBe(320);
+ const missing=page.locator('.shop-results-grid .lesson-card').filter({hasText:'Ankle Preparation'});
+ await missing.scrollIntoViewIfNeeded();
+ await expect(missing.locator('.lesson-cover')).toHaveClass(/artwork-unavailable/);
+ await expect(missing.locator('img')).toBeHidden();
+ await expect(missing.locator('.catalog-card-actions [data-cart]')).toBeVisible();
 });

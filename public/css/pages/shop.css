@@ -188,8 +188,8 @@
 .is-public-product .row{margin-top:auto;padding-top:8px;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
 .is-public-product .row b{font:700 15px/1.2 var(--font-body);font-variant-numeric:tabular-nums;white-space:normal;min-width:0}
 .catalog-card-actions{display:flex;align-items:center;gap:4px;flex:none;max-width:100%}
-.catalog-card-actions .practice-save{width:36px;height:36px;min-width:36px;min-height:36px;flex:none;padding:0;border:0;border-radius:var(--radius-control);color:var(--text-readable)}
-.catalog-card-actions .practice-save.is-saved{color:var(--brand-primary)}
+.catalog-card-actions .practice-save.student-save-icon{position:static;inset:auto;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;min-width:36px;min-height:36px!important;flex:none;padding:0;border:0;border-radius:var(--radius-control);background:transparent;color:var(--text-readable)}
+.catalog-card-actions .practice-save.student-save-icon.is-saved{color:var(--brand-primary)}
 .is-public-product .practice-card-actions[hidden]{display:none!important}
 .is-public-product .quick-preview-toggle{margin-top:4px}
 .lesson-detail-media.artwork-unavailable:has(>img[hidden])::before{content:"";display:block;aspect-ratio:16/9;background:var(--workspace-canvas);border-radius:var(--radius-control)}

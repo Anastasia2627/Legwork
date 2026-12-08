@@ -45,6 +45,7 @@ test('Paid YouTube video links stay inside entitled API responses; students cont
   const catalog=await req(base,'/api/lessons');
   assert.equal(catalog.status,200);
   assert.ok(!JSON.stringify(catalog.data).includes(videoId));
+  assert.equal((await req(base,'/api/lessons/999999/thumbnail')).status,404);
   const home=await fetch(base+'/');
   assert.ok(!(await home.text()).includes(videoId),'YouTube video ID must not be rendered in public HTML');
   assert.equal((await req(base,'/api/learning/2')).status,401);
