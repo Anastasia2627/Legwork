@@ -48,6 +48,10 @@ test('Bilingual editorial CMS: permissions, revisions, safety and persisted cont
   assert.equal((await request(base,policy,{method:'PUT',cookie:adminCookie,data:{...draft,expected_revision:1,published:true,confirm_publish:true}})).status,200);
   assert.equal((await request(base,'/api/content')).body.documents.terms.en,draft.content);
   assert.equal((await request(base,policy,{method:'PUT',cookie:adminCookie,data:draft})).status,409);
+  assert.equal((await request(base,policy,{method:'PUT',cookie:adminCookie,data:{...draft,content:'Unapproved revision fixture.',expected_revision:2}})).status,200);
+  assert.equal((await request(base,'/api/content')).body.documents.terms.en,draft.content,'Saving a draft must not replace or remove the published policy');
+  assert.equal((await request(base,policy,{method:'PUT',cookie:adminCookie,data:{...draft,content:'Owner-approved new revision.',expected_revision:3,published:true,confirm_publish:true}})).status,200);
+  assert.equal((await request(base,'/api/content')).body.documents.terms.en,'Owner-approved new revision.');
   assert.equal((await request(base,'/api/admin/site-documents/faq-home/es',{method:'PUT',cookie:adminCookie,data:{content:[['¿Pregunta?','Respuesta.']],expected_revision:0,published:true,confirm_publish:true}})).status,200);
   assert.deepEqual((await request(base,'/api/content')).body.documents['faq-home'].es,[['¿Pregunta?','Respuesta.']]);
   const changed={...original,headlineTop:'DANCE BOLDLY',headlineAccent:'OWN THE FLOOR.',intro:'Learn thoughtfully & practice with purpose.',metaTitle:'Legwork School — Classes'};

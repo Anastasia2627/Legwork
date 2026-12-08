@@ -31,6 +31,19 @@ test('Certificate issuance requires admin-accepted Guru homework, PDF is private
   assert.equal((await request(base,'/api/admin/homework/'+uid+'/1/approve',{method:'POST',cookie:staff,data:{approved:true}})).status,409);
   for(const lesson of lessons){
    const progress=await request(base,'/api/progress/'+lesson.id,{method:'POST',cookie,data:{completed:true,homework_url:'https://example.org/homework/'+lesson.id}});assert.equal(progress.status,200);
+   if(lesson.id===lessons[0].id){
+    const route='/api/admin/homework/'+uid+'/'+lesson.id+'/draft',draft={feedback:'Private draft fixture',expected_revision:1};
+    const queue=await request(base,'/api/admin/homework',{cookie:staff});
+    assert.equal(queue.status,200);
+    const row=queue.body.homework.find(h=>h.user_id===uid&&h.lesson_id===lesson.id);
+    assert.ok(row.submitted_at);draft.expected_revision=row.draft_revision;
+    assert.equal((await request(base,route,{method:'PUT',cookie,data:draft})).status,403);
+    assert.equal((await request(base,route,{method:'PUT',cookie:staff,data:draft})).status,200);
+    assert.equal((await request(base,route,{method:'PUT',cookie:staff,data:draft})).status,409);
+    assert.equal((await request(base,'/api/account/homework-reviews',{cookie})).body.reviews.length,0);
+    assert.equal((await request(base,'/api/admin/homework?status=pending&q=nonmatching-fixture',{cookie:staff})).body.count,0);
+    assert.equal((await request(base,'/api/admin/homework/'+uid+'/'+lesson.id+'/approve',{method:'POST',cookie:staff,data:{approved:true}})).status,409);
+   }
    const review=await request(base,'/api/admin/homework/'+uid+'/'+lesson.id+'/review',{method:'POST',cookie:staff,data:{feedback:'Approved technique '+lesson.id}});assert.equal(review.status,200);
    const approved=await request(base,'/api/admin/homework/'+uid+'/'+lesson.id+'/approve',{method:'POST',cookie:staff,data:{approved:true}});assert.equal(approved.status,200);
   }

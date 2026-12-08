@@ -157,33 +157,36 @@ export function schoolTools({api,esc,t,money,notice,state,askConfirmation,root})
   bind(list,'click',async e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.dataset.promoPage){offset=Math.max(0,offset+50*Number(b.dataset.promoPage));await load();return}if(!b.dataset.promoId)return;const enabled=b.dataset.enabled==='true';if(enabled&&!askConfirmation(t('Activate this exact discount for new orders?','¿Activar este descuento para nuevos pedidos?')))return;await api('/admin/promos/'+b.dataset.promoId,'PATCH',{enabled});await load()});
   await load();
  }
- async function documents(){
+ async function documents(kind='all'){
   const root=mount();if(!root)return;
-  const options=[['faq-home',t('FAQ: Home','Preguntas: Inicio')],['faq-course',t('FAQ: Legwork Lab','Preguntas: Legwork Lab')],['faq-shop',t('FAQ: Shop','Preguntas: Tienda')],['faq-mentorship',t('FAQ: Mentorship','Preguntas: Mentoría')],['privacy',t('Privacy policy','Privacidad')],['terms',t('Terms of service','Condiciones')],['refunds',t('Refund policy','Reembolsos')]];
-  const view=section(t('FAQ AND POLICIES','PREGUNTAS Y POLÍTICAS'),'<p class="description">'+t('Edit public text in English and Spanish. Saving as a draft hides your custom version and restores the previous default or external link. Publish only approved legal terms.','Edita textos públicos en inglés y español. Un borrador oculta la versión personalizada y restaura el contenido anterior o el enlace externo. Publica solo textos legales aprobados.')+'</p><div class="grid grid-2"><label>'+t('Page','Página')+'<select class="field" data-doc-key>'+options.map(([key,label])=>'<option value="'+key+'">'+esc(label)+'</option>').join('')+'</select></label><label>'+t('Language','Idioma')+'<select class="field" data-doc-lang><option value="en">EN</option><option value="es">ES</option></select></label></div><div data-doc-editor></div>');
-  root.append(view);const records=await api('/admin/site-documents');if(!view.isConnected)return;
+  const options=[['faq-home',t('FAQ: Home','Preguntas: Inicio')],['faq-course',t('FAQ: Legwork Lab','Preguntas: Legwork Lab')],['faq-shop',t('FAQ: Shop','Preguntas: Tienda')],['faq-mentorship',t('FAQ: Mentorship','Preguntas: Mentoría')],['privacy',t('Privacy policy','Privacidad')],['terms',t('Terms of service','Condiciones')],['refunds',t('Refund policy','Reembolsos')]].filter(([key])=>kind==='all'||((kind==='faq')===key.startsWith('faq-')));
+  const view=section(kind==='faq'?'FAQ':kind==='legal'?'Legal':t('FAQ AND POLICIES','PREGUNTAS Y POLÍTICAS'),'<p class="description">'+t('Edit public text in English and Spanish. Drafts do not replace the current published version. Publish only approved legal terms.','Edita textos públicos en inglés y español. Los borradores no sustituyen la versión publicada. Publica solo textos legales aprobados.')+'</p><div class="grid grid-2"><label>'+t('Page','Página')+'<select class="field" data-doc-key>'+options.map(([key,label])=>'<option value="'+key+'">'+esc(label)+'</option>').join('')+'</select></label><label>'+t('Language','Idioma')+'<select class="field" data-doc-lang><option value="en">EN</option><option value="es">ES</option></select></label></div><div data-doc-editor></div>');
+  if(kind!=='all')view.dataset.websitePanel=kind;root.append(view);const records=await api('/admin/site-documents');if(!view.isConnected)return;
   const data=new Map(records.documents.map(d=>[d.key+':'+d.lang,d]));
   const editor=view.querySelector('[data-doc-editor]'),keySelect=view.querySelector('[data-doc-key]'),langSelect=view.querySelector('[data-doc-lang]');
-  let dirty=false,chosenKey=keySelect.value,chosenLang=langSelect.value;
+  let dirty=false,busy=false,chosenKey=keySelect.value,chosenLang=langSelect.value;view._hasUnsavedDocument=()=>dirty||busy;
   const draw=()=>{
    dirty=false;const key=chosenKey,lang=chosenLang,record=data.get(key+':'+lang),faq=key.startsWith('faq-');
-   editor.innerHTML='<form class="form"><p class="meta">'+(record?.published?t('Published','Publicado'):t('Not published','No publicado'))+'</p>'+(faq?'<div data-doc-rows></div><button type="button" class="btn btn-outline" data-doc-add>'+t('Add question','Añadir pregunta')+'</button>':'<label>'+t('Approved plain-text document','Documento de texto aprobado')+'<textarea class="field" name="content" rows="12" maxlength="20000" required>'+esc(record?.content||'')+'</textarea></label>')+'<div class="row"><button type="submit" class="btn btn-outline" value="draft">'+t('Save as draft / unpublish','Guardar borrador / retirar')+'</button><button type="submit" class="btn btn-dark" value="publish">'+t('Publish approved text','Publicar texto aprobado')+'</button></div></form>';
+   editor.innerHTML='<form class="form"><p class="meta">'+(record?.published?t('Published','Publicado'):record?.has_published_version?t('Draft · previous version is live','Borrador · versión anterior publicada'):t('Not published','No publicado'))+'</p>'+(faq?'<div data-doc-rows></div><button type="button" class="btn btn-outline" data-doc-add>'+t('Add question','Añadir pregunta')+'</button>':'<label>'+t('Approved plain-text document','Documento de texto aprobado')+'<textarea class="field" name="content" rows="12" maxlength="20000" required>'+esc(record?.content||'')+'</textarea></label>')+'<div class="row"><button type="submit" class="btn btn-outline" value="draft">'+t('Save draft','Guardar borrador')+'</button><button type="submit" class="btn btn-dark" value="publish">'+t('Publish approved text','Publicar texto aprobado')+'</button></div></form>';
    const rows=editor.querySelector('[data-doc-rows]');
-   const add=(q='',a='')=>{if(rows.children.length>=15)return;const row=document.createElement('div');row.className='item-row';row.innerHTML='<label>'+t('Question','Pregunta')+'<input class="field" data-doc-q required maxlength="180" value="'+esc(q)+'"></label><label>'+t('Answer','Respuesta')+'<textarea class="field" data-doc-a rows="3" required maxlength="1600">'+esc(a)+'</textarea></label><button type="button" class="btn btn-outline btn-small" data-doc-remove>'+t('Remove question','Eliminar pregunta')+'</button>';rows.append(row);bind(row.querySelector('[data-doc-remove]'),'click',()=>{dirty=true;row.remove()})};
+   const add=(q='',a='')=>{if(rows.children.length>=15)return;const row=document.createElement('div');row.className='item-row';row.innerHTML='<label>'+t('Question','Pregunta')+'<input class="field" data-doc-q required maxlength="180" value="'+esc(q)+'"></label><label>'+t('Answer','Respuesta')+'<textarea class="field" data-doc-a rows="3" required maxlength="1600">'+esc(a)+'</textarea></label><button type="button" class="btn btn-outline btn-small" data-doc-up aria-label="Move up">↑</button><button type="button" class="btn btn-outline btn-small" data-doc-down aria-label="Move down">↓</button><button type="button" class="btn btn-outline btn-small" data-doc-remove>'+t('Remove question','Eliminar pregunta')+'</button>';rows.append(row);bind(row.querySelector('[data-doc-remove]'),'click',()=>{dirty=true;row.remove()});bind(row.querySelector('[data-doc-up]'),'click',()=>{if(row.previousElementSibling){dirty=true;row.previousElementSibling.before(row)}});bind(row.querySelector('[data-doc-down]'),'click',()=>{if(row.nextElementSibling){dirty=true;row.nextElementSibling.after(row)}})};
    if(faq){for(const [q,a] of record?.content||[['','']])add(q,a);bind(editor.querySelector('[data-doc-add]'),'click',()=>{dirty=true;add()})}
    editor.addEventListener('input',()=>{dirty=true},{once:true});
    bind(editor.querySelector('form'),'submit',async e=>{
     e.preventDefault();e.stopPropagation();const form=e.currentTarget,published=e.submitter?.value==='publish';
     if(published&&!askConfirmation(t('Publish this exact approved text on the live website?','¿Publicar este texto aprobado en el sitio?')))return;
-    if(!published&&record?.published&&!askConfirmation(t('Unpublish the current custom text?','¿Retirar el texto publicado?')))return;
+    if(busy)return;
     const content=faq?[...rows.children].map(r=>[r.querySelector('[data-doc-q]').value,r.querySelector('[data-doc-a]').value]):new FormData(form).get('content');
-    const saved=await api('/admin/site-documents/'+key+'/'+lang,'PUT',{content,expected_revision:record?.revision||0,published,confirm_publish:published});
-    data.set(key+':'+lang,{key,lang,content,published:published?1:0,revision:saved.revision});
-    const fresh=await api('/content');state.documents=fresh.documents||{};
-    notice(t('Page text saved','Texto guardado'));if(chosenKey===key&&chosenLang===lang)draw();
+    busy=true;const buttons=[...form.querySelectorAll('button')];buttons.forEach(b=>b.disabled=true);
+    try{
+     const saved=await api('/admin/site-documents/'+key+'/'+lang,'PUT',{content,expected_revision:record?.revision||0,published,confirm_publish:published});
+     data.set(key+':'+lang,{key,lang,content,published:published?1:0,has_published_version:published||record?.has_published_version||0,revision:saved.revision});dirty=false;
+     const fresh=await api('/content');state.documents=fresh.documents||{};
+     notice(t('Page text saved','Texto guardado'));if(chosenKey===key&&chosenLang===lang)draw();
+    }finally{busy=false;buttons.forEach(b=>b.disabled=false)}
    });
   };
-  const change=()=>{if(dirty&&!askConfirmation(t('Discard unsaved page text?','¿Descartar cambios sin guardar?'))){keySelect.value=chosenKey;langSelect.value=chosenLang;return}chosenKey=keySelect.value;chosenLang=langSelect.value;draw()};
+  const change=()=>{if(busy){keySelect.value=chosenKey;langSelect.value=chosenLang;return}if(dirty&&!askConfirmation(t('Discard unsaved page text?','¿Descartar cambios sin guardar?'))){keySelect.value=chosenKey;langSelect.value=chosenLang;return}chosenKey=keySelect.value;chosenLang=langSelect.value;draw()};
   bind(keySelect,'change',change);bind(langSelect,'change',change);draw();
  }
  async function offers(){
@@ -267,5 +270,5 @@ export function schoolTools({api,esc,t,money,notice,state,askConfirmation,root})
   bind(form,'submit',async e=>{e.preventDefault();e.stopPropagation();const f=new FormData(form);if(!askConfirmation(t('Change this course assignment and revoke existing sessions?','¿Cambiar asignación y cerrar sesiones?')))return;try{await api('/admin/staff/'+Number(f.get('uid')),'PUT',{course_id:Number(f.get('course')),role:f.get('role'),enabled:f.has('enabled'),password:f.get('password'),confirm:true});await load();notice(t('Assignment saved','Asignación guardada'))}finally{form.elements.password.value=''}});
   await load();
  }
- return {directory,metrics,promos,documents,offers,paymentCases,referrals,guruTerms,rewards,campaigns,staff};
+ return {directory,metrics,promos,documents,faq:()=>documents('faq'),legal:()=>documents('legal'),offers,paymentCases,referrals,guruTerms,rewards,campaigns,staff};
 }
