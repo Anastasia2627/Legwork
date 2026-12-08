@@ -409,7 +409,22 @@ function setupBackgroundVideos(){
 document.addEventListener('visibilitychange',()=>{for(const video of visibleBackgroundVideos)syncBackgroundVideo(video)});
 matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',()=>{for(const video of visibleBackgroundVideos)syncBackgroundVideo(video);if(constrainedMedia())stopHoverPreviews()});
 navigator.connection?.addEventListener?.('change',()=>{for(const video of visibleBackgroundVideos)syncBackgroundVideo(video);if(constrainedMedia())stopHoverPreviews()});
-function layout(markup){document.body.classList.toggle('is-admin-workspace',markup.includes('class="admin-workspace"'));document.body.classList.toggle('is-study-workspace',markup.includes('class="study-shell'));backgroundVideoObserver?.disconnect();for(const video of visibleBackgroundVideos)video.pause();visibleBackgroundVideos.clear();closeQuickPreview();stopHoverPreviews();document.querySelector('.study-content')?._releasePlayback?.();closeShopFilters(false);const offline=state.serviceIssue?'<div class="site-service-notice" role="status">'+t('Some school services are temporarily unavailable. You can still explore the school; account and purchase features may need attention.','Algunos servicios no están disponibles temporalmente. Puedes explorar la escuela; el acceso y las compras pueden verse afectados.')+'</div>':'';app.innerHTML=offline+markup;syncHeader();syncFooterLinks();translatePage(app,state.lang);syncBagButtons();translatePage(document.querySelector('footer'),state.lang);refreshMeta();mountPageEditing();setupRailControls();setupPublicPreviews();setupPromoRecovery();setupBackgroundVideos()}
+let websitePreviewCapture=null;
+function captureWebsitePreview(page,lang,values){
+ const oldContent=state.content,oldLang=state.lang,marker={};let markup='';
+ try{
+  state.content={...oldContent,[page]:{...oldContent?.[page],[lang]:values}};state.lang=lang;
+  websitePreviewCapture=value=>{markup=value;throw marker};
+  if(page==='home')home();else if(page==='course')course();else if(page==='mentorship')mentorship();
+ }catch(err){if(err!==marker)throw err}
+ finally{websitePreviewCapture=null;state.content=oldContent;state.lang=oldLang}
+ const tree=document.createElement('template');tree.innerHTML=markup;
+ for(const el of tree.content.querySelectorAll('script,iframe,object,embed'))el.remove();
+ for(const el of tree.content.querySelectorAll('a,form,button,input,select,textarea,video')){el.removeAttribute('href');el.removeAttribute('action');el.removeAttribute('autoplay');if('disabled' in el)el.disabled=true}
+ const css=[...document.querySelectorAll('link[rel="stylesheet"]')].map(el=>'<link rel="stylesheet" href="'+esc(el.href)+'">').join('');
+ return '<!doctype html><html lang="'+esc(lang)+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">'+css+'</head><body><main id="app">'+tree.innerHTML+'</main></body></html>';
+}
+function layout(markup){if(websitePreviewCapture){websitePreviewCapture(markup);return}document.body.classList.toggle('is-admin-workspace',markup.includes('class="admin-workspace"'));document.body.classList.toggle('is-study-workspace',markup.includes('class="study-shell'));backgroundVideoObserver?.disconnect();for(const video of visibleBackgroundVideos)video.pause();visibleBackgroundVideos.clear();closeQuickPreview();stopHoverPreviews();document.querySelector('.study-content')?._releasePlayback?.();closeShopFilters(false);const offline=state.serviceIssue?'<div class="site-service-notice" role="status">'+t('Some school services are temporarily unavailable. You can still explore the school; account and purchase features may need attention.','Algunos servicios no están disponibles temporalmente. Puedes explorar la escuela; el acceso y las compras pueden verse afectados.')+'</div>':'';app.innerHTML=offline+markup;syncHeader();syncFooterLinks();translatePage(app,state.lang);syncBagButtons();translatePage(document.querySelector('footer'),state.lang);refreshMeta();mountPageEditing();setupRailControls();setupPublicPreviews();setupPromoRecovery();setupBackgroundVideos()}
 function renderCatalogLoading(){layout(section(t('Loading classes','Cargando clases'),'<div class="account-skeleton" role="status" aria-label="'+t('Loading classes','Cargando clases')+'"><span></span><span></span><span></span></div>'))}
 function renderCatalogUnavailable(){layout(section(t('Classes are temporarily unavailable','Las clases no están disponibles temporalmente'),'<p role="alert">'+t('We could not retrieve the catalog. Please try again.','No pudimos obtener el catálogo. Inténtalo de nuevo.')+'</p><button type="button" class="btn btn-outline" data-catalog-retry="1">'+t('Try again','Reintentar')+'</button>'))}
 function section(title,content,kicker='',cls=''){return '<section class="section '+cls+'"><div class="section-inner">'+(kicker?'<p class="eyebrow">'+kicker+'</p>':'')+(title?'<h2>'+title+'</h2>':'')+content+'</div></section>'}
@@ -1155,7 +1170,7 @@ function editorSnapshot(form,defaults=false){
 function editorDirty(form){return JSON.stringify(editorSnapshot(form))!==JSON.stringify(editorBaselines.get(form)||editorSnapshot(form,true))}
 function dirtyAdminEditors(root=$('#adminMount')){
  if(!root)return [];
- return [...[...root.querySelectorAll(guardedEditorSelector)].filter(editorDirty),...[...root.querySelectorAll('.admin-lesson-content')].filter(panel=>panel._hasUnsavedLessonContent?.()),...[...root.querySelectorAll('[data-student-directory]')].filter(panel=>panel._hasUnsavedStudentNote?.()),...[...root.querySelectorAll('#adminMentorshipQueue')].filter(panel=>panel._hasUnsavedMentorship?.()),...[...root.querySelectorAll('#studioHomeworkHeading')].filter(panel=>panel._hasUnsavedHomework?.())];
+ return [...[...root.querySelectorAll(guardedEditorSelector)].filter(editorDirty),...[...root.querySelectorAll('.admin-lesson-content')].filter(panel=>panel._hasUnsavedLessonContent?.()),...[...root.querySelectorAll('[data-student-directory]')].filter(panel=>panel._hasUnsavedStudentNote?.()),...[...root.querySelectorAll('#adminMentorshipQueue')].filter(panel=>panel._hasUnsavedMentorship?.()),...[...root.querySelectorAll('#studioHomeworkHeading')].filter(panel=>panel._hasUnsavedHomework?.()),...[...root.querySelectorAll('[data-website-panel="faq"],[data-website-panel="legal"]')].filter(panel=>panel._hasUnsavedDocument?.())];
 }
 function updateEditorDirty(form){
  if(!form?.matches(guardedEditorSelector))return;
@@ -1396,6 +1411,7 @@ function organizeAdminStudio(root,defaultGroup='overview'){
  const validGroups=new Set(groups.map(([key])=>key));
  const activate=(key,{focus=false,scroll=false,route=true}={})=>{
   if(!validGroups.has(key))return;
+  if(key!=='website'&&root.dataset.activeGroup==='website'&&dirtyAdminEditors(root).some(el=>el.closest('#studio-website'))&&!askConfirmation(t('Leave unsaved website content?','¿Salir sin guardar el contenido?')))return;
   if(key!=='homework'&&root.querySelector('#studioHomeworkHeading')?._hasUnsavedHomework?.()&&!askConfirmation(t('Leave unsaved homework feedback?','¿Salir sin guardar los comentarios?')))return;
   if(key!=='mentorship'&&root.querySelector('#adminMentorshipQueue')?._hasUnsavedMentorship?.()&&!askConfirmation(t('Leave unsaved feedback?','¿Salir sin guardar los comentarios?')))return;
   const directory=root.querySelector('[data-student-directory]');
@@ -1440,7 +1456,20 @@ function organizeAdminStudio(root,defaultGroup='overview'){
  for(const [key,section] of sections){const empty=section.children.length===1;const existing=section.querySelector(':scope > .studio-empty');if(!empty&&existing&&section.children.length>2)existing.remove();else if(empty){const message=document.createElement('p');message.className='studio-empty';message.setAttribute('role','status');message.textContent=t('Loading tools…','Cargando herramientas…');section.append(message)}
 
  }
+ mountWebsiteTabs(root);
  focusStudioTarget(root);
+}
+function mountWebsiteTabs(root){
+ const section=root.querySelector('#studio-website');if(!section)return;
+ const tabs=[['pages',t('Pages','Páginas')],['media',t('Media library','Biblioteca multimedia')],['faq','FAQ'],['legal','Legal'],['seo','SEO']];
+ let nav=section.querySelector('[data-website-tabs]');
+ if(!nav){nav=document.createElement('div');nav.className='studio-commerce-tabs website-studio-tabs';nav.dataset.websiteTabs='true';nav.setAttribute('role','group');nav.innerHTML=tabs.map(([key,label])=>'<button type="button" data-website-tab="'+key+'">'+esc(label)+'</button>').join('');section.firstElementChild.after(nav)}
+ const show=key=>{
+  if(!tabs.some(([id])=>id===key))return;state.websiteTab=key;
+  for(const b of nav.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.websiteTab===key));
+  for(const panel of section.querySelectorAll(':scope > [data-website-panel]')){panel.hidden=!panel.dataset.websitePanel.split(' ').includes(key);if(panel.dataset.websitePanel.includes('pages'))panel._websiteMode?.(key)}
+ };
+ root._selectWebsiteTab=show;nav.onclick=ev=>{const key=ev.target.closest('[data-website-tab]')?.dataset.websiteTab;if(key)show(key)};show(state.websiteTab||'pages');
 }
 // Contextual editing uses existing authenticated editor endpoints, never editable public HTML.
 function mountPageEditing(){
@@ -1470,12 +1499,15 @@ function focusStudioTarget(root){
   back.href=valid?'#/'+(from==='home'?'':from):'#/';back.textContent=valid?t('Back to page','Volver a la página')+' ↗':t('View website','Ver sitio web')+' ↗'}
  if(!edit||root._lastContextEdit===edit)return;
  let target,selectValue=null;
- if(/^text-(home|course|mentorship)$/.test(edit))target=root.querySelector('form[data-editor-page="'+edit.slice(5)+'"][data-editor-lang="'+editorialLang()+'"]');
+ if(/^text-(home|course|mentorship)$/.test(edit)){
+  root._selectWebsiteTab?.('pages');root.querySelector('[data-website-panel~="pages"]')?._openPage?.(edit.slice(5),editorialLang());
+  target=root.querySelector('form[data-editor-page="'+edit.slice(5)+'"][data-editor-lang="'+editorialLang()+'"]');
+ }
  else if(/^lesson-\d+$/.test(edit))target=root.querySelector('#admin-lesson-detail-'+edit.slice(7));
  else if(/^course-\d+$/.test(edit))target=root.querySelector('#admin-course-detail-'+edit.slice(7));
- else if(/^faq-(home|course|shop|mentorship)$/.test(edit)||/^policy-(privacy|terms|refunds)$/.test(edit)){target=root.querySelector('[data-doc-key]');selectValue=edit.startsWith('policy-')?edit.slice(7):edit}
- else if(/^media-(home|course|shop|mentorship|school)$/.test(edit)){target=root.querySelector('#adminMediaSearch');selectValue=edit.slice(6)+'_'}
- else if(edit==='media')target=root.querySelector('#adminMediaSearch');
+ else if(/^faq-(home|course|shop|mentorship)$/.test(edit)||/^policy-(privacy|terms|refunds)$/.test(edit)){const tab=edit.startsWith('policy-')?'legal':'faq';root._selectWebsiteTab?.(tab);target=root.querySelector('[data-website-panel="'+tab+'"] [data-doc-key]');selectValue=edit.startsWith('policy-')?edit.slice(7):edit}
+ else if(/^media-(home|course|shop|mentorship|school)$/.test(edit)){root._selectWebsiteTab?.('media');target=root.querySelector('#adminMediaSearch');selectValue=edit.slice(6)+'_'}
+ else if(edit==='media'){root._selectWebsiteTab?.('media');target=root.querySelector('#adminMediaSearch')}
  else if(edit==='mentorship')target=root.querySelector('#adminMentorshipQueue');
  else if(edit==='catalog')target=root.querySelector('#adminLessonEditor');
  else if(edit==='bundles')target=root.querySelector('#studioBundles');
@@ -1555,7 +1587,8 @@ async function renderAdminPanel(mount,user){try{const a=await api('/admin/overvi
   ['Mail health',()=>adminMailPanel()],
   ['Certificates',()=>adminCertificatePanel()],
   ['Page content',()=>adminEditorialPanel()],
-  ['FAQ and policies',()=>schoolTool('documents')],
+  ['FAQ and policies',()=>schoolTool('faq')],
+  ['Legal documents',()=>schoolTool('legal')],
   ['Public media',()=>adminMediaPanel()],
   ['Privacy',()=>adminPrivacyPanel()],
   ['Security',()=>adminSecurityPanel()],
@@ -1565,7 +1598,7 @@ async function renderAdminPanel(mount,user){try{const a=await api('/admin/overvi
   ['Operations',()=>adminOperationsPanel()],
   ['Two-factor authentication',()=>adminMfaPanel()]
  ];
- const panelGroupFor=name=>({'Student directory':'students','Orders':'business','Overview revenue':'overview','Business analytics':'analytics','Promo codes':'marketing','Guru terms':'courses','Payment cases':'system','Mentorship queue':'mentorship','Course and lesson editors':'school','Material readiness':'school','Catalog history':'school','Lesson content':'school','Private PDFs':'school','Bundles':'bundles','Waitlist':'waitlist','Commercial launch':'system','Payment status':'payments','Mail health':'system','Certificates':'certificates','Page content':'website','FAQ and policies':'website','Public media':'website','Privacy':'system','Security':'system','Content protection':'system','Recovery':'system','Portable backup':'system','Operations':'system','Two-factor authentication':'system'})[name]||'overview';
+ const panelGroupFor=name=>({'Student directory':'students','Orders':'business','Overview revenue':'overview','Business analytics':'analytics','Promo codes':'marketing','Guru terms':'courses','Payment cases':'system','Mentorship queue':'mentorship','Course and lesson editors':'school','Material readiness':'school','Catalog history':'school','Lesson content':'school','Private PDFs':'school','Bundles':'bundles','Waitlist':'waitlist','Commercial launch':'system','Payment status':'payments','Mail health':'system','Certificates':'certificates','Page content':'website','FAQ and policies':'website','Legal documents':'website','Public media':'website','Privacy':'system','Security':'system','Content protection':'system','Recovery':'system','Portable backup':'system','Operations':'system','Two-factor authentication':'system'})[name]||'overview';
  const pending=panels.slice();
  while(pending.length){
   if(mount!==$('#adminMount')||state.user!==user||state.tab!=='admin')return false;
@@ -1747,7 +1780,13 @@ async function adminRecoveryPanel(){
 }
 
 async function adminCertificatePanel(){const root=$('#adminMount'),user=state.user;const data=await api('/admin/certificates');if(root&&root===$('#adminMount')&&state.user===user){root.insertAdjacentHTML('beforeend',adminCertificatesMarkup(data));bindCertificateWorkspace(root.querySelector('#studioCertificates'),data,{api,notice})}}
-async function adminEditorialPanel(){const [r,{editorialEditor}]=await Promise.all([api('/admin/content'),loadEditorialEditor()]);const mount=$('#adminMount');if(mount)mount.insertAdjacentHTML('beforeend',editorialEditor(r))}
+async function adminEditorialPanel(){
+ const mount=$('#adminMount'),user=state.user;
+ const [r,{mountEditorialWorkspace}]=await Promise.all([api('/admin/content'),loadEditorialEditor()]);
+ if(!mount||mount!==$('#adminMount')||user!==state.user)return;
+ const panel=document.createElement('section');panel.dataset.websitePanel='pages seo';mount.append(panel);
+ mountEditorialWorkspace(panel,r,{state,esc,t,indexPermission,preview:captureWebsitePreview});
+}
 async function adminPlaybackPanel(){
  const root=$('#adminMount'),user=state.user;const result=await api('/admin/playback-protection');
  if(!root||root!==$('#adminMount')||state.user!==user||state.tab!=='admin')return;
@@ -1800,10 +1839,17 @@ async function adminMediaPanel(){
     '<label>Credit link (optional)<input class="field" type="url" name="source_url" value="'+esc(asset.source_url||'')+'"></label>'+
     '<div class="media-save-actions"><button class="btn btn-dark" type="submit">Save media</button><button class="btn btn-outline" type="button" data-clear-media="'+esc(asset.key)+'">'+t('Remove media','Eliminar medio')+'</button></div><p class="description media-save-result" role="status"></p></form></details>';
  }).join('');
- root.insertAdjacentHTML('beforeend','<h3>PUBLIC MEDIA LIBRARY</h3><p class="description">Manage approved photographs, promotional videos, social profiles and legal links without editing code. Blank link slots are hidden on the public site. Lesson covers are edited separately under Edit Full Lesson Details.</p><div class="admin-media-browser"><div class="admin-media-toolbar"><label>'+t('Search media','Buscar medios')+'<input class="field" type="search" id="adminMediaSearch" placeholder="'+t('Page, slot or keyword','Página, campo o palabra clave')+'"></label><label>'+t('Type','Tipo')+'<select class="field" id="adminMediaType"><option value="all">'+t('All types','Todos los tipos')+'</option><option value="image">'+t('Images','Imágenes')+'</option><option value="video">'+t('Videos','Vídeos')+'</option><option value="link">'+t('Links','Enlaces')+'</option></select></label><label>'+t('Status','Estado')+'<select class="field" id="adminMediaStatus"><option value="all">'+t('All slots','Todos los campos')+'</option><option value="no">'+t('Missing','Sin contenido')+'</option><option value="yes">'+t('Configured','Configurados')+'</option></select></label></div><p class="description" role="status" id="adminMediaCount"></p><div class="stack">'+slots+'</div></div>');
- const browser=root.querySelector('.admin-media-browser'),search=browser.querySelector('#adminMediaSearch'),type=browser.querySelector('#adminMediaType'),status=browser.querySelector('#adminMediaStatus');
+ const panel=document.createElement('section');panel.dataset.websitePanel='media';root.append(panel);
+ panel.insertAdjacentHTML('beforeend','<h3>PUBLIC MEDIA LIBRARY</h3><p class="description">Manage approved photographs, promotional videos, social profiles and legal links without editing code. Blank link slots are hidden on the public site. Lesson covers are edited separately under Edit Full Lesson Details.</p><div class="admin-media-browser"><div class="admin-media-toolbar"><label>'+t('Search media','Buscar medios')+'<input class="field" type="search" id="adminMediaSearch" placeholder="'+t('Page, slot or keyword','Página, campo o palabra clave')+'"></label><label>'+t('Type','Tipo')+'<select class="field" id="adminMediaType"><option value="all">'+t('All types','Todos los tipos')+'</option><option value="image">'+t('Images','Imágenes')+'</option><option value="video">'+t('Videos','Vídeos')+'</option><option value="link">'+t('Links','Enlaces')+'</option></select></label><label>'+t('Status','Estado')+'<select class="field" id="adminMediaStatus"><option value="all">'+t('All slots','Todos los campos')+'</option><option value="no">'+t('Missing','Sin contenido')+'</option><option value="yes">'+t('Configured','Configurados')+'</option></select></label></div><p class="description" role="status" id="adminMediaCount"></p><div class="stack">'+slots+'</div></div>');
+ const browser=panel.querySelector('.admin-media-browser'),search=browser.querySelector('#adminMediaSearch'),type=browser.querySelector('#adminMediaType'),status=browser.querySelector('#adminMediaStatus');
  const update=()=>{const words=search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);let visible=0;for(const row of browser.querySelectorAll('.media-admin-row')){const match=words.every(word=>row.dataset.mediaSearch.includes(word))&&(type.value==='all'||type.value===row.dataset.mediaType)&&(status.value==='all'||status.value===row.dataset.mediaFilled);row.hidden=!match;if(match)visible++}browser.querySelector('#adminMediaCount').textContent=visible+' / '+data.slots.length+' '+t('media slots','campos de medios')};
- search.addEventListener('input',update);type.addEventListener('change',update);status.addEventListener('change',update);browser.addEventListener('media-updated',update);update();
+
+ const toggle=document.createElement('div');toggle.className='studio-commerce-tabs';toggle.innerHTML='<button type="button" data-media-view="grid" aria-pressed="false">'+t('Grid','Cuadrícula')+'</button><button type="button" data-media-view="list" aria-pressed="true">'+t('List','Lista')+'</button>';browser.prepend(toggle);
+ const cards=browser.querySelector(':scope > .stack');cards.classList.add('website-media-cards');
+ const syncGallery=()=>{for(const row of cards.querySelectorAll('.media-admin-row')){const summary=row.querySelector('summary'),url=row.querySelector('input[name="url"]')?.value||'';summary.querySelector('.website-media-thumb')?.remove();if(row.dataset.mediaType==='image'&&row.dataset.mediaFilled==='yes'&&url){const img=document.createElement('img');img.className='website-media-thumb';img.alt='';img.loading='lazy';img.src=url;summary.prepend(img)}}};
+ toggle.onclick=ev=>{const view=ev.target.closest('[data-media-view]')?.dataset.mediaView;if(!view)return;cards.classList.toggle('is-grid',view==='grid');for(const b of toggle.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.mediaView===view))};
+ for(const row of cards.querySelectorAll('.media-admin-row')){const form=row.querySelector('form'),head=document.createElement('div');head.className='website-media-drawer-head';head.innerHTML='<strong>'+esc(row.querySelector('summary strong').textContent)+'</strong><button type="button" class="btn btn-outline btn-small">'+t('Close','Cerrar')+'</button>';form.prepend(head);head.querySelector('button').onclick=()=>{if(!form.querySelector('[type=submit]').disabled)row.open=false};row.addEventListener('toggle',()=>{if(row.open)for(const other of cards.querySelectorAll('details[open]'))if(other!==row&&!other.querySelector('[type=submit]').disabled)other.open=false})}
+ search.addEventListener('input',update);type.addEventListener('change',update);status.addEventListener('change',update);browser.addEventListener('media-updated',()=>{update();syncGallery()});update();syncGallery();
 }
 async function adminExtras(a){
  const status=state.homeworkQueueStatus||'pending',page=Number(state.homeworkQueuePage)||0,limit=15;
