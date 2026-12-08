@@ -1259,7 +1259,18 @@ function mountCreationDrafts(root,user){
 }
 // Live work queues, not persistent read/unread notifications. No financial action is performed here.
 const studioGroupKeys=['overview','courses','school','homework','certificates','students','mentorship','business','payments','analytics','marketing','bundles','waitlist','website','system'];
-const studioRoute=hash=>{const m=/^#\/admin(?:\/([a-z]+))?$/.exec(hash.split('?')[0]);const key=m&&(m[1]||'overview');return (key==='classes'?'school':key==='feedback'?'homework':studioGroupKeys.includes(key)?key:key==='loyalty'||key==='referrals'||key==='campaigns'?'overview':null)};
+// Primary navigation is task-based; old view IDs remain valid for direct links.
+const studioSpaces=()=>[
+ ['overview',t('Overview','Resumen'),['overview']],
+ ['courses',state.lang==='uk'?'Каталог':t('Catalog','Catálogo'),['courses','school','bundles']],
+ ['students',state.lang==='uk'?'Учениці та навчання':t('Students & learning','Alumnas y formación'),['students','homework','mentorship','certificates']],
+ ['business',state.lang==='uk'?'Продажі':t('Sales','Ventas'),['business','payments','analytics']],
+ ['marketing',state.lang==='uk'?'Маркетинг':t('Marketing','Marketing'),['marketing','waitlist']],
+ ['website',t('Website','Sitio web'),['website']],
+ ['system',t('Settings','Configuración'),['system']]
+];
+const studioSpaceFor=key=>studioSpaces().find(([, ,views])=>views.includes(key));
+const studioRoute=hash=>{const m=/^#\/admin(?:\/([a-z]+))?$/.exec(hash.split('?')[0]);const key=m&&(m[1]||'overview');return (key==='classes'?'school':key==='feedback'?'homework':key==='catalog'?'courses':key==='education'?'students':key==='sales'?'business':key==='settings'?'system':studioGroupKeys.includes(key)?key:key==='loyalty'||key==='referrals'||key==='campaigns'?'overview':null)};
 const studioIcon=key=>studioGlyph(key);
 const settingsCategories=()=>[['general',t('General','General'),'sliders-horizontal'],['security',t('Security','Seguridad'),'shield-check'],['payments',t('Payments','Pagos'),'credit-card'],['email',t('Email','Correo'),'mail'],['privacy',t('Privacy','Privacidad'),'lock-keyhole'],['maintenance',t('Maintenance','Mantenimiento'),'database']];
 async function openAdminWorkspace(group='overview'){
@@ -1589,9 +1600,9 @@ function organizeAdminStudio(root,defaultGroup='overview'){
   root.dataset.activeGroup=key;
   for(const [id,section] of sections)section.hidden=key!==id;
   for(const control of nav.querySelectorAll('[data-studio-tab]')){
-   const selected=control.dataset.studioTab===key;control.setAttribute('aria-pressed',String(selected));if(selected){control.setAttribute('aria-current','page');const family=control.closest('details');if(family)family.open=true}else control.removeAttribute('aria-current');
+   const selected=control.dataset.studioTab===studioSpaceFor(key)?.[0];control.setAttribute('aria-pressed',String(selected));if(selected)control.setAttribute('aria-current','page');else control.removeAttribute('aria-current');
   }
-  top.querySelector('.studio-current-section').textContent=groups.find(([id])=>id===key)[1];
+  top.querySelector('.studio-current-section').textContent=studioSpaceFor(key)?.[1]||groups.find(([id])=>id===key)[1];
   if(key==='system')root._selectSettingsTab?.(state.settingsTab||'general');else for(const b of nav.querySelectorAll('[data-settings-tab]')){b.removeAttribute('aria-current');b.setAttribute('aria-pressed','false')}
   if(route&&location.hash!=='#/admin/'+key){if(history.state?.studioDrawer){const {studioDrawer,...rest}=history.state;history.replaceState(rest,'','/#/admin/'+key)}else history.pushState(history.state,'','/#/admin/'+key)}
   const destination=sections.get(key);
@@ -1602,20 +1613,9 @@ function organizeAdminStudio(root,defaultGroup='overview'){
  root._activateStudio=activate;
  const navItems=nav.querySelector('.studio-nav-items');
  if(!navItems.childElementCount){
-  const education=new Set(['courses','school','homework','certificates']),sales=new Set(['business','payments','analytics']),marketing=new Set(['marketing','bundles','waitlist']);
-  const createFamily=(label,key)=>{const details=document.createElement('details');details.className='studio-nav-family';details.innerHTML='<summary>'+studioIcon(key)+'<span>'+esc(label)+'</span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="studio-nav-children"></div>';details.open=(key==='school'?education:key==='marketing'?marketing:sales).has(root.dataset.activeGroup);navItems.append(details);return details.querySelector('.studio-nav-children')};
-  let edu,commerce,market;
-  for(const [key,label] of groups){
-   if(key==='courses')edu=createFamily(t('Education','Educación'),'school');
-   if(key==='business')commerce=createFamily(t('Sales','Ventas'),'business');
-   if(key==='marketing')market=createFamily(t('Marketing','Marketing'),'marketing');
-   if(key==='system'){
-    const children=createFamily(label,'system'),family=children.parentElement,summary=family.querySelector('summary');family.classList.add('studio-settings-family');family.open=root.dataset.activeGroup==='system';summary.dataset.studioTab='system';summary.setAttribute('aria-controls','studio-system');summary.addEventListener('click',event=>{if(root.dataset.activeGroup!=='system'){event.preventDefault();root._activateStudio('system',{focus:true,scroll:!mobileNav.matches});family.open=root.dataset.activeGroup==='system'}});
-    for(const [id,title,glyph] of settingsCategories()){const b=document.createElement('button');b.type='button';b.dataset.settingsTab=id;b.setAttribute('aria-controls','settings-panel-'+id);b.innerHTML=icon(glyph,17)+'<span>'+esc(title)+'</span>';children.append(b);b.addEventListener('click',async()=>{await root._changeSettingsTab?.(id);if(b.getAttribute('aria-current')==='page'){if(history.state?.studioDrawer)dismiss();else setStudioMenu(false);if(mobileNav.matches)window.scrollTo({top:0,behavior:'auto'})}})}
-    continue;
-   }
-   const control=document.createElement('button');control.type='button';control.innerHTML=(education.has(key)||sales.has(key)||marketing.has(key)?'':studioIcon(key))+'<span>'+esc(label)+'</span>';control.dataset.studioTab=key;control.setAttribute('aria-controls','studio-'+key);
-   control.addEventListener('click',()=>root._activateStudio(key,{focus:true,scroll:true}));(education.has(key)?edu:sales.has(key)?commerce:marketing.has(key)?market:navItems).append(control);
+  for(const [key,label] of studioSpaces()){
+   const control=document.createElement('button');control.type='button';control.dataset.studioTab=key;control.setAttribute('aria-controls','studio-'+key);control.innerHTML=studioIcon(key)+'<span>'+esc(label)+'</span>';
+   control.addEventListener('click',()=>root._activateStudio(key,{focus:true,scroll:true}));navItems.append(control);
   }
  }
  for(const [key] of groups){const section=sections.get(key);if(section.isConnected)continue;root.append(section)}
@@ -1629,8 +1629,18 @@ function organizeAdminStudio(root,defaultGroup='overview'){
  }
  if(!root.querySelector('.studio-search'))mountStudioSearch(root,nav);
  mountEditorWarnings(root);
- for(const [key,section] of sections){const empty=section.children.length===1;const existing=section.querySelector(':scope > .studio-empty');if(!empty&&existing&&section.children.length>2)existing.remove();else if(empty){const message=document.createElement('p');message.className='studio-empty';message.setAttribute('role','status');message.textContent=t('Loading tools…','Cargando herramientas…');section.append(message)}
+ for(const [key,section] of sections){const empty=[...section.children].filter(el=>!el.matches('.studio-space-tabs')).length===1;const existing=section.querySelector(':scope > .studio-empty');if(!empty&&existing&&[...section.children].filter(el=>!el.matches('.studio-space-tabs')).length>2)existing.remove();else if(empty){const message=document.createElement('p');message.className='studio-empty';message.setAttribute('role','status');message.textContent=t('Loading tools…','Cargando herramientas…');section.append(message)}
 
+ }
+ // Related work stays in one primary destination, with compact local navigation.
+ for(const [key,section] of sections){
+  const space=studioSpaceFor(key);if(!space||space[2].length<2||section.querySelector(':scope > .studio-space-tabs'))continue;
+  const tabs=document.createElement('nav');tabs.className='studio-space-tabs';tabs.setAttribute('aria-label',space[1]);
+  for(const id of space[2]){
+   const button=document.createElement('button');button.type='button';button.dataset.studioView=id;button.setAttribute('aria-controls','studio-'+id);button.textContent=groups.find(([k])=>k===id)[1];if(id===key)button.setAttribute('aria-current','page');
+   button.onclick=()=>root._activateStudio(id,{focus:false,scroll:true});tabs.append(button);
+  }
+  section.firstElementChild.after(tabs);
  }
  mountCourseWorkspace(root);
  mountWebsiteTabs(root);
@@ -1644,7 +1654,7 @@ function mountSettingsTabs(root){
  const user=state.user;
  if(!shell){
   shell=document.createElement('div');shell.className='studio-settings-shell';
-  shell.innerHTML='<div class="studio-settings-content">'+categories.map(([key,label])=>'<section id="settings-panel-'+key+'" data-settings-panel="'+key+'" aria-labelledby="settings-title-'+key+'" hidden><h3 id="settings-title-'+key+'">'+esc(label)+'</h3><div class="studio-settings-items"></div></section>').join('')+'</div>';section.append(shell);
+  shell.innerHTML='<nav class="studio-space-tabs studio-settings-tabs" aria-label="'+esc(t('Settings','Configuración'))+'">'+categories.map(([key,label])=>'<button type="button" data-settings-tab="'+key+'" aria-controls="settings-panel-'+key+'">'+esc(label)+'</button>').join('')+'</nav><div class="studio-settings-content">'+categories.map(([key,label])=>'<section id="settings-panel-'+key+'" data-settings-panel="'+key+'" aria-labelledby="settings-title-'+key+'" hidden><h3 id="settings-title-'+key+'">'+esc(label)+'</h3><div class="studio-settings-items"></div></section>').join('')+'</div>';section.append(shell);
   const general=shell.querySelector('[data-settings-panel="general"] .studio-settings-items');
   const opt=(code,label)=>'<option value="'+code+'" '+(state.lang===code?'selected':'')+'>'+label+'</option>';
   general.innerHTML='<form id="studioGeneralForm" class="studio-settings-card studio-general-form"><h4>'+t('Account preferences','Preferencias de cuenta')+'</h4><div class="studio-settings-fields"><label>'+t('Owner name','Nombre de la propietaria')+'<input class="field" name="name" maxlength="80" required value="'+esc(user?.name||'')+'" autocomplete="name"></label></div><div class="studio-settings-divider"></div><label>'+t('Interface language','Idioma de interfaz')+'<select class="field" name="language">'+opt('en','English')+opt('es','Español')+opt('uk','Українська')+'</select></label><p class="studio-setting-help">'+t('Language preference applies to this browser.','La preferencia de idioma se aplica a este navegador.')+'</p><p data-general-error class="studio-setting-error" role="alert" hidden></p><footer class="studio-settings-footer"><button type="submit" class="btn btn-red" disabled>'+t('Save changes','Guardar cambios')+'</button></footer></form>';
@@ -1693,7 +1703,7 @@ function mountSettingsTabs(root){
    form.reset();const name=form.elements.name,lang=form.elements.language;name.value=state.user.name;lang.value=state.lang;markEditorSaved(form);form.dispatchEvent(new Event('input'));
   }
   if(root.dataset.activeGroup!=='system')root._activateStudio('system',{route:true});if(root.dataset.activeGroup==='system')select(key,{scroll:true});
- };select(state.settingsTab||'general');
+ };for(const b of shell.querySelectorAll('[data-settings-tab]'))b.onclick=()=>root._changeSettingsTab(b.dataset.settingsTab);select(state.settingsTab||'general');
  mountEditorWarnings(root);
 }
 async function adminPaymentSettingsPanel(){
