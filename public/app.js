@@ -1132,7 +1132,7 @@ const lessonPreviewMarkup='<section class="admin-lesson-preview" data-preview-ro
  '<p class="admin-preview-image-status" data-preview-image-status role="status"></p>'+
  '<div class="admin-preview-video"><span data-preview-video>No video yet</span><a data-preview-video-link href="#" hidden target="_blank" rel="noopener noreferrer">Check on YouTube ↗</a></div>'+
  '<p class="admin-preview-note">Preview only. Video playback, ownership and access are checked separately. Save the lesson to publish these changes.</p></section>';
-const schoolToolsModule=()=>import('./admin-school-tools.js?v=20261208-directory');
+const schoolToolsModule=()=>import('./admin-school-tools.js?v=20261208-drawer');
 async function schoolTool(name){const root=$('#adminMount'),user=state.user;const {schoolTools}=await schoolToolsModule();if(!root||root!==$('#adminMount')||user!==state.user||state.tab!=='admin')return;return schoolTools({api,esc,t,money,notice,state,askConfirmation,root})[name]();}
 // Existing course/lesson edits and excluded creation fields are never written to browser storage.
 const guardedEditorSelector='form[data-course-edit],form[data-lesson-full],#lessonForm,form[data-homework-review],form[data-editor-page]';
@@ -1220,14 +1220,14 @@ function mountStudioAttention(root,user){
  const nav=root.querySelector('.studio-top-actions'),control=document.createElement('button');control.type='button';control.className='studio-attention-toggle';control.setAttribute('aria-controls',panel.id);control.textContent=t('Attention','Atención');nav.append(control);
  const list=panel.querySelector('.studio-attention-list'),time=panel.querySelector('.studio-attention-time'),refresh=panel.querySelector('[data-attention-refresh]');
  const labels={
-  payment_review:[t('Payments requiring reconciliation','Pagos que requieren conciliación'),'business','#studioPaymentHeading'],
+  payment_review:[t('Payments requiring reconciliation','Pagos que requieren conciliación'),'payments','#studioPaymentHeading'],
   orders_pending:[t('Purchase requests awaiting verification','Pedidos pendientes de verificación'),'business','#studioPurchaseHeading'],
-  homework_pending:[t('Homework awaiting feedback','Tareas pendientes de comentarios'),'students','#studioHomeworkHeading'],
-  homework_reviewed:[t('Reviewed homework awaiting approval','Tareas revisadas pendientes de aprobación'),'students','#studioHomeworkHeading'],
-  mentorship_paid:[t('Paid mentorship requests awaiting review','Mentorías pagadas pendientes de revisión'),'students','#adminMentorshipQueue'],
-  payment_cases:[t('Open payment review cases','Casos de pago abiertos'),'business','[data-studio-attention="payment_cases"]'],
+  homework_pending:[t('Homework awaiting feedback','Tareas pendientes de comentarios'),'feedback','#studioHomeworkHeading'],
+  homework_reviewed:[t('Reviewed homework awaiting approval','Tareas revisadas pendientes de aprobación'),'feedback','#studioHomeworkHeading'],
+  mentorship_paid:[t('Paid mentorship requests awaiting review','Mentorías pagadas pendientes de revisión'),'feedback','#adminMentorshipQueue'],
+  payment_cases:[t('Open payment review cases','Casos de pago abiertos'),'payments','[data-studio-attention="payment_cases"]'],
   privacy_requests:[t('Account closure requests','Solicitudes de cierre de cuenta'),'students','#studioPrivacyHeading'],
-  mail_failed:[t('Failed email deliveries','Envíos de correo fallidos'),'business','.admin-mail-health']
+  mail_failed:[t('Failed email deliveries','Envíos de correo fallidos'),'system','.admin-mail-health']
  };
  let seq=0;
  const current=()=>root.isConnected&&panel.isConnected&&state.user===user&&state.tab==='admin';
@@ -1380,6 +1380,9 @@ function organizeAdminStudio(root,defaultGroup='overview'){
  const validGroups=new Set(groups.map(([key])=>key));
  const activate=(key,{focus=false,scroll=false,route=true}={})=>{
   if(!validGroups.has(key))return;
+  const directory=root.querySelector('[data-student-directory]');
+  if(key!=='students'&&directory?.querySelector('dialog[open]')&&!directory._closeStudent?.()){if(studioRoute(location.hash)!=='students')history.pushState(history.state,'','/#/admin/students');return}
+
   root.dataset.activeGroup=key;
   for(const [id,section] of sections)section.hidden=key!==id;
   for(const control of nav.querySelectorAll('[data-studio-tab]')){
