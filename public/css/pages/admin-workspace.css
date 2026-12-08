@@ -364,3 +364,16 @@ body.is-admin-workspace{--studio-bg:var(--workspace-canvas);--studio-surface:var
 #studio-courses:has(>[data-course-workspace]:not([hidden]))>.studio-space-tabs{display:none}
 .studio-settings-tabs{margin-bottom:18px}
 @media(max-width:850px){.studio-space-tabs{gap:0;margin-bottom:14px}.studio-space-tabs>button{padding-inline:11px}}
+
+/* Secondary tools stay reachable without occupying the main catalog canvas. */
+.studio-catalog-optional{margin:12px 0;border:1px solid var(--studio-border);border-radius:8px;background:var(--studio-surface);min-width:0}
+.studio-catalog-optional>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:10px 14px;list-style:none;cursor:pointer;font:600 14px/1.35 var(--font-body,Arial);color:var(--studio-text)}
+.studio-catalog-optional>summary::-webkit-details-marker{display:none}
+.studio-catalog-optional>summary::after{content:"";width:7px;height:7px;flex:none;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:rotate(45deg);margin-right:4px}
+.studio-catalog-optional[open]>summary::after{transform:rotate(225deg)}
+.studio-catalog-optional[open]>summary{border-bottom:1px solid var(--studio-border)}
+.studio-catalog-optional>:not(summary){margin:12px;min-width:0}
+.studio-catalog-optional>summary:focus-visible{outline:2px solid var(--studio-red);outline-offset:-3px}
+.studio-catalog-optional .admin-bulk-panel,.studio-catalog-optional .admin-content-readiness{border:0;background:transparent;box-shadow:none;padding:0}
+.admin-workspace #adminMount .admin-studio-group>h3.studio-lesson-editor-anchor{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;margin:0;padding:0;border:0}
+.studio-settings-content>[data-settings-panel]>h3{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;margin:0}
