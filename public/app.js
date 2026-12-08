@@ -1,4 +1,4 @@
-import {translatePage,translateText} from './i18n.js?v=20261208-modal';
+import {translatePage,translateText} from './i18n.js?v=20261208-stage67';
 import {practiceLibrary} from './practice-library.js?v=9';
 import {mountDailyPractice} from './daily-practice.js?v=2';
 import {mountPracticeActivity} from './practice-activity.js?v=1';
@@ -1135,7 +1135,7 @@ const lessonPreviewMarkup='<section class="admin-lesson-preview" data-preview-ro
  '<p class="admin-preview-image-status" data-preview-image-status role="status"></p>'+
  '<div class="admin-preview-video"><span data-preview-video>No video yet</span><a data-preview-video-link href="#" hidden target="_blank" rel="noopener noreferrer">Check on YouTube ↗</a></div>'+
  '<p class="admin-preview-note">Preview only. Video playback, ownership and access are checked separately. Save the lesson to publish these changes.</p></section>';
-async function commerceTool(name){const root=$('#adminMount'),user=state.user;const {studioCommerce}=await import('./admin-commerce.js?v=20261208-stage67');if(!root||root!==$('#adminMount')||user!==state.user||state.tab!=='admin')return;return studioCommerce({api,esc,t,money,notice,state,askConfirmation,root})[name]();}
+async function commerceTool(name){const root=$('#adminMount'),user=state.user;const {studioCommerce}=await import('./admin-commerce.js?v=20261208-stage67b');if(!root||root!==$('#adminMount')||user!==state.user||state.tab!=='admin')return;return studioCommerce({api,esc,t,money,notice,state,askConfirmation,root})[name]();}
 const schoolToolsModule=()=>import('./admin-school-tools.js?v=20261208-students-v5');
 async function schoolTool(name){const root=$('#adminMount'),user=state.user;const {schoolTools}=await schoolToolsModule();if(!root||root!==$('#adminMount')||user!==state.user||state.tab!=='admin')return;return schoolTools({api,esc,t,money,notice,state,askConfirmation,root})[name]();}
 // Existing course/lesson edits and excluded creation fields are never written to browser storage.
@@ -1524,6 +1524,7 @@ async function renderAdminPanel(mount,user){try{const a=await api('/admin/overvi
  const panels=[
   ['Student directory',()=>schoolTool('directory')],
   ['Orders',()=>commerceTool('orders')],
+  ['Overview revenue',()=>commerceTool('overviewRevenue')],
   ['Business analytics',()=>commerceTool('analytics')],
   ['Promo codes',()=>commerceTool('promos')],
   ['Referrals',()=>schoolTool('referrals')],
@@ -1562,7 +1563,7 @@ async function renderAdminPanel(mount,user){try{const a=await api('/admin/overvi
   ['Operations',()=>adminOperationsPanel()],
   ['Two-factor authentication',()=>adminMfaPanel()]
  ];
- const panelGroupFor=name=>({'Student directory':'students','Orders':'business','Business analytics':'analytics','Promo codes':'marketing','Referrals':'referrals','Loyalty points':'loyalty','Staff assignments':'system','Newsletter campaigns':'campaigns','Guru terms':'courses','3+1 offers':'bundles','Payment cases':'system','Mentorship queue':'feedback','Mentorship offers':'classes','Course and lesson editors':'school','Material readiness':'school','Catalog history':'school','Lesson content':'school','Private PDFs':'school','Bundles':'bundles','Commercial launch':'system','Payment status':'payments','Mail health':'system','Certificates':'students','Page content':'website','FAQ and policies':'website','Public media':'website','Privacy':'students','Security':'system','Content protection':'system','Recovery':'system','Portable backup':'system','Operations':'system','Two-factor authentication':'system'})[name]||'overview';
+ const panelGroupFor=name=>({'Student directory':'students','Orders':'business','Overview revenue':'overview','Business analytics':'analytics','Promo codes':'marketing','Referrals':'referrals','Loyalty points':'loyalty','Staff assignments':'system','Newsletter campaigns':'campaigns','Guru terms':'courses','3+1 offers':'bundles','Payment cases':'system','Mentorship queue':'feedback','Mentorship offers':'classes','Course and lesson editors':'school','Material readiness':'school','Catalog history':'school','Lesson content':'school','Private PDFs':'school','Bundles':'bundles','Commercial launch':'system','Payment status':'payments','Mail health':'system','Certificates':'students','Page content':'website','FAQ and policies':'website','Public media':'website','Privacy':'students','Security':'system','Content protection':'system','Recovery':'system','Portable backup':'system','Operations':'system','Two-factor authentication':'system'})[name]||'overview';
  const pending=panels.slice();
  while(pending.length){
   if(mount!==$('#adminMount')||state.user!==user||state.tab!=='admin')return false;
