@@ -47,7 +47,7 @@ test('Student can register and complete introductory lesson in classroom',async(
  await expect(page.locator('#studyComplete')).toContainText(/Completed|Completada/);
  await page.goto('/#/account');
  await page.locator('.cabinet-nav [data-tab="achievements"]').click();
- await expect(page.locator('.cabinet-main')).toContainText('1 lessons completed');
+ await expect(page.locator('.student-stat-strip > div').filter({hasText:'Lessons completed'}).locator('strong')).toHaveText('1');
 });
 
 test('Non-admin student cannot open paid classroom',async({page},info)=>{

@@ -8,8 +8,9 @@ test('Student account shows true owned progress and clear lesson completion',asy
  await page.locator('#authForm [name="password"]').fill('StudentLibraryPassword!243');
  await page.locator('#authForm button[type="submit"]').click();
  await expect(page).toHaveURL(/#\/account/);
- await expect(page.locator('.account-continue')).toContainText('0 / 1 LESSONS · 0%');
- await expect(page.locator('.account-continue [role="progressbar"]')).toHaveAttribute('aria-valuenow','0');
+ await expect(page.locator('.student-continue')).toContainText('0 / 1 · 0%');
+ await expect(page.locator('.student-continue [role="progressbar"]')).toHaveAttribute('aria-valuenow','0');
+ await page.locator('.student-practice-tools summary').click();
  await expect(page.locator('#dailyPracticeMount')).toBeVisible();
  await expect(page.locator('#practiceActivityMount .practice-activity-day')).toHaveCount(28);
  await expect(page.locator('#practiceActivityMount .practice-activity-stats strong')).toHaveText(['0','0','0']);
@@ -21,7 +22,7 @@ test('Student account shows true owned progress and clear lesson completion',asy
  await page.locator('#dailyPracticeGoal').selectOption('continue');
 
  await page.locator('.cabinet-nav [data-tab="lessons"]').click();
- await expect(page.locator('.student-library-group .account-section-head')).toContainText('0 / 1 · 0%');
+ await expect(page.locator('.student-video-grid .lesson-card')).toHaveCount(1);
  await expect(page.locator('#studentLibraryMount [role="status"]')).toContainText('1 / 1 classes shown');
  await page.locator('#practiceCollectionsMount summary').click();
  await page.locator('#collectionName').fill('Floorwork');
@@ -112,9 +113,10 @@ test('Student account shows true owned progress and clear lesson completion',asy
  await page.goto('/#/account');
  // My Lessons tab is remembered across route navigation.
  await page.locator('.cabinet-nav [data-tab="overview"]').click();
- await expect(page.locator('.account-continue')).toContainText('1 / 1 LESSONS · 100%');
- await expect(page.locator('.account-continue [role="progressbar"]')).toHaveAttribute('aria-valuenow','100');
- await expect(page.locator('.account-continue .btn')).toHaveText('REVISIT');
+ await expect(page.locator('.student-continue')).toContainText('1 / 1 · 100%');
+ await expect(page.locator('.student-continue [role="progressbar"]')).toHaveAttribute('aria-valuenow','100');
+ await expect(page.locator('.student-continue .btn-red')).toHaveText('Revisit');
+ await page.locator('.student-practice-tools summary').click();
  await expect(page.locator('#practiceActivityMount .practice-activity-stats strong')).toHaveText(['1','1','0']);
  await expect(page.locator('#practiceActivityMount [aria-current="date"]')).toHaveClass(/has-activity/);
  await page.locator('#reviewMapMount summary').click();
@@ -136,7 +138,7 @@ test('Student account shows true owned progress and clear lesson completion',asy
  await page.getByRole('button',{name:'Delete collection',exact:true}).click();
  await expect(page.locator('#practiceCollectionsMount a')).toHaveCount(0);
  await expect(page.locator('.lesson-card.is-complete .lesson-library-status')).toHaveText('COMPLETED');
- await expect(page.locator('.student-library-group .lesson-card.is-complete .btn')).toHaveText('Revisit');
+ await expect(page.locator('.student-video-grid .lesson-card.is-complete .btn')).toHaveText('Revisit');
  await page.locator('[data-library-filter="challenging"]').click();
  await expect(page.locator('#studentLibraryMount [role="status"]')).toContainText('1 / 1 classes shown');
  await expect(page.locator('.practice-rating-label')).toHaveText('Challenging');
