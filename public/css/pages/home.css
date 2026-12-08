@@ -165,3 +165,26 @@ img.home-carousel-placeholder{display:block;object-fit:cover;aspect-ratio:1.85/1
 .home-free-updates>summary,.home-upcoming>summary{cursor:pointer;font-weight:600;padding:10px 0;min-height:40px}
 .home-free-updates[open] .home-signup-form{margin-top:10px}
 .home-upcoming[open] .home-upcoming-list{margin-top:12px}
+
+/* A continuous editorial section instead of framed rows and boxed tabs. */
+body:has(.home-hero)>#app{overflow-x:clip}
+#app .home-recognition{background:#fff;padding-block:clamp(38px,5vw,70px)}
+#app .home-recognition .home-proof-grid{gap:clamp(24px,5vw,64px);min-width:0}
+#app .home-recognition .home-proof-grid h2{font-size:clamp(28px,4vw,42px);line-height:1.05;margin-bottom:8px}
+#app .home-recognition .home-section-note{margin-bottom:8px;color:var(--text-secondary);letter-spacing:.07em}
+#app .home-recognition .home-proof-grid .proof-intro{font:400 14px/1.5 var(--font-body);max-width:38ch;margin:0}
+#app .home-recognition .home-proof-list{border:0;margin-top:16px;display:grid;gap:4px}
+#app .home-recognition .home-proof-list p{border:0;padding:9px 11px;margin:0;background:#f6f6f7;border-radius:6px;font:550 14px/1.45 var(--font-body)}
+#app .home-recognition .home-experience-tabs{margin-top:6px}
+#app .home-recognition .home-tabs{gap:4px;margin-bottom:9px}
+#app .home-recognition .home-tabs button{border:0;border-radius:6px;min-height:44px;background:transparent;color:var(--text-primary);padding:7px 10px;font:650 13px/1.25 var(--font-body);text-align:left}
+#app .home-recognition .home-tabs button[aria-selected=true]{background:var(--brand-soft,#fbe8ee);color:var(--brand-primary,#cf003c)}
+#app .home-recognition .home-tab-panel{padding:0;background:transparent;border:0;min-height:202px}
+#app .home-recognition .home-tab-panel h3{font:650 13px/1.4 var(--font-body);margin:0 0 3px;color:var(--text-secondary)}
+#app .home-recognition .home-experience-list{margin:0}
+#app .home-recognition .home-experience-list li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 14px;padding:7px 0;border-color:#ececef}
+#app .home-recognition .home-experience-list li span{color:var(--text-secondary)}
+@media(max-width:760px){
+ #app .home-recognition .home-proof-grid{grid-template-columns:minmax(0,1fr)}
+ #app .home-recognition .home-experience-list li{grid-template-columns:minmax(0,1fr)}
+}

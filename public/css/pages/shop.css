@@ -235,3 +235,20 @@
 .mobile-class-action{display:inline-flex;align-items:center;justify-content:center;gap:8px}
 .single-program-plan.is-resumed-plan{outline:2px solid var(--brand-primary,#CF003C);outline-offset:2px}
 .lesson-access-dialog [data-close-lesson-access]{display:grid;place-items:center;min-width:44px;min-height:44px;padding:0;flex:none}
+
+/* Compare plans without a card nested inside another card. */
+#prices.single-program-offer{border-color:transparent;background:#f7f7f8}
+#prices .single-program-content{min-width:0}
+#prices .single-program-plan{border:0;background:#fff;gap:7px;padding:13px 14px;border-radius:9px}
+#prices .single-program-plan[data-plan-style=guru]{background:#fcecf1}
+#prices .single-program-plan-heading{display:flex;align-items:baseline;justify-content:space-between;gap:8px;min-width:0}
+#prices .single-program-plan-heading h3{font:700 16px/1.35 var(--font-body);overflow-wrap:anywhere}
+#prices .single-program-plan-heading strong{font:750 22px/1.2 var(--font-body);white-space:nowrap}
+#prices .single-program-plan ul{margin-bottom:3px}
+#prices .single-program-plan .btn{min-height:44px}
+@media(max-width:600px){
+ #prices.single-program-offer{margin-bottom:12px}
+ #prices .single-program-plans{gap:8px}
+ #prices .single-program-content>p{margin-bottom:5px}
+ #prices .single-program-demo{min-height:44px;display:inline-flex;align-items:center}
+}
