@@ -69,3 +69,18 @@ test('Seven primary workspaces retain old deep links and contextual views',async
  await expect(page.locator('#studio-students')).toBeVisible();
  await expect(page.locator('#studio-students .studio-space-tabs > button')).toHaveCount(4);
 });
+
+test('Catalog keeps secondary lesson tools collapsed until needed',async({page})=>{
+ await fixture(page);await page.goto('/#/admin/school');
+ const section=page.locator('#studio-school');
+ await expect(section).toBeVisible();
+ const bulk=section.locator('.studio-bulk-tools');
+ await expect(bulk).toHaveCount(1);
+ await expect(bulk).not.toHaveAttribute('open','');
+ await expect(bulk.locator('#adminLessonBulkForm')).toBeHidden();
+ await bulk.locator('summary').click();
+ await expect(bulk.locator('#adminLessonBulkForm')).toBeVisible();
+ await page.goto('/#/admin/courses');
+ await expect(page.locator('#studio-courses #adminCourseEditor')).toHaveCount(1);
+ await expect(page.locator('#studio-courses [data-course-view]')).toHaveCount(0);
+});
