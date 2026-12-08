@@ -1,4 +1,3 @@
-import {servePrivateVideo} from './private-video.js';
 import indexTemplate from '../public/index.html';
 import { DurableObject } from 'cloudflare:workers';
 import { connect as smtpConnect } from 'cloudflare:sockets';
@@ -114,11 +113,6 @@ export default {
       headers.delete('X-Legwork-Internal');
       const forwarded = new Request(request, { headers });
       const object = env.SCHOOL.get(env.SCHOOL.idFromName(deployment.objectName));
-      if (/^\/api\/learning\/playback\/media\/[a-f0-9]{32}\/?$/i.test(path)) {
-        // Only the internal authorization response is consumed here; the browser never receives its object key.
-        const grantRequest = new Request(forwarded.url, {method:'GET',headers:forwarded.headers});
-        return security(await servePrivateVideo(request,env.LEGWORK_PRIVATE_VIDEOS,()=>object.fetch(grantRequest)),{'Cache-Control':'private, no-store'});
-      }
       const response = await object.fetch(forwarded);
       // Only successfully assigned public images may reuse a short browser cache.
       // No shared CDN caching of DO responses; all API, health and errors remain uncached.
