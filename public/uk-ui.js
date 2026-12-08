@@ -857,3 +857,5 @@ Object.assign(ukUI,{
   "Add lesson to bag": "Додати урок до кошика",
   "All included classes become available in your account after payment is confirmed.": "Усі уроки пакета стануть доступними у вашому кабінеті після підтвердження оплати."
 });
+
+Object.assign(ukUI,{'Loading page':'Завантаження сторінки','Loading classes':'Завантаження уроків','Loading lesson':'Завантаження уроку','Loading your account':'Завантаження кабінету','Loading admin data':'Завантаження даних','Loading checkout…':'Завантаження оформлення…','Loading student…':'Завантаження профілю…','Loading feedback…':'Завантаження відгуку…','Loading requirements…':'Завантаження вимог…','Loading study notes…':'Завантаження матеріалів…'});

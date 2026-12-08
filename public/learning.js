@@ -1,3 +1,4 @@
+import {skeletonMarkup} from './skeletons.js?v=20261208-skeleton1';
 import {medal} from './student-workspace.js?v=16';
 import {translateText} from './i18n.js?v=20261208-stage17';
 /**
@@ -83,7 +84,7 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
  '<div class="study-practice-actions"><div class="study-practice-tools"><button type="button" class="btn btn-outline btn-small" id="studyRepeat" aria-pressed="'+Boolean(practice?.has('review',Number(l.id)))+'">'+(practice?.has('review',Number(l.id))?label('✓ Marked for repeat','✓ Marcada para repasar'):label('↻ Repeat later','↻ Repasar después'))+'</button><small>'+label('Your repeat list is saved on this device.','Tu lista de repaso se guarda en este dispositivo.')+'</small></div></div>'+
  intro+prep+main+tasks+
 '<section class="study-materials"><p class="eyebrow">'+label('STUDY MATERIALS','MATERIALES')+'</p><h2>'+label('Lesson PDF notes','Guías de esta clase')+'</h2>'+
- '<div class="study-material-state" aria-live="polite" aria-busy="true"><p class="description">'+label('Loading study notes…','Cargando guías…')+'</p></div>'+ 
+ '<div class="study-material-state" aria-live="polite" aria-busy="true">'+skeletonMarkup('panel',label('Loading study notes…','Cargando guías…'))+'</div>'+ 
  '</section>'+
  '<section class="study-homework"><p class="eyebrow">'+label('YOUR PRACTICE','PRÁCTICA')+'</p><h2>'+label('Homework submission','Entrega de tarea')+'</h2><p class="description">'+label('Share a secure link to your practice video. Personalized instructor feedback is included in the Guru plan.','Comparte un enlace seguro a tu video de práctica. El feedback personal está incluido en el plan Guru.')+'</p>'+
  '<p class="study-homework-state" role="status">'+(l.approved?label('Approved','Aprobada'):l.homework_url?label('Submitted','Entregada'):label('Not submitted','Sin entregar'))+'</p>'+
@@ -107,7 +108,7 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
  const loadMaterials=async()=>{
   if(!materialState||materialLoading||!currentView()||!materialState.isConnected)return;
   materialLoading=true;materialState.setAttribute('aria-busy','true');
-  materialState.replaceChildren(el('p',{className:'description',text:label('Loading study notes…','Cargando guías…')}));
+  materialState.innerHTML=skeletonMarkup('panel',label('Loading study notes…','Cargando guías…'));
   try{
    const data=await api('/learning/'+encodeURIComponent(id)+'/materials');
    if(!currentView()||!materialState.isConnected)return;

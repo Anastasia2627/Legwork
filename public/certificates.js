@@ -1,3 +1,4 @@
+import {skeletonMarkup} from './skeletons.js?v=20261208-skeleton1';
 import {translateText} from './i18n.js?v=20261208-stage18';
 import {medal,metricStrip} from './student-workspace.js?v=16';
 const say=(en,es)=>document.documentElement.lang==='es'?es:document.documentElement.lang==='uk'?translateText(en,'uk'):en;
@@ -42,7 +43,7 @@ export function bindCertificateWorkspace(root,state,{api,notice}){
  if(b.dataset.certificateTab){status=b.dataset.certificateTab;for(const tab of root.querySelectorAll('[data-certificate-tab]'))tab.setAttribute('aria-pressed',String(tab===b));draw();return}
  if(b.hasAttribute('data-certificate-close')){drawer.close();return}
  if(!b.dataset.certificateOpen)return;const row=rows.find(x=>x.key===b.dataset.certificateOpen);if(!row)return;
- const v=++version;drawer.innerHTML=heading(row)+'<p role="status">'+say('Loading requirements…','Cargando requisitos…')+'</p>';if(!drawer.open)drawer.showModal();
+ const v=++version;drawer.innerHTML=heading(row)+skeletonMarkup('panel',say('Loading requirements…','Cargando requisitos…'));if(!drawer.open)drawer.showModal();
  try{let info;try{info=await api('/admin/certificates/requirements/'+row.user_id+'/'+row.course_id)}catch(err){if(!row.certificate||err.status!==404)throw err;info={status:row,requirements:null,certificate:row.certificate}}
  if(v!==version||!drawer.open||!drawer.isConnected)return;const x=info.status,c=info.certificate;const key=c?(c.revoked_at?'revoked':'issued'):x.eligible?'ready':'progress';
  drawer.innerHTML=heading({...row,state:key})+(c?.revoked_at?'':preview(x,c))+ (info.requirements?certificateChecklist(x,{student:false})+'<h4>'+say('Homework review results','Resultados de revisión')+'</h4><div class="certificate-lesson-list">'+info.requirements.map(r=>'<div><strong>'+esc(r.title)+'</strong><small>'+esc(r.completed?say('Completed','Completada'):say('Not complete','Pendiente'))+' · '+esc(r.submitted?say('Submitted','Entregada'):say('Not submitted','Sin entregar'))+' · '+esc(r.approved?say('Approved','Aprobada'):say('Not approved','No aprobada'))+'</small></div>').join('')+'</div>':'')+(c?actions(c)+(!c.revoked_at?'<button type="button" class="btn btn-outline" data-revoke-certificate="'+esc(c.serial)+'">'+say('Revoke certificate','Revocar certificado')+'</button>':''):x.eligible?'<button class="btn btn-red" type="button" data-issue-certificate="'+row.key+'">'+say('Issue certificate','Emitir certificado')+'</button>':'');

@@ -1,3 +1,4 @@
+import {skeletonMarkup} from './skeletons.js?v=20261208-skeleton1';
 import {icon,iconButton} from './ui-icons.js?v=1';
 // Admin tools: bounded directory, explicit promo activation, and reporting.
 export function schoolTools({api,esc,t,money,notice,state,askConfirmation,root}){
@@ -127,7 +128,7 @@ export function schoolTools({api,esc,t,money,notice,state,askConfirmation,root})
   };
   const open=async(id,next='overview',refresh=false)=>{
    if(!refresh&&!canLeave())return false;
-   const seq=++detailRequest;activeStudent=id;tab=next;noteBaseline='';otherDirty=false;current=null;head.replaceChildren();tabs.replaceChildren();detail.innerHTML='<p role="status">'+tr('Loading student…','Cargando estudiante…')+'</p>';
+   const seq=++detailRequest;activeStudent=id;tab=next;noteBaseline='';otherDirty=false;current=null;head.replaceChildren();tabs.replaceChildren();detail.innerHTML=skeletonMarkup('panel',tr('Loading student…','Cargando estudiante…'));
    if(!drawer.open){previousFocus=document.activeElement;drawer.showModal();detail.scrollTop=0}
    try{const data=await api('/admin/students/'+id);if(seq!==detailRequest||!view.isConnected)return false;current=data;draw();return true}
    catch(err){if(seq===detailRequest){detail.innerHTML='<p role="alert">'+esc(err.message)+'</p>'+button(t('Retry student loading','Reintentar carga de alumna'),'data-retry-profile');detail.querySelector('button').onclick=()=>open(id,next,true)}return false}

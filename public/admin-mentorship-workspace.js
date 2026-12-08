@@ -1,3 +1,4 @@
+import {skeletonMarkup} from './skeletons.js?v=20261208-skeleton1';
 // Owner-only asynchronous review workspace. No video calls, slots or bookings.
 export async function mountMentorshipWorkspace(root,{state,api,esc,t,notice,askConfirmation}){
  if(root._mentorshipMounted)return;root._mentorshipMounted=true;
@@ -46,7 +47,7 @@ export async function mountMentorshipWorkspace(root,{state,api,esc,t,notice,askC
    host.querySelector('button').onclick=async ev=>{if(busy||!askConfirmation(t('Confirm payment was independently verified?','¿Confirmas que el pago se verificó de forma independiente?')))return;busy=true;ev.currentTarget.disabled=true;try{await api('/admin/mentorships/'+id+'/verify-payment','POST',{});notice(t('Payment verified','Pago verificado'));await load()}catch(err){notice(err.message)}finally{busy=false}};return
   }
   if(!['paid','answered'].includes(m.status))return;
-  host.textContent=t('Loading feedback…','Cargando comentarios…');
+  host.innerHTML=skeletonMarkup('panel',t('Loading feedback…','Cargando comentarios…'));
   try{const {draft}=await api('/admin/mentorships/'+id+'/draft');if(n!==editorRequest||!root.isConnected)return;draftRev=draft?.revision||0;
    const recommended=new Set((draft?.recommendations||m.recommendations||[]).map(x=>x.kind+':'+x.id)),products=[...(state.lessons||[]).map(x=>({kind:'lesson',...x})),...(state.bundles||[]).map(x=>({kind:'bundle',...x}))];
    host.innerHTML='<form class="form studio-mentor-feedback" data-review-editor><label>'+tr('Teacher feedback','Comentarios de la profesora')+'<textarea class="field" name="feedback" maxlength="8000" rows="7">'+e(draft?.feedback??m.feedback??'')+'</textarea></label><label>'+tr('Recommended lessons and bundles (up to 5)','Clases y paquetes recomendados (hasta 5)')+'<select class="field" name="recommendations" multiple size="6">'+products.map(x=>'<option value="'+x.kind+':'+Number(x.id)+'" '+(recommended.has(x.kind+':'+x.id)?'selected':'')+'>'+e(x.title)+'</option>').join('')+'</select></label><div class="studio-mentor-savebar"><span role="status" data-save-status></span>'+btn(t('Save draft','Guardar borrador'),'data-save-draft')+'<button type="submit" class="btn btn-red">'+tr(m.status==='answered'?'Update feedback':'Send feedback',m.status==='answered'?'Actualizar comentarios':'Enviar comentarios')+'</button></div></form>';

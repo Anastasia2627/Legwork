@@ -28,3 +28,10 @@
 .route-skeleton.sk-layout-panel .sk-square{width:36px;height:36px}
 @media(max-width:760px){.route-skeleton{padding:20px var(--mobile-gutter,16px) 32px}.route-skeleton .sk-content{gap:16px}.route-skeleton .sk-grid,.route-skeleton .sk-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.route-skeleton .sk-detail,.route-skeleton .sk-study{grid-template-columns:minmax(0,1fr);gap:16px}.route-skeleton .sk-study aside{display:none}.route-skeleton .sk-title{height:26px}.route-skeleton .sk-hero{aspect-ratio:4/3}}
 @media(prefers-reduced-motion:reduce){.route-skeleton i{animation:none;background:var(--sk-base)}}
+
+/* Nested drawers keep placeholders inside the existing content column. */
+.route-skeleton.sk-layout-panel{width:100%;max-width:100%;min-width:0;min-height:0}
+.route-skeleton.sk-layout-panel .sk-content{gap:10px}
+.route-skeleton.sk-layout-panel .sk-rows{gap:8px}
+.route-skeleton.sk-layout-panel .sk-row>.sk-stack{min-width:0}
+[data-drawer-content]>.route-skeleton,.study-material-state>.route-skeleton{padding:8px 0}

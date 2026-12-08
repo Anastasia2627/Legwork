@@ -1,3 +1,4 @@
+import {skeletonMarkup} from './skeletons.js?v=20261208-skeleton1';
 import {icon,iconButton} from './ui-icons.js?v=1';
 // Shared finance and marketing workspaces. No payment credentials or raw callback payloads.
 export function studioCommerce({root,state,api,esc,t,notice,askConfirmation}){
@@ -25,7 +26,7 @@ export function studioCommerce({root,state,api,esc,t,notice,askConfirmation}){
   const dialog=document.createElement('dialog');dialog.className='studio-student-drawer studio-commerce-drawer';dialog.setAttribute('aria-label',title);dialog.innerHTML='<header class="studio-drawer-head"><div data-drawer-title></div><button type="button" class="studio-icon-button" data-close aria-label="'+tr('Close','Cerrar')+'">×</button></header><div data-drawer-tabs></div><div class="studio-drawer-body" data-drawer-content></div>';view.append(dialog);
   let focus=null,busy=false,sequence=0;
   const close=()=>{if(busy)return;sequence++;dialog.close()};dialog.querySelector('[data-close]').onclick=close;dialog.addEventListener('cancel',ev=>{ev.preventDefault();close()});dialog.addEventListener('close',()=>{if(focus?.isConnected)focus.focus({preventScroll:true});else view.querySelector('[data-results] button')?.focus({preventScroll:true})});
-  return {dialog,head:dialog.querySelector('[data-drawer-title]'),body:dialog.querySelector('[data-drawer-content]'),tabs:dialog.querySelector('[data-drawer-tabs]'),begin(){if(!dialog.open){focus=document.activeElement;dialog.showModal()}dialog.querySelector('[data-close]').focus({preventScroll:true});this.head.textContent=title;this.tabs.replaceChildren();this.body.innerHTML='<p role="status">'+tr('Loading…','Cargando…')+'</p>';this.body.scrollTop=0;return ++sequence},current:id=>dialog.open&&id===sequence&&view.isConnected,busy:v=>{busy=v},close};
+  return {dialog,head:dialog.querySelector('[data-drawer-title]'),body:dialog.querySelector('[data-drawer-content]'),tabs:dialog.querySelector('[data-drawer-tabs]'),begin(){if(!dialog.open){focus=document.activeElement;dialog.showModal()}dialog.querySelector('[data-close]').focus({preventScroll:true});this.head.textContent=title;this.tabs.replaceChildren();this.body.innerHTML=skeletonMarkup('panel',tr('Loading…','Cargando…'));this.body.scrollTop=0;return ++sequence},current:id=>dialog.open&&id===sequence&&view.isConnected,busy:v=>{busy=v},close};
  };
  async function records(type){
   const orders=type==='orders',title=orders?t('Orders','Pedidos'):t('Payments','Pagos'),view=create(orders?'studioPurchaseHeading':'studioPaymentHeading',title),p=prefs(type,{days:'30',q:'',status:'all',kind:'all',sort:'newest',offset:0,hidden:[]});
@@ -78,11 +79,11 @@ export function studioCommerce({root,state,api,esc,t,notice,askConfirmation}){
   const section=root.querySelector('#studio-overview'),graphHost=section?.querySelector('[data-overview-revenue]'),products=section?.querySelector('[data-overview-products]'),orders=section?.querySelector('[data-overview-orders]');
   if(!graphHost||!products||!orders)return;
   const panel=document.createElement('section');panel.className='studio-analytics-surface studio-overview-revenue';
-  panel.innerHTML='<header><h3>'+tr('Revenue','Ingresos')+'</h3>'+select('granularity',t('Granularity','Detalle'),[['day',t('Daily','Diario')],['week',t('Weekly','Semanal')]],'day')+'</header><strong class="studio-overview-revenue-value" data-amount>—</strong><div data-graph role="status">'+tr('Loading…','Cargando…')+'</div>';graphHost.append(panel);
+  panel.innerHTML='<header><h3>'+tr('Revenue','Ingresos')+'</h3>'+select('granularity',t('Granularity','Detalle'),[['day',t('Daily','Diario')],['week',t('Weekly','Semanal')]],'day')+'</header><strong class="studio-overview-revenue-value" data-amount>—</strong><div data-graph>'+skeletonMarkup('panel',tr('Loading…','Cargando…'))+'</div>';graphHost.append(panel);
   const graph=panel.querySelector('[data-graph]'),days=section.querySelector('[data-overview-period]'),granularity=panel.querySelector('[name=granularity]');
   let seq=0;
-  products.innerHTML='<section class="studio-analytics-surface"><h3>'+tr('Top products','Productos principales')+'</h3><div data-product-body role="status">'+tr('Loading…','Cargando…')+'</div></section>';
-  orders.innerHTML='<section class="studio-analytics-surface"><header><h3>'+tr('Recent orders','Pedidos recientes')+'</h3>'+btn(t('View all','Ver todos'),'data-view-orders')+'</header><div data-order-body role="status">'+tr('Loading…','Cargando…')+'</div></section>';
+  products.innerHTML='<section class="studio-analytics-surface"><h3>'+tr('Top products','Productos principales')+'</h3><div data-product-body>'+skeletonMarkup('panel',tr('Loading…','Cargando…'))+'</div></section>';
+  orders.innerHTML='<section class="studio-analytics-surface"><header><h3>'+tr('Recent orders','Pedidos recientes')+'</h3>'+btn(t('View all','Ver todos'),'data-view-orders')+'</header><div data-order-body>'+skeletonMarkup('panel',tr('Loading…','Cargando…'))+'</div></section>';
   orders.querySelector('[data-view-orders]').onclick=()=>root._activateStudio('business',{scroll:true});
   const metric=(key,value)=>{const node=section.querySelector('[data-overview-metric="'+key+'"] strong');if(node)node.textContent=value};
   const load=async()=>{
