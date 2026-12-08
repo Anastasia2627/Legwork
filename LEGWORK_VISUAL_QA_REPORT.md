@@ -29,3 +29,6 @@ Shared header markup for student and study with a common mobile header contract 
 
 ## Admin Studio mobile architecture — navigation
 Replaced inline expanding menu with fixed left overlay, backdrop, focus containment, Escape/Back handling, active-group disclosure and owner profile footer. Shared header hides breadcrumbs on mobile, shows menu/logo/search/attention/profile; language and website/account settings moved to profile popover. Existing editor leave checks remain before activation. No production data changed. Actual screenshots and browser acceptance pending.
+
+## Admin Studio mobile architecture — finance and mentorship
+Three indicators now use three columns, or an aligned list on narrow phones; four use 2×2. Shared compact native search and filter sheet preserves original form values, handlers and endpoints, with status chooser and filter count. Removed zero-result pagers and provided context-specific empty states/reset. Unknown received/pending values are not fabricated; zero revenue gets an explicit zero state, chart details respond to click. Initial finance/mentorship list reads use skeleton. Existing detailed payment review disclosure is retained; no production financial records created. Browser screenshots and real-device verification remain pending.
