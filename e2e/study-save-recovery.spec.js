@@ -4,7 +4,7 @@ test('Failed or stalled homework saves preserve the draft and never retry automa
  const lesson={id:1,title:'Study recovery',kind:'Warm-up',level:'Beginner',duration:15,completed:false,homework_url:'',video_available:true,content:{}};
  await page.route('**/api/me',route=>route.fulfill({json:{user:{id:11,role:'student',name:'Test Student'}}}));
  await page.route('**/api/account/activity',route=>route.fulfill({json:{ok:true}}));
- await page.route('**/api/learning/1',route=>route.fulfill({json:{lesson,course:{id:1,title:'Legwork Lab',tier:'self'},syllabus:[{id:1,title:lesson.title,duration:15,kind:'Warm-up',accessible:true,completed:false}]}}));
+ await page.route('**/api/learning/1',route=>route.fulfill({json:{lesson,course:{id:1,title:'Legwork Lab',tier:'guru'},syllabus:[{id:1,title:lesson.title,duration:15,kind:'Warm-up',accessible:true,completed:false}]}}));
  await page.route('**/api/learning/1/materials',route=>route.fulfill({json:{materials:[]}}));
  await page.route('**/api/learning/1/playback',route=>route.fulfill({json:{provider:'youtube',ttl_ms:120000,lease_id:'a'.repeat(32),watermark:'LGW-'+'A'.repeat(20),video_id:'abcdefghijk'}}));
  await page.route('**/api/learning/playback/stop',route=>route.fulfill({json:{ok:true}}));
@@ -22,6 +22,7 @@ test('Failed or stalled homework saves preserve the draft and never retry automa
   await page.getByRole('button',{name:'Play Study recovery'}).click();
   const frame=page.locator('#studyVideoHost iframe');
   await expect(frame).toHaveCount(1);
+  await page.getByRole('tab',{name:'Homework'}).click();
   const input=page.locator('#homeworkUrl'),submit=page.locator('#studyHomeworkForm button');
   await input.fill('https://example.org/practice');
   await page.clock.install();

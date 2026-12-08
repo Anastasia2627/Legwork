@@ -15,10 +15,11 @@ test('Structured classroom displays source sections and opens clips only on requ
  await page.goto('/#/study/2');
  await expect(page.locator('.study-title')).toContainText(lesson.title);
  await expect(page.locator('.study-group-heading')).toHaveCount(2);
- await expect(page.getByRole('progressbar',{name:'Course progress'})).toHaveAttribute('aria-valuenow','0');
- await page.locator('.study-section-nav').getByRole('button',{name:'Main tutorial',exact:true}).click();
- await expect(page.locator('.study-main-tutorial h2')).toBeFocused();
- await expect(page.locator('.study-instruction')).toContainText(['Welcome to the class.','Watch closely.','Practise the move.','See you next time.']);
+ await expect(page.getByRole('progressbar',{name:'Course progress'}).first()).toHaveAttribute('aria-valuenow','0');
+ await expect(page.locator('.study-primary-video')).toBeVisible();
+ await expect(page.getByRole('tab',{name:'Overview'})).toHaveAttribute('aria-selected','true');
+ await expect(page.locator('.study-instruction')).toHaveCount(4);
+ await expect(page.locator('#study-tab-homework')).toContainText('Practise the move.');
  await expect(page.locator('.study-video-card')).toHaveCount(4);
  await expect(page.locator('.study-content iframe')).toHaveCount(0);
  await page.getByRole('button',{name:'Play Warm up',exact:true}).click();
@@ -56,6 +57,7 @@ test('Slow or unavailable study notes do not block playback and can be retried i
   await expect(frame).toHaveCount(1);
   finishFirst();
   await expect(page.locator('.study-material-state')).toContainText('Study notes could not be loaded');
+  await page.getByRole('tab',{name:'Materials'}).click();
   await page.getByRole('button',{name:'Retry study notes'}).click();
   await expect(page.getByRole('link',{name:/Practice checklist/})).toHaveAttribute('href','/api/learning/materials/17/download');
   await expect(page.locator('.study-material-state')).toHaveAttribute('aria-busy','false');
