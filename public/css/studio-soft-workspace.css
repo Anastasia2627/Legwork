@@ -1,0 +1,108 @@
+/* Admin-only shared component foundation. Loaded after legacy public styles. */
+.admin-workspace .studio-topbar{overflow:visible}
+.admin-workspace .studio-top-actions{align-items:center;flex:none}
+.admin-workspace .studio-profile-menu,.admin-workspace .studio-profile-menu[open]{position:relative;display:block;flex:0 0 44px;width:44px;height:44px;background:transparent}
+.admin-workspace .studio-profile-menu>summary{display:grid;place-items:center;width:44px;height:44px;margin:0;padding:0;background:transparent;border:0}
+.admin-workspace .studio-owner-avatar,.admin-workspace .studio-profile-menu .studio-owner-avatar{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;min-width:34px;border:0;border-radius:50%;background:#FCE9EF;color:#CF003C;font:700 14px/1 'DM Sans',sans-serif}
+.admin-workspace .studio-top-actions>button,.admin-workspace .studio-search>summary{background:transparent;border:0;color:#202124}
+.admin-workspace .studio-profile-menu:not([open])>.studio-profile-popover{display:none}
+.admin-workspace .studio-profile-popover{position:absolute;inset:calc(100% + 6px) 0 auto auto;display:flex;flex-direction:column;gap:2px;width:248px;max-width:calc(100vw - 24px);padding:8px;background:#fff;border:1px solid #E5E5E8;border-radius:10px;box-shadow:0 8px 26px #20212414;z-index:100;color:#202124;font:500 14px/1.4 'DM Sans',sans-serif}
+.admin-workspace .studio-account-identity{display:flex;align-items:center;gap:10px;padding:8px 6px 12px;border-bottom:1px solid #E5E5E8;margin-bottom:4px}
+.admin-workspace .studio-account-identity>div{min-width:0}
+.admin-workspace .studio-account-identity strong,.admin-workspace .studio-account-identity small{display:block;overflow-wrap:anywhere}
+.admin-workspace .studio-account-identity small{font-size:12px;color:#707178}
+.admin-workspace .studio-profile-menu .studio-profile-popover>:is(button,a,label){position:static;display:flex;align-items:center;justify-content:flex-start;gap:10px;width:100%;min-width:0;min-height:44px;padding:6px 8px;margin:0;border:0;border-radius:6px;background:transparent;color:#202124;text-align:left;font:500 13px/1.35 'DM Sans',sans-serif;white-space:normal;box-shadow:none;transform:none}
+.admin-workspace .studio-profile-popover>[hidden]{display:none!important}
+.admin-workspace .studio-profile-popover>:is(button,a):hover,.admin-workspace .studio-nav-website:hover{background:#F5F5F7}
+.admin-workspace .studio-profile-popover select{margin-left:auto;min-width:52px;width:52px;max-width:52px;min-height:32px;height:32px;padding:3px 4px;border:1px solid #E5E5E8;border-radius:6px}
+.admin-workspace .studio-nav-website{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:8px;padding:8px 10px;border-radius:6px;font:500 14px/1.4 'DM Sans',sans-serif;color:#202124}
+.admin-workspace dialog.studio-student-modal{box-sizing:border-box;width:min(460px,calc(100vw - 24px));max-width:calc(100vw - 24px);max-height:min(calc(100dvh - 24px),calc(var(--mobile-visible-height,100dvh) - 24px));padding:0;border:1px solid #E5E5E8;border-radius:14px;background:#fff;color:#202124;overflow:auto;overscroll-behavior:contain;font:400 14px/1.45 'DM Sans',sans-serif}
+.admin-workspace dialog.studio-student-modal::backdrop{background:#20212455}
+.admin-workspace dialog.studio-student-modal :is(h1,h2,h3,h4){font-family:'DM Sans',sans-serif;letter-spacing:0;line-height:1.3}
+.admin-workspace dialog.studio-student-modal header h2{font-size:19px;font-weight:650;margin:0}
+.admin-workspace dialog.studio-student-modal h3{font-size:15px;font-weight:650;margin:0}
+.admin-workspace dialog.studio-student-modal .form,.admin-workspace .studio-student-modal-fields{gap:14px}
+.admin-workspace dialog.studio-student-modal .form label,.admin-workspace .studio-student-modal-fields label{font:500 13px/1.4 'DM Sans',sans-serif}
+.admin-workspace dialog.studio-student-modal .form :is(input,select,textarea):not([type=checkbox]):not([type=radio]){margin-top:0}
+.admin-workspace dialog.studio-student-modal .field{min-height:42px;padding:9px 11px;border:1px solid #E5E5E8;border-radius:7px;background:#fff;color:#202124;font:400 14px/1.4 'DM Sans',sans-serif}
+.admin-workspace dialog.studio-student-modal .field:focus-visible,.admin-workspace .studio-profile-menu :focus-visible{outline:2px solid #CF003C;outline-offset:2px}
+.admin-workspace dialog.studio-student-modal label:has(>input:is([type=checkbox],[type=radio])){display:flex;align-items:center;gap:9px}
+.admin-workspace dialog.studio-student-modal input:is([type=checkbox],[type=radio]){flex:none;width:18px;height:18px;margin:0;accent-color:#CF003C}
+.admin-workspace .studio-dialog-close{display:grid;place-items:center;flex:0 0 40px;width:40px;height:40px;min-height:40px;border:0;background:transparent;border-radius:6px;color:#202124;padding:0}
+.admin-workspace .studio-mentorship-settings header{flex-wrap:nowrap}
+.admin-workspace .studio-mentorship-settings .studio-offer-tabs{display:flex;gap:3px;padding:3px;background:#F5F5F7;border-radius:8px}
+.admin-workspace .studio-offer-tabs button{flex:1;min-height:38px;border:0;border-radius:6px;background:transparent;color:#707178;font:600 14px/1.4 'DM Sans',sans-serif}
+.admin-workspace .studio-offer-tabs button[aria-pressed=true]{background:white;color:#202124;box-shadow:0 1px 3px #20212414}
+.admin-workspace .studio-mentorship-settings [data-offer]{display:grid;gap:14px}
+.admin-workspace .studio-mentorship-settings [hidden]{display:none!important}
+.admin-workspace .studio-unit-field{display:flex;align-items:center;position:relative}
+.admin-workspace .studio-unit-field .field{flex:1;min-width:0;width:100%;padding-right:110px}
+.admin-workspace .studio-unit-field>span{position:absolute;right:12px;color:#707178;font-size:12px;pointer-events:none}
+.admin-workspace .studio-mentorship-settings .studio-published-row{display:flex!important;align-items:center;justify-content:space-between;min-height:44px}
+.admin-workspace .studio-published-row input[role=switch]{appearance:none;width:38px!important;height:22px!important;border:1px solid #C9C9CE;border-radius:20px;background:#E5E5E8;position:relative;cursor:pointer}
+.admin-workspace .studio-published-row input[role=switch]:before{content:'';position:absolute;width:16px;height:16px;top:2px;left:2px;background:#fff;border-radius:50%;box-shadow:0 1px 3px #0002}
+.admin-workspace .studio-published-row input[role=switch]:checked{background:#CF003C;border-color:#CF003C}
+.admin-workspace .studio-published-row input[role=switch]:checked:before{left:18px}
+.admin-workspace .studio-mentorship-settings :is(.studio-offer-status,[data-save-summary]){margin:0;font-size:13px;color:#555;overflow-wrap:anywhere}
+.admin-workspace .studio-mentorship-settings :is(.studio-offer-status,[data-save-summary]):empty{display:none}
+.admin-workspace .studio-mentorship-settings footer{display:flex;justify-content:flex-end;gap:8px;flex-wrap:nowrap;padding:12px 16px;background:#fff}
+.admin-workspace .studio-mentorship-settings footer .btn{width:auto;min-height:40px;padding:9px 14px;border-radius:7px;white-space:normal;font:600 13px/1.3 'DM Sans',sans-serif}
+.admin-workspace .studio-mentorship-settings footer .btn-outline{border-color:#E5E5E8;background:#fff;color:#202124}
+@media(max-width:850px){.admin-workspace dialog.studio-student-modal .field{font-size:16px}.admin-workspace .studio-profile-popover{right:0}.admin-workspace .studio-mentorship-settings footer .btn{min-height:44px}}
+
+.admin-workspace .studio-homework-filter{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.admin-workspace .studio-homework-filter .studio-compact-search{flex:1;min-width:0;position:relative}
+.admin-workspace .studio-homework-filter .studio-compact-search input{padding-right:44px;width:100%;min-height:44px}
+.admin-workspace .studio-homework-filter .studio-filter-trigger{display:grid;place-items:center;width:44px;height:44px;flex:0 0 44px;border:0;border-radius:7px;background:transparent;position:relative;color:#202124}
+.admin-workspace .studio-homework-filter .studio-filter-count:not([hidden]){display:block;position:absolute;right:2px;top:2px;border-radius:10px;min-width:15px;background:#CF003C;color:#fff;font:600 10px/15px 'DM Sans',sans-serif}
+.admin-workspace .studio-homework-filter-sheet .studio-student-modal-fields{display:grid;gap:14px}
+.admin-workspace .studio-homework-filter-sheet .studio-student-modal-fields label{display:grid;gap:6px}
+.admin-workspace .studio-approved-overview{align-items:start}
+.admin-workspace .studio-approved-overview>div>section{height:auto}
+.admin-workspace .studio-zero-chart{gap:4px;padding:8px 0}
+.admin-workspace .studio-zero-chart>div{height:18px}
+.admin-workspace .studio-course-cover-empty{min-height:0;aspect-ratio:16/9;background:#F5F5F7}
+.admin-workspace .studio-course-catalog.is-grid .studio-course-cover-empty{aspect-ratio:2.4}
+.admin-workspace .studio-lesson-create-modal label{display:grid;gap:6px}
+.admin-workspace .studio-lesson-create-modal .studio-draft-bar:has(.studio-draft-status:empty){display:none}
+.admin-workspace .studio-lesson-create-modal footer .btn,.admin-workspace .studio-homework-filter-sheet footer .btn{width:auto;min-height:44px;padding:8px 14px;font-size:13px}
+.admin-workspace .studio-deadline-context{display:grid;gap:4px;font-size:14px}
+.admin-workspace .studio-deadline-context small{color:#707178;font-size:13px}
+@media(max-width:850px){.admin-workspace dialog.studio-homework-filter-sheet[open]{position:fixed;inset:auto 0 0;margin:0;width:100%;max-width:none;max-height:calc(var(--mobile-visible-height,100dvh) - 24px);border-radius:16px 16px 0 0;padding-bottom:env(safe-area-inset-bottom,0px)}.admin-workspace .studio-course-catalog.is-grid .studio-course-cover-empty{aspect-ratio:2.8}}
+
+/* Shared overlays: retain native dialog focus and existing handlers. */
+body.is-admin-workspace :is(dialog.studio-student-modal,dialog.studio-student-drawer,dialog.studio-filter-sheet,dialog.ui-confirm-dialog,dialog#quickLessonDialog){font-family:'DM Sans',sans-serif;color:#202124;background:#fff;overscroll-behavior:contain}
+body.is-admin-workspace :is(dialog.studio-student-modal,dialog.studio-student-drawer,dialog.studio-filter-sheet,dialog.ui-confirm-dialog,dialog#quickLessonDialog) :is(h1,h2,h3,h4){font-family:'DM Sans',sans-serif;letter-spacing:0;line-height:1.35;text-transform:none}
+body.is-admin-workspace :is(dialog.studio-student-modal,dialog.studio-student-drawer,dialog.ui-confirm-dialog,dialog#quickLessonDialog)::backdrop{background:#20212455}
+body.is-admin-workspace :is(dialog.studio-student-modal,dialog.ui-confirm-dialog,dialog#quickLessonDialog) :is(header,.quick-lesson-head){gap:10px;padding:16px 18px;flex-wrap:nowrap}
+body.is-admin-workspace :is(dialog.studio-student-modal,dialog.ui-confirm-dialog,dialog#quickLessonDialog) :is(header,.quick-lesson-head)>:is(h2,h3){margin:0;min-width:0;font:650 19px/1.3 'DM Sans',sans-serif;overflow-wrap:anywhere}
+body.is-admin-workspace :is(dialog.studio-student-modal,dialog.studio-student-drawer,dialog.ui-confirm-dialog,dialog#quickLessonDialog) :is(header,.quick-lesson-head,.studio-drawer-head)>button{display:grid;place-items:center;flex:0 0 40px;min-width:40px;width:40px;min-height:40px;height:40px;padding:0;margin:0;border:0;background:transparent;border-radius:7px;color:#202124;box-shadow:none;transform:none}
+body.is-admin-workspace :is(dialog.studio-student-modal,dialog.studio-student-drawer,dialog.ui-confirm-dialog,dialog#quickLessonDialog) :is(header,.quick-lesson-head,.studio-drawer-head)>button:hover{background:#F5F5F7}
+body.is-admin-workspace :is(dialog.studio-student-modal,dialog.studio-student-drawer,dialog.ui-confirm-dialog,dialog#quickLessonDialog) .form{gap:12px}
+body.is-admin-workspace :is(dialog.studio-student-modal,dialog.studio-student-drawer,dialog.ui-confirm-dialog,dialog#quickLessonDialog) .form label{font:500 13px/1.45 'DM Sans',sans-serif;gap:6px}
+body.is-admin-workspace :is(dialog.studio-student-modal,dialog.studio-student-drawer,dialog.ui-confirm-dialog,dialog#quickLessonDialog) .field{min-height:42px;border:1px solid #E5E5E8;border-radius:7px;background:#fff;color:#202124;font:400 14px/1.4 'DM Sans',sans-serif;max-width:100%;min-width:0}
+body.is-admin-workspace :is(dialog.studio-student-modal,dialog.studio-student-drawer,dialog.ui-confirm-dialog,dialog#quickLessonDialog) label>input:is([type=checkbox],[type=radio]){width:18px;height:18px;min-height:0;flex:none;margin:0;accent-color:#CF003C}
+body.is-admin-workspace :is(dialog.studio-student-modal,dialog.studio-student-drawer,dialog.ui-confirm-dialog,dialog#quickLessonDialog) label:has(>input:is([type=checkbox],[type=radio])){display:flex;align-items:center;gap:8px}
+body.is-admin-workspace :is(dialog.studio-student-modal,dialog.ui-confirm-dialog,dialog#quickLessonDialog) :is(footer,.quick-lesson-footer){display:flex;justify-content:flex-end;align-items:center;gap:8px;padding:12px 16px;flex-wrap:wrap;border-top:1px solid #E5E5E8}
+body.is-admin-workspace :is(dialog.studio-student-modal,dialog.ui-confirm-dialog,dialog#quickLessonDialog) :is(footer,.quick-lesson-footer) .btn{width:auto;min-height:40px;padding:8px 14px;white-space:normal;border-radius:7px;font:600 13px/1.3 'DM Sans',sans-serif}
+body.is-admin-workspace :is(dialog.studio-student-modal,dialog.ui-confirm-dialog,dialog#quickLessonDialog) :is(footer,.quick-lesson-footer) .btn-outline{background:#fff;color:#202124;border:1px solid #E5E5E8}
+#quickLessonDialog .studio-quick-cover{display:grid;gap:10px}
+#quickLessonDialog .studio-quick-cover h3{margin:0;font:650 15px/1.4 'DM Sans',sans-serif}
+#quickLessonDialog .studio-quick-cover-preview{display:grid;place-items:center;aspect-ratio:16/9;max-height:180px;background:#F5F5F7;color:#707178;border-radius:8px;overflow:hidden}
+#quickLessonDialog .studio-quick-cover-preview img{width:100%;height:100%;object-fit:contain}
+#quickLessonDialog .studio-quick-cover-preview [hidden],#quickLessonDialog [data-quick-cover-status]:empty{display:none}
+#quickLessonDialog [data-preview-youtube]{justify-self:start;min-height:40px;padding:8px 12px;border:1px solid #E5E5E8;border-radius:7px;color:#202124;background:#fff}
+#quickLessonDialog .quick-lesson-body{padding:12px 18px 16px}
+#quickLessonDialog .quick-lesson-head h2{font:650 19px/1.3 'DM Sans',sans-serif}
+.admin-workspace .studio-search-popover,.admin-workspace .studio-profile-popover{max-height:calc(var(--mobile-visible-height,100dvh) - 66px);overflow:auto;overscroll-behavior:contain}
+.admin-workspace .studio-profile-popover .studio-account-identity{flex:none}
+.admin-workspace .studio-profile-popover>:is(button,a,label){flex:none}
+.admin-workspace :is(.studio-search-popover,.studio-attention,.studio-commerce-menu>div,.studio-access-menu[open]){border-radius:9px}
+.admin-workspace .studio-mentorship-settings .studio-published-row input[role=switch]{width:38px!important;height:22px!important}
+@media(max-width:850px){
+ body.is-admin-workspace :is(dialog.studio-student-modal,dialog.studio-student-drawer,dialog.ui-confirm-dialog,dialog#quickLessonDialog) .field{font-size:16px}
+ body.is-admin-workspace :is(dialog.studio-student-modal,dialog.ui-confirm-dialog,dialog#quickLessonDialog) :is(footer,.quick-lesson-footer) .btn{min-height:44px}
+ html.is-mobile-keyboard-open body.is-admin-workspace :is(dialog.studio-student-modal,dialog.ui-confirm-dialog,dialog#quickLessonDialog,dialog.studio-filter-sheet)[open]{max-height:calc(var(--mobile-visible-height,100dvh) - 16px);margin-top:auto;margin-bottom:auto}
+ html.is-mobile-keyboard-open body.is-admin-workspace dialog.studio-student-drawer[open]{height:var(--mobile-visible-height,100dvh);max-height:var(--mobile-visible-height,100dvh);top:var(--mobile-viewport-top,0px)}
+ html.is-mobile-keyboard-open body.is-admin-workspace dialog.studio-homework-filter-sheet[open]{margin-bottom:0}
+}
