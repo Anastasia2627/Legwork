@@ -145,7 +145,7 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
  function addTab(key,name){const pane=el('section',{id:'study-tab-'+key,className:'study-tab-pane',role:'tabpanel','aria-labelledby':'study-tab-button-'+key});const button=el('button',{id:'study-tab-button-'+key,type:'button',role:'tab','aria-controls':pane.id,'aria-selected':'false',tabindex:'-1',text:name});tabs.append(button);panes.set(key,{pane,button});button.onclick=()=>activate(key);return pane}
  function activate(key){for(const [k,{pane,button}] of panes){pane.hidden=k!==key;button.setAttribute('aria-selected',String(k===key));button.tabIndex=k===key?0:-1}}
  const overview=addTab('overview',label('Overview','Resumen')),materials=addTab('materials',label('Materials','Materiales')),homework=guru?addTab('homework',label('Homework','Tareas')):null,notes=addTab('notes',label('My notes','Mis notas'));
- for(const block of [...study.querySelectorAll(':scope > .study-content-block')]){const task=block.querySelector('h2')?.textContent===label('Your assignment','Tu tarea');if(task){if(homework)homework.append(block);else block.remove()}else overview.append(block)}
+ for(const block of [...study.querySelectorAll(':scope > .study-content-block')]){const task=block.querySelector('h2')?.textContent===label('Your assignment','Tu tarea');if(task){if(homework)homework.append(block);else overview.append(block)}else overview.append(block)}
  if(!overview.children.length)overview.append(el('p',{className:'description',text:label('Use the video above to study this lesson.','Usa el vídeo para estudiar esta clase.')}));
  const m=study.querySelector('.study-materials');if(m)materials.append(m);
  const hw=study.querySelector('.study-homework');if(hw){if(homework)homework.append(hw);else hw.remove()}
@@ -156,7 +156,8 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
  const releasePractice=mountPracticeTools(toolkit,{label,practice,lessonId:Number(l.id)});
  // Preserve legacy device notes separately; server notes are private to the authenticated account.
  const noteEditor=el('textarea',{className:'field',id:'studyPrivateNote',maxlength:'4000',rows:'6','aria-label':label('My notes','Mis notas'),disabled:''});const noteStatus=el('p',{role:'status',text:label('Loading notes…','Cargando notas…')});const noteSave=el('button',{type:'button',className:'btn btn-red',disabled:'',text:label('Save note','Guardar nota')});const local=practice?.note(Number(l.id))||'';const noteImport=el('button',{type:'button',className:'btn btn-outline',text:label('Copy existing device note','Copiar nota del dispositivo'),hidden:''});notes.append(noteEditor,noteStatus,noteSave,noteImport);let noteRevision=0,noteBaseline='',noteBusy=false;
- const loadNote=async()=>{try{const {note}=await api('/learning/'+l.id+'/notes');if(!currentView()||!notes.isConnected)return;noteRevision=note.revision;noteBaseline=note.body;noteEditor.value=note.body;noteEditor.disabled=false;noteSave.disabled=false;noteSave.onclick=persistNote;noteSave.textContent=label('Save note','Guardar nota');noteImport.hidden=!local||!!note.body;noteStatus.textContent=label('Private account note','Nota privada de tu cuenta')}catch(error){noteStatus.textContent=error.message;noteSave.textContent=label('Retry','Reintentar');noteSave.disabled=false;noteSave.onclick=loadNote}};
+ let restoredDraft=null;screen._restoreNoteDraft=(value,revision)=>{restoredDraft={value,revision};if(!noteEditor.disabled){noteEditor.value=value;noteRevision=revision;noteEditor.oninput()}};
+ const loadNote=async()=>{try{const {note}=await api('/learning/'+l.id+'/notes');if(!currentView()||!notes.isConnected)return;noteRevision=note.revision;noteBaseline=note.body;noteEditor.value=restoredDraft?.value??note.body;if(restoredDraft)noteRevision=restoredDraft.revision;noteEditor.disabled=false;noteSave.disabled=false;noteSave.onclick=persistNote;noteSave.textContent=label('Save note','Guardar nota');noteImport.hidden=!local||!!note.body;noteStatus.textContent=label('Private account note','Nota privada de tu cuenta')}catch(error){noteStatus.textContent=error.message;noteSave.textContent=label('Retry','Reintentar');noteSave.disabled=false;noteSave.onclick=loadNote}};
  noteEditor.oninput=()=>noteStatus.textContent=noteEditor.value===noteBaseline?label('Saved','Guardada'):label('Unsaved changes','Cambios sin guardar');noteImport.onclick=()=>{if(!noteEditor.value){noteEditor.value=local;noteEditor.oninput();noteEditor.focus()}};
  const persistNote=async()=>{if(noteBusy||noteEditor.disabled)return;noteBusy=true;noteSave.disabled=true;const value=noteEditor.value;noteStatus.textContent=label('Saving…','Guardando…');try{const {note}=await api('/learning/'+l.id+'/notes','PUT',{body:value,expected_revision:noteRevision});noteRevision=note.revision;noteBaseline=note.body;noteEditor.oninput()}catch(error){noteStatus.textContent=error.message}finally{noteBusy=false;noteSave.disabled=false}};
  noteSave.onclick=persistNote;void loadNote();screen._hasUnsavedStudy=()=>noteBusy||(!noteEditor.disabled&&noteEditor.value!==noteBaseline)||Boolean(screen.querySelector('#homeworkUrl')&&screen.querySelector('#homeworkUrl').value.trim()!==(l.homework_url?.startsWith('/api/learning/homework-files/')?'':l.homework_url||''));
@@ -178,8 +179,8 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
  const expire=()=>{if(current&&isExpired(current)){reset();notice(label('Playback expired. Start the video again.','La reproducción ha caducado. Inicia el vídeo de nuevo.'))}};
  const onVisibility=()=>{if(document.hidden){pendingStart?.abort();reset()}else expire()};
  const onPageHide=e=>{pendingStart?.abort();reset();if(!e.persisted)cleanup()};
- const cleanup=()=>{if(disposed)return;disposed=true;releasePracticeMode();releasePractice();pendingStart?.abort();reset();window.removeEventListener('hashchange',cleanup);window.removeEventListener('pagehide',onPageHide);document.removeEventListener('visibilitychange',onVisibility)};
- window.addEventListener('hashchange',cleanup);window.addEventListener('pagehide',onPageHide);document.addEventListener('visibilitychange',onVisibility);
+ const cleanup=()=>{if(disposed)return;disposed=true;releasePracticeMode();releasePractice();pendingStart?.abort();reset();window.removeEventListener('hashchange',onHashChange);window.removeEventListener('pagehide',onPageHide);document.removeEventListener('visibilitychange',onVisibility)};
+ const onHashChange=()=>{if(window.location.hash!=='#/study/'+id)cleanup()};window.addEventListener('hashchange',onHashChange);window.addEventListener('pagehide',onPageHide);document.addEventListener('visibilitychange',onVisibility);
  if(screen)screen._releasePlayback=cleanup;
  const start=async(host,clip,title,trigger)=>{
   if(disposed||busy||!screen?.isConnected)return;
@@ -283,9 +284,9 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
  const showAward=award=>{if(!award||!Number.isSafeInteger(award.lesson_id)||!currentView())return;const existing=screen.querySelector('.study-award-notice');existing?.remove();const panel=el('aside',{className:'study-award-notice',role:'status'});panel.innerHTML='<div class="study-award-art">'+medal(award.lesson_id,true)+'</div><div><strong>'+label('Achievement unlocked','Logro desbloqueado')+'</strong><p>'+htmlEscape(award.title)+'</p><small>'+label('Complete the lesson and attach homework.','Completa la clase y adjunta la tarea.')+'</small></div><div class="study-award-actions"><button type="button" class="btn btn-outline btn-small" data-award-expand>'+label('View badge','Ver insignia')+'</button><button type="button" class="btn btn-red btn-small" data-award-close>'+label('Keep going','Sigue adelante')+'</button><a class="btn btn-outline btn-small" href="#/account?tab=achievements">'+label('View achievements','Ver logros')+'</a></div>';screen.append(panel);panel.querySelector('[data-award-expand]').onclick=()=>panel.classList.toggle('is-expanded');panel.querySelector('[data-award-close]').onclick=()=>panel.remove()};
  const refreshAtSamePosition=async(award=null)=>{
   if(!screen.isConnected||!currentView())return;
-  const scroll=window.scrollY,open=document.getElementById('studySidebar')?.classList.contains('open');
+  const scroll=window.scrollY,open=document.getElementById('studySidebar')?.classList.contains('open'),activeTab=[...panes].find(([,v])=>!v.pane.hidden)?.[0],unsavedNote=noteEditor.value!==noteBaseline?noteEditor.value:null,previousRevision=noteRevision;
   await renderStudy(l.id,{api,layout,notice,lang,practice,teacherPortrait,isCurrent});
-  if(award)document.querySelector('.study-content')?._showAward?.(award);
+  const refreshed=document.querySelector('.study-content');if(award)refreshed?._showAward?.(award);if(activeTab)refreshed?.querySelector('#study-tab-button-'+activeTab)?.click();if(unsavedNote!==null)refreshed?._restoreNoteDraft?.(unsavedNote,previousRevision);
   if(!isCurrent()||window.location.hash!=='#/study/'+l.id)return;
   if(open){document.getElementById('studySidebar')?.classList.add('open');document.getElementById('toggleSyllabus')?.setAttribute('aria-expanded','true')}
   window.scrollTo({top:scroll,behavior:'instant'});
@@ -327,7 +328,7 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
  syllabusToggle?.addEventListener('click',()=>{
   const open=sidebar?.classList.toggle('open')||false;shell.classList.toggle('syllabus-collapsed',!open);
   syllabusToggle.setAttribute('aria-expanded',String(open));
-  if(open)sidebar.querySelector('.study-lesson.selected')?.scrollIntoView({block:'nearest'});
+  if(open){if(!desktop.matches)sidebar.scrollIntoView({block:'start'});sidebar.querySelector('.study-lesson.selected')?.scrollIntoView({block:'nearest'})}
  });
  sidebar?.addEventListener('keydown',event=>{
   if(event.key==='Escape'&&sidebar.classList.contains('open')){sidebar.classList.remove('open');shell.classList.add('syllabus-collapsed');syllabusToggle?.setAttribute('aria-expanded','false');syllabusToggle?.focus();}
