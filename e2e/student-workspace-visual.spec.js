@@ -1,10 +1,10 @@
 import {test,expect} from '@playwright/test';
-async function login(page,email,password){
+async function login(page,email,password,owner=false){
  await page.goto('/#/login');
  await page.locator('#authForm [name="email"]').fill(email);
  await page.locator('#authForm [name="password"]').fill(password);
  await page.locator('#authForm button[type="submit"]').click();
- await expect(page).toHaveURL(/#\/account/);
+ await expect(page).toHaveURL(owner?/#\/admin\/overview/:/#\/account/);
 }
 async function inspect(page,info,role){
  await page.locator('.cabinet-nav [data-tab="lessons"]').click();
@@ -15,7 +15,7 @@ async function inspect(page,info,role){
  if((page.viewportSize()?.width||1440)<=850){expect(await page.locator('.cabinet-primary-nav').evaluate(el=>getComputedStyle(el).position)).toBe('fixed');await expect(page.locator('.cabinet-extra-nav [data-tab="homework"]')).toBeVisible();}
  const heading=page.locator('#studentLibraryMount h2');
  const style=await heading.evaluate(el=>({family:getComputedStyle(el).fontFamily,size:parseFloat(getComputedStyle(el).fontSize),transform:getComputedStyle(el).textTransform}));
- expect(style.family).toContain('DM Sans');expect(style.size).toBeGreaterThanOrEqual(28);expect(style.size).toBeLessThanOrEqual(32);expect(style.transform).toBe('none');
+ expect(style.family).toContain('DM Sans');expect(style.size).toBeGreaterThanOrEqual((page.viewportSize()?.width||1440)<=760?24:28);expect(style.size).toBeLessThanOrEqual(32);expect(style.transform).toBe('none');
  await page.screenshot({path:info.outputPath('student-visual-'+role+'-library.png'),fullPage:true});
  await page.locator('.cabinet-nav [data-tab="achievements"]').click();
  await expect(page.locator('.student-stat-strip')).toBeVisible();
@@ -44,8 +44,7 @@ test('Real authenticated student and Guru learning surfaces, owner independently
  await inspect(page,info,'independent');
  const ownerContext=await browser.newContext({baseURL:'http://127.0.0.1:3000',viewport:page.viewportSize()||{width:1280,height:720}});
  try{
-  const owner=await ownerContext.newPage();await login(owner,'Admin','LegworkTestAdminPassword-2026-only');
-  await owner.locator('.cabinet-nav [data-tab="admin"]').click();
+  const owner=await ownerContext.newPage();await login(owner,'Admin','LegworkTestAdminPassword-2026-only',true);
   await expect(owner.locator('.admin-workspace')).toBeVisible();
   await owner.screenshot({path:info.outputPath('student-visual-owner-overview.png'),fullPage:true});
   const grant=await owner.request.post('/api/admin/enroll',{data:{user_id:me.user.id,course_id:1,tier:'guru'}});

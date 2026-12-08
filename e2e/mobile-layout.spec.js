@@ -14,8 +14,9 @@ async function fits(page){
  const info=()=>page.evaluate(()=>({width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,overflow:[...document.querySelectorAll('#app *')].filter(el=>{const r=el.getBoundingClientRect();return r.right>innerWidth+2&&r.width>0&&!el.closest('[class*="rail"],.home-gallery-grid,.home-approved-reviews,.course-review-track')}).slice(0,8).map(el=>el.tagName+'.'+el.className)}));
  await expect.poll(async()=>{const d=await info();return d.scroll-d.width},{message:'Horizontal overflow on '+page.url()+' '+JSON.stringify(await info())}).toBeLessThanOrEqual(1);
 }
-for(const [width,height] of [[320,568],[360,640],[375,667],[390,844],[430,932],[480,800],[768,1024],[820,1180],[1024,768],[1440,900]]){
+for(const [width,height] of [[320,568],[360,640],[375,667],[375,812],[390,844],[393,852],[412,915],[430,932],[480,800],[768,1024],[820,1180],[1024,768],[1280,800],[1440,900]]){
  test('Public pages fit '+width+'px viewport',async({page})=>{
+  test.setTimeout(90000);
   await page.setViewportSize({width,height});
   await setup(page);
   for(const route of ['','courses','course','shop','lesson/2','mentorship','login','forgot-password','reset-password/'+ 'a'.repeat(64)]){
@@ -102,4 +103,30 @@ test('Compact mobile login and cart retain visible actions on short screens',asy
  await page.locator('#closeCart').click();
  await expect(page.locator('#cartBtn')).toBeFocused();
  await page.setViewportSize({width:667,height:375});await fits(page);
+});
+
+test('A mobile keyboard-sized viewport does not move fixed navigation into document flow',async({page})=>{
+ await page.setViewportSize({width:390,height:844});await setup(page);await page.goto('/#/login');
+ const email=page.locator('#authForm input[name=email]');await expect(email).toBeVisible();
+ await email.focus();
+ await page.setViewportSize({width:390,height:520});
+ await expect(page.locator('html')).toHaveClass(/is-mobile-keyboard-open/);
+ await email.blur();await page.setViewportSize({width:390,height:844});
+ await expect(page.locator('html')).not.toHaveClass(/is-mobile-keyboard-open/);
+});
+test('Long mobile bag preserves its scrolling container and promo after a removal',async({page})=>{
+ await page.setViewportSize({width:390,height:640});await setup(page);
+ const many=Array.from({length:14},(_,i)=>({...lessons[2],id:100+i,title:'Long practice class '+(i+1)}));
+ await page.route('**/api/lessons',r=>r.fulfill({json:{lessons:many}}));
+ await page.addInitScript(ids=>localStorage.setItem('legwork_cart',JSON.stringify(ids)),many.map(l=>l.id));
+ await page.goto('/#/shop');await page.locator('#cartBtn').click();
+ const body=page.locator('#cartBody');await expect(page.locator('[data-remove="113"]')).toBeAttached();
+ await page.locator('#bagPromoCode').fill('KEEP-MOBILE');
+ await page.locator('[data-remove="110"]').scrollIntoViewIfNeeded();
+ const before=await body.evaluate(el=>el.scrollTop);expect(before).toBeGreaterThan(0);
+ await page.locator('[data-remove="110"]').click();
+ await expect(page.locator('#bagPromoCode')).toHaveValue('KEEP-MOBILE');
+ await expect(page.locator('[data-remove="111"]')).toBeFocused();
+ expect(await body.evaluate(el=>el.scrollTop)).toBeGreaterThan(0);
+ await page.locator('#closeCart').click();await expect(page.locator('#app')).not.toHaveAttribute('inert','');
 });

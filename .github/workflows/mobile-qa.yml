@@ -1,0 +1,43 @@
+name: LEGWORK mobile browser QA
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'public/**'
+      - 'e2e/**'
+      - 'playwright*.config.js'
+      - '.github/workflows/mobile-qa.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mobile:
+    name: ${{ matrix.browser }}
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [android-chromium, iphone-webkit]
+    runs-on: ubuntu-24.04
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.1-noble
+      options: --user 1001
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Mobile scenarios
+        run: npx playwright test --config=playwright.mobile.config.js --project=${{ matrix.browser }} --workers=1
+        env:
+          CI: true
+      - name: Save screenshots and failure traces
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-qa-${{ matrix.browser }}
+          path: test-results/
+          if-no-files-found: warn
+          retention-days: 5

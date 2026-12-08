@@ -13,7 +13,7 @@ import {accessibleLessons,learningProgress,courseLearningProgress,studentLearnin
 import {updateAdminLessonPreview,releaseAdminLessonPreviews} from './admin-lesson-preview.js';
 const loadEditorialEditor=()=>import('./editorial-admin.js?v=20261208-polish-24d');
 import {studentCertificatesMarkup,adminCertificatesMarkup,verifyCertificateView,bindCertificateWorkspace,copyCertificateLink} from './certificates.js?v=20261208-stage18';
-const renderStudy=(...args)=>import('./learning.js?v=20261208-stage18').then(m=>m.renderStudy(...args));
+const renderStudy=(...args)=>import('./learning.js?v=20261208-mobile3').then(m=>m.renderStudy(...args));
 import {beginCheckout,resumeCheckout,renderPaymentStatus,orderSelectionMarkup,paymentHistoryMarkup,updatePaymentSelection} from './checkout.js?v=20261208-polish-24d';
 const $=s=>document.querySelector(s),app=$('#app');
 const readCart=()=>{try{const v=JSON.parse(localStorage.getItem('legwork_cart')||'[]');return Array.isArray(v)?[...new Set(v.filter(Number.isSafeInteger))].slice(0,30):[]}catch{return []}};
@@ -2253,7 +2253,8 @@ async function checkoutPage(isCurrent=()=>true){
 function showCart({removedButton=null,promoOverride=null}={}){
  closeQuickPreview();stopHoverPreviews();
  const drawer=$('#cartDrawer'),wasOpen=drawer.classList.contains('open');
- const priorScroll=wasOpen?drawer.scrollTop:0,promo=promoOverride??(wasOpen?($('#bagPromoCode')?.value??cartUndo?.promo??checkoutPromo()):checkoutPromo());
+ const scrollContainer=$('#cartBody');
+ const priorScroll=wasOpen?scrollContainer.scrollTop:0,promo=promoOverride??(wasOpen?($('#bagPromoCode')?.value??cartUndo?.promo??checkoutPromo()):checkoutPromo());
  const active=removedButton||document.activeElement,removeButtons=[...drawer.querySelectorAll('[data-remove],[data-remove-bundle]')];
  const removeIndex=wasOpen?removeButtons.indexOf(active):-1;
  const activeId=wasOpen&&drawer.contains(active)?active.id:'';
@@ -2283,7 +2284,13 @@ function showCart({removedButton=null,promoOverride=null}={}){
  const nextButtons=[...drawer.querySelectorAll('[data-remove],[data-remove-bundle]')];
  const nextFocus=wasOpen?(removeIndex>=0?nextButtons[Math.min(removeIndex,nextButtons.length-1)]:activeId?document.getElementById(activeId):null):null;
  (nextFocus&&!nextFocus.disabled?nextFocus:removedButton&&$('#cartUndo')?$('#cartUndo'):$('#closeCart')).focus({preventScroll:true});
- drawer.scrollTop=priorScroll;
+ scrollContainer.scrollTop=priorScroll;
+ const focused=document.activeElement;
+ if(focused&&scrollContainer.contains(focused)){
+  const bounds=scrollContainer.getBoundingClientRect(),target=focused.getBoundingClientRect();
+  if(target.top<bounds.top)scrollContainer.scrollTop-=bounds.top-target.top;
+  else if(target.bottom>bounds.bottom)scrollContainer.scrollTop+=target.bottom-bounds.bottom;
+ }
 }
 function closeCart(restoreFocus=true){const drawer=$('#cartDrawer'),wasOpen=drawer.classList.contains('open');$('#shade').hidden=true;drawer.classList.remove('open');drawer.inert=true;document.body.classList.remove('cart-open');if(wasOpen)for(const el of [$('.header'),app,$('.site-footer')])if(el)el.inert=false;$('#cartBtn').setAttribute('aria-expanded','false');if(wasOpen&&restoreFocus){const target=cartPreviousFocus?.isConnected?cartPreviousFocus:$('#cartBtn');target?.focus()}cartPreviousFocus=null;cartUndo=null;if(wasOpen&&restoreFocus&&checkoutActive()&&state.checkoutRenderedRevision!==cartRevision)void checkoutPage()}
 function closeShopFilters(restoreFocus=true){
