@@ -5,7 +5,7 @@
 const csp=[
  "default-src 'self'",
  "base-uri 'self'",
- "script-src 'self'",
+ "script-src 'self' https://www.youtube.com https://s.ytimg.com",
  "style-src 'self' https://fonts.googleapis.com",
  "style-src-attr 'unsafe-inline'",
  "font-src 'self' https://fonts.gstatic.com",
