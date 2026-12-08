@@ -8,7 +8,9 @@ test('newsletter campaign only queues consenting recipients once and unsubscribe
  const call=(method,url,body={},params={})=>{const result={status:200};const res={setHeader(){},status(n){result.status=n;return this},json(v){result.body=v;return this}};routes.get(method+' '+url)({body,params,user:{id:1},query:{}},res);return result};
  for(const [email,purpose,consent] of [['yes@example.org','newsletter','a'],['book@example.org','book','b'],['blocked@example.org','newsletter','c']])db.prepare('INSERT INTO marketing_signups(email,purpose,unsubscribe_hash) VALUES(?,?,?)').run(email,purpose,consent);
  db.exec("INSERT INTO email_suppressions VALUES('blocked@example.org')");
+ assert.equal(call('POST','/api/admin/newsletter-campaigns',{subject:'News',body:'New class',lang:'en'}).status,409);enabled=true;
  const c=call('POST','/api/admin/newsletter-campaigns',{subject:'News',body:'New class',lang:'en'});assert.equal(c.status,201);assert.equal(sent.length,0);
+ enabled=false;
  const params={id:String(c.body.id)},url='/api/admin/newsletter-campaigns/:id/queue';
  assert.equal(call('POST',url,{expected_revision:1,expected_count:1,confirm_send:true},params).status,409);assert.equal(sent.length,0);assert.equal(db.prepare('SELECT status FROM newsletter_campaigns WHERE id=?').get(c.body.id).status,'draft');enabled=true;
  assert.equal(call('POST',url,{expected_revision:1,expected_count:2,confirm_send:true},params).status,409);assert.equal(sent.length,0);
