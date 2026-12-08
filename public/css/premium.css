@@ -1,6 +1,6 @@
 /* LEGWORK editorial refresh — applied after legacy page styles. */
 
-body{background:#fffdfb;color:var(--ink);font-family:var(--font-body)}
+body{background:var(--surface);color:var(--text-primary);font-family:var(--font-body)}
 h1,h2,h3,.display{letter-spacing:-.035em}
 h1,h2,.section h2{font-family:var(--font-display);font-weight:400;letter-spacing:-.04em}
 h1{font-size:clamp(54px,6vw,94px);line-height:.98}
@@ -11,18 +11,12 @@ h3,.card h3{font-family:var(--font-body)}
 .muted-section{background:var(--soft)}
 .card,.price-card{border-color:var(--border);border-radius:var(--radius);box-shadow:none}
 .card:hover{box-shadow:none}
-.btn,.header .btn{border-radius:2px;padding:13px 22px;font-size:12px;letter-spacing:.045em;font-weight:600;min-height:47px;text-transform:uppercase}
-.btn:hover{transform:none;filter:brightness(.96)}
-.btn-red{background:var(--red);border-color:var(--red);color:white}
-.btn-red:hover{background:#673944}
-.btn-dark{background:var(--ink);border-color:var(--ink);color:white}
-.btn-outline{border-color:#a89d96;color:var(--ink)}
+/* Button dimensions, typography and state colors are owned by core.css. */
 .pill.active,.shop-category-links a[aria-current="page"]{background:var(--ink)}
-input,select,textarea,.field{border-radius:2px}
 a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--red);outline-offset:3px}
 
 /* Frame and navigation */
-.header,body:has(.home-hero) .header{height:76px;min-height:76px;background:#fffdfbf7;border-bottom:1px solid var(--border);box-shadow:none;padding-inline:max(22px,5.5vw);gap:24px;backdrop-filter:blur(16px)}
+.header,body:has(.home-hero) .header{height:76px;min-height:76px;background:var(--surface);border-bottom:1px solid var(--border);box-shadow:none;padding-inline:max(22px,5.5vw);gap:24px;backdrop-filter:blur(16px)}
 .header .logo{font:600 15px/1.08 var(--font-body);letter-spacing:.11em;color:var(--ink)}
 .header .logo span{color:inherit}
 .header .logo small{color:var(--muted);letter-spacing:.24em;font:500 8px/1.7 var(--font-body)}
@@ -64,7 +58,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 }
 .home-hero .hero-copy>p:not(.hero-kicker){font:400 clamp(15px,1.4vw,18px)/1.7 var(--font-body);max-width:470px;color:#6b615b;margin:0 0 29px}
 .home-hero .hero-actions{display:flex;flex-wrap:wrap;gap:10px}
-.home-hero .hero-actions .btn{font:600 12px/1.3 var(--font-body);letter-spacing:.08em;min-height:48px;padding:15px 24px;border-radius:2px}
+.home-hero .hero-actions .btn{min-height:48px;padding:12px 22px}
 .home-hero-media{position:relative;min-width:0;min-height:610px;background:#403735;overflow:hidden;isolation:isolate}
 .home-hero-media .home-hero-video,.home-hero-media .home-hero-photo{position:absolute;inset:0;width:100%;height:100%;z-index:0;opacity:1;filter:none}
 .home-hero-media .home-hero-video{display:block;object-fit:cover}
@@ -235,7 +229,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .shop-lesson-rail .lesson-card:nth-child(3n+3) .lesson-cover:not(.has-image),.shop-results-grid .lesson-card:nth-child(3n+3) .lesson-cover:not(.has-image){background:#e6d9d3}
 .shop-bundle-rail .bundle-card,.shop-results-grid .bundle-card{background:#f1ebe5;border-radius:2px}
 .shop-bundle-rail .bundle-cover,.shop-results-grid .bundle-cover{background:#e7dcd2}
-.shop-lesson-rail .lesson-card .btn,.shop-results-grid .lesson-card .btn{border-radius:2px}
+
 
 /* Account and study pages: restrained surfaces; no behavior changes. */
 .cabinet-nav{background:#eee8e1}
