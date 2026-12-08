@@ -74,12 +74,29 @@ export function studioCommerce({root,state,api,esc,t,notice,askConfirmation}){
    return '<div class="studio-revenue-chart"><svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+tr('Revenue over time','Ingresos a lo largo del tiempo')+'">'+ticks+labels+'<path d="'+area+'" fill="#FCE9EF"/><path d="'+path+'" fill="none" stroke="#CF003C" stroke-width="2" vector-effect="non-scaling-stroke"/>'+xy.map(([x,y],i)=>'<circle cx="'+x+'" cy="'+y+'" r="7" fill="transparent" tabindex="0" data-point="'+i+'" aria-label="'+e(series[i].date+' · '+fmt(series[i].amount,currency))+'"><title>'+e(series[i].date+' · '+fmt(series[i].amount,currency))+'</title></circle>').join('')+'</svg><p class="studio-chart-tooltip" role="status">'+tr('Point at a date for its exact value','Selecciona una fecha para ver el valor exacto')+'</p></div>';
   };
  async function overviewRevenue(){
-  const section=root.querySelector('#studio-overview');if(!section)return;
-  const panel=document.createElement('section');panel.className='studio-analytics-surface studio-overview-revenue';panel.innerHTML='<header><h3>'+tr('Revenue','Ingresos')+' · UAH</h3>'+btn(t('Sales analytics','Análisis de ventas'),'data-sales-analytics')+'</header><div data-graph role="status">'+tr('Loading…','Cargando…')+'</div>';section.append(panel);
-  panel.querySelector('[data-sales-analytics]').onclick=()=>root._activateStudio('analytics',{scroll:true});
-  const graph=panel.querySelector('[data-graph]');
-  const load=async()=>{try{const d=await api('/admin/sales/analytics?days=30&granularity=day');if(!panel.isConnected)return;graph.innerHTML=chart(d.series,d.currency);for(const dot of graph.querySelectorAll('[data-point]')){const show=()=>{const point=d.series[Number(dot.dataset.point)];graph.querySelector('.studio-chart-tooltip').textContent=point.date+' · '+fmt(point.amount,d.currency)};dot.addEventListener('mouseenter',show);dot.addEventListener('focus',show)}}catch(err){if(panel.isConnected){graph.innerHTML=errorMarkup(err);graph.querySelector('[data-retry]').onclick=load}}};
-  await load();
+  const section=root.querySelector('#studio-overview'),graphHost=section?.querySelector('[data-overview-revenue]'),products=section?.querySelector('[data-overview-products]'),orders=section?.querySelector('[data-overview-orders]');
+  if(!graphHost||!products||!orders)return;
+  const panel=document.createElement('section');panel.className='studio-analytics-surface studio-overview-revenue';
+  panel.innerHTML='<header><h3>'+tr('Revenue','Ingresos')+'</h3>'+select('granularity',t('Granularity','Detalle'),[['day',t('Daily','Diario')],['week',t('Weekly','Semanal')]],'day')+'</header><strong class="studio-overview-revenue-value" data-amount>—</strong><div data-graph role="status">'+tr('Loading…','Cargando…')+'</div>';graphHost.append(panel);
+  const graph=panel.querySelector('[data-graph]'),days=section.querySelector('[data-overview-period]'),granularity=panel.querySelector('[name=granularity]');
+  let seq=0;
+  products.innerHTML='<section class="studio-analytics-surface"><h3>'+tr('Top products','Productos principales')+'</h3><div data-product-body role="status">'+tr('Loading…','Cargando…')+'</div></section>';
+  orders.innerHTML='<section class="studio-analytics-surface"><header><h3>'+tr('Recent orders','Pedidos recientes')+'</h3>'+btn(t('View all','Ver todos'),'data-view-orders')+'</header><div data-order-body role="status">'+tr('Loading…','Cargando…')+'</div></section>';
+  orders.querySelector('[data-view-orders]').onclick=()=>root._activateStudio('business',{scroll:true});
+  const metric=(key,value)=>{const node=section.querySelector('[data-overview-metric="'+key+'"] strong');if(node)node.textContent=value};
+  const load=async()=>{
+   const n=++seq,query=new URLSearchParams({days:days.value,granularity:granularity.value});
+   const [analytics,records,students]=await Promise.allSettled([api('/admin/sales/analytics?'+query),api('/admin/sales/orders?'+new URLSearchParams({days:days.value,limit:'5',offset:'0',status:'all',kind:'all',sort:'newest'})),api('/admin/students?limit=25')]);
+   if(n!==seq||!panel.isConnected)return;
+   if(analytics.status==='fulfilled'){const d=analytics.value;metric('revenue',fmt(d.revenue,d.currency));panel.querySelector('[data-amount]').textContent=fmt(d.revenue,d.currency);graph.innerHTML=chart(d.series,d.currency);
+    for(const dot of graph.querySelectorAll('[data-point]')){const show=()=>{const point=d.series[Number(dot.dataset.point)];graph.querySelector('.studio-chart-tooltip').textContent=point.date+' · '+fmt(point.amount,d.currency)};dot.addEventListener('mouseenter',show);dot.addEventListener('focus',show)}
+    const max=Math.max(1,...d.products.map(x=>x.amount));products.querySelector('[data-product-body]').innerHTML=d.products.length?d.products.slice(0,5).map(x=>'<div class="studio-product-bar"><div><strong>'+e(x.title||x.kind+' #'+x.item_id)+'</strong><span>'+e(fmt(x.amount,d.product_currency))+'</span></div><progress max="'+max+'" value="'+x.amount+'"></progress></div>').join(''):empty('No confirmed sales','Sin ventas confirmadas');
+   }else{metric('revenue','—');graph.innerHTML=errorMarkup(analytics.reason);graph.querySelector('[data-retry]').onclick=load;products.querySelector('[data-product-body]').textContent=t('Unavailable','No disponible')}
+   if(records.status==='fulfilled'){const d=records.value;metric('orders',String(d.metrics?.total??d.total));orders.querySelector('[data-order-body]').innerHTML=table([['customer',t('Customer','Cliente')],['amount',t('Amount','Importe')],['status',t('Status','Estado')],['date',t('Date','Fecha')]],d.rows.slice(0,5),(r)=>'<tr><td>'+e(r.name||r.email||'')+'</td><td>'+e(fmt(r.amount,'USD'))+'</td><td>'+status(r.status)+'</td><td>'+e(date(r.created_at))+'</td></tr>')}
+   else{metric('orders','—');orders.querySelector('[data-order-body]').textContent=t('Unavailable','No disponible')}
+   if(students.status==='fulfilled'){const m=students.value.metrics;if(m&&Number.isFinite(m.average_progress))metric('completion',Math.round(m.average_progress)+'%')}
+  };
+  days.onchange=load;granularity.onchange=load;await load();
  }
  async function analytics(){
   const view=create('studioSalesAnalytics',t('Sales analytics','Análisis de ventas')),p=prefs('analytics',{days:'30',granularity:'day',order:['revenue','orders','average','refunds'],hidden:[]});
