@@ -40,3 +40,19 @@ test('database error rolls back every staged lesson and the import marker',()=>{
  assert.equal(db.prepare('SELECT COUNT(*) n FROM lesson_deployment_imports').get().n,0);
  db.close();
 });
+
+test('repair fills existing empty paid lessons only, even after draft import; never creates or overwrites rows',()=>{
+ const db=database();
+ db.prepare("UPDATE lessons SET video_url=? WHERE id=2").run('https://youtu.be/abcdefghijk');
+ const env=pack(['Published','Draft','Filled','Free','New']);
+ importDeploymentLessons(db,env,'production');
+ const repaired={...env,LEGWORK_LESSON_IMPORT_MANIFEST:JSON.stringify({...JSON.parse(env.LEGWORK_LESSON_IMPORT_MANIFEST),mode:'repair-existing'})};
+ const before=db.prepare('SELECT * FROM lessons ORDER BY id').all();
+ assert.deepEqual(importDeploymentLessons(db,repaired,'production'),{created:0,filled:1,skipped:4,alreadyApplied:false});
+ assert.deepEqual(db.prepare('SELECT * FROM lessons ORDER BY id').all(),before);
+ assert.equal(db.prepare('SELECT revision FROM lesson_content WHERE lesson_id=1').get().revision,1);
+ assert.equal(db.prepare('SELECT revision FROM lesson_content WHERE lesson_id=3').get().revision,2);
+ assert.equal(db.prepare('SELECT lesson_id FROM lesson_content WHERE lesson_id=4').get(),undefined);
+ assert.equal(importDeploymentLessons(db,repaired,'production').alreadyApplied,true);
+ db.close();
+});

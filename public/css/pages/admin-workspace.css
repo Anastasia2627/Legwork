@@ -494,3 +494,21 @@ body.is-admin-workspace{--studio-bg:var(--workspace-canvas);--studio-surface:var
  #studioPaymentHeading .studio-commerce-kpis>div+div{border-top:1px solid var(--border)}
  #studioPaymentHeading .studio-commerce-kpis strong{font-size:16px}
 }
+
+/* One-program school: settings are the editor, not a second selection screen. */
+.studio-course-catalog.studio-single-program{display:block;max-width:none}
+.studio-single-program>.studio-course-card{width:100%;max-width:none;min-width:0}
+.studio-single-program>.studio-course-card>summary[hidden],.studio-single-program-lessons .admin-course-group-heading{display:none!important}
+.studio-single-program>.studio-course-card>form{max-width:760px}
+.studio-single-program>.studio-course-card[open]{padding:16px}
+@media(max-width:850px){.studio-single-program>.studio-course-card[open]{padding:12px}.studio-single-program>.studio-course-card>form{max-width:100%}}
+
+/* Lesson-level tools: one compact editor; only opened sections fetch data. */
+.studio-lesson-sections{display:grid;gap:8px;margin:12px 0;min-width:0}
+.studio-lesson-sections>.studio-editor-options{background:transparent}
+.studio-lesson-sections .admin-lesson-content,.studio-lesson-sections .admin-study-files{padding:12px;min-width:0;max-width:100%;border:0;box-shadow:none;background:transparent;overflow-wrap:anywhere}
+.studio-lesson-sections .admin-lesson-content>[hidden]{display:none!important}
+.studio-lesson-sections .admin-lesson-content .lesson-content-editor-body,.studio-lesson-sections .admin-study-files .form{min-width:0;max-width:100%}
+.studio-lesson-sections .admin-study-files .item-row{flex-wrap:wrap;gap:8px;min-width:0}
+.studio-lesson-sections .field{min-width:0;max-width:100%}
+@media(max-width:600px){.studio-lesson-sections>.studio-editor-options>summary{min-height:44px}.studio-lesson-sections .admin-lesson-content,.studio-lesson-sections .admin-study-files{padding:10px}.studio-lesson-sections .admin-study-files .row{flex-wrap:wrap}}

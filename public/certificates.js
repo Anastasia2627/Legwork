@@ -1,3 +1,4 @@
+import {icon} from './ui-icons.js?v=20261209-lucide';
 import {skeletonMarkup} from './skeletons.js?v=20261208-skeleton1';
 import {translateText} from './i18n.js?v=20261208-stage18';
 import {medal,metricStrip} from './student-workspace.js?v=16';
@@ -8,7 +9,7 @@ const pdfLink=(serial,preview=false)=>'/api/certificates/'+encodeURIComponent(se
 const date=v=>String(v||'').slice(0,10);
 const verifyLink=serial=>'#/verify-certificate/'+encodeURIComponent(serial);
 const stateLabel=key=>({issued:say('Issued','Emitido'),ready:say('Ready to issue','Listo para emitir'),revoked:say('Revoked','Revocado'),progress:say('In progress','En progreso')})[key];
-const chip=key=>'<span class="certificate-state '+key+'">'+(key==='issued'||key==='ready'?'<svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m3 8 3 3 7-7"/></svg>':'<svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6"/><path d="M8 4v4l2 2"/></svg>')+esc(stateLabel(key))+'</span>';
+const chip=key=>'<span class="certificate-state '+key+'">'+(key==='issued'||key==='ready'?icon('check',14):icon('clock',14))+esc(stateLabel(key))+'</span>';
 function preview(x,c=null){
  return '<div class="certificate-preview" aria-label="'+say('Certificate design preview','Vista del diseño del certificado')+'"><div class="certificate-preview-top"><div class="certificate-brand">SVITLANA <span>YURCHAK</span><small>ONLINE SCHOOL</small></div>'+medal(5,true)+'</div><div class="certificate-preview-middle"><small>LEGWORK / GURU PROGRAM</small><strong>Certificate of Completion</strong><span>'+esc(c?.student_name||x.student_name)+'</span><b>'+esc(c?.course_title||x.course_title)+'</b><small>Guru program</small></div><div class="certificate-preview-footer"><span>'+esc(c?date(c.issued_at):say('Not issued','No emitido'))+'</span><span>Svitlana Yurchak</span></div><small class="certificate-preview-reference">'+esc(c?.serial||say('Draft preview — not a valid certificate','Vista previa — no es un certificado válido'))+'</small></div>';
 }

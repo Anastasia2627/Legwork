@@ -1,4 +1,4 @@
-import {icon,iconButton} from './ui-icons.js?v=4';
+import {icon,iconButton} from './ui-icons.js?v=20261209-lucide';
 import {skeletonMarkup} from './skeletons.js?v=20261208-skeleton1';
 // Owner-only Guru review. Reuses the mentorship split layout and existing authorization.
 export async function mountHomeworkWorkspace(root,{api,esc:e,t,state,notice,askConfirmation,courses,lessons}){
