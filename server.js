@@ -481,9 +481,9 @@ app.post('/api/admin/lessons',auth,admin,(req,res)=>{
   cover=cleanText(body.cover_url,1000),course=Number(body.course_id),price=Number(body.price);
  if(body.draft!==undefined&&typeof body.draft!=='boolean')return res.status(400).json({error:'Draft must be a boolean'});
  const duration=body.duration===undefined?12:Number(body.duration);
- const order=body.sort_order===undefined?100:Number(body.sort_order);
+ const order=body.sort_order===undefined?null:Number(body.sort_order);
  if(!title||!Number.isSafeInteger(course)||course<1||body.price===undefined||body.price===null||body.price===''||
-    !validCents(price)||!validLessonMinutes(duration)||!validLessonOrder(order)||
+    !validCents(price)||!validLessonMinutes(duration)||(order!==null&&!validLessonOrder(order))||
     (body.duration!==undefined&&(body.duration===null||body.duration===''))||
     (body.sort_order!==undefined&&(body.sort_order===null||body.sort_order===''))||
     (url&&!youtubeVideoId(url))||(cover&&!safePublicImageUrl(cover,safeExternalUrl))||
@@ -498,8 +498,9 @@ app.post('/api/admin/lessons',auth,admin,(req,res)=>{
   catch(e){return res.status(400).json({error:e.message})}
  }
  const id=db.transaction(()=>{
+  const nextOrder=order===null?Math.min(1000000,Number(db.prepare('SELECT COALESCE(MAX(sort_order),0) AS rank FROM lessons WHERE course_id=?').get(course).rank)+100):order;
   const r=db.prepare('INSERT INTO lessons(course_id,title,category,kind,level,duration,price,video_url,cover_url,free,sort_order,published) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)')
-   .run(course,title,cleanText(body.category,50)||'Legwork',cleanText(body.kind,40)||'Element',cleanText(body.level,40)||'Beginner',duration,price,url,cover,body.free===true?1:0,order,published);
+   .run(course,title,cleanText(body.category,50)||'Legwork',cleanText(body.kind,40)||'Element',cleanText(body.level,40)||'Beginner',duration,price,url,cover,body.free===true?1:0,nextOrder,published);
   if(content?.intro)db.prepare('INSERT INTO lesson_content(lesson_id,curriculum_group,content_json,revision) VALUES(?,?,?,1)').run(r.lastInsertRowid,content.group,JSON.stringify(content));
   return r.lastInsertRowid;
  })();

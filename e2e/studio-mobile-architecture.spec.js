@@ -30,3 +30,16 @@ test('Payment filter sheet preserves real controls and three-metric layout',asyn
  const sheet=view.locator('.studio-filter-sheet');await expect(sheet).toBeVisible();await sheet.locator('select[name=sort]').selectOption('oldest');await sheet.locator('.studio-filter-done').click();
  await expect(sheet).toBeHidden();await filter.click();await expect(sheet.locator('select[name=sort]')).toHaveValue('oldest');await sheet.locator('.studio-filter-close').click();
 });
+
+test('Account menu rows never overlap and owner returns to Studio without signing out',async({page},info)=>{
+ await fixture(page);await page.setViewportSize({width:390,height:844});await page.goto('/#/admin/overview');
+ const menu=page.locator('.studio-profile-menu'),summary=menu.locator('summary');await expect(summary).toBeVisible();
+ for(const width of [320,360,390,430,768,1440]){
+  await page.setViewportSize({width,height:844});await summary.click();await expect(menu.locator('.studio-profile-popover')).toBeVisible();
+  const rows=await menu.locator('.studio-profile-popover > :is(button,a,label):visible').evaluateAll(els=>els.map(el=>{const r=el.getBoundingClientRect();return {top:r.top,bottom:r.bottom,left:r.left,right:r.right,height:r.height}}));
+  expect(rows.length).toBeGreaterThanOrEqual(4);for(let i=0;i<rows.length;i++){expect(rows[i].height).toBeGreaterThanOrEqual(40);expect(rows[i].left).toBeGreaterThanOrEqual(0);expect(rows[i].right).toBeLessThanOrEqual(width+1);if(i)expect(rows[i].top).toBeGreaterThanOrEqual(rows[i-1].bottom-1)}
+  if(width===390)await page.screenshot({path:info.outputPath('studio-account-menu-390.png'),animations:'disabled'});
+  await page.keyboard.press('Escape');await expect(menu).not.toHaveAttribute('open','');
+ }
+ await summary.click();await menu.locator('.studio-website-link').click();await expect(page).toHaveURL(/#\/$/);await expect(page.locator('#accountLink')).toHaveAttribute('href','#/admin/overview');await page.locator('#accountLink').click();await expect(page.locator('.studio-topbar')).toBeVisible();
+});
