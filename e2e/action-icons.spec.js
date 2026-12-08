@@ -28,3 +28,29 @@ test('Icon controls survive catalog re-render and keep their names',async({page}
  await grid.click();
  await expect(grid).toHaveAttribute('aria-pressed','true');
 });
+
+test('Shared icon rules cover dynamic controls without replacing primary actions or menu text',async({page})=>{
+ await page.goto('/#/login');
+ await page.locator('#authForm').waitFor();
+ const root=await page.evaluate(()=>{
+  const root=document.createElement('section');root.id='icon-fixture';
+  root.innerHTML='<button type="button" data-media-view="grid">Grid</button><button type="button" data-move="up" aria-label="Move video up">↑</button><button type="button" data-copy-certificate="x">Copy verification link</button><button type="button" data-preview-device="mobile" aria-pressed="false">Mobile</button><button type="button" data-revoke-certificate="x">Revoke certificate</button><button type="button" id="studyRepeat" aria-pressed="false">Repeat later</button><div class="studio-commerce-menu"><button type="button" data-edit-student="1">Edit</button><button type="button">Delete</button></div><button role="tab" type="button">Overview</button><form><button type="submit" class="btn btn-red">Save changes</button></form>';
+  document.body.append(root);return root.id;
+ });
+ const f=page.locator('#'+root);
+ for(const [sel,icon,mode] of [
+  ['[data-media-view]','layout-grid','compact'],['[data-move]','arrow-up','compact'],
+  ['[data-copy-certificate]','copy','compact'],['[data-preview-device]','smartphone','compact'],
+  ['[data-revoke-certificate]','shield-x','label'],['[data-edit-student]','pencil','label'],
+  ['.studio-commerce-menu button:last-child','trash-2','label'],['#studyRepeat','rotate-ccw','compact']
+ ]){
+  await expect(f.locator(sel)).toHaveAttribute('data-action-icon',icon);
+  await expect(f.locator(sel)).toHaveAttribute('data-action-icon-mode',mode);
+ }
+ await expect(f.locator('[data-copy-certificate]')).toHaveAccessibleName('Copy verification link');
+ await expect(f.locator('[data-edit-student]')).toHaveAccessibleName('Edit');
+ await expect(f.locator('[role=tab]')).not.toHaveAttribute('data-action-icon',/.+/);
+ await expect(f.locator('form button')).not.toHaveAttribute('data-action-icon-mode','compact');
+ await f.locator('#studyRepeat').evaluate(el=>{el.setAttribute('aria-pressed','true');el.textContent='Marked for repeat'});
+ await expect(f.locator('#studyRepeat')).toHaveAttribute('data-action-icon','check');
+});
