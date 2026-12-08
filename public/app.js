@@ -151,11 +151,11 @@ function homeCoursePrograms(){
  const [primary,...others]=courses;
  const featured=primary.slug==='legwork-lab';
  const cover=featured?publicPromo('home_course_video','home_course_poster','home-program-media','',true):'';
- const main='<a class="home-program-primary'+(cover?' has-program-media':'')+'" href="#/'+courseRoute(primary)+'">'+cover+'<span class="program-top">'+(featured?t('THE SIGNATURE COURSE','EL CURSO PRINCIPAL'):t('ONLINE COURSE','CURSO ONLINE'))+'</span><strong class="program-name">'+(featured?legworkLockup(primary.title):esc(primary.title))+'</strong><span class="program-bottom"><small>'+esc(primary.description||'')+'</small><span class="program-cta">'+t('To course page','Ver curso')+' →</span></span></a>';
+ const main='<a class="home-program-primary'+(cover?' has-program-media':'')+'" href="#/'+courseRoute(primary)+'">'+cover+'<span class="program-top">'+(featured?t('THE SIGNATURE COURSE','EL CURSO PRINCIPAL'):t('ONLINE COURSE','CURSO ONLINE'))+'</span><strong class="program-name">'+(featured?legworkLockup(primary.title):esc(primary.title))+'</strong><span class="program-bottom"><small>'+esc(primary.description||'')+'</small><span class="program-cta">'+t('View course','Ver curso')+'</span></span></a>';
  const planned=[['wave-lab','WAVE','course-color-wave'],['split-lab','SPLIT','course-color-split'],['high-heels','HIGH HEELS','course-color-heels']].filter(([slug])=>!courses.some(c=>c.slug===slug));
- const upcoming=planned.map(([,name,color])=>'<article class="home-program-link is-coming-soon" aria-label="'+esc(name)+' · '+t('Coming soon','Próximamente')+'"><span class="program-top">'+t('COMING SOON','PRÓXIMAMENTE')+'</span><h3>'+courseLockup(name,color)+'</h3><small>'+t('In development','En desarrollo')+'</small></article>').join('');
- const cards=others.map(c=>'<a class="home-program-link" href="#/'+courseRoute(c)+'"><span class="program-top">'+t('AVAILABLE COURSE','CURSO DISPONIBLE')+'</span><h3>'+esc(c.title)+'</h3><small>'+t('From','Desde')+' '+courseMoney(c.price)+'</small><span class="program-cta">'+t('To course page','Ver curso')+' →</span></a>').join('');
- return '<div class="home-program-grid'+(cards||upcoming?'':' is-single')+'">'+main+(cards||upcoming?'<div class="home-program-links">'+cards+upcoming+'</div>':'')+'</div>';
+ const upcoming=planned.length?'<section class="home-upcoming"><h3>'+(state.lang==='uk'?'Майбутні курси':t('Upcoming courses','Próximos cursos'))+'</h3><div class="home-upcoming-list">'+planned.map(([,name,color])=>'<div class="home-upcoming-item">'+courseLockup(name,color)+'</div>').join('')+'</div></section>':'';
+ const cards=others.map(c=>'<a class="home-program-link" href="#/'+courseRoute(c)+'"><h3>'+esc(c.title)+'</h3><small>'+t('From','Desde')+' '+courseMoney(c.price)+'</small></a>').join('');
+ return '<div class="home-program-grid'+(cards?'':' is-single')+'">'+main+(cards?'<div class="home-program-links">'+cards+'</div>':'')+'</div>'+upcoming;
 }
 async function refreshPublicCatalog(){
  const [courses,lessons,bundles]=await Promise.all([api('/courses'),api('/lessons'),api('/bundles')]);
