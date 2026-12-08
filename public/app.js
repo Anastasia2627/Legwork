@@ -1533,11 +1533,11 @@ function organizeAdminStudio(root,defaultGroup='overview'){
  }
  const nav=root.querySelector(':scope > .admin-studio-index')||document.createElement('nav');nav.className='admin-studio-index';nav.setAttribute('aria-label',t('Admin sections','Secciones de administración'));
  if(!nav.isConnected){
-  nav.innerHTML='<a class="studio-brand" href="#/admin/overview">LEGWORK<span> '+t('Studio','Studio')+'</span></a><div class="studio-nav-items"></div><div class="studio-owner"><span class="studio-owner-avatar">'+esc(String(state.user.name||'?').slice(0,1).toUpperCase())+'</span><div><strong>'+esc(state.user.name||'')+'</strong><small>'+t('School owner','Propietaria')+'</small></div></div>';
+  nav.innerHTML='<a class="studio-brand" href="#/admin/overview">LEGWORK<span> '+t('Studio','Studio')+'</span></a><div class="studio-nav-items"></div><a class="studio-nav-website" href="#/">'+icon('external-link',18)+esc(state.lang==='uk'?'На сайт':t('Visit website','Ir al sitio web'))+'</a><div class="studio-owner"><span class="studio-owner-avatar">'+esc(String(state.user.name||'?').slice(0,1).toUpperCase())+'</span><div><strong>'+esc(state.user.name||'')+'</strong><small>'+t('School owner','Propietaria')+'</small></div></div>';
   root.prepend(nav);
  }
  let top=root.querySelector(':scope > .studio-topbar');
- if(!top){top=document.createElement('header');top.className='studio-topbar shared-header';top.innerHTML='<a class="studio-header-brand" href="#/admin/overview">LEGWORK</a><div class="studio-breadcrumb"><strong class="studio-current-section"></strong></div><div class="studio-top-actions"><details class="studio-profile-menu"><summary aria-label="'+esc(t('Account','Cuenta'))+'" title="'+esc(t('Account','Cuenta'))+'"><span class="studio-owner-avatar">'+esc(String(state.user.name||'?').slice(0,1).toUpperCase())+'</span></summary><div class="studio-profile-popover"><strong>'+esc(state.user.name||'')+'</strong><label>'+t('Language','Idioma')+'<select class="studio-language language-select" data-studio-language aria-label="'+t('Language','Idioma')+'"><option value="en">EN</option><option value="es">ES</option><option value="uk">UA</option></select></label><a class="studio-website-link" href="#/">'+icon('external-link',19)+t('View website','Ver sitio web')+'</a><button type="button" data-studio-profile-settings>'+icon('settings',19)+t('Account settings','Configuración de cuenta')+'</button><button type="button" id="logout">'+icon('log-out',19)+t('Log out','Cerrar sesión')+'</button></div></details></div>';root.insertBefore(top,nav.nextSibling);top.querySelector('[data-studio-language]').value=state.lang;top.querySelector('[data-studio-language]').onchange=event=>selectLanguage(event.target.value)}
+ if(!top){top=document.createElement('header');top.className='studio-topbar shared-header';top.innerHTML='<a class="studio-header-brand" href="#/admin/overview">LEGWORK</a><div class="studio-breadcrumb"><strong class="studio-current-section"></strong></div><div class="studio-top-actions"><details class="studio-profile-menu"><summary aria-label="'+esc(t('Account','Cuenta'))+'" title="'+esc(t('Account','Cuenta'))+'"><span class="studio-owner-avatar">'+esc(String(state.user.name||'?').slice(0,1).toUpperCase())+'</span></summary><div class="studio-profile-popover"><div class="studio-account-identity"><span class="studio-owner-avatar" aria-hidden="true">'+esc(String(state.user.name||'?').slice(0,1).toUpperCase())+'</span><div><strong>'+esc(state.user.name||'')+'</strong><small>'+esc(t('School owner','Propietaria'))+'</small></div></div><label>'+icon('globe',18)+t('Language','Idioma')+'<select class="studio-language language-select" data-studio-language aria-label="'+t('Language','Idioma')+'"><option value="en">EN</option><option value="es">ES</option><option value="uk">UA</option></select></label><button type="button" data-studio-profile-settings>'+icon('settings',19)+t('Account settings','Configuración de cuenta')+'</button><a class="studio-website-link" href="#/">'+icon('external-link',19)+esc(state.lang==='uk'?'На сайт':t('Visit website','Ir al sitio web'))+'</a><a data-studio-context-back hidden href="#/">'+icon('arrow-left',19)+esc(t('Back to page','Volver a la página'))+'</a><button type="button" id="logout">'+icon('log-out',19)+t('Log out','Cerrar sesión')+'</button></div></details></div>';root.insertBefore(top,nav.nextSibling);top.querySelector('[data-studio-language]').value=state.lang;top.querySelector('[data-studio-language]').onchange=event=>selectLanguage(event.target.value)}
  const mobileNav=matchMedia('(max-width:850px)');
  nav.id='studioMobileNavigation';
  let navToggle=top.querySelector('.studio-mobile-nav-toggle');
@@ -1562,6 +1562,8 @@ function organizeAdminStudio(root,defaultGroup='overview'){
  navToggle.onclick=()=>root.hasAttribute('data-mobile-nav-open')?dismiss():setStudioMenu(true,{historyEntry:true});
  closeNav.onclick=backdrop.onclick=dismiss;
  top.querySelector('[data-studio-profile-settings]').onclick=()=>{root._activateStudio?.('system',{focus:true,scroll:true});top.querySelector('.studio-profile-menu').open=false};
+ const accountMenu=top.querySelector('.studio-profile-menu');
+ if(!accountMenu.dataset.bound){accountMenu.dataset.bound='true';const summary=accountMenu.querySelector('summary');accountMenu.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&accountMenu.open){ev.preventDefault();ev.stopPropagation();accountMenu.open=false;summary.focus()}});accountMenu.addEventListener('focusout',ev=>{if(ev.relatedTarget&&!accountMenu.contains(ev.relatedTarget))accountMenu.open=false});accountMenu.addEventListener('click',ev=>{if(ev.target.closest('a'))accountMenu.open=false});root.addEventListener('click',ev=>{if(!accountMenu.contains(ev.target))accountMenu.open=false});if(!window._studioAccountOutside){window._studioAccountOutside=true;document.addEventListener('pointerdown',ev=>{const menu=document.querySelector('.studio-profile-menu[open]');if(menu&&!menu.contains(ev.target))menu.open=false})}}
  root._syncStudioDrawer=()=>setStudioMenu(Boolean(history.state?.studioDrawer&&mobileNav.matches));
  if(!window._studioDrawerPopstate){window._studioDrawerPopstate=true;window.addEventListener('popstate',()=>document.querySelector('#adminMount')?._syncStudioDrawer?.())}
  mobileNav.addEventListener('change',()=>{if(root.isConnected&&!mobileNav.matches&&root.hasAttribute('data-mobile-nav-open'))dismiss()},{once:true});
@@ -1649,7 +1651,7 @@ function mountSettingsTabs(root){
    if(!name||name.length>80||!['en','es','uk'].includes(next))return;
    busy=true;error.hidden=true;form.setAttribute('aria-busy','true');for(const field of [form.elements.name,form.elements.language])field.disabled=true;sync();
    try{
-    if(name!==user.name){const result=await api('/profile','PATCH',{name});if(state.user!==user||!form.isConnected)return;Object.assign(user,result.profile);form.elements.name.value=user.name;for(const owner of root.querySelectorAll('.studio-owner strong,.studio-profile-popover>strong'))owner.textContent=user.name;for(const avatar of root.querySelectorAll('.studio-owner-avatar'))avatar.textContent=String(user.name||'?').slice(0,1).toUpperCase();}
+    if(name!==user.name){const result=await api('/profile','PATCH',{name});if(state.user!==user||!form.isConnected)return;Object.assign(user,result.profile);form.elements.name.value=user.name;for(const owner of root.querySelectorAll('.studio-owner strong,.studio-account-identity strong'))owner.textContent=user.name;for(const avatar of root.querySelectorAll('.studio-owner-avatar'))avatar.textContent=String(user.name||'?').slice(0,1).toUpperCase();}
     if(state.user!==user||!form.isConnected)return;
     markEditorSaved(form);notice(t('Settings saved','Configuración guardada'),'success');if(next!==state.lang)selectLanguage(next);
    }catch(err){if(form.isConnected&&state.user===user){error.textContent=translateText(err.message,state.lang);error.hidden=false}}
@@ -1709,9 +1711,9 @@ function mountWebsiteTabs(root){
 // Contextual editing uses existing authenticated editor endpoints, never editable public HTML.
 function focusStudioTarget(root){
  const params=new URLSearchParams(location.hash.split('?')[1]||''),edit=params.get('edit'),from=params.get('from')||'';
- const back=root.querySelector('.studio-website-link');
+ const back=root.querySelector('[data-studio-context-back]');
  if(back){const valid=/^(home|courses|shop|mentorship|course(?:\/[a-z0-9-]+)?|lesson\/\d+|bundle\/\d+|study\/\d+|policy\/(privacy|terms|refunds))$/.test(from);
-  back.href=valid?'#/'+(from==='home'?'':from):'#/';back.title=valid?t('Back to page','Volver a la página'):t('View website','Ver sitio web');back.setAttribute('aria-label',back.title);back.innerHTML=icon('external-link',19)}
+  back.hidden=!valid;back.href=valid?'#/'+(from==='home'?'':from):'#/';back.title=t('Back to page','Volver a la página');back.setAttribute('aria-label',back.title)}
  if(!edit||root._lastContextEdit===edit)return;
  let target,selectValue=null;
  if(/^text-(home|course|mentorship)$/.test(edit)){
@@ -2071,7 +2073,7 @@ async function adminExtras(a){
  const catalog=root.querySelector('.studio-course-catalog'),catalogHead=root.querySelector('#adminCourseEditor');
  catalogHead.querySelectorAll('[data-course-view]').forEach(b=>b.onclick=()=>{catalog.classList.toggle('is-grid',b.dataset.courseView==='grid');for(const control of catalogHead.querySelectorAll('button'))control.setAttribute('aria-pressed',String(control===b))});
  updateAdminBulkSelection();
- const {mountHomeworkWorkspace}=await import('./admin-homework-workspace.js?v=20261208-stage19');
+ const {mountHomeworkWorkspace}=await import('./admin-homework-workspace.js?v=20261208-soft10');
  if(!root.isConnected)return;
  const panel=document.createElement('section');panel.id='studioHomeworkHeading';root.append(panel);
  await mountHomeworkWorkspace(panel,{api,esc,t,state,notice,askConfirmation,courses:a.courses||[],lessons:a.lessons||[]});
@@ -2102,7 +2104,7 @@ function mentorRecommendationFields(m){
 }
 async function adminMentorshipQueuePanel(){
  const root=$('#adminMentorshipQueue');if(!root)return;
- const {mountMentorshipWorkspace}=await import('./admin-mentorship-workspace.js?v=20261208-studio9');
+ const {mountMentorshipWorkspace}=await import('./admin-mentorship-workspace.js?v=20261208-soft10');
  if(root!==$('#adminMentorshipQueue'))return;
  await mountMentorshipWorkspace(root,{state,api,esc,t,notice,askConfirmation});
 }
