@@ -555,9 +555,8 @@ function dynamicCourse(route){
  const tiles=lessons.map((l,i)=>'<a class="course-program-card" href="#/lesson/'+Number(l.id)+'"><span class="course-program-visual">'+(lessonArtwork(l)?'<img data-lesson-artwork src="'+esc(lessonArtwork(l))+'" loading="lazy" decoding="async" alt="">':'<span class="course-program-empty" aria-hidden="true"></span>')+previewBadge(l)+'<span class="course-lesson-number">'+String(i+1).padStart(2,'0')+'</span></span><span class="course-program-info"><strong>'+esc(l.title)+'</strong><small>'+esc(l.level||'')+' · '+durationLabel(l.duration)+(l.free?' · '+t('FREE','GRATIS'):'')+'</small></span></a>').join('');
  const plans=[{title:t('Independent','Independiente'),price:c.price,plan:'self',items:[t('Full course library','Biblioteca completa del curso'),t('Learn at your own pace','Aprende a tu ritmo'),t('Track your progress','Sigue tu progreso')]},{title:'Guru',price:c.guru_price,plan:'guru',items:[t('Everything in Independent','Todo lo de Independiente'),t('Submit homework','Envía tareas'),t('Get teacher feedback','Recibe comentarios'),t('Certificate pathway after completion','Certificado tras completar los requisitos')]}];
  const pricing=plans.map(p=>'<div class="price-card'+(p.plan==='guru'?' featured':'')+'"><h3>'+p.title+'</h3><p class="price">'+courseMoney(p.price)+'</p><ul class="course-includes">'+p.items.map(item=>'<li>'+item+'</li>').join('')+'</ul><button type="button" class="btn '+(p.plan==='guru'?'btn-red':'btn-dark')+'" data-order="course" data-plan="'+p.plan+'" data-id="'+Number(c.id)+'">'+t('Choose','Elegir')+' '+p.title+'</button></div>').join('');
- layout('<div class="ref-course-bar" id="courseSticky"><div class="ref-wrap"><span class="course-sticky-title">'+esc(c.title)+'</span><span class="course-sticky-price">'+t('From','Desde')+' '+courseMoney(c.price)+'</span><a class="btn btn-red" href="'+target+'">'+t('Join the course','Únete al curso')+'</a></div></div>'+
- '<section class="ref-course-hero"><div class="ref-wrap"><p class="course-kicker"><a href="#/courses">'+t('ALL COURSES','TODOS LOS CURSOS')+'</a> / '+t('ONLINE SCHOOL','ESCUELA ONLINE')+'</p><h1 data-no-i18n>'+esc(c.title)+'</h1><div class="course-hero-layout"><div class="course-hero-copy"><p data-no-i18n>'+esc(c.description||'')+'</p><p class="meta">'+lessons.length+' '+t('lessons','clases')+' · '+duration+' '+t('minutes','minutos')+'</p><div class="course-hero-actions"><a class="btn btn-red" href="'+target+'">'+t('Choose your format','Elige tu formato')+'</a>'+(free?'<a class="btn btn-outline" href="#/lesson/'+Number(free.id)+'">'+t('Try a free lesson','Prueba una clase gratis')+'</a>':'')+'</div></div>'+(cover?'<figure class="course-photo"><img data-lesson-artwork class="media-photo" src="'+esc(cover)+'" alt="" decoding="async"></figure>':'<div class="course-photo course-dynamic-placeholder" aria-hidden="true"><span>'+esc(c.title)+'</span></div>')+'</div></div></section>'+
- section(t('Inside the course','Dentro del curso'),'<div class="course-preview-head"><p>'+lessons.length+' '+t('classes in sequence','clases en secuencia')+'</p><div class="course-preview-views" role="group" aria-label="'+t('Program layout','Vista del programa')+'"><button type="button" data-program-mode="grid" aria-pressed="true">Grid</button><button type="button" data-program-mode="carousel" aria-pressed="false">Carousel</button></div></div><div class="course-lesson-grid" id="courseProgramGrid">'+(tiles||'<p>'+t('No classes available yet.','Todavía no hay clases disponibles.')+'</p>')+'</div>',t('THE PROGRAM','EL PROGRAMA'),'muted-section')+
+ layout('<section class="ref-course-hero"><div class="ref-wrap"><h1 data-no-i18n>'+esc(c.title)+'</h1><div class="course-hero-layout"><div class="course-hero-copy"><p data-no-i18n>'+esc(c.description||'')+'</p><p class="meta">'+lessons.length+' '+t('lessons','clases')+' · '+duration+' '+t('minutes','minutos')+'</p><div class="course-hero-actions"><a class="btn btn-red" href="'+target+'">'+t('Choose your format','Elige tu formato')+'</a>'+(free?'<a class="btn btn-outline" href="#/study/'+Number(free.id)+'">'+t('Try a free lesson','Prueba una clase gratis')+'</a>':'')+'</div></div>'+(cover?'<figure class="course-photo"><img data-lesson-artwork class="media-photo" src="'+esc(cover)+'" alt="" decoding="async"></figure>':'<div class="course-photo course-dynamic-placeholder" aria-hidden="true"><span>'+esc(c.title)+'</span></div>')+'</div></div></section>'+
+ section(t('Inside the course','Dentro del curso'),'<div class="course-preview-head"><p>'+lessons.length+' '+t('classes in sequence','clases en secuencia')+'</p></div><div class="course-lesson-grid" id="courseProgramGrid">'+(tiles||'<p>'+t('No classes available yet.','Todavía no hay clases disponibles.')+'</p>')+'</div>',t('THE PROGRAM','EL PROGRAMA'),'muted-section')+
  '<section class="section course-pricing-section" id="prices"><div class="section-inner"><p class="eyebrow">'+t('YOUR TRAINING, YOUR WAY','TU ENTRENAMIENTO, A TU MANERA')+'</p><h2>'+t('Choose your format','Elige tu formato')+'</h2>'+'<label class="promo-entry">'+t('Promo code (optional)','Código promocional (opcional)')+'<input class="field" id="coursePromoCode" maxlength="40" autocomplete="off"></label>'+'<div class="ref-prices">'+pricing+'</div><p class="course-pricing-note">'+(c.guru_feedback_days>0?t('Guru submission period: ','Plazo de entregas Guru: ')+c.guru_feedback_days+' '+t('days from access confirmation. ','días desde la confirmación del acceso. '):'')+t('Access is granted after payment confirmation.','El acceso se concede tras confirmar el pago.')+'</p></div></section>'+
  section(t('Frequently asked questions','Preguntas frecuentes'),faq([[t('How do I access the lessons?','¿Cómo accedo a las clases?'),t('Your purchased lessons appear in your account after payment is confirmed.','Tus clases aparecen en tu cuenta tras confirmar el pago.')],[t('Where do I see the equipment and level?','¿Dónde veo el equipo y el nivel?'),t('Open each class for its training details.','Abre cada clase para consultar sus detalles.')]]),'','course-faq'));
 }
@@ -1492,7 +1491,6 @@ function mountCourseWorkspace(root){
  workspace.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;
   if(b.hasAttribute('data-course-back')){close();return}
   if(b.dataset.courseTab){showTab(b.dataset.courseTab);return}
-  if(b.dataset.courseContentView){if(!canLeave(workspace))return;view=b.dataset.courseContentView;showTab('content',true);return}
   if(b.hasAttribute('data-course-lesson-back')){if(!canLeave(workspace.querySelector('[data-course-lesson-editor]')))return;const id=lesson?.id.replace('admin-lesson-detail-','');restoreLesson();const host=workspace.querySelector('[data-course-lesson-editor]');if(host)host.hidden=true;workspace.querySelector('.studio-course-mobile-back').hidden=true;window.scrollTo({top:listScroll,behavior:'auto'});workspace.querySelector('[data-course-lesson="'+Number(id)+'"]')?.focus({preventScroll:true});return}
   if(b.dataset.courseLesson){if(compactCourse()){listScroll=window.scrollY;if(chooseLesson(b.dataset.courseLesson)){workspace.querySelector('.studio-course-mobile-back').hidden=false;workspace.querySelector('.studio-course-mobile-back').scrollIntoView({block:'start'});}return}if(view==='structure'){view='split';showTab('content',true)}const host=workspace.querySelector('[data-course-lesson-editor]');if(host)host.hidden=false;chooseLesson(b.dataset.courseLesson);return}
   if(b.hasAttribute('data-course-add-lesson')){openQuickLesson(course.id);return}
@@ -1572,7 +1570,7 @@ function organizeAdminStudio(root,defaultGroup='overview'){
   navToggle.setAttribute('aria-expanded',String(expanded));navToggle.setAttribute('aria-label',t('Open navigation menu','Abrir menú de navegación'));
   navToggle.title=t('Open navigation menu','Abrir menú de navegación');navToggle.innerHTML='<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';
   top.inert=expanded;for(const section of root.querySelectorAll(':scope > .admin-studio-group'))section.inert=expanded;
-  if(expanded){nav.setAttribute('role','dialog');nav.setAttribute('aria-modal','true');nav.querySelectorAll('.studio-nav-family').forEach(f=>{f.open=Boolean(f.querySelector('[aria-current="page"]'))});if(historyEntry&&!history.state?.studioDrawer)history.pushState({...history.state,studioDrawer:true},'',location.href);closeNav.focus({preventScroll:true})}
+  if(expanded){nav.setAttribute('role','dialog');nav.setAttribute('aria-modal','true');if(historyEntry&&!history.state?.studioDrawer)history.pushState({...history.state,studioDrawer:true},'',location.href);closeNav.focus({preventScroll:true})}
   else{nav.removeAttribute('role');nav.removeAttribute('aria-modal');if(restoreFocus)navToggle.focus({preventScroll:true})}
  };
  const dismiss=()=>{setStudioMenu(false,{restoreFocus:true});if(history.state?.studioDrawer)history.back()};
@@ -1692,7 +1690,7 @@ function mountSettingsTabs(root){
   const active=root.dataset.activeGroup==='system';
   for(const b of root.querySelectorAll('[data-settings-tab]')){const selected=active&&b.dataset.settingsTab===key;b.setAttribute('aria-pressed',String(selected));if(selected)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}
   for(const panel of shell.querySelectorAll('[data-settings-panel]'))panel.hidden=panel.dataset.settingsPanel!==key;
-  if(active){root.querySelector('.studio-current-section').textContent=categories.find(([id])=>id===key)[1];root.querySelector('.studio-settings-family>summary')?.removeAttribute('aria-current');}
+  if(active){root.querySelector('.studio-current-section').textContent=categories.find(([id])=>id===key)[1];}
   if(scroll)section.scrollIntoView({block:'start',behavior:'auto'});
  };
  root._selectSettingsTab=select;root._changeSettingsTab=async key=>{
@@ -2090,8 +2088,6 @@ async function adminExtras(a){
 
  // Render the lesson editors before waiting for independent review queues.
  root.insertAdjacentHTML('beforeend',editCourses+editLessons);
- const catalog=root.querySelector('.studio-course-catalog'),catalogHead=root.querySelector('#adminCourseEditor');
- catalogHead.querySelectorAll('[data-course-view]').forEach(b=>b.onclick=()=>{catalog.classList.toggle('is-grid',b.dataset.courseView==='grid');for(const control of catalogHead.querySelectorAll('button'))control.setAttribute('aria-pressed',String(control===b))});
  updateAdminBulkSelection();
  const {mountHomeworkWorkspace}=await import('./admin-homework-workspace.js?v=20261208-soft11');
  if(!root.isConnected)return;
@@ -2687,27 +2683,6 @@ if(target.id==='shopFilterShade'){e.preventDefault();document.querySelector('#sh
   try{await api('/admin/materials/'+button.dataset.removeMaterial,'DELETE');await refreshAdminMaterials(panel,id);notice('Private lesson PDF removed')}
   finally{button.disabled=false;select.disabled=false;if(submit)submit.disabled=false}return;
  }
- if(button.dataset.programGroup){
-  const grid=$('#courseProgramGrid');if(!grid)return;
-  const group=button.dataset.programGroup;
-  grid.querySelectorAll('[data-curriculum-group]').forEach(card=>card.hidden=group!=='all'&&card.dataset.curriculumGroup!==group);
-  document.querySelectorAll('[data-accordion-group]').forEach(section=>section.hidden=group!=='all'&&section.dataset.accordionGroup!==group);
-  document.querySelectorAll('[data-program-group]').forEach(control=>control.setAttribute('aria-pressed',String(control.dataset.programGroup===group)));
-  grid.scrollLeft=0;grid.dispatchEvent(new Event('railrefresh'));return;
- }
- if(button.dataset.programMode){
-  e.preventDefault();
-  const grid=$('#courseProgramGrid');if(!grid)return;
-  const accordion=$('#courseProgramAccordion'),mode=button.dataset.programMode==='carousel'?'carousel':button.dataset.programMode==='accordion'&&accordion?'accordion':'grid';
-  if(accordion){accordion.hidden=mode!=='accordion';grid.hidden=mode==='accordion';if(accordion.hidden)for(const v of accordion.querySelectorAll('video'))v.pause()}
-  grid.classList.toggle('is-carousel',mode==='carousel');
-  grid.scrollLeft=0;grid.dispatchEvent(new Event('railrefresh'));
-  document.querySelectorAll('[data-program-mode]').forEach(control=>{
-   control.setAttribute('aria-pressed',String(control.dataset.programMode===mode));
-  });
-  return;
- }
-
  if(button.dataset.adminReorder){
   e.preventDefault();
   const row=button.closest('details.admin-edit-lesson');
@@ -2813,7 +2788,6 @@ if(target.id==='shopFilterShade'){e.preventDefault();document.querySelector('#sh
  if(button.dataset.shopSearchClear){
   e.preventDefault();clearTimeout(shopSearchTimer);applyShopSearch('',false);return;
  }
- if(button.dataset.shopView){const params=new URLSearchParams(location.hash.split('?')[1]||'');button.dataset.shopView==='list'?params.set('view','list'):params.delete('view');refreshShopFilter(params,button);return}
  if(button.dataset.shopFilter){
   const key=button.dataset.shopFilter,value=button.dataset.shopValue||'',params=new URLSearchParams(location.hash.split('?')[1]||'');
   if(key==='duration'||key==='free'){params.get(key)===value?params.delete(key):params.set(key,value)}else{const values=params.getAll(key),next=values.includes(value)?values.filter(v=>v!==value):[...values,value];params.delete(key);for(const item of next)params.append(key,item)}
@@ -3034,6 +3008,5 @@ document.addEventListener('change',e=>{if(e.target.id==='studentLanguage'){const
  }
  navigate();
 });
-window.addEventListener('scroll',()=>{const sticky=$('#courseSticky'),hero=$('.ref-course-hero');if(sticky&&hero){const navigationHeight=document.querySelector('.header')?.getBoundingClientRect().height||64;sticky.classList.toggle('visible',hero.getBoundingClientRect().bottom<=navigationHeight)}},{passive:true});
 document.addEventListener('click',e=>{const anchor=e.target.closest('a[href="#/course#prices"],a[href^="#/course/"][href$="#prices"],a[href="#/mentorship#request"]');if(!anchor)return;if(location.hash===anchor.getAttribute('href')){e.preventDefault();document.getElementById(anchor.hash.split('#').pop())?.scrollIntoView({behavior:'smooth'})}});
 init();
