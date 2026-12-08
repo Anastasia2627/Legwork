@@ -1,0 +1,32 @@
+import {test,expect} from '@playwright/test';
+const routes=['overview','courses','school','homework','certificates','students','mentorship','business','payments','analytics','marketing','bundles','waitlist','website','system'];
+async function fixture(page){
+ await page.route('**/api/**',async route=>{
+  const url=new URL(route.request().url()),path=url.pathname;
+  const data={'/api/me':{user:{id:900,role:'admin',name:'Owner'},features:{}},'/api/courses':{courses:[]},'/api/lessons':{lessons:[]},'/api/bundles':{bundles:[]},'/api/content':{},'/api/media':{assets:{}},'/api/admin/overview':{counts:{users:0,pending_orders:0,paid_mentorships:0},users:[],orders:[],mentorships:[],courses:[],lessons:[]},'/api/payments/config':{enabled:false,currency:'USD'},'/api/admin/sales/payments':{total:1,has_more:false,metrics:[{received_usd:1500,pending_usd:0}],rows:[{id:1,reference:'TEST-1',name:'Test learner',email:'fixture@example.invalid',usd_cents:1500,provider:'wayforpay',status:'approved',created_at:'2026-01-01'}]},'/api/admin/sales/orders':{total:0,has_more:false,metrics:{total:0,paid:0,pending:0,cancelled:0},rows:[]},'/api/admin/promos':{total:0,has_more:false,metrics:{total:0,active:0,redemptions:0,generated_sales:0},promos:[]},'/api/admin/mentorship-queue':{count:0,has_more:false,totals:{awaiting_payment:0,paid:0,answered:0},requests:[]}};
+  return Object.hasOwn(data,path)?route.fulfill({json:data[path]}):route.fulfill({status:503,json:{error:'Unavailable in isolated shell fixture'}});
+ });
+}
+test('Studio mobile headers and route shell geometry at supported widths',async({page},info)=>{
+ test.setTimeout(180000);await fixture(page);await page.setViewportSize({width:390,height:844});
+ await page.goto('/#/admin/overview');await expect(page.locator('#studio-overview')).toBeVisible();
+ for(const route of routes){
+  await page.evaluate(r=>{location.hash='/admin/'+r},route);
+  await expect(page.locator('#studio-'+route)).toBeVisible();
+  for(const width of [320,360,375,390,412,430,768,1440]){
+   await page.setViewportSize({width,height:900});
+   const top=page.locator('.studio-topbar');await expect(top).toBeVisible();
+   const measure=await page.evaluate(()=>({body:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth,height:document.querySelector('.studio-topbar').getBoundingClientRect().height}));
+   expect(measure.body,route+' at '+width).toBeLessThanOrEqual(measure.viewport+2);
+   if(width<=768){expect(measure.height).toBeGreaterThanOrEqual(52);expect(measure.height).toBeLessThanOrEqual(56);await expect(page.locator('.studio-breadcrumb')).toBeHidden()}
+   if(width===390)await page.screenshot({path:info.outputPath('studio-'+route+'-390.png'),fullPage:true,animations:'disabled'});
+  }
+ }
+});
+test('Payment filter sheet preserves real controls and three-metric layout',async({page})=>{
+ await fixture(page);await page.setViewportSize({width:390,height:844});await page.goto('/#/admin/payments');
+ const view=page.locator('#studioPaymentHeading.studio-commerce');await expect(view.locator('.studio-commerce-kpis[data-metric-count="3"]>div')).toHaveCount(3);
+ const filter=view.locator('.studio-filter-trigger');await expect(filter).toBeVisible();await filter.click();
+ const sheet=view.locator('.studio-filter-sheet');await expect(sheet).toBeVisible();await sheet.locator('select[name=sort]').selectOption('oldest');await sheet.locator('.studio-filter-done').click();
+ await expect(sheet).toBeHidden();await filter.click();await expect(sheet.locator('select[name=sort]')).toHaveValue('oldest');await sheet.locator('.studio-filter-close').click();
+});

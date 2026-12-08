@@ -1205,7 +1205,7 @@ const lessonPreviewMarkup='<section class="admin-lesson-preview" data-preview-ro
  '<p class="admin-preview-image-status" data-preview-image-status role="status"></p>'+
  '<div class="admin-preview-video"><span data-preview-video>No video yet</span><a data-preview-video-link href="#" hidden target="_blank" rel="noopener noreferrer">Check on YouTube ↗</a></div>'+
  '<p class="admin-preview-note">Preview only. Video playback, ownership and access are checked separately. Save the lesson to publish these changes.</p></section>';
-async function commerceTool(name){const root=$('#adminMount'),user=state.user;const {studioCommerce}=await import('./admin-commerce.js?v=20261208-studio8');if(!root||root!==$('#adminMount')||user!==state.user||state.tab!=='admin')return;return studioCommerce({api,esc,t,money,notice,state,askConfirmation,root})[name]();}
+async function commerceTool(name){const root=$('#adminMount'),user=state.user;const {studioCommerce}=await import('./admin-commerce.js?v=20261208-studio9');if(!root||root!==$('#adminMount')||user!==state.user||state.tab!=='admin')return;return studioCommerce({api,esc,t,money,notice,state,askConfirmation,root})[name]();}
 async function marketingTool(name){const root=$('#adminMount'),user=state.user;const {studioMarketing}=await import('./admin-marketing.js?v=20261208-polish-24d');if(!root||root!==$('#adminMount')||user!==state.user||state.tab!=='admin')return;return studioMarketing({api,esc,t,notice,state,askConfirmation,root})[name]();}
 const schoolToolsModule=()=>import('./admin-school-tools.js?v=20261208-skeleton2');
 async function schoolTool(name){const root=$('#adminMount'),user=state.user;const {schoolTools}=await schoolToolsModule();if(!root||root!==$('#adminMount')||user!==state.user||state.tab!=='admin')return;return schoolTools({api,esc,t,money,notice,state,askConfirmation,root})[name]();}
@@ -1276,7 +1276,7 @@ async function openAdminWorkspace(group='overview'){
  if(!state.user){loginDestination={hash:'#/admin/'+group};authPage(false);return}
  if(state.user.role!=='admin'){state.tab='overview';layout(section(t('Access denied','Acceso denegado'),'<p>'+t('Only the school administrator can open this workspace.','Solo la administración puede acceder a este espacio.')+'</p><a class="btn btn-outline" href="#/account">'+t('My account','Mi cuenta')+'</a>'));return}
  state.tab='admin';
- layout('<div class="admin-workspace"><div id="adminMount" data-active-group="'+(studioGroupKeys.includes(group)?group:'overview')+'"><div class="studio-initial"><strong>LEGWORK / '+t('Admin Studio','Admin Studio')+'</strong><a href="#/">'+t('View website','Ver sitio web')+' ↗</a>'+skeletonMarkup(group==='overview'?'admin':'table',t('Loading admin data','Cargando datos'))+'</div></div></div>');
+ layout('<div class="admin-workspace"><div id="adminMount" data-active-group="'+(studioGroupKeys.includes(group)?group:'overview')+'"><div class="studio-initial"><header class="studio-loading-head"><span>LEGWORK</span><div aria-hidden="true"><i></i><i></i><i></i></div></header>'+skeletonMarkup(group==='overview'?'admin':'table',t('Loading admin data','Cargando datos'))+'</div></div></div>');
  await adminPanel();
 }
 function mountStudioAttention(root,user){
@@ -1537,7 +1537,7 @@ function organizeAdminStudio(root,defaultGroup='overview'){
   root.prepend(nav);
  }
  let top=root.querySelector(':scope > .studio-topbar');
- if(!top){top=document.createElement('header');top.className='studio-topbar shared-header';top.innerHTML='<a class="studio-header-brand" href="#/admin/overview">LEGWORK</a><div class="studio-breadcrumb"><strong class="studio-current-section"></strong></div><div class="studio-top-actions"><details class="studio-profile-menu"><summary aria-label="'+esc(t('Account','Cuenta'))+'" title="'+esc(t('Account','Cuenta'))+'"><span class="studio-owner-avatar">'+esc(String(state.user.name||'?').slice(0,1).toUpperCase())+'</span></summary><div class="studio-profile-popover"><strong>'+esc(state.user.name||'')+'</strong><label>'+t('Language','Idioma')+'<select class="studio-language language-select" data-studio-language aria-label="'+t('Language','Idioma')+'"><option value="en">EN</option><option value="es">ES</option><option value="uk">UA</option></select></label><a class="studio-website-link" href="#/">'+icon('external-link',19)+t('View website','Ver sitio web')+'</a><button type="button" data-studio-profile-settings>'+icon('settings',19)+t('Account settings','Configuración de cuenta')+'</button></div></details></div>';root.insertBefore(top,nav.nextSibling);top.querySelector('[data-studio-language]').value=state.lang;top.querySelector('[data-studio-language]').onchange=event=>selectLanguage(event.target.value)}
+ if(!top){top=document.createElement('header');top.className='studio-topbar shared-header';top.innerHTML='<a class="studio-header-brand" href="#/admin/overview">LEGWORK</a><div class="studio-breadcrumb"><strong class="studio-current-section"></strong></div><div class="studio-top-actions"><details class="studio-profile-menu"><summary aria-label="'+esc(t('Account','Cuenta'))+'" title="'+esc(t('Account','Cuenta'))+'"><span class="studio-owner-avatar">'+esc(String(state.user.name||'?').slice(0,1).toUpperCase())+'</span></summary><div class="studio-profile-popover"><strong>'+esc(state.user.name||'')+'</strong><label>'+t('Language','Idioma')+'<select class="studio-language language-select" data-studio-language aria-label="'+t('Language','Idioma')+'"><option value="en">EN</option><option value="es">ES</option><option value="uk">UA</option></select></label><a class="studio-website-link" href="#/">'+icon('external-link',19)+t('View website','Ver sitio web')+'</a><button type="button" data-studio-profile-settings>'+icon('settings',19)+t('Account settings','Configuración de cuenta')+'</button><button type="button" id="logout">'+icon('log-out',19)+t('Log out','Cerrar sesión')+'</button></div></details></div>';root.insertBefore(top,nav.nextSibling);top.querySelector('[data-studio-language]').value=state.lang;top.querySelector('[data-studio-language]').onchange=event=>selectLanguage(event.target.value)}
  const mobileNav=matchMedia('(max-width:850px)');
  nav.id='studioMobileNavigation';
  let navToggle=top.querySelector('.studio-mobile-nav-toggle');
@@ -1603,7 +1603,7 @@ function organizeAdminStudio(root,defaultGroup='overview'){
    if(key==='marketing')market=createFamily(t('Marketing','Marketing'),'marketing');
    if(key==='system'){
     const children=createFamily(label,'system'),family=children.parentElement,summary=family.querySelector('summary');family.classList.add('studio-settings-family');family.open=root.dataset.activeGroup==='system';summary.dataset.studioTab='system';summary.setAttribute('aria-controls','studio-system');summary.addEventListener('click',event=>{if(root.dataset.activeGroup!=='system'){event.preventDefault();root._activateStudio('system',{focus:true,scroll:!mobileNav.matches});family.open=root.dataset.activeGroup==='system'}});
-    for(const [id,title,glyph] of settingsCategories()){const b=document.createElement('button');b.type='button';b.dataset.settingsTab=id;b.setAttribute('aria-controls','settings-panel-'+id);b.innerHTML='<span>'+esc(title)+'</span>';children.append(b);b.addEventListener('click',async()=>{await root._changeSettingsTab?.(id);if(b.getAttribute('aria-current')==='page'){if(history.state?.studioDrawer)dismiss();else setStudioMenu(false);if(mobileNav.matches)window.scrollTo({top:0,behavior:'auto'})}})}
+    for(const [id,title,glyph] of settingsCategories()){const b=document.createElement('button');b.type='button';b.dataset.settingsTab=id;b.setAttribute('aria-controls','settings-panel-'+id);b.innerHTML=icon(glyph,17)+'<span>'+esc(title)+'</span>';children.append(b);b.addEventListener('click',async()=>{await root._changeSettingsTab?.(id);if(b.getAttribute('aria-current')==='page'){if(history.state?.studioDrawer)dismiss();else setStudioMenu(false);if(mobileNav.matches)window.scrollTo({top:0,behavior:'auto'})}})}
     continue;
    }
    const control=document.createElement('button');control.type='button';control.innerHTML=(education.has(key)||sales.has(key)||marketing.has(key)?'':studioIcon(key))+'<span>'+esc(label)+'</span>';control.dataset.studioTab=key;control.setAttribute('aria-controls','studio-'+key);
@@ -1649,7 +1649,7 @@ function mountSettingsTabs(root){
    if(!name||name.length>80||!['en','es','uk'].includes(next))return;
    busy=true;error.hidden=true;form.setAttribute('aria-busy','true');for(const field of [form.elements.name,form.elements.language])field.disabled=true;sync();
    try{
-    if(name!==user.name){const result=await api('/profile','PATCH',{name});if(state.user!==user||!form.isConnected)return;Object.assign(user,result.profile);form.elements.name.value=user.name;const owner=root.querySelector('.studio-owner strong'),avatar=root.querySelector('.studio-owner-avatar');if(owner)owner.textContent=user.name;if(avatar)avatar.textContent=String(user.name||'?').slice(0,1).toUpperCase();}
+    if(name!==user.name){const result=await api('/profile','PATCH',{name});if(state.user!==user||!form.isConnected)return;Object.assign(user,result.profile);form.elements.name.value=user.name;for(const owner of root.querySelectorAll('.studio-owner strong,.studio-profile-popover>strong'))owner.textContent=user.name;for(const avatar of root.querySelectorAll('.studio-owner-avatar'))avatar.textContent=String(user.name||'?').slice(0,1).toUpperCase();}
     if(state.user!==user||!form.isConnected)return;
     markEditorSaved(form);notice(t('Settings saved','Configuración guardada'),'success');if(next!==state.lang)selectLanguage(next);
    }catch(err){if(form.isConnected&&state.user===user){error.textContent=translateText(err.message,state.lang);error.hidden=false}}
@@ -2102,7 +2102,7 @@ function mentorRecommendationFields(m){
 }
 async function adminMentorshipQueuePanel(){
  const root=$('#adminMentorshipQueue');if(!root)return;
- const {mountMentorshipWorkspace}=await import('./admin-mentorship-workspace.js?v=20261208-studio8');
+ const {mountMentorshipWorkspace}=await import('./admin-mentorship-workspace.js?v=20261208-studio9');
  if(root!==$('#adminMentorshipQueue'))return;
  await mountMentorshipWorkspace(root,{state,api,esc,t,notice,askConfirmation});
 }

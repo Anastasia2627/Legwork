@@ -77,8 +77,15 @@ test('Mobile Studio menu is a disclosure and closes on successful navigation',as
  await page.goto('/#/admin/system');
  const toggle=page.locator('.studio-mobile-nav-toggle'),nav=page.locator('#studioMobileNavigation');
  await expect(toggle).toBeVisible();await expect(nav).toBeHidden();
+ const before=await page.locator('#studio-system').boundingBox();
  await toggle.click();await expect(toggle).toHaveAttribute('aria-expanded','true');await expect(nav).toBeVisible();
+ await expect(nav).toHaveAttribute('aria-modal','true');await expect(page.locator('.studio-nav-backdrop')).toBeVisible();
+ const after=await page.locator('#studio-system').boundingBox();expect(Math.abs(after.y-before.y)).toBeLessThanOrEqual(1);
+ expect(await nav.evaluate(el=>getComputedStyle(el).position)).toBe('fixed');
+ await page.goBack();await expect(nav).toBeHidden();
+ await toggle.click();await expect(nav).toBeVisible();
  await page.keyboard.press('Escape');await expect(nav).toBeHidden();await expect(toggle).toBeFocused();
  await toggle.click();await page.locator('[data-studio-tab=overview]').click();await expect(nav).toBeHidden();
  await expect(page.locator('#studio-overview')).toBeVisible();
+ await expect(page.locator('.studio-breadcrumb')).toBeHidden();await expect(page.locator('.studio-profile-menu')).toBeVisible();
 });
