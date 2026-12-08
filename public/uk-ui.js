@@ -334,3 +334,19 @@ Object.assign(ukUI,{
   "Feedback": "Відгуки",
   "Settings": "Налаштування"
 });
+Object.assign(ukUI,{
+  "Student profile": "Профіль учениці",
+  "Verified": "Підтверджено",
+  "Email pending": "Очікує підтвердження",
+  "No lessons assigned": "Немає призначених уроків",
+  "Learning progress": "Прогрес навчання",
+  "Name": "Ім’я",
+  "Progress": "Прогрес",
+  "Video URL": "Посилання на відео",
+  "Enter lesson title": "Введіть назву уроку",
+  "Describe the lesson…": "Опишіть урок…",
+  "Additional settings": "Додаткові налаштування",
+  "The lesson will be saved as a draft.": "Урок буде збережено як чернетку.",
+  "Create lesson": "Створити урок",
+  "Cancel": "Скасувати"
+});
