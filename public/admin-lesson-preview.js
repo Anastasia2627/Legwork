@@ -76,7 +76,25 @@ export function updateAdminLessonPreview(form){
  set('title',title);
  set('category',category);
  set('meta',level+' · '+(Number.isFinite(duration)&&duration>0?duration+' min':'Duration not set'));
- set('price',free?'FREE':Number.isFinite(price)&&price>=0?'$'+(price/100).toFixed(2):'Set a valid price');
+ set('price',free?'FREE':Number.isFinite(price)&&price>=0?':'Set a valid price');
+ set('image-status',status);
+ const img=preview.querySelector('[data-preview-image]');
+ const blank=preview.querySelector('[data-preview-placeholder]');
+ if(img){
+  if(cover){img.src=cover;img.alt=title+' cover preview';img.hidden=false;}
+  else{img.removeAttribute('src');img.alt='';img.hidden=true;}
+ }
+ if(blank)blank.hidden=!!cover;
+ const youtube=value('video_url').trim();
+ const watch=youtubeWatchUrl(youtube);
+ set('video',watch?'YouTube link format looks valid (playback not checked)':youtube?'Invalid YouTube link — use an HTTPS watch, live, shorts or youtu.be URL':'No video yet — you can finish the cover and description first');
+ const link=preview.querySelector('[data-preview-video-link]');
+ if(link){
+  if(watch){link.href=watch;link.hidden=false;}
+  else{link.removeAttribute('href');link.hidden=true;}
+ }
+}
++(form.dataset.priceUnit==='usd'?price:price/100).toFixed(2):'Set a valid price');
  set('image-status',status);
  const img=preview.querySelector('[data-preview-image]');
  const blank=preview.querySelector('[data-preview-placeholder]');

@@ -20,46 +20,27 @@ test('Reference system uses bold condensed typography, true red CTAs and graysca
  expect(design.body).toBe('rgb(255, 255, 255)');
  await expect(page.locator('.home-program-primary')).toContainText('LEGWORK');
  await expect(page.locator('.home-program-primary')).toContainText('LAB');
- await expect(page.locator('.home-program-link.is-coming-soon')).toHaveCount(3);
+ await expect(page.locator('.home-upcoming-logos .legwork-lockup')).toHaveCount(3);
  await expect(page.locator('a.home-program-link')).toHaveCount(0);
- await expect(page.locator('.home-program-grid')).not.toHaveClass(/is-single/);
+ await expect(page.locator('.home-program-grid')).toHaveClass(/is-single/);
 });
 
-test('Courses menu exposes published courses without invented future offers',async({page})=>{
+test('Courses links bypass the directory when only one course is published',async({page})=>{
  await page.goto('/#/');
- if(await page.locator('#menuBtn').isVisible()){
-  await page.locator('#menuBtn').click();
-  await expect(page.locator('#nav')).toHaveClass(/open/);
- }
- const toggle=page.locator('#courseMenuToggle');
- await toggle.click();
- await expect(toggle).toHaveAttribute('aria-expanded','true');
- await expect(page.locator('#coursesPopup')).toBeVisible();
- await expect(page.locator('#coursesPopup a[href="#/course"]')).toHaveCount(1);
- await expect(page.locator('#coursesPopup')).toContainText('Available course');
- await expect(page.locator('#coursesPopup')).not.toContainText('Coming soon');
- await expect(page.locator('#coursesPopup a[href="#/courses"]')).toHaveCount(1);
- await page.locator('#coursesPopup a[href="#/course"]').click();
- await expect(page).toHaveURL(/#\/course/);
+ await expect(page.locator('#nav [data-i18n="courses"]')).toHaveAttribute('href','#/course');
+ await expect(page.locator('#courseMenuToggle')).toHaveCount(0);
+ await page.goto('/#/courses');await expect(page).toHaveURL(/#\/course$/);
+ await expect(page.locator('.course-identity')).toBeVisible();
 });
 
-test('Course program offers four cards per desktop row and a real carousel mode',async({page})=>{
- await page.setViewportSize({width:1280,height:850});
+test('Course uses a single accessible accordion and plan comparison',async({page})=>{
  await page.goto('/#/course');
  await expect(page.locator('.legwork-signature-hero .legwork-lockup')).toHaveAttribute('aria-label','Legwork Lab');
+ await expect(page.locator('#courseProgramAccordion')).toBeVisible();
+ await expect(page.locator('#courseSticky,[data-program-mode],[data-program-group]')).toHaveCount(0);
+ await expect(page.locator('.course-pricing-section .price-card')).toHaveCount(2);
  await page.locator('.course-plan-comparison summary').click();
  await expect(page.locator('.course-plan-comparison table')).toBeVisible();
- await expect(page.locator('#courseProgramAccordion')).toBeVisible();
- await page.locator('[data-program-mode="grid"]').click();
- const cards=page.locator('.course-program-card');
- expect(await cards.count()).toBeGreaterThan(0);
- const layout=await page.locator('#courseProgramGrid').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);
- expect(layout).toBe(4);
- await page.locator('[data-program-mode="carousel"]').click();
- await expect(page.locator('#courseProgramGrid')).toHaveClass(/is-carousel/);
- await expect(page.locator('[data-program-mode="carousel"]')).toHaveAttribute('aria-pressed','true');
- await page.locator('[data-program-mode="grid"]').click();
- await expect(page.locator('#courseProgramGrid')).not.toHaveClass(/is-carousel/);
 });
 
 test('Mentorship follows the four-step reference, shows Deep questionnaire, does not imply live payment',async({page})=>{
@@ -113,26 +94,15 @@ test('Reference pages are responsive without horizontal scrolling',async({page})
  }
 });
 
-test('Program section filters work in grid and carousel without exposing private content',async({page})=>{
- await page.route('**/api/lessons',async route=>{
-  const response=await route.fetch(),body=await response.json();
-  const lessons=body.lessons.filter(l=>l.slug==='legwork-lab');
-  if(lessons.length<2)throw Error('Test fixture requires at least two published lessons');
-  lessons.forEach((l,i)=>{l.curriculum_group=i===0?'prestart':'tutorial'});
-  await route.fulfill({response,json:body});
- });
- await page.goto('/#/course');
- await expect(page.locator('[data-program-group="all"]')).toBeVisible();
- await page.locator('[data-program-mode="grid"]').click();
- const total=await page.locator('.course-program-card').count();
- await page.locator('[data-program-group="prestart"]').click();
- await expect(page.locator('.course-program-card:visible')).toHaveCount(1);
- await expect(page.locator('[data-program-group="prestart"]')).toHaveAttribute('aria-pressed','true');
- await page.locator('[data-program-mode="carousel"]').click();
- await page.locator('[data-program-group="tutorial"]').click();
- await expect(page.locator('.course-program-card:visible')).toHaveCount(total-1);
- await page.locator('[data-program-group="all"]').click();
- await expect(page.locator('.course-program-card:visible')).toHaveCount(total);
+test('Course accordion opens real lessons only and does not expose private media',async({page})=>{
+ await page.goto('/#/course');await expect(page.locator('#courseProgramAccordion')).toBeVisible();
+ const groups=page.locator('[data-accordion-group]');
+ expect(await groups.count()).toBeGreaterThan(0);
+ await expect(page.locator('[data-accordion-group="unassigned"],#courseProgramGrid')).toHaveCount(0);
+ const lesson=page.locator('[data-accordion-group="tutorial"] .course-curriculum-lesson').first();
+ await lesson.locator('summary').click();await expect(lesson).toHaveAttribute('open','');
+ const src=await lesson.locator('video[src]').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('src')));
+ expect(src.every(url=>/^https:\/\/.*\.(mp4|webm)(\?|$)/i.test(url))).toBe(true);
 });
 
 test('Guest mentorship draft survives sign-in without sending a request automatically',async({page})=>{
