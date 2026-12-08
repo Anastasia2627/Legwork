@@ -38,6 +38,10 @@ app = change(app,
   'app factory');
 app = change(app, 'const featureFlags=studioFeatureFlags(process.env);', 'const featureFlags=studioFeatureFlags(env);', 'studio feature flags');
 app = change(app,
+  "registerPlaybackProtection(app,db,{auth,admin,access,audit,sessionBinding:",
+  "registerPlaybackProtection(app,db,{auth,admin,access,audit,privateVideoOnly:env.LEGWORK_PRIVATE_VIDEO_ONLY==='true',privateVideoAvailable:env.LEGWORK_PRIVATE_VIDEOS?async key=>{const meta=await env.LEGWORK_PRIVATE_VIDEOS.head(key);return !!meta&&meta.size>0&&meta.httpMetadata?.contentType==='video/mp4'}:null,sessionBinding:",
+  'optional private video binding');
+app = change(app,
   "fs.mkdirSync(path.dirname(dbPath),{recursive:true});const db=new Database(dbPath);db.pragma('journal_mode=WAL');db.pragma('foreign_keys=ON');",
   "db.pragma('foreign_keys=ON');",
   'database initialization');
