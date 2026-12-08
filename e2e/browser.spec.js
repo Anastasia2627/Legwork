@@ -36,13 +36,9 @@ test('Student can register and complete introductory lesson in classroom',async(
  await page.locator('[data-watch="1"]').click();
  await expect(page).toHaveURL(/#\/study\/1/);
  await expect(page.locator('.study-title')).toContainText('Prestart');
- if(info.project.name==='mobile-chromium'){
-   await expect(page.locator('#toggleSyllabus')).toBeVisible();
-   await page.locator('#toggleSyllabus').click();
-   await expect(page.locator('#studySidebar')).toBeVisible();
- }else{
-   await expect(page.locator('.study-sidebar')).toBeVisible();
- }
+ await expect(page.locator('.study-shell')).toHaveClass(/is-single/);
+ await expect(page.locator('#studySidebar')).toHaveCount(0);
+ await expect(page.locator('#toggleSyllabus')).toHaveCount(0);
  await page.locator('#studyComplete').click();
  await expect(page.locator('#studyComplete')).toContainText(/Completed|Completada/);
  await page.goto('/#/account');

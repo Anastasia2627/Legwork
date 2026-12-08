@@ -76,13 +76,13 @@ test('Owner tool finder and promo search retain draft forms and suppress duplica
   return Object.hasOwn(data,path)?route.fulfill({json:data[path]}):route.fulfill({status:503,json:{error:'Unavailable in isolated UI fixture'}});
  });
  await page.goto('/#/account');await page.locator('[data-tab="admin"]').click();
- const promo=page.locator('#studio-marketing .admin-school-tools').filter({has:page.locator('[data-promos]')});
- await expect(promo.locator('[data-promos]')).toContainText('PRIVATE10');
- await expect(promo.locator('[data-promos]')).toContainText('Private account #123');
+ const promo=page.locator('#studioPromoCodes');
+ await expect(promo.locator('[data-results]')).toContainText('PRIVATE10');
+ await expect(promo.locator('[data-results]')).toContainText('Private account #123');
  await expect(page.locator('.studio-kpi').filter({hasText:'Registered profiles'})).toContainText('1234');
  await expect(page.locator('#studio-overview')).toBeVisible();
  await expect(page.locator('#studioAttention')).toContainText('101');
- await expect(page.locator('.studio-attention-toggle')).toContainText('Attention · 1');
+ await expect(page.locator('.studio-attention-toggle')).toHaveAttribute('aria-label','Attention · 1');
  await page.locator('[data-attention-code="orders_pending"]').click();
  await expect(page.locator('#studioPurchaseHeading')).toBeFocused();
  await expect(page.locator('#studio-business')).toBeVisible();
@@ -101,13 +101,14 @@ test('Owner tool finder and promo search retain draft forms and suppress duplica
  await expect(page.locator('#studio-marketing')).toBeVisible();
  await expect(page.locator('#courseForm [name="title"]')).toHaveValue('Unsaved course');
  await promo.locator('[name="q"]').fill('save');await promo.locator('form').filter({has:page.locator('[name="q"]')}).locator('button').click();
- await expect(promo.locator('[data-promos]')).toContainText('SAVE20');
- await expect(promo.locator('[data-promos]')).not.toContainText('PRIVATE10');
- const form=promo.locator('form').filter({has:page.locator('[name="code"]')});
- await form.locator('[name="code"]').fill('NEWCODE');await form.locator('[name="value"]').fill('15');await form.locator('[name="expires"]').fill('2027-01-01T12:00');
- try{await form.dispatchEvent('submit');await expect.poll(()=>creates).toBe(1);await form.dispatchEvent('submit');await expect(form).toHaveAttribute('aria-busy','true');}finally{release()}
- await expect(form).not.toHaveAttribute('aria-busy','true');expect(creates).toBe(1);
- await expect(form.locator('[name="code"]')).toHaveValue('');
+ await expect(promo.locator('[data-results]')).toContainText('SAVE20');
+ await expect(promo.locator('[data-results]')).not.toContainText('PRIVATE10');
+ await promo.locator('[data-create]').click();
+ const dialog=promo.locator('.studio-promo-modal'),form=dialog.locator('form');
+ await expect(dialog).toBeVisible();
+ await form.locator('[name="code"]').fill('NEWCODE');await form.locator('[name="value"]').fill('15');
+ try{await form.dispatchEvent('submit');await expect.poll(()=>creates).toBe(1);await form.dispatchEvent('submit');await expect(form.locator('[type="submit"]')).toBeDisabled();}finally{release()}
+ await expect(dialog).toHaveCount(0);expect(creates).toBe(1);
  await page.reload();await page.locator('.studio-nav-family').first().locator('summary').click();await page.locator('[data-studio-tab="courses"]').click();
  await page.locator('[data-studio-add-course]').click();
  await expect(page.locator('#courseForm [name="title"]')).toHaveValue('Unsaved course');

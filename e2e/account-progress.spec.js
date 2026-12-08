@@ -10,7 +10,7 @@ test('Student account shows true owned progress and clear lesson completion',asy
  await expect(page).toHaveURL(/#\/account/);
  await expect(page.locator('.student-continue')).toContainText('0 / 1 · 0%');
  await expect(page.locator('.student-continue [role="progressbar"]')).toHaveAttribute('aria-valuenow','0');
- await page.locator('.student-practice-tools summary').click();
+ await page.locator('.student-practice-tools > summary').click();
  await expect(page.locator('#dailyPracticeMount')).toBeVisible();
  await expect(page.locator('#practiceActivityMount .practice-activity-day')).toHaveCount(28);
  await expect(page.locator('#practiceActivityMount .practice-activity-stats strong')).toHaveText(['0','0','0']);
@@ -108,7 +108,8 @@ test('Student account shows true owned progress and clear lesson completion',asy
  await expect(page.locator('#homeworkUrl')).toHaveValue('https://example.org/unsaved-draft');
  await expect(page.locator('#studyComplete')).toContainText(/Completed|Completada/);
  await expect(page.locator('.study-content')).toHaveAttribute('data-test-preserved','yes');
- await expect(page.locator('.study-sidebar [role="progressbar"]')).toHaveAttribute('aria-valuenow','100');
+ await expect(page.locator('.study-shell')).toHaveClass(/is-single/);
+ await expect(page.locator('#studySidebar')).toHaveCount(0);
 
  await page.goto('/#/account');
  // My Lessons tab is remembered across route navigation.
@@ -116,7 +117,7 @@ test('Student account shows true owned progress and clear lesson completion',asy
  await expect(page.locator('.student-continue')).toContainText('1 / 1 · 100%');
  await expect(page.locator('.student-continue [role="progressbar"]')).toHaveAttribute('aria-valuenow','100');
  await expect(page.locator('.student-continue .btn-red')).toHaveText('Revisit');
- await page.locator('.student-practice-tools summary').click();
+ await page.locator('.student-practice-tools > summary').click();
  await expect(page.locator('#practiceActivityMount .practice-activity-stats strong')).toHaveText(['1','1','0']);
  await expect(page.locator('#practiceActivityMount [aria-current="date"]')).toHaveClass(/has-activity/);
  await page.locator('#reviewMapMount summary').click();

@@ -143,8 +143,8 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .course-steps>div span{color:var(--red);font:800 19px var(--font-display)}
 .course-preview-head{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap}
 .course-preview-head p{max-width:600px;font-size:14px}
-.course-preview-views{display:flex;gap:4px;flex-shrink:0}
-.course-preview-views button{border:1px solid #d3d3d3;border-radius:5px;background:#fff;color:#252525;padding:9px 12px;font:600 12px var(--font-body)}
+.course-preview-views{display:flex;gap:4px;flex-wrap:wrap;max-width:100%;min-width:0}
+.course-preview-views button{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;border:1px solid #d3d3d3;border-radius:5px;background:#fff;color:#252525;padding:9px 12px;font:600 12px var(--font-body)}
 .course-preview-views button[aria-pressed="true"]{background:#202022;border-color:#202022;color:white}
 .course-equipment-legend{font-size:12px;color:#585858;margin:8px 0 24px}
 .course-lesson-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
@@ -454,7 +454,7 @@ body:has(.ref-mentor-hero) .ref-prices .price-card.featured{border:2px solid var
 .mentor-wizard-status{margin:0 auto;color:var(--muted);font-size:12px;white-space:nowrap}
 .mentor-wizard-nav .btn{min-height:44px}
 @media(max-width:820px){
- .legwork-signature-hero .course-hero-layout{grid-template-columns:1fr}
+ .legwork-signature-hero .course-hero-layout{grid-template-columns:minmax(0,1fr)}
  .legwork-signature-hero .course-hero-copy>.legwork-lockup{width:min(100%,220px)}
  .course-final-action .ref-wrap{align-items:flex-start;flex-direction:column}
 }
