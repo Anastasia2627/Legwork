@@ -2,15 +2,9 @@
 
 YouTube remains the video provider. No R2, paid hosting or paid security add-on is required. The school operator continues to paste private unlisted YouTube links into the lesson editor.
 
-## Turnstile (optional until configured)
+## Scope
 
-1. In the authorized Cloudflare account, open Turnstile and create a Managed widget for the actual production hostname `legwork-school.vlasiuk-anastasiia15.workers.dev` (and any later official domain).
-2. Set BOTH Worker bindings `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` on `legwork-school`. Use Worker secrets, not source control or build logs. Use separate staging keys for staging. Do not enable a single key alone: partial configuration intentionally rejects sign-in and registration.
-3. Deploy/verify the current main revision. GET `/api/auth/challenge` should return enabled/configured true and only the public sitekey. No secret may appear in the response.
-4. Test registration and sign-in on mobile/desktop, incorrect password then retry, and missing/expired challenge token rejection. Confirm existing admin MFA still works. Verify password reset and existing authenticated sessions remain usable. If legitimate logins fail, restore the previous configuration by removing both bindings and investigate. Never use Cloudflare test keys in production.
-
-Official setup: https://developers.cloudflare.com/turnstile/get-started/
-Server validation: https://developers.cloudflare.com/turnstile/get-started/server-side-validation/
+No CAPTCHA or Turnstile integration is used. Existing authentication and video-access checks remain in place. Focus on protecting private lesson video references.
 
 ## Release acceptance
 
