@@ -51,6 +51,10 @@ const schema=[
 'CREATE TABLE IF NOT EXISTS mentorships(id INTEGER PRIMARY KEY,user_id INTEGER REFERENCES users(id),package TEXT NOT NULL,video_url TEXT NOT NULL,experience TEXT DEFAULT "",goals TEXT DEFAULT "",status TEXT DEFAULT "awaiting_payment",feedback TEXT DEFAULT "",created_at TEXT DEFAULT CURRENT_TIMESTAMP)',
 'CREATE TABLE IF NOT EXISTS orders(id INTEGER PRIMARY KEY,user_id INTEGER REFERENCES users(id),kind TEXT NOT NULL,item_id INTEGER,amount INTEGER NOT NULL,status TEXT DEFAULT "pending",created_at TEXT DEFAULT CURRENT_TIMESTAMP)'
 ];for(const sql of schema)db.exec(sql);
+// Student management timestamps are prospective; historical values remain unknown.
+for(const [table,column,definition] of [['users','registered_at','INTEGER'],['enrollments','granted_at','INTEGER'],['enrollments','manual_grant','INTEGER NOT NULL DEFAULT 0'],['progress','completed_at','INTEGER']]){
+ if(!db.pragma('table_info('+table+')').some(c=>c.name===column))db.exec('ALTER TABLE '+table+' ADD COLUMN '+column+' '+definition);
+}
 // Add media metadata in-place for existing SQLite databases. No data is deleted.
 if(!db.pragma('table_info(lessons)').some(column=>column.name==='cover_url'))db.exec("ALTER TABLE lessons ADD COLUMN cover_url TEXT NOT NULL DEFAULT ''");
 // Keep all existing lessons visible; only explicitly created drafts are hidden.
@@ -169,7 +173,7 @@ app.post('/api/auth/register',(req,res)=>{
  try{invitation=referralSource(db,body.referral_code)}catch(e){return res.status(400).json({error:e.message})}
  try{
   user=db.transaction(()=>{
-   const result=db.prepare('INSERT INTO users(email,name,password_hash) VALUES(?,?,?)').run(email,name,hashPassword(password));
+   const result=db.prepare('INSERT INTO users(email,name,password_hash,registered_at) VALUES(?,?,?,?)').run(email,name,hashPassword(password),Date.now());
    const created={id:Number(result.lastInsertRowid),email,name,role:'student'};
    recordReferral(db,created.id,invitation);
    mail.signup(created,true,body.language);
@@ -248,8 +252,8 @@ app.post('/api/progress/:id',auth,(req,res)=>{
  if(url&&!(url===currentPrivate&&existingFile)&&!safeExternalUrl(url))
   return res.status(400).json({error:'Invalid homework URL'});
  db.transaction(()=>{
-  db.prepare('INSERT INTO progress(user_id,lesson_id,completed,homework_url) VALUES(?,?,?,?) ON CONFLICT(user_id,lesson_id) DO UPDATE SET completed=excluded.completed,homework_url=excluded.homework_url')
-   .run(req.user.id,l.id,completed,url);
+  db.prepare('INSERT INTO progress(user_id,lesson_id,completed,homework_url,completed_at) VALUES(?,?,?,?,CASE WHEN ?=1 THEN CAST(strftime(\'%s\',\'now\') AS INTEGER)*1000 ELSE NULL END) ON CONFLICT(user_id,lesson_id) DO UPDATE SET completed=excluded.completed,homework_url=excluded.homework_url,completed_at=CASE WHEN excluded.completed=0 THEN NULL WHEN progress.completed=1 THEN progress.completed_at ELSE excluded.completed_at END')
+   .run(req.user.id,l.id,completed,url,completed?1:0);
   if(existingFile&&url!==currentPrivate)db.prepare('DELETE FROM private_learning_files WHERE id=?').run(existingFile.id);
   if(!existing||completed!==1||String(existing.homework_url||'')!==String(url||'')){
    db.prepare('UPDATE homework_reviews SET approved=0,approved_at=NULL,approved_by=NULL WHERE user_id=? AND lesson_id=?').run(req.user.id,l.id);
@@ -324,13 +328,13 @@ app.post('/api/admin/enroll',auth,admin,(req,res)=>{
   const existing=db.prepare('SELECT tier FROM enrollments WHERE user_id=? AND course_id=?').get(u,c);
   if(existing&&(existing.tier==='guru'||existing.tier===tier))return {tier:existing.tier,changed:false};
   grantGuruTerms(db,u,c,tier);
-  db.prepare("INSERT INTO enrollments(user_id,course_id,tier) VALUES(?,?,?) ON CONFLICT(user_id,course_id) DO UPDATE SET tier=CASE WHEN excluded.tier='guru' THEN 'guru' ELSE enrollments.tier END").run(u,c,tier);
+  db.prepare("INSERT INTO enrollments(user_id,course_id,tier,granted_at,manual_grant) VALUES(?,?,?,?,1) ON CONFLICT(user_id,course_id) DO UPDATE SET tier=CASE WHEN excluded.tier='guru' THEN 'guru' ELSE enrollments.tier END").run(u,c,tier,Date.now());
   return {tier,changed:true};
  })();
  if(!result)return res.status(404).json({error:'Published course or student not found'});
  res.json({ok:true,...result});
 });
-app.post('/api/admin/orders/:id/approve',auth,admin,(req,res)=>{const o=db.prepare('SELECT * FROM orders WHERE id=?').get(req.params.id);if(!o||o.status!=='pending')return res.status(409).json({error:'Not pending'});if(o.kind==='mentorship')return res.status(409).json({error:'Verify mentorship payments in the mentor review queue, not through course order approval'});if(unavailablePendingOrder(db,o))return res.status(409).json({error:'This order is no longer eligible. Reconcile the original payment before granting access.'});const inFlight=db.prepare("SELECT 1 FROM payment_attempt_orders ao JOIN payment_attempts pa ON pa.id=ao.attempt_id WHERE ao.order_id=? AND pa.status IN ('pending','approved','review_required') LIMIT 1");if(inFlight.get(o.id)||conflictingPaymentAttempts(db,[o]).length)return res.status(409).json({error:'Payment is already in progress or requires reconciliation'});db.transaction(()=>{if(o.kind==='course'){grantGuruTerms(db,o.user_id,o.item_id,o.plan,o.id);db.prepare('INSERT INTO enrollments(user_id,course_id,tier) VALUES(?,?,?) ON CONFLICT(user_id,course_id) DO UPDATE SET tier=CASE WHEN excluded.tier=\'guru\' THEN \'guru\' ELSE enrollments.tier END').run(o.user_id,o.item_id,o.plan==='guru'?'guru':'self')}else if(o.kind==='bundle'){const components=db.prepare('SELECT lesson_id FROM bundle_lessons WHERE bundle_id=?').all(o.item_id);if(!components.length)throw Error('Bundle has no lessons');for(const lesson of components)db.prepare('INSERT OR IGNORE INTO lesson_access(user_id,lesson_id) VALUES(?,?)').run(o.user_id,lesson.lesson_id)}else if(o.kind==='lesson'){db.prepare('INSERT OR IGNORE INTO lesson_access(user_id,lesson_id) VALUES(?,?)').run(o.user_id,o.item_id)}else throw Error('Unknown order type');db.prepare("UPDATE orders SET status='approved' WHERE id=?").run(o.id)})();const buyer=db.prepare('SELECT email FROM users WHERE id=?').get(o.user_id);if(buyer)mail.notify(buyer.email,'order:approved:'+o.id,'Legwork · Your course access is ready','Your order #'+o.id+' is approved. Open your Legwork student account to start learning.');res.json({ok:true})});
+app.post('/api/admin/orders/:id/approve',auth,admin,(req,res)=>{const o=db.prepare('SELECT * FROM orders WHERE id=?').get(req.params.id);if(!o||o.status!=='pending')return res.status(409).json({error:'Not pending'});if(o.kind==='mentorship')return res.status(409).json({error:'Verify mentorship payments in the mentor review queue, not through course order approval'});if(unavailablePendingOrder(db,o))return res.status(409).json({error:'This order is no longer eligible. Reconcile the original payment before granting access.'});const inFlight=db.prepare("SELECT 1 FROM payment_attempt_orders ao JOIN payment_attempts pa ON pa.id=ao.attempt_id WHERE ao.order_id=? AND pa.status IN ('pending','approved','review_required') LIMIT 1");if(inFlight.get(o.id)||conflictingPaymentAttempts(db,[o]).length)return res.status(409).json({error:'Payment is already in progress or requires reconciliation'});db.transaction(()=>{if(o.kind==='course'){grantGuruTerms(db,o.user_id,o.item_id,o.plan,o.id);db.prepare('INSERT INTO enrollments(user_id,course_id,tier,granted_at,manual_grant) VALUES(?,?,?,?,0) ON CONFLICT(user_id,course_id) DO UPDATE SET tier=CASE WHEN excluded.tier=\'guru\' THEN \'guru\' ELSE enrollments.tier END,manual_grant=0').run(o.user_id,o.item_id,o.plan==='guru'?'guru':'self',Date.now())}else if(o.kind==='bundle'){const components=db.prepare('SELECT lesson_id FROM bundle_lessons WHERE bundle_id=?').all(o.item_id);if(!components.length)throw Error('Bundle has no lessons');for(const lesson of components)db.prepare('INSERT OR IGNORE INTO lesson_access(user_id,lesson_id) VALUES(?,?)').run(o.user_id,lesson.lesson_id)}else if(o.kind==='lesson'){db.prepare('INSERT OR IGNORE INTO lesson_access(user_id,lesson_id) VALUES(?,?)').run(o.user_id,o.item_id)}else throw Error('Unknown order type');db.prepare("UPDATE orders SET status='approved' WHERE id=?").run(o.id)})();const buyer=db.prepare('SELECT email FROM users WHERE id=?').get(o.user_id);if(buyer)mail.notify(buyer.email,'order:approved:'+o.id,'Legwork · Your course access is ready','Your order #'+o.id+' is approved. Open your Legwork student account to start learning.');res.json({ok:true})});
 app.post('/api/admin/courses',auth,admin,(req,res)=>{
  const body=req.body||{},title=cleanText(body.title,120),slug=cleanText(body.slug,80).toLowerCase();
  const price=Number(body.price),guruPrice=body.guru_price===undefined?36000:Number(body.guru_price);
@@ -611,7 +615,7 @@ initReferrals(db);registerReferralRoutes(app,db,{auth,admin,mail});
 initGuruTerms(db);registerGuruTermsRoutes(app,db,{auth,admin});
 initRewards(db);registerRewardsRoutes(app,db,{auth,admin});
 registerStaffRoutes(app,db,{auth,admin,verifyPassword,mail,cleanText});
-registerSchoolManagement(app,db,{auth,admin});
+registerSchoolManagement(app,db,{auth,admin,mail,hashPassword});
  // Match common catalog and private account query patterns without changing data.
  db.exec([
   'CREATE INDEX IF NOT EXISTS lessons_course_public_order_idx ON lessons(course_id,published,sort_order,id)',
