@@ -141,3 +141,8 @@ P01–P06 final audit green, including homework and security integration. P07 CI
 - Free lesson login and registration name the selected class and state that no payment is required. Password reset has independent reveal controls, a back-to-login link and clears stale errors on edit. No new entitlements, pricing, payment or email features. Full acceptance remains subject to CI and deployed checks.
 
 - Follow-up to C03/C09: comparison table shows current catalog prices alongside existing features; the pricing introduction explains the common library and Guru difference, and both purchase choices specify their actual plan. The prior branch run (47917136256) failed four old browser assertions expecting the former watch label and focus; updated these to verify the new guest sign-in label and primary purchase focus. Added a comparison regression test. Full verification remains pending.
+
+### A02 / C07 existing account hierarchy (candidate)
+
+- The student overview prioritizes continuation, actual next steps and library access before practice planning, local activity and history. Existing payment actions remain intact; free-only students get a direct library action instead of a misleading empty-library message. Mobile section spacing is reduced.
+- Missing homework feedback or achievement APIs are shown as temporarily unavailable, not zero/empty results. Account tab focus and horizontal position are restored through loading and final render; the current tab remains visible on narrow screens. Existing account-performance test extended. No new backend, features, access or pricing changes. Pending full browser verification.
