@@ -353,3 +353,39 @@ body.is-admin-workspace{--studio-bg:var(--workspace-canvas);--studio-surface:var
 
 .studio-loading-head{display:flex;align-items:center;justify-content:space-between;min-height:54px;padding:0 8px;border-bottom:1px solid var(--border);background:var(--surface);font:800 19px/1 var(--font-body);letter-spacing:-.04em}.studio-loading-head>div{display:flex;gap:12px;align-items:center}.studio-loading-head i{display:block;width:28px;height:28px;border-radius:50%;background:var(--workspace-canvas)}
 @media(max-width:850px){.studio-initial{max-width:none;padding:0}.studio-initial>.route-skeleton{padding:16px}.studio-loading-head{height:calc(var(--mobile-header) + env(safe-area-inset-top,0px));padding-top:env(safe-area-inset-top,0px)}}
+
+/* Shared workspace navigation: seven primary destinations, contextual views. */
+.studio-space-tabs{display:flex;align-items:center;gap:4px;max-width:100%;min-width:0;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--studio-border);margin:0 0 20px;padding:0 0 2px}
+.studio-space-tabs::-webkit-scrollbar{display:none}
+.studio-space-tabs>button{flex:0 0 auto;min-height:44px;padding:10px 14px;border:0;border-radius:0;border-bottom:2px solid transparent;background:transparent;color:var(--studio-muted);font:500 13px/1.35 var(--font-body,Arial);white-space:nowrap;cursor:pointer}
+.studio-space-tabs>button:hover{color:var(--studio-text);background:var(--studio-bg)}
+.studio-space-tabs>button[aria-current="page"]{color:var(--studio-red);font-weight:650;border-bottom-color:var(--studio-red)}
+.studio-space-tabs>button:focus-visible{outline:2px solid var(--studio-red);outline-offset:-3px}
+#studio-courses:has(>[data-course-workspace]:not([hidden]))>.studio-space-tabs{display:none}
+.studio-settings-tabs{margin-bottom:18px}
+@media(max-width:850px){.studio-space-tabs{gap:0;margin-bottom:14px}.studio-space-tabs>button{padding-inline:11px}}
+
+/* Secondary tools stay reachable without occupying the main catalog canvas. */
+.studio-catalog-optional{margin:12px 0;border:1px solid var(--studio-border);border-radius:8px;background:var(--studio-surface);min-width:0}
+.studio-catalog-optional>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:10px 14px;list-style:none;cursor:pointer;font:600 14px/1.35 var(--font-body,Arial);color:var(--studio-text)}
+.studio-catalog-optional>summary::-webkit-details-marker{display:none}
+.studio-catalog-optional>summary::after{content:"";width:7px;height:7px;flex:none;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:rotate(45deg);margin-right:4px}
+.studio-catalog-optional[open]>summary::after{transform:rotate(225deg)}
+.studio-catalog-optional[open]>summary{border-bottom:1px solid var(--studio-border)}
+.studio-catalog-optional>:not(summary){margin:12px;min-width:0}
+.studio-catalog-optional>summary:focus-visible{outline:2px solid var(--studio-red);outline-offset:-3px}
+.studio-catalog-optional .admin-bulk-panel,.studio-catalog-optional .admin-content-readiness{border:0;background:transparent;box-shadow:none;padding:0}
+.admin-workspace #adminMount .admin-studio-group>h3.studio-lesson-editor-anchor{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;margin:0;padding:0;border:0}
+.studio-settings-content>[data-settings-panel]>h3{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;margin:0}
+
+/* Compact list summaries and contextual private notes. */
+.studio-directory-v5 .studio-student-kpis{grid-template-columns:repeat(2,minmax(0,1fr));max-width:520px}
+.studio-directory-v5 .studio-student-kpis>div{min-height:68px;padding:10px 16px}
+.studio-commerce-kpis[data-metric-count="2"]{max-width:640px}
+.studio-profile-notes>summary{font:600 15px/1.4 var(--font-body,Arial);cursor:pointer;padding:10px 0}
+.studio-profile-notes[open]>summary{margin-bottom:10px}
+.studio-commerce-inline-total{margin:0 0 12px;font-size:13px;color:var(--studio-muted)}
+.studio-commerce-inline-total strong{color:var(--studio-text)}
+.studio-commerce-inline-total small{display:block;font-size:11px}
+.studio-bundle-item{align-content:center;gap:8px 12px}
+.studio-commerce-table td>small{display:block;margin-top:4px;color:var(--studio-muted);font-size:12px}

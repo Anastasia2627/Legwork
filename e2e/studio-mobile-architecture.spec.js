@@ -23,9 +23,10 @@ test('Studio mobile headers and route shell geometry at supported widths',async(
   }
  }
 });
-test('Payment filter sheet preserves real controls and three-metric layout',async({page})=>{
+test('Payment filter sheet preserves real controls and compact metric layout',async({page})=>{
  await fixture(page);await page.setViewportSize({width:390,height:844});await page.goto('/#/admin/payments');
- const view=page.locator('#studioPaymentHeading.studio-commerce');await expect(view.locator('.studio-commerce-kpis[data-metric-count="3"]>div')).toHaveCount(3);
+ const view=page.locator('#studioPaymentHeading.studio-commerce');await expect(view.locator('.studio-commerce-kpis[data-metric-count="2"]>div')).toHaveCount(2);
+ await expect(view.locator('.studio-commerce-pager')).toHaveCount(0);
  const filter=view.locator('.studio-filter-trigger');await expect(filter).toBeVisible();await filter.click();
  const sheet=view.locator('.studio-filter-sheet');await expect(sheet).toBeVisible();await sheet.locator('select[name=sort]').selectOption('oldest');await sheet.locator('.studio-filter-done').click();
  await expect(sheet).toBeHidden();await filter.click();await expect(sheet.locator('select[name=sort]')).toHaveValue('oldest');await sheet.locator('.studio-filter-close').click();
@@ -41,5 +42,46 @@ test('Account menu rows never overlap and owner returns to Studio without signin
   if(width===390)await page.screenshot({path:info.outputPath('studio-account-menu-390.png'),animations:'disabled'});
   await page.keyboard.press('Escape');await expect(menu).not.toHaveAttribute('open','');
  }
- await summary.click();await menu.locator('.studio-website-link').click();await expect(page).toHaveURL(/#\/$/);await expect(page.locator('#accountLink')).toHaveAttribute('href','#/admin/overview');await page.locator('#accountLink').click();await expect(page.locator('.studio-topbar')).toBeVisible();
+ await expect(page.locator('.studio-website-shortcut')).toBeVisible();await page.locator('.studio-website-shortcut').click();await expect(page).toHaveURL(/#\/$/);await expect(page.locator('#accountLink')).toHaveAttribute('href','#/admin/overview');await page.locator('#accountLink').click();await expect(page.locator('.studio-topbar')).toBeVisible();
+});
+
+test('Seven primary workspaces retain old deep links and contextual views',async({page},info)=>{
+ await fixture(page);await page.setViewportSize({width:1440,height:900});await page.goto('/#/admin/overview');
+ const nav=page.locator('.studio-nav-items');
+ await expect(nav.locator(':scope > button[data-studio-tab]')).toHaveCount(7);
+ await expect(nav.locator('.studio-nav-family')).toHaveCount(0);
+ await nav.locator('[data-studio-tab="courses"]').click();
+ await expect(page.locator('#studio-courses')).toBeVisible();
+ await page.locator('#studio-courses [data-studio-view="school"]').click();
+ await expect(page.locator('#studio-school')).toBeVisible();
+ await expect(nav.locator('[data-studio-tab="courses"]')).toHaveAttribute('aria-current','page');
+ await page.locator('#studio-school [data-studio-view="bundles"]').click();
+ await expect(page).toHaveURL(/#\/admin\/bundles$/);
+ await page.goto('/#/admin/payments');await expect(page.locator('#studio-payments')).toBeVisible();
+ await expect(nav.locator('[data-studio-tab="business"]')).toHaveAttribute('aria-current','page');
+ await nav.locator('[data-studio-tab="system"]').click();
+ await expect(page.locator('#studio-system .studio-settings-tabs')).toBeVisible();
+ await page.locator('#studio-system [data-settings-tab="security"]').click();
+ await expect(page.locator('#settings-panel-security')).toBeVisible();
+ await page.setViewportSize({width:390,height:844});await page.locator('.studio-mobile-nav-toggle').click();
+ await expect(nav).toBeVisible();await expect(nav.locator(':scope > button[data-studio-tab]')).toHaveCount(7);
+ await page.screenshot({path:info.outputPath('studio-seven-workspaces-390.png'),animations:'disabled'});
+ await nav.locator('[data-studio-tab="students"]').click();
+ await expect(page.locator('#studio-students')).toBeVisible();
+ await expect(page.locator('#studio-students .studio-space-tabs > button')).toHaveCount(4);
+});
+
+test('Catalog keeps secondary lesson tools collapsed until needed',async({page})=>{
+ await fixture(page);await page.goto('/#/admin/school');
+ const section=page.locator('#studio-school');
+ await expect(section).toBeVisible();
+ const bulk=section.locator('.studio-bulk-tools');
+ await expect(bulk).toHaveCount(1);
+ await expect(bulk).not.toHaveAttribute('open','');
+ await expect(bulk.locator('#adminLessonBulkForm')).toBeHidden();
+ await bulk.locator('summary').click();
+ await expect(bulk.locator('#adminLessonBulkForm')).toBeVisible();
+ await page.goto('/#/admin/courses');
+ await expect(page.locator('#studio-courses #adminCourseEditor')).toHaveCount(1);
+ await expect(page.locator('#studio-courses [data-course-view]')).toHaveCount(0);
 });

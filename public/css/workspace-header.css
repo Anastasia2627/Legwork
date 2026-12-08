@@ -1,5 +1,8 @@
-/* Shared mobile header contract: public, classroom, cabinet and Studio. */
-.shared-header{background:var(--surface);border-bottom:1px solid var(--border);box-shadow:none}
+/* Shared header contract: public, classroom, cabinet and Studio. */
+.shared-header{background:var(--surface);border-bottom:1px solid var(--border);box-shadow:none;font-family:var(--font-body);color:var(--text-primary)}
+.shared-header :is(.shared-header-action,.studio-website-shortcut){border-radius:var(--radius-control)}
+.shared-header .studio-website-shortcut{display:grid;place-items:center;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;color:var(--text-primary);background:transparent;border:0}
+.shared-header .studio-website-shortcut:hover{background:var(--workspace-canvas)}
 .shared-header-brand{flex:1;min-width:0;display:flex;align-items:center}.shared-header-brand .logo{font:800 19px/1 var(--font-logo);white-space:nowrap;color:var(--text-primary);letter-spacing:-.015em}
 .shared-header-context{min-width:0;flex:1;color:var(--text-readable);font:500 13px/1.3 var(--font-body);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .shared-header-actions{display:flex;align-items:center;gap:4px;margin-left:auto;flex:none}
@@ -14,6 +17,8 @@
  .shared-header.student-topbar{position:sticky;top:0;z-index:30}
  .shared-header .shared-header-actions{gap:0}
  .shared-header .studio-breadcrumb{display:none}
+ .header.shared-header nav.open{top:100%}
+ .shared-header .studio-website-shortcut{flex:0 0 44px}
  .shared-header .studio-top-actions{gap:0}
  .shared-header .studio-top-actions>a,.shared-header .studio-top-actions>button,.shared-header .studio-search>summary{border:0;min-width:44px;min-height:44px;background:transparent}
 }

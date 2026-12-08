@@ -19,16 +19,19 @@ a,button,input,select,textarea{-webkit-tap-highlight-color:transparent}
 .header .actions{gap:clamp(10px,1.4vw,20px);font:700 12px/1.4 var(--font-body)}
 .header .icon-btn,.header .tiny-link{font-size:12px;white-space:nowrap}
 .header .icon-btn{min-height:40px}
-.btn,.header .btn{min-height:44px;border-radius:var(--radius);padding:12px 21px;font:700 14px/1.2 var(--font-body);letter-spacing:0;transition:background-color var(--motion-fast),border-color var(--motion-fast),color var(--motion-fast);box-shadow:none;text-align:center}
+.btn,.header .btn{min-height:44px;border-radius:var(--radius);padding:12px 21px;font:600 14px/1.3 var(--font-body);letter-spacing:0;text-transform:none;transition:background-color var(--motion-fast),border-color var(--motion-fast),color var(--motion-fast);box-shadow:none;text-align:center}
 .btn:hover{transform:none}
 .btn-red{background:var(--red);border-color:var(--red);color:#fff}.btn-red:hover{background:var(--brand-hover);border-color:var(--brand-hover)}
-.btn-dark{background:var(--ink);border-color:var(--ink);color:#fff}.btn-dark:hover{background:#3b3639}
+.btn-dark{background:var(--ink);border-color:var(--ink);color:#fff}.btn-dark:hover{background:#393A3E;border-color:#393A3E}
 .btn-outline{background:var(--surface);color:var(--ink);border-color:var(--control-border)}.btn-outline:hover{border-color:var(--ink)}
 .section{padding:clamp(60px,7vw,106px) max(24px,6vw)}
 .section-inner,.ref-wrap{max-width:var(--container);width:100%;margin:0 auto;min-width:0}
 .muted-section{background:var(--soft)}
 .section .eyebrow{margin-bottom:16px}
 .field,input,select,textarea{font-family:var(--font-body)}
+.field,.form :is(input,select,textarea):not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=range]){border-radius:var(--radius-control)}
+.btn:disabled,.btn[aria-disabled=true]{opacity:.5;cursor:not-allowed}
+.form label{color:var(--text-primary)}
 .card{border:1px solid var(--border);border-radius:var(--radius);box-shadow:none;background:#fff;overflow:hidden}
 .card:hover{transform:none;box-shadow:none}
 .card-body{padding:18px}
