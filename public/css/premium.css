@@ -230,7 +230,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .shop-category-links a:hover{background:#35302c}
 .shop-direction-title h2{font:400 clamp(35px,3.7vw,51px)/1 var(--font-display);letter-spacing:-.04em;text-transform:none}
 .shop-lesson-rail .card,.shop-results-grid .card{border-color:var(--border);border-radius:2px}
-.shop-lesson-rail .lesson-cover,.shop-results-grid .lesson-cover{aspect-ratio:4/3;background:#e8ded7}
+/* Catalog cover proportions are owned by pages/shop.css. */
 .shop-lesson-rail .lesson-card:nth-child(3n+2) .lesson-cover:not(.has-image),.shop-results-grid .lesson-card:nth-child(3n+2) .lesson-cover:not(.has-image){background:#d9cac1}
 .shop-lesson-rail .lesson-card:nth-child(3n+3) .lesson-cover:not(.has-image),.shop-results-grid .lesson-card:nth-child(3n+3) .lesson-cover:not(.has-image){background:#e6d9d3}
 .shop-bundle-rail .bundle-card,.shop-results-grid .bundle-card{background:#f1ebe5;border-radius:2px}

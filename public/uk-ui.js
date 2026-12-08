@@ -844,3 +844,16 @@ Object.assign(ukUI,{
   "Unable to load Admin Studio": "Не вдалося завантажити Admin Studio",
   "Unable to load account": "Не вдалося завантажити кабінет"
 });
+
+Object.assign(ukUI,{
+  "Quick preview": "Попередній перегляд",
+  "Class overview": "Огляд уроку",
+  "View ": "Переглянути ",
+  "Course not available": "Курс недоступний",
+  "Current individual prices": "Поточні ціни окремих уроків",
+  "Included classes": "Уроки в пакеті",
+  "BUILD YOUR PRACTICE": "РОЗВИВАЙТЕ СВОЮ ПРАКТИКУ",
+  "Explore more classes": "Переглянути інші уроки",
+  "Add lesson to bag": "Додати урок до кошика",
+  "All included classes become available in your account after payment is confirmed.": "Усі уроки пакета стануть доступними у вашому кабінеті після підтвердження оплати."
+});

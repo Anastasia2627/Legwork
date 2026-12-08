@@ -345,3 +345,13 @@ form[aria-busy="true"] button:disabled,button[aria-busy="true"]{cursor:progress}
  .ui-confirm-dialog .btn{min-height:44px}
  .ui-confirm-dialog footer{flex-wrap:wrap}
 }
+
+@media(max-width:760px){
+ .shop-filter-option{min-height:44px}
+ .shop-results-grid .lesson-card .practice-save.student-save-icon,.shop-lesson-rail .lesson-card .practice-save.student-save-icon{width:44px;min-width:44px;min-height:44px}
+ .shop-results-grid .lesson-card .row,.shop-lesson-rail .lesson-card .row{gap:8px}
+ .lesson-detail-purchase h1{font-size:clamp(25px,7vw,32px);line-height:1.2}
+ .lesson-detail-purchase .price{font-variant-numeric:tabular-nums}
+ .lesson-detail-purchase .btn{min-height:44px}
+ .bundle-detail-lesson{min-height:56px}
+}
