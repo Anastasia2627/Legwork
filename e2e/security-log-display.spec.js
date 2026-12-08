@@ -10,6 +10,9 @@ test('Security activity is visible to school administrators without displaying s
  await page.locator('[data-studio-tab="system"]').click();
  await page.locator('[data-settings-tab="security"]').click();
  const section=page.locator('.admin-security-section');
+ await expect(section).toBeAttached();
+ const advanced=page.locator('[data-settings-panel=security] .studio-settings-advanced');
+ if(!await advanced.evaluate(el=>el.open))await advanced.locator(':scope > summary').click();
  await expect(section).toBeVisible();
  await expect(section).toContainText('Security activity');
  await expect(section.locator('.studio-security-table tbody tr').first()).toBeVisible();
