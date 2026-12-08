@@ -188,3 +188,13 @@ body:has(.home-hero)>#app{overflow-x:clip}
  #app .home-recognition .home-proof-grid{grid-template-columns:minmax(0,1fr)}
  #app .home-recognition .home-experience-list li{grid-template-columns:minmax(0,1fr)}
 }
+
+/* The upcoming course marks must scale with their actual cards, not the page. */
+#app .home-upcoming-list{min-width:0;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(7px,2vw,12px)}
+#app .home-upcoming-item{min-width:0;padding:clamp(6px,2vw,12px);overflow:clip}
+#app .home-upcoming-item .legwork-lockup{width:min(100%,108px);min-width:0;grid-template-columns:minmax(0,1fr);container-type:inline-size}
+#app .home-upcoming-item .legwork-lockup>span{min-width:0}
+#app .home-upcoming-item .lockup-legwork{font-size:16px;font-size:21cqi}
+#app .home-upcoming-item .course-color-heels .lockup-legwork{font-size:10px;font-size:12cqi}
+#app .home-upcoming-item .lockup-like{font-size:17px;font-size:22cqi}
+#app .home-upcoming-item .lockup-boss{font-size:21px;font-size:30cqi}

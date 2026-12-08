@@ -59,3 +59,28 @@ test('Source championship history is visible and keyboard tabs move focus',async
  await expect(page.locator('[data-showtab="judging"]')).toBeFocused();
  await expect(page.locator('#showsPanel')).toContainText('International Pole Convention');
 });
+
+test('Opening upcoming courses keeps their lettering and the page inside the mobile viewport',async({page})=>{
+ await page.goto('/#/');
+ const upcoming=page.locator('.home-upcoming');
+ await expect(upcoming).toBeVisible();
+ const summary=upcoming.locator('summary');
+ if(!(await upcoming.evaluate(el=>el.open)))await summary.click();
+ const marks=upcoming.locator('.home-upcoming-item .legwork-lockup');
+ await expect(marks).toHaveCount(3);
+ await page.evaluate(()=>document.fonts.ready);
+ for(const width of [320,360,390,430]){
+  await page.setViewportSize({width,height:844});
+  const fit=await marks.evaluateAll(els=>els.every(el=>{
+   const box=el.getBoundingClientRect();
+   return [...el.children].every(line=>{
+    const range=document.createRange();range.selectNodeContents(line);
+    const ink=range.getBoundingClientRect();
+    return ink.left>=box.left-1&&ink.right<=box.right+1;
+   });
+  }));
+  expect(fit,'artwork at '+width+'px').toBe(true);
+  const scroll=await page.evaluate(()=>{window.scrollTo({left:1000,top:scrollY,behavior:'instant'});return {x:scrollX,width:document.documentElement.scrollWidth}});
+  expect(scroll.x).toBe(0);expect(scroll.width).toBeLessThanOrEqual(width+1);
+ }
+});
