@@ -70,6 +70,7 @@ test('Owner tool finder and promo search retain draft forms and suppress duplica
   const url=new URL(route.request().url()),path=url.pathname,method=route.request().method();
   if(path==='/api/admin/promos'&&method==='GET'){const q=(url.searchParams.get('q')||'').toUpperCase(),promos=codes.filter(p=>p.code.includes(q));return route.fulfill({json:{promos,total:promos.length,has_more:false,offset:0}})}
   if(path==='/api/admin/promos'&&method==='POST'){creates++;await gate;return route.fulfill({status:201,json:{id:3,enabled:false}})}
+  if(path==='/api/admin/studio-overview')return route.fulfill({json:{currency:'UAH',current:{revenue:0,students:1234,orders:101,completion:null},previous:{revenue:0,orders:0},series:[],products:[],recent:[]}});
   if(path==='/api/admin/attention')return route.fulfill({json:{checked_at:new Date().toISOString(),items:['payment_review','orders_pending','homework_pending','homework_reviewed','mentorship_paid','payment_cases','privacy_requests','mail_failed'].map(code=>({code,count:code==='orders_pending'?101:0}))}});
   const data={'/api/me':{user:{id:900,role:'admin',name:'Owner'}},'/api/courses':{courses:[]},'/api/lessons':{lessons:[]},'/api/bundles':{bundles:[]},'/api/content':{},'/api/media':{assets:{}},'/api/admin/overview':{counts:{users:1234,pending_orders:101,paid_mentorships:0},users:[],orders:[],mentorships:[],courses:[],lessons:[]}};
   return Object.hasOwn(data,path)?route.fulfill({json:data[path]}):route.fulfill({status:503,json:{error:'Unavailable in isolated UI fixture'}});
@@ -78,7 +79,7 @@ test('Owner tool finder and promo search retain draft forms and suppress duplica
  const promo=page.locator('#studio-marketing .admin-school-tools').filter({has:page.locator('[data-promos]')});
  await expect(promo.locator('[data-promos]')).toContainText('PRIVATE10');
  await expect(promo.locator('[data-promos]')).toContainText('Private account #123');
- await expect(page.locator('.studio-kpi').filter({hasText:'Registered profiles'})).toContainText('1234');
+ await expect(page.locator('.studio-kpi[data-metric="students"]')).toContainText('1234');
  await expect(page.locator('#studio-overview')).toBeVisible();
  await expect(page.locator('#studioAttention')).toContainText('101');
  await expect(page.locator('.studio-attention-toggle')).toContainText('Attention · 1');

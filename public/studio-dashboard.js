@@ -66,10 +66,10 @@ export function mountDashboard(view,{api,t,esc,lang,user,root,isCurrent}){
  function range(){const today=dayKey(Date.now()),end=stamp(today),period=$('.dashboard-period').value,custom=$('.dashboard-custom');if(period==='custom')return {start:custom.elements.start.value,end:custom.elements.end.value};return {start:period==='month'?today.slice(0,7)+'-01':dayKey(end-(period==='today'?0:Number(period)-1)*DAY),end:today}}
  function render(){renderMetrics();renderChart();renderProducts();renderOrders()}
  async function load(){
-  const r=range(),version=++seq,feedback=$('.dashboard-feedback');if(!r.start||!r.end)return;
+  const r=range(),feedback=$('.dashboard-feedback');if(!r.start||!r.end)return;const version=++seq;
   box.setAttribute('aria-busy','true');feedback.hidden=false;feedback.textContent=t('Loading report…','Cargando informe…');
   try{const result=await api('/admin/studio-overview?'+new URLSearchParams(r));if(!current()||version!==seq)return;if(result.currency!=='UAH'||!result.current||!Array.isArray(result.series)||!Array.isArray(result.products)||!Array.isArray(result.recent))throw Error('Invalid report');data=result;render();feedback.hidden=true}
-  catch{if(current()&&version===seq){feedback.textContent=data?t('Report unavailable. Showing previous results.','Informe no disponible. Se muestran los datos anteriores.'):t('Report unavailable.','Informe no disponible.');const retry=document.createElement('button');retry.type='button';retry.className='dashboard-link';retry.textContent=t('Try again','Reintentar');retry.onclick=load;feedback.append(retry)}}
+  catch{if(current()&&version===seq){feedback.textContent=data?t('Report unavailable. Showing previous results.','Informe no disponible. Se muestran los datos anteriores.')+(data.range?' ('+data.range.start+' – '+data.range.end+')':''):t('Report unavailable.','Informe no disponible.');const retry=document.createElement('button');retry.type='button';retry.className='dashboard-link';retry.textContent=t('Try again','Reintentar');retry.onclick=load;feedback.append(retry)}}
   finally{if(current()&&version===seq)box.removeAttribute('aria-busy')}
  }
  const custom=$('.dashboard-custom'),today=dayKey(Date.now());custom.elements.start.max=today;custom.elements.end.max=today;custom.elements.start.value=dayKey(stamp(today)-29*DAY);custom.elements.end.value=today;
