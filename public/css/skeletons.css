@@ -1,0 +1,30 @@
+/* Loading placeholders share the actual surface rhythm. Decorative shapes are not controls. */
+.route-skeleton{--sk-base:#e9e9ec;--sk-glow:#f6f6f8;max-width:1240px;margin:0 auto;padding:28px 24px 48px;min-width:0;width:100%;min-height:42vh;box-sizing:border-box}
+.route-skeleton .sk-content,.route-skeleton .sk-stack,.route-skeleton .sk-form{display:grid;gap:12px;min-width:0}
+.route-skeleton .sk-content{gap:20px}
+.route-skeleton i{display:block;min-width:0;border-radius:6px;background:linear-gradient(100deg,var(--sk-base) 25%,var(--sk-glow) 48%,var(--sk-base) 70%);background-size:240% 100%;animation:legwork-shimmer 1.55s ease-in-out infinite}
+@keyframes legwork-shimmer{0%{background-position:100% 0}100%{background-position:-100% 0}}
+.route-skeleton .sk-line{height:12px}.route-skeleton .sk-full{width:100%}.route-skeleton .sk-medium{width:66%}.route-skeleton .sk-short{width:40%}
+.route-skeleton .sk-title{height:30px;width:min(270px,70%)}
+.route-skeleton .sk-square{width:44px;height:44px;flex:none}
+.route-skeleton .sk-control{height:44px;width:100%}.route-skeleton .sk-button{width:min(180px,100%)}
+.route-skeleton .sk-media{width:100%;aspect-ratio:16/9}.route-skeleton .sk-hero{width:100%;aspect-ratio:2/1}
+.route-skeleton .sk-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.route-skeleton .sk-tile{display:grid;gap:9px;min-width:0}
+.route-skeleton .sk-tile-actions,.route-skeleton .sk-toolbar{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.route-skeleton .sk-detail,.route-skeleton .sk-study{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:start;gap:24px}
+.route-skeleton .sk-study>div,.route-skeleton .sk-home{display:grid;gap:16px;min-width:0}
+.route-skeleton .sk-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.route-skeleton .sk-metric{min-width:0;display:grid;gap:10px;padding:12px;background:var(--surface);border:1px solid var(--border);border-radius:8px}
+.route-skeleton .sk-chart{height:200px;width:100%}
+.route-skeleton .sk-rows{display:grid;gap:12px;min-width:0}.route-skeleton .sk-row{display:flex;align-items:center;gap:12px;padding:8px 0;min-width:0}.route-skeleton .sk-row>.sk-stack{flex:1;gap:8px}
+.route-skeleton .sk-medal{width:56px;height:56px;border-radius:50%}
+.route-skeleton .sk-form{max-width:420px;width:100%;margin:0 auto}
+.route-skeleton.sk-layout-auth,.route-skeleton.sk-layout-status{max-width:480px;padding-top:48px}
+.route-skeleton.sk-layout-policy{max-width:760px}
+.route-skeleton .sk-status{display:grid;gap:16px;justify-items:center}.route-skeleton .sk-status>.sk-stack{width:100%}
+.cabinet-main>.route-skeleton,.studio-initial>.route-skeleton,.commerce-checkout>.route-skeleton,.route-skeleton.sk-layout-panel{padding:8px 0 16px;min-height:0}
+.route-skeleton.sk-layout-panel .sk-row{padding:0}
+.route-skeleton.sk-layout-panel .sk-square{width:36px;height:36px}
+@media(max-width:760px){.route-skeleton{padding:20px var(--mobile-gutter,16px) 32px}.route-skeleton .sk-content{gap:16px}.route-skeleton .sk-grid,.route-skeleton .sk-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.route-skeleton .sk-detail,.route-skeleton .sk-study{grid-template-columns:minmax(0,1fr);gap:16px}.route-skeleton .sk-study aside{display:none}.route-skeleton .sk-title{height:26px}.route-skeleton .sk-hero{aspect-ratio:4/3}}
+@media(prefers-reduced-motion:reduce){.route-skeleton i{animation:none;background:var(--sk-base)}}

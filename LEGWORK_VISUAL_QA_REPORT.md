@@ -18,3 +18,6 @@ Removed equipment from the compact product card (Any support is an equipment fie
 
 ## Batch 5 — public catalog chrome
 Removed the public owner editing strip. Admin account opens Studio directly. Removed literal plus prefixes where shared icon rendering supplies the glyph. Consolidated the catalog header, search/filter, free-class category, sort/view, finder, and profile icon. Catalog promotional hero media is no longer displayed on this compact page. Existing filters and draft creation remain available. Production visual verification pending.
+
+## Batch 6 — route loading and clean public chrome
+The global layout no longer mounts any public editing toolbar (verified source); a defensive CSS rule hides legacy cached toolbar markup. Added a shared animated skeleton system for initial load and asynchronous route transitions, including route-specific study, account tabs, Studio, catalog, course, product, auth, checkout, policy, and status shapes. Synchronous cached navigation renders immediately. Existing role checks, payment actions, editor guards and data requests are unchanged. Reduced-motion users receive static shapes. Tests cover pending initial data across route families and removal after completion. Actual browser/production verification pending.

@@ -1,0 +1,55 @@
+// Reusable route-specific loading shapes. No timers, simulated progress or private data.
+const line=(size='medium')=>'<i class="sk-line sk-'+size+'"></i>';
+const lines=(count=3)=>'<div class="sk-stack">'+Array.from({length:count},(_,i)=>line(i===count-1?'short':'full')).join('')+'</div>';
+const tile=()=>'<div class="sk-tile"><i class="sk-media"></i>'+line('full')+line('short')+'<div class="sk-tile-actions">'+line('short')+'<i class="sk-square"></i></div></div>';
+const rows=(n=4)=>'<div class="sk-rows">'+Array.from({length:n},()=>'<div class="sk-row"><i class="sk-square"></i>'+lines(2)+'</div>').join('')+'</div>';
+const title=()=>'<i class="sk-title"></i>';
+const form=()=>'<div class="sk-form">'+title()+line('short')+Array.from({length:3},()=>'<div class="sk-stack">'+line('short')+'<i class="sk-control"></i></div>').join('')+'<i class="sk-control sk-button"></i></div>';
+const grid=()=>'<div class="sk-grid">'+Array.from({length:6},tile).join('')+'</div>';
+const detail=()=>'<div class="sk-detail"><i class="sk-media"></i><div class="sk-stack">'+title()+line('medium')+lines(4)+'<i class="sk-control sk-button"></i></div></div>';
+const dashboard=()=>title()+'<div class="sk-metrics">'+Array.from({length:4},()=>'<div class="sk-metric">'+line('short')+title()+'</div>').join('')+'</div><div class="sk-detail"><i class="sk-chart"></i>'+rows(3)+'</div>'+rows(3);
+const shapes={
+ home:()=>'<div class="sk-home">'+title()+title()+lines(2)+'<i class="sk-control sk-button"></i><i class="sk-hero"></i></div>',
+ catalog:()=>title()+'<div class="sk-toolbar"><i class="sk-control"></i><i class="sk-square"></i></div>'+grid(),
+ courses:()=>title()+grid(),
+ course:()=>detail()+'<div class="sk-metrics">'+Array.from({length:2},()=>'<div class="sk-metric">'+title()+lines(3)+'<i class="sk-control"></i></div>').join('')+'</div>',
+ product:detail,
+ mentorship:()=>detail()+form(),
+ auth:form,
+ policy:()=>title()+lines(7)+lines(6),
+ study:()=>'<div class="sk-study"><div>'+title()+'<i class="sk-media"></i><div class="sk-toolbar">'+line('medium')+line('short')+'</div>'+lines(3)+'</div><aside>'+rows(5)+'</aside></div>',
+ checkout:()=>title()+'<div class="sk-detail">'+form()+rows(4)+'</div>',
+ status:()=>'<div class="sk-status"><i class="sk-square"></i>'+title()+lines(3)+'</div>',
+ overview:dashboard,
+ lessons:()=>title()+'<div class="sk-toolbar"><i class="sk-control"></i><i class="sk-square"></i></div>'+grid(),
+ achievements:()=>title()+'<div class="sk-metrics">'+Array.from({length:6},()=>'<div class="sk-metric"><i class="sk-medal"></i>'+line('medium')+'</div>').join('')+'</div>',
+ profile:()=>title()+form()+rows(3),
+ homework:()=>title()+rows(5),
+ reviews:()=>title()+rows(4),
+ orders:()=>title()+rows(5),
+ admin:dashboard,
+ table:()=>title()+rows(6),
+ panel:()=>rows(4)
+};
+export function skeletonKind(route,tab='overview'){
+ const path=String(route||'').split(/[?#]/)[0];
+ if(!path)return 'home';
+ if(path==='shop')return 'catalog';
+ if(path==='courses')return 'courses';
+ if(/^course(?:\/|$)/.test(path))return 'course';
+ if(/^(lesson|bundle)\//.test(path))return 'product';
+ if(/^mentorship/.test(path))return 'mentorship';
+ if(/^(login|register|forgot-password|reset-password)(?:\/|$)/.test(path))return 'auth';
+ if(/^policy\//.test(path))return 'policy';
+ if(/^study\//.test(path))return 'study';
+ if(path==='checkout')return 'checkout';
+ if(/^(payment|verify-email|verify-certificate|unsubscribe)\//.test(path))return 'status';
+ if(/^admin(?:\/|$)/.test(path))return path.endsWith('/overview')||path==='admin'?'admin':'table';
+ if(path==='account')return Object.hasOwn(shapes,tab)?tab:'overview';
+ return 'panel';
+}
+const safe=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+export function skeletonMarkup(kind,label){
+ const key=Object.hasOwn(shapes,kind)?kind:'panel';
+ return '<section class="route-skeleton sk-layout-'+key+'" data-skeleton="'+key+'" role="status" aria-label="'+safe(label)+'"><div class="sk-content" aria-hidden="true">'+shapes[key]()+'</div></section>';
+}

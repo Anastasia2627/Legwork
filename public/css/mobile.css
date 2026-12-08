@@ -435,3 +435,6 @@ form[aria-busy="true"] button:disabled,button[aria-busy="true"]{cursor:progress}
  .catalog-finder summary{min-height:40px}
 }
 @media(max-width:360px){.header .logo{font-size:14px}.header .logo span{display:block}.shop-catalog-tools{grid-template-columns:minmax(0,1fr) auto}.shop-catalog-tools .shop-view-toggle{grid-column:2;grid-row:2;justify-self:end}.shop-catalog-tools .shop-sort-label{grid-column:2;grid-row:1}.shop-catalog-tools .shop-catalog-count{grid-row:1/3}}
+
+/* The editor strip is retired. Guard against cached or legacy markup. */
+.page-edit-bar,.page-edit-actions{display:none!important}

@@ -2,7 +2,7 @@ import {defineConfig,devices} from '@playwright/test';
 import base from './playwright.config.js';
 export default defineConfig({
  ...base,
- testMatch:/\b(mobile-layout|studio-settings-reference|auth-network-recovery|action-icons|shop-completion|student-workspace-visual|study-save-recovery)\.spec\.js$/,
+ testMatch:/\b(route-skeletons|mobile-layout|studio-settings-reference|auth-network-recovery|action-icons|shop-completion|student-workspace-visual|study-save-recovery)\.spec\.js$/,
  projects:[
   {name:'android-chromium',use:{...devices['Pixel 7'],browserName:'chromium'}},
   {name:'iphone-webkit',use:{...devices['iPhone 13'],browserName:'webkit'}}
