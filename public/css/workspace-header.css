@@ -12,7 +12,7 @@
 @media(max-width:850px){
  .shared-header:not(.header),body:has(.home-hero) .header,.header.shared-header,.admin-workspace #adminMount>.studio-topbar.shared-header{box-sizing:border-box;height:calc(var(--mobile-header) + env(safe-area-inset-top,0px));min-height:calc(var(--mobile-header) + env(safe-area-inset-top,0px));padding:calc(4px + env(safe-area-inset-top,0px)) max(8px,env(safe-area-inset-right,0px)) 4px max(8px,env(safe-area-inset-left,0px));gap:2px;align-items:center;flex-wrap:nowrap}
  .shared-header .shared-header-context{display:none}
- .shared-header .shared-header-brand .logo,.header.shared-header .logo{font:800 clamp(14px,4vw,19px)/1 var(--font-logo);letter-spacing:-.015em;white-space:normal}
+ .shared-header .shared-header-brand .logo,.header.shared-header .logo{font:700 17px/1 var(--font-display);letter-spacing:0;white-space:nowrap}
  .shared-header.study-header{position:sticky;top:0;z-index:15}
  .shared-header.student-topbar{position:sticky;top:0;z-index:30}
  .shared-header .shared-header-actions{gap:0}
@@ -22,3 +22,15 @@
  .shared-header .studio-top-actions{gap:0}
  .shared-header .studio-top-actions>a,.shared-header .studio-top-actions>button,.shared-header .studio-search>summary{border:0;min-width:44px;min-height:44px;background:transparent}
 }
+
+/* Mobile First shared header; desktop presentation remains unchanged. */
+@media(max-width:850px){
+ .admin-workspace #adminMount>.studio-topbar.shared-header{height:calc(56px + env(safe-area-inset-top,0px));min-height:calc(56px + env(safe-area-inset-top,0px));padding-inline:4px 6px;gap:0}
+ .shared-header .studio-header-brand{font:700 20px/1 var(--font-body);letter-spacing:0;white-space:nowrap}
+ .shared-header .studio-website-shortcut{display:none}
+ .shared-header .studio-mobile-nav-toggle svg,.shared-header .studio-top-actions svg{width:20px;height:20px}
+ .shared-header .studio-profile-menu .studio-owner-avatar{display:grid;width:32px;height:32px;background:var(--brand-soft);color:var(--brand-primary);font:700 14px var(--font-body)}
+ .shared-header .studio-top-actions>.studio-search,.shared-header .studio-top-actions>.studio-attention-toggle,.shared-header .studio-top-actions>.studio-profile-menu{flex:none}
+ .shared-header .studio-top-actions>.studio-search>summary{box-sizing:border-box;width:44px;padding:0;display:grid;place-items:center}
+}
+@media(max-width:359px){.header.shared-header .logo{font-size:15px}}
