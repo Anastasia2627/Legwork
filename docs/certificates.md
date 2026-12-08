@@ -38,3 +38,7 @@ The certificate UUID is unguessable. Public verification of student name is inte
 Run npm test, including test/certificates.test.js, and npm run test:e2e. The backend tests perform all approvals, prevent unapproved issuance, check PDF magic bytes and content-type, verify access isolation, and revoke an issued certificate. Real design and PDF readability should also be visually checked before public launch.
 
 For production, persist the SQLite database and back it up: the certificate ledger is authoritative. Secure teacher access, audit approved work and avoid altering historical certificate records. SMTP notifications are queued when email is configured.
+
+## Stage 18 template and workspace
+
+The landscape PDF uses a white surface, thin border, school wordmark, LEGWORK octagonal medallion and Guru program label. No signature or accreditation is implied. The existing PDF endpoint renders the current template from the preserved issue snapshot; old serials, issue dates and revocation state are unchanged. The student and administrator HTML previews are design approximations; the issued PDF itself is available via the authorized `?preview=1` endpoint. Unissued previews are labeled as drafts. Actual PDF preview/download access remains owner or admin only, revoked documents are unavailable. Admin metrics are global; the existing list is capped at 300 per source and explicitly labeled. A private requirements endpoint exposes actual lesson checks to administrators. Existing issuance uniqueness and revocation controls are preserved.
