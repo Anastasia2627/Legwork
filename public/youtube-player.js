@@ -1,5 +1,9 @@
 // Official IFrame API, loaded only after a learner requests a video.
 let pending=null;
+// Browser containment for the external lesson frame. It is not DRM and cannot
+// prevent a user from reading the embed URL or using browser context menus.
+// Keep the native controls and attribution intact; no overlays or DOM hacks.
+export const YOUTUBE_FRAME_SANDBOX='allow-scripts allow-same-origin allow-presentation';
 export function youtubeEmbedUrl(id,origin){
  if(!/^[a-zA-Z0-9_-]{11}$/.test(id))throw Error('Invalid video identifier');
  const url=new URL('https://www.youtube-nocookie.com/embed/'+id);
