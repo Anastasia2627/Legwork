@@ -13,7 +13,7 @@
  .shared-header.study-header{position:sticky;top:0;z-index:15}
  .shared-header.student-topbar{position:sticky;top:0;z-index:30}
  .shared-header .shared-header-actions{gap:0}
- .shared-header .studio-breadcrumb{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .shared-header .studio-breadcrumb{display:none}
  .shared-header .studio-top-actions{gap:0}
  .shared-header .studio-top-actions>a,.shared-header .studio-top-actions>button,.shared-header .studio-search>summary{border:0;min-width:44px;min-height:44px;background:transparent}
 }

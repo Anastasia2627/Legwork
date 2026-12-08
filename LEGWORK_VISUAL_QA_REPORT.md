@@ -26,3 +26,6 @@ Nested loading states also use the shared skeleton: student profile drawer, sale
 
 ## Mobile workspace refinement
 Shared header markup for student and study with a common mobile header contract for public/Studio. Secondary student destinations moved into a mobile disclosure menu, bottom navigation retained, duplicate library tile CTAs removed, profile rows compacted, and owner password/session management moved into Studio. Study video comes first with a poster when available, neutral unavailable state, compact metadata/actions, contextual playback disclosure. Server SEO fallback injection repaired using explicit markers (previous skeleton markup broke literal replacement). No video URLs exposed or access rules changed. Real production demo/imported links still require verification. Previous CI reported an SEO assertion failure and production demo-open failure.
+
+## Admin Studio mobile architecture — navigation
+Replaced inline expanding menu with fixed left overlay, backdrop, focus containment, Escape/Back handling, active-group disclosure and owner profile footer. Shared header hides breadcrumbs on mobile, shows menu/logo/search/attention/profile; language and website/account settings moved to profile popover. Existing editor leave checks remain before activation. No production data changed. Actual screenshots and browser acceptance pending.

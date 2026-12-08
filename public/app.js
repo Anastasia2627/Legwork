@@ -1284,7 +1284,7 @@ function mountStudioAttention(root,user){
  const panel=document.createElement('section');panel.className='studio-attention';panel.id='studioAttention';panel.tabIndex=-1;
  panel.innerHTML='<div class="studio-attention-heading"><div><h3>'+t('Needs attention','Requiere atención')+'</h3></div><button type="button" class="btn btn-outline btn-small" data-attention-refresh>'+t('Refresh','Actualizar')+'</button></div><div class="studio-attention-list" role="status"></div><p class="studio-attention-time meta"></p>';
  const host=overview.querySelector('[data-overview-attention]');if(host)host.append(panel);else overview.append(panel);
- const nav=root.querySelector('.studio-top-actions'),control=document.createElement('button');control.type='button';control.className='studio-attention-toggle';control.setAttribute('aria-controls',panel.id);control.setAttribute('aria-label',t('Attention','Atención'));control.title=t('Attention','Atención');control.innerHTML=icon('bell',20);nav.append(control);
+ const nav=root.querySelector('.studio-top-actions'),control=document.createElement('button');control.type='button';control.className='studio-attention-toggle';control.setAttribute('aria-controls',panel.id);control.setAttribute('aria-label',t('Attention','Atención'));control.title=t('Attention','Atención');control.innerHTML=icon('bell',20);nav.insertBefore(control,nav.querySelector('.studio-profile-menu'));
  const list=panel.querySelector('.studio-attention-list'),time=panel.querySelector('.studio-attention-time'),refresh=panel.querySelector('[data-attention-refresh]');
  const labels={
   payment_review:[t('Payments requiring reconciliation','Pagos que requieren conciliación'),'payments','#studioPaymentHeading'],
@@ -1526,18 +1526,18 @@ function organizeAdminStudio(root,defaultGroup='overview'){
  }));
  let group=defaultGroup;
  for(const node of [...root.children]){
-  if(node.matches('.admin-studio-index,.admin-studio-group,.studio-topbar,.studio-initial,#studioRefreshDeferred'))continue;
+  if(node.matches('.admin-studio-index,.admin-studio-group,.studio-topbar,.studio-initial,.studio-nav-backdrop,#studioRefreshDeferred'))continue;
   const heading=node.matches('h3')?node:node.matches('section')?node.querySelector('h3'):null;
   if(node.dataset.studioGroup&&sections.has(node.dataset.studioGroup))group=node.dataset.studioGroup;else if(heading)group=category(heading.textContent||'');
   sections.get(group).append(node);
  }
  const nav=root.querySelector(':scope > .admin-studio-index')||document.createElement('nav');nav.className='admin-studio-index';nav.setAttribute('aria-label',t('Admin sections','Secciones de administración'));
  if(!nav.isConnected){
-  nav.innerHTML='<a class="studio-brand" href="#/admin/overview">LEGWORK<span> '+t('Studio','Studio')+'</span></a><div class="studio-nav-items"></div><div class="studio-owner"><span class="studio-owner-avatar">'+esc(String(state.user.name||'?').slice(0,1).toUpperCase())+'</span><div><strong>'+esc(state.user.name||'')+'</strong><small>'+t('School owner','Propietaria')+'</small></div><button type="button" data-studio-owner-settings class="studio-owner-settings" aria-label="'+t('Settings','Configuración')+'" title="'+t('Settings','Configuración')+'">'+icon('settings')+'</button></div>';
+  nav.innerHTML='<a class="studio-brand" href="#/admin/overview">LEGWORK<span> '+t('Studio','Studio')+'</span></a><div class="studio-nav-items"></div><div class="studio-owner"><span class="studio-owner-avatar">'+esc(String(state.user.name||'?').slice(0,1).toUpperCase())+'</span><div><strong>'+esc(state.user.name||'')+'</strong><small>'+t('School owner','Propietaria')+'</small></div></div>';
   root.prepend(nav);
  }
  let top=root.querySelector(':scope > .studio-topbar');
- if(!top){top=document.createElement('header');top.className='studio-topbar shared-header';top.innerHTML='<div class="studio-breadcrumb"><span>LEGWORK</span><span aria-hidden="true">/</span><strong class="studio-current-section"></strong></div><div class="studio-top-actions"><select class="studio-language language-select" data-studio-language aria-label="'+t('Language','Idioma')+'"><option value="en">EN</option><option value="es">ES</option><option value="uk">UA</option></select><a class="studio-website-link" href="#/" aria-label="'+esc(t('View website','Ver sitio web'))+'" title="'+esc(t('View website','Ver sitio web'))+'">'+icon('external-link',19)+'</a></div>';root.insertBefore(top,nav.nextSibling);top.querySelector('[data-studio-language]').value=state.lang;top.querySelector('[data-studio-language]').onchange=event=>selectLanguage(event.target.value)}
+ if(!top){top=document.createElement('header');top.className='studio-topbar shared-header';top.innerHTML='<a class="studio-header-brand" href="#/admin/overview">LEGWORK</a><div class="studio-breadcrumb"><strong class="studio-current-section"></strong></div><div class="studio-top-actions"><details class="studio-profile-menu"><summary aria-label="'+esc(t('Account','Cuenta'))+'" title="'+esc(t('Account','Cuenta'))+'"><span class="studio-owner-avatar">'+esc(String(state.user.name||'?').slice(0,1).toUpperCase())+'</span></summary><div class="studio-profile-popover"><strong>'+esc(state.user.name||'')+'</strong><label>'+t('Language','Idioma')+'<select class="studio-language language-select" data-studio-language aria-label="'+t('Language','Idioma')+'"><option value="en">EN</option><option value="es">ES</option><option value="uk">UA</option></select></label><a class="studio-website-link" href="#/">'+icon('external-link',19)+t('View website','Ver sitio web')+'</a><button type="button" data-studio-profile-settings>'+icon('settings',19)+t('Account settings','Configuración de cuenta')+'</button></div></details></div>';root.insertBefore(top,nav.nextSibling);top.querySelector('[data-studio-language]').value=state.lang;top.querySelector('[data-studio-language]').onchange=event=>selectLanguage(event.target.value)}
  const mobileNav=matchMedia('(max-width:850px)');
  nav.id='studioMobileNavigation';
  let navToggle=top.querySelector('.studio-mobile-nav-toggle');
@@ -1545,18 +1545,28 @@ function organizeAdminStudio(root,defaultGroup='overview'){
   navToggle=document.createElement('button');navToggle.type='button';navToggle.className='studio-mobile-nav-toggle';
   navToggle.setAttribute('aria-controls',nav.id);top.prepend(navToggle);
  }
- const setStudioMenu=open=>{
+ let backdrop=root.querySelector(':scope > .studio-nav-backdrop');
+ if(!backdrop){backdrop=document.createElement('button');backdrop.type='button';backdrop.className='studio-nav-backdrop';backdrop.hidden=true;backdrop.tabIndex=-1;backdrop.setAttribute('aria-label',t('Close navigation menu','Cerrar menú de navegación'));root.append(backdrop)}
+ let closeNav=nav.querySelector('.studio-nav-close');
+ if(!closeNav){closeNav=document.createElement('button');closeNav.type='button';closeNav.className='studio-nav-close';closeNav.setAttribute('aria-label',t('Close navigation menu','Cerrar menú de navegación'));closeNav.innerHTML=icon('x',22);nav.prepend(closeNav)}
+ const setStudioMenu=(open,{historyEntry=false,restoreFocus=false}={})=>{
   const expanded=Boolean(open&&mobileNav.matches);
-  root.toggleAttribute('data-mobile-nav-open',expanded);
-  navToggle.setAttribute('aria-expanded',String(expanded));
-  const title=expanded?t('Close navigation menu','Cerrar menú de navegación'):t('Open navigation menu','Abrir menú de navegación');
-  navToggle.setAttribute('aria-label',title);navToggle.title=title;
-  navToggle.innerHTML=expanded?icon('x',20):'<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';
+  root.toggleAttribute('data-mobile-nav-open',expanded);backdrop.hidden=!expanded;
+  navToggle.setAttribute('aria-expanded',String(expanded));navToggle.setAttribute('aria-label',t('Open navigation menu','Abrir menú de navegación'));
+  navToggle.title=t('Open navigation menu','Abrir menú de navegación');navToggle.innerHTML='<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';
+  top.inert=expanded;for(const section of root.querySelectorAll(':scope > .admin-studio-group'))section.inert=expanded;
+  if(expanded){nav.setAttribute('role','dialog');nav.setAttribute('aria-modal','true');nav.querySelectorAll('.studio-nav-family').forEach(f=>{f.open=Boolean(f.querySelector('[aria-current="page"]'))});if(historyEntry&&!history.state?.studioDrawer)history.pushState({...history.state,studioDrawer:true},'',location.href);closeNav.focus({preventScroll:true})}
+  else{nav.removeAttribute('role');nav.removeAttribute('aria-modal');if(restoreFocus)navToggle.focus({preventScroll:true})}
  };
- navToggle.onclick=()=>setStudioMenu(!root.hasAttribute('data-mobile-nav-open'));
- nav.querySelector('[data-studio-owner-settings]').onclick=()=>{root._activateStudio?.('system',{focus:true,scroll:true});};
- root.onkeydown=ev=>{if(ev.key==='Escape'&&root.hasAttribute('data-mobile-nav-open')&&!document.querySelector('dialog[open]')){ev.preventDefault();setStudioMenu(false);navToggle.focus()}};
- setStudioMenu(root.hasAttribute('data-mobile-nav-open'));
+ const dismiss=()=>{setStudioMenu(false,{restoreFocus:true});if(history.state?.studioDrawer)history.back()};
+ navToggle.onclick=()=>root.hasAttribute('data-mobile-nav-open')?dismiss():setStudioMenu(true,{historyEntry:true});
+ closeNav.onclick=backdrop.onclick=dismiss;
+ top.querySelector('[data-studio-profile-settings]').onclick=()=>{root._activateStudio?.('system',{focus:true,scroll:true});top.querySelector('.studio-profile-menu').open=false};
+ root._syncStudioDrawer=()=>setStudioMenu(Boolean(history.state?.studioDrawer&&mobileNav.matches));
+ if(!window._studioDrawerPopstate){window._studioDrawerPopstate=true;window.addEventListener('popstate',()=>document.querySelector('#adminMount')?._syncStudioDrawer?.())}
+ mobileNav.addEventListener('change',()=>{if(root.isConnected&&!mobileNav.matches&&root.hasAttribute('data-mobile-nav-open'))dismiss()},{once:true});
+ root.onkeydown=ev=>{if(!root.hasAttribute('data-mobile-nav-open')||document.querySelector('dialog[open]'))return;if(ev.key==='Escape'){ev.preventDefault();dismiss()}else if(ev.key==='Tab'){const controls=[...nav.querySelectorAll('button,a,summary,select')].filter(el=>!el.disabled&&el.getClientRects().length);const first=controls[0],last=controls.at(-1);if(ev.shiftKey&&document.activeElement===first){ev.preventDefault();last?.focus()}else if(!ev.shiftKey&&document.activeElement===last){ev.preventDefault();first?.focus()}}};
+ setStudioMenu(Boolean(history.state?.studioDrawer&&mobileNav.matches));
  const validGroups=new Set(groups.map(([key])=>key));
  const activate=(key,{focus=false,scroll=false,route=true}={})=>{
   if(!validGroups.has(key))return;
@@ -1575,9 +1585,9 @@ function organizeAdminStudio(root,defaultGroup='overview'){
   }
   top.querySelector('.studio-current-section').textContent=groups.find(([id])=>id===key)[1];
   if(key==='system')root._selectSettingsTab?.(state.settingsTab||'general');else for(const b of nav.querySelectorAll('[data-settings-tab]')){b.removeAttribute('aria-current');b.setAttribute('aria-pressed','false')}
-  if(route&&location.hash!=='#/admin/'+key)history.pushState(history.state,'','/#/admin/'+key);
+  if(route&&location.hash!=='#/admin/'+key){if(history.state?.studioDrawer){const {studioDrawer,...rest}=history.state;history.replaceState(rest,'','/#/admin/'+key)}else history.pushState(history.state,'','/#/admin/'+key)}
   const destination=sections.get(key);
-  if(mobileNav.matches&&scroll)setStudioMenu(false);
+  if(mobileNav.matches&&scroll){if(history.state?.studioDrawer)dismiss();else setStudioMenu(false)}
   if(scroll)window.scrollTo({top:0,behavior:'auto'});
   if(focus)destination?.firstElementChild?.focus({preventScroll:true});
  };
@@ -1585,7 +1595,7 @@ function organizeAdminStudio(root,defaultGroup='overview'){
  const navItems=nav.querySelector('.studio-nav-items');
  if(!navItems.childElementCount){
   const education=new Set(['courses','school','homework','certificates']),sales=new Set(['business','payments','analytics']),marketing=new Set(['marketing','bundles','waitlist']);
-  const createFamily=(label,key)=>{const details=document.createElement('details');details.className='studio-nav-family';details.innerHTML='<summary>'+studioIcon(key)+'<span>'+esc(label)+'</span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="studio-nav-children"></div>';details.open=root.dataset.activeGroup==='overview'||(key==='school'?education:key==='marketing'?marketing:sales).has(root.dataset.activeGroup);navItems.append(details);return details.querySelector('.studio-nav-children')};
+  const createFamily=(label,key)=>{const details=document.createElement('details');details.className='studio-nav-family';details.innerHTML='<summary>'+studioIcon(key)+'<span>'+esc(label)+'</span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="studio-nav-children"></div>';details.open=(key==='school'?education:key==='marketing'?marketing:sales).has(root.dataset.activeGroup);navItems.append(details);return details.querySelector('.studio-nav-children')};
   let edu,commerce,market;
   for(const [key,label] of groups){
    if(key==='courses')edu=createFamily(t('Education','Educación'),'school');
@@ -1593,10 +1603,10 @@ function organizeAdminStudio(root,defaultGroup='overview'){
    if(key==='marketing')market=createFamily(t('Marketing','Marketing'),'marketing');
    if(key==='system'){
     const children=createFamily(label,'system'),family=children.parentElement,summary=family.querySelector('summary');family.classList.add('studio-settings-family');family.open=root.dataset.activeGroup==='system';summary.dataset.studioTab='system';summary.setAttribute('aria-controls','studio-system');summary.addEventListener('click',event=>{if(root.dataset.activeGroup!=='system'){event.preventDefault();root._activateStudio('system',{focus:true,scroll:!mobileNav.matches});family.open=root.dataset.activeGroup==='system'}});
-    for(const [id,title,glyph] of settingsCategories()){const b=document.createElement('button');b.type='button';b.dataset.settingsTab=id;b.setAttribute('aria-controls','settings-panel-'+id);b.innerHTML=icon(glyph,17)+'<span>'+esc(title)+'</span>';children.append(b);b.addEventListener('click',async()=>{await root._changeSettingsTab?.(id);if(b.getAttribute('aria-current')==='page'){setStudioMenu(false);if(mobileNav.matches)window.scrollTo({top:0,behavior:'auto'})}})}
+    for(const [id,title,glyph] of settingsCategories()){const b=document.createElement('button');b.type='button';b.dataset.settingsTab=id;b.setAttribute('aria-controls','settings-panel-'+id);b.innerHTML='<span>'+esc(title)+'</span>';children.append(b);b.addEventListener('click',async()=>{await root._changeSettingsTab?.(id);if(b.getAttribute('aria-current')==='page'){if(history.state?.studioDrawer)dismiss();else setStudioMenu(false);if(mobileNav.matches)window.scrollTo({top:0,behavior:'auto'})}})}
     continue;
    }
-   const control=document.createElement('button');control.type='button';control.innerHTML=studioIcon(key==='courses'?'school':key==='school'?'video':key==='payments'||key==='analytics'?'business':marketing.has(key)?'marketing':key)+'<span>'+esc(label)+'</span>';control.dataset.studioTab=key;control.setAttribute('aria-controls','studio-'+key);
+   const control=document.createElement('button');control.type='button';control.innerHTML=(education.has(key)||sales.has(key)||marketing.has(key)?'':studioIcon(key))+'<span>'+esc(label)+'</span>';control.dataset.studioTab=key;control.setAttribute('aria-controls','studio-'+key);
    control.addEventListener('click',()=>root._activateStudio(key,{focus:true,scroll:true}));(education.has(key)?edu:sales.has(key)?commerce:marketing.has(key)?market:navItems).append(control);
   }
  }

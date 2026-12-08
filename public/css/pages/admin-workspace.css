@@ -253,12 +253,12 @@ body.is-admin-workspace{--studio-bg:var(--workspace-canvas);--studio-surface:var
 @media(max-width:850px){
  .admin-workspace #adminMount{min-height:100svh}
  .admin-workspace #adminMount>.studio-topbar{min-height:58px;position:sticky;top:0;padding:calc(6px + env(safe-area-inset-top,0px)) 12px 6px;gap:8px;flex-wrap:nowrap;z-index:12}
- .studio-mobile-nav-toggle{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;flex:none;border:1px solid var(--studio-border);border-radius:6px;background:white;color:var(--studio-text);cursor:pointer}
+ .studio-mobile-nav-toggle{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;flex:none;border:0;border-radius:6px;background:transparent;color:var(--studio-text);cursor:pointer}
  .studio-topbar .studio-breadcrumb{min-width:0;flex:1;overflow-wrap:anywhere;font-size:12px}
  .studio-topbar .studio-top-actions{flex:none;gap:4px}
  .studio-topbar .studio-top-actions :is(a,select){min-height:44px;min-width:40px}
- .admin-workspace #adminMount>.admin-studio-index{display:none;position:relative;order:-1;width:100%;max-height:calc(100dvh - 70px);overflow-y:auto;overflow-x:clip;overscroll-behavior:contain;flex-direction:column;align-items:stretch;padding:8px 12px 12px;gap:4px}
- .admin-workspace #adminMount[data-mobile-nav-open]>.admin-studio-index{display:flex}
+ .admin-workspace #adminMount>.admin-studio-index{display:none;position:fixed;inset:0 auto 0 0;z-index:102;width:min(280px,calc(100vw - 44px));height:100dvh;max-height:100dvh;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;flex-direction:column;align-items:stretch;padding:calc(8px + env(safe-area-inset-top,0px)) 12px calc(12px + env(safe-area-inset-bottom,0px));gap:4px;background:var(--surface);border:0;box-shadow:12px 0 32px #0002}
+ .admin-workspace #adminMount[data-mobile-nav-open]>.admin-studio-index{display:flex;animation:studio-drawer-in .18s ease-out}
  .admin-workspace #adminMount>.admin-studio-index .studio-nav-items,.admin-workspace #adminMount>.admin-studio-index .studio-nav-children{display:flex;flex-direction:column;gap:3px;width:100%;min-width:0}
  .admin-workspace #adminMount>.admin-studio-index .studio-nav-children{width:auto;margin-left:12px}
  .admin-workspace #adminMount>.admin-studio-index .studio-nav-family:not([open])>.studio-nav-children{display:none}
@@ -303,3 +303,25 @@ body.is-admin-workspace{--studio-bg:var(--workspace-canvas);--studio-surface:var
  [data-course-workspace] .studio-course-content{min-width:0}
  .admin-workspace #adminMount .studio-owner-settings{width:44px!important;min-width:44px}
 }
+
+/* Studio navigation and profile share a single topbar, independent of the active route. */
+.studio-header-brand{display:none;font:800 19px/1 var(--font-body);letter-spacing:-.04em;color:var(--studio-text);text-decoration:none}
+.studio-nav-close,.studio-nav-backdrop{display:none}.studio-profile-menu{position:relative;margin:0}.studio-profile-menu>summary{list-style:none;display:grid;place-items:center;width:44px;height:44px;cursor:pointer;border:0;background:none}.studio-profile-menu>summary::-webkit-details-marker{display:none}.studio-profile-menu .studio-owner-avatar{width:30px;height:30px;font-size:13px}
+.studio-profile-popover{position:absolute;right:0;top:calc(100% + 6px);width:220px;padding:12px;z-index:55;display:grid;gap:8px;background:var(--surface);border:1px solid var(--border);border-radius:8px;box-shadow:0 8px 24px #0001}.studio-profile-popover>strong{overflow-wrap:anywhere;font:600 14px/1.3 var(--font-body)}.studio-profile-popover label,.studio-profile-popover>a,.studio-profile-popover>button{display:flex;align-items:center;gap:8px;min-height:44px;font:500 13px/1.4 var(--font-body);background:none;border:0;text-align:left;color:var(--studio-text);padding:4px;text-decoration:none}.studio-profile-popover label{justify-content:space-between}.studio-profile-popover select{min-width:64px}
+@keyframes studio-drawer-in{from{transform:translateX(-100%)}to{transform:translateX(0)}}
+@media(max-width:850px){
+ .admin-workspace #adminMount{display:flex;flex-direction:column;min-width:0;min-height:100svh;background:#F5F5F7}
+ .studio-header-brand{display:block;flex:1;min-width:0}
+ .studio-topbar .studio-breadcrumb{display:none}
+ .studio-topbar .studio-top-actions{margin-left:auto;display:flex;align-items:center}
+ .studio-topbar .studio-top-actions :is(button,summary){padding:0;display:grid;place-items:center;width:44px;height:44px;border:0;background:transparent}
+ .studio-search-popover{position:fixed;top:calc(56px + env(safe-area-inset-top,0px));right:12px;left:12px;width:auto}
+ .admin-workspace #adminMount>.studio-nav-backdrop:not([hidden]){display:block;position:fixed;inset:0;z-index:101;width:100%;height:100%;border:0;background:#20212466}
+ body:has(#adminMount[data-mobile-nav-open]){overflow:hidden}
+ .admin-workspace #adminMount>.admin-studio-index .studio-nav-close{display:grid;place-items:center;width:44px;min-height:44px;align-self:flex-end;border:0;background:none;color:var(--studio-text)}
+ .admin-workspace #adminMount>.admin-studio-index .studio-brand{display:block;margin:0 0 8px;padding:6px 8px 14px}
+ .admin-workspace #adminMount>.admin-studio-index .studio-owner{display:flex;margin-top:auto;padding-top:12px}
+ .admin-workspace #adminMount>.admin-studio-index [aria-current=page]{background:#FCE9EF;color:#CF003C}
+ .admin-workspace #adminMount>.admin-studio-group{padding:16px 16px 28px}
+}
+@media(prefers-reduced-motion:reduce){.admin-workspace #adminMount[data-mobile-nav-open]>.admin-studio-index{animation:none}}
