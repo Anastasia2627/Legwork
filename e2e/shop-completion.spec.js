@@ -492,8 +492,8 @@ test('Mobile new student can register from a demo, confirm email, and return to 
  await expect(page.locator('.study-title')).toHaveText(demo.title);
  await page.goto('/#/verify-email/'+'a'.repeat(64));
  await page.getByRole('link',{name:'Continue to your free lesson'}).click();
- await expect(page).toHaveURL(/#\/lesson\/24/);
- await page.locator('[data-watch="24"]').click();
+ await expect(page).toHaveURL(/#\/study\/24$/);
+ await expect(page.locator('.study-title')).toHaveText(demo.title);
  await page.locator('#studyVideoHost button').click();
  const frame=page.locator('#studyVideoHost iframe');
  await expect(frame).toHaveAttribute('src',/youtube-nocookie\.com\/embed\/abcdefghijk.*autoplay=1/);

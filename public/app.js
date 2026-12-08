@@ -957,7 +957,8 @@ async function verifyEmailPage(token){
   const r=await authApi('/auth/verify-email',{token});
   if(location.hash!==expectedHash)return;
   const demo=featuredFreeLesson(state.lessons);
-  const next=demo?'<a class="btn btn-dark" href="#/lesson/'+Number(demo.id)+'">'+t('Continue to your free lesson','Continúa con tu clase gratuita')+'</a> ':'';
+  const destination=state.user?.role==='student'?'study':'lesson';
+  const next=demo?'<a class="btn btn-dark" href="#/'+destination+'/'+Number(demo.id)+'">'+t('Continue to your free lesson','Continúa con tu clase gratuita')+'</a> ':'';
   layout(section(t('EMAIL CONFIRMED','CORREO CONFIRMADO'),'<p class="description">'+esc(r.message)+' '+t('You can access free lessons and, once payments are available, purchase courses and request mentorship.','Puedes acceder a clases gratuitas y, cuando estén disponibles los pagos, comprar cursos y solicitar mentoría.')+'</p>'+next+btn('GO TO MY ACCOUNT','account'),'WELCOME TO LEGWORK','muted-section'));
  }catch(e){if(location.hash!==expectedHash)return;layout(section('VERIFICATION FAILED','<p class="description">'+esc(e.message)+'</p><p>Request another link from your account if this one has expired or has already been used.</p>'+btn('MY ACCOUNT','account'),'EMAIL CONFIRMATION','muted-section'))}
 }
