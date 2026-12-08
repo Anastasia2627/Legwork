@@ -1,3 +1,4 @@
+import {icon,iconButton} from './ui-icons.js?v=1';
 // Marketing workspaces use the shared Studio table, drawer, modal and semantic tokens.
 export function studioMarketing({root,state,api,esc,t,notice,askConfirmation}){
  const e=esc,tr=(en,es)=>e(t(en,es)),number=n=>Number(n||0).toLocaleString(state.lang||'en'),money=n=>n==null?'—':new Intl.NumberFormat(state.lang||'en',{style:'currency',currency:'USD'}).format(n/100);
@@ -15,7 +16,7 @@ export function studioMarketing({root,state,api,esc,t,notice,askConfirmation}){
  const table=(headers,rows)=>rows.length?'<div class="studio-table-wrap" tabindex="0"><table class="studio-commerce-table"><thead><tr>'+headers.map(h=>'<th scope="col">'+e(h)+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>':empty();
  const row=cells=>'<tr>'+cells.map(c=>'<td>'+c+'</td>').join('')+'</tr>';
  const menu=actions=>'<details class="studio-commerce-menu"><summary aria-label="'+tr('Actions','Acciones')+'">⋯</summary><div>'+actions+'</div></details>';
- const pager=(p,d)=>'<div class="studio-commerce-pager">'+btn(t('Previous','Anterior'),'data-page="-1" '+(!p.offset?'disabled':''))+'<span>'+ (d.total?p.offset+1:0)+'–'+Math.min(p.offset+d.rows.length,d.total)+' / '+d.total+'</span>'+btn(t('Next','Siguiente'),'data-page="1" '+(!d.has_more?'disabled':''))+'</div>';
+ const pager=(p,d)=>'<div class="studio-commerce-pager">'+iconButton('chevron-left',t('Previous','Anterior'),'data-page="-1" '+(!p.offset?'disabled':''))+'<span>'+ (d.total?p.offset+1:0)+'–'+Math.min(p.offset+d.rows.length,d.total)+' / '+d.total+'</span>'+iconButton('chevron-right',t('Next','Siguiente'),'data-page="1" '+(!d.has_more?'disabled':''))+'</div>';
  const prefs=(key,defaults)=>{const owner=state.user?.id??null;if(state.marketingPreferences?.owner!==owner)state.marketingPreferences={owner};return state.marketingPreferences[key]||(state.marketingPreferences[key]=defaults)};
  const section=(id,title,action='')=>{const el=document.createElement('section');el.id=id;el.className='studio-commerce studio-marketing-workspace';el.innerHTML='<div class="studio-commerce-head"><h3>'+e(title)+' <span data-count></span></h3><div data-head>'+action+'</div></div><div data-metrics></div><div data-tools></div><div data-results aria-live="polite"></div>';root.append(el);return el};
  const renderError=(el,error,retry)=>{el.innerHTML='<p role="alert">'+e(error.message)+'</p>'+btn(t('Try again','Reintentar'),'data-retry');el.querySelector('[data-retry]').onclick=retry};

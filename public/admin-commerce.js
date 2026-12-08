@@ -1,3 +1,4 @@
+import {icon,iconButton} from './ui-icons.js?v=1';
 // Shared finance and marketing workspaces. No payment credentials or raw callback payloads.
 export function studioCommerce({root,state,api,esc,t,notice,askConfirmation}){
  const tr=(en,es)=>esc(t(en,es)),e=esc,empty=(en,es)=>'<p class="studio-commerce-empty">'+tr(en,es)+'</p>';
@@ -16,7 +17,7 @@ export function studioCommerce({root,state,api,esc,t,notice,askConfirmation}){
  const create=(id,title)=>{const view=document.createElement('section');view.className='studio-commerce';view.id=id;view.innerHTML='<div class="studio-commerce-head"><h3>'+e(title)+' <span data-count></span></h3><div data-head-actions></div></div><div data-metrics></div><div data-toolbar></div><div data-results aria-live="polite"></div>';root.append(view);return view};
  const details=(title,actions)=>'<details class="studio-commerce-menu"><summary aria-label="'+e(title)+'">⋯</summary><div>'+actions+'</div></details>';
  const tabs=(items,current,attr)=>'<div class="studio-commerce-tabs" role="group">'+items.map(([id,title])=>'<button type="button" '+attr+'="'+id+'" aria-pressed="'+(id===current)+'">'+e(title)+'</button>').join('')+'</div>';
- const drawPager=(p,d,size)=>'<div class="studio-commerce-pager">'+btn(t('Previous','Anterior'),'data-page="-1" '+(!p.offset?'disabled':''))+'<span>'+ (d.total?p.offset+1:0)+'–'+Math.min(p.offset+(d.rows||d.promos||[]).length,d.total)+' / '+d.total+'</span>'+btn(t('Next','Siguiente'),'data-page="1" '+(!d.has_more?'disabled':''))+'</div>';
+ const drawPager=(p,d,size)=>'<div class="studio-commerce-pager">'+iconButton('chevron-left',t('Previous','Anterior'),'data-page="-1" '+(!p.offset?'disabled':''))+'<span>'+ (d.total?p.offset+1:0)+'–'+Math.min(p.offset+(d.rows||d.promos||[]).length,d.total)+' / '+d.total+'</span>'+iconButton('chevron-right',t('Next','Siguiente'),'data-page="1" '+(!d.has_more?'disabled':''))+'</div>';
  const errorMarkup=err=>'<p role="alert">'+e(err.message)+'</p>'+btn(t('Try again','Reintentar'),'data-retry');
  const table=(columns,rows,renderRow)=>rows.length?'<div class="studio-table-wrap" tabindex="0"><table class="studio-commerce-table"><thead><tr>'+columns.map(c=>'<th scope="col">'+e(c[1])+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>renderRow(r,columns)).join('')+'</tbody></table></div>':empty('No matching records','No hay registros');
  const columnControl=(all,p)=>'<details class="studio-commerce-columns"><summary>'+tr('Columns','Columnas')+'</summary><div>'+all.filter(c=>c[0]!=='id'&&c[0]!=='actions').map(([key,title])=>'<label><input type="checkbox" data-column="'+key+'" '+(!p.hidden.includes(key)?'checked':'')+'> '+e(title)+'</label>').join('')+'</div></details>';

@@ -1,3 +1,4 @@
+import {icon,iconButton} from './ui-icons.js?v=1';
 import {workspaceIcon,metricStrip,activityMap,achievementMarkup,bindStudentWorkspace} from './student-workspace.js?v=20261208-cabinet';
 import {translatePage,translateText} from './i18n.js?v=20261208-stage16';
 import {practiceLibrary} from './practice-library.js?v=stage10';
@@ -10,7 +11,7 @@ import {MEDIA,mediaFigure} from './media.js';
 import {EDITORIAL_DEFAULTS} from './editorial-fallback.js';
 import {accessibleLessons,learningProgress,courseLearningProgress,studentLearningModel} from './account-progress.js?v=20261126-student-workspace';
 import {updateAdminLessonPreview,releaseAdminLessonPreviews} from './admin-lesson-preview.js';
-const loadEditorialEditor=()=>import('./editorial-admin.js?v=20261208-approved-layout');
+const loadEditorialEditor=()=>import('./editorial-admin.js?v=20261208-polish-24');
 import {studentCertificatesMarkup,adminCertificatesMarkup,verifyCertificateView,bindCertificateWorkspace,copyCertificateLink} from './certificates.js?v=20261208-stage18';
 const renderStudy=(...args)=>import('./learning.js?v=20261208-stage18').then(m=>m.renderStudy(...args));
 import {beginCheckout,resumeCheckout,renderPaymentStatus,orderSelectionMarkup,paymentHistoryMarkup,updatePaymentSelection} from './checkout.js?v=20261208-stage15';
@@ -1174,9 +1175,9 @@ const lessonPreviewMarkup='<section class="admin-lesson-preview" data-preview-ro
  '<p class="admin-preview-image-status" data-preview-image-status role="status"></p>'+
  '<div class="admin-preview-video"><span data-preview-video>No video yet</span><a data-preview-video-link href="#" hidden target="_blank" rel="noopener noreferrer">Check on YouTube ↗</a></div>'+
  '<p class="admin-preview-note">Preview only. Video playback, ownership and access are checked separately. Save the lesson to publish these changes.</p></section>';
-async function commerceTool(name){const root=$('#adminMount'),user=state.user;const {studioCommerce}=await import('./admin-commerce.js?v=20261208-studio-unified');if(!root||root!==$('#adminMount')||user!==state.user||state.tab!=='admin')return;return studioCommerce({api,esc,t,money,notice,state,askConfirmation,root})[name]();}
-async function marketingTool(name){const root=$('#adminMount'),user=state.user;const {studioMarketing}=await import('./admin-marketing.js?v=20261208-stage89');if(!root||root!==$('#adminMount')||user!==state.user||state.tab!=='admin')return;return studioMarketing({api,esc,t,notice,state,askConfirmation,root})[name]();}
-const schoolToolsModule=()=>import('./admin-school-tools.js?v=20261208-approved-layout');
+async function commerceTool(name){const root=$('#adminMount'),user=state.user;const {studioCommerce}=await import('./admin-commerce.js?v=20261208-polish-24');if(!root||root!==$('#adminMount')||user!==state.user||state.tab!=='admin')return;return studioCommerce({api,esc,t,money,notice,state,askConfirmation,root})[name]();}
+async function marketingTool(name){const root=$('#adminMount'),user=state.user;const {studioMarketing}=await import('./admin-marketing.js?v=20261208-polish-24');if(!root||root!==$('#adminMount')||user!==state.user||state.tab!=='admin')return;return studioMarketing({api,esc,t,notice,state,askConfirmation,root})[name]();}
+const schoolToolsModule=()=>import('./admin-school-tools.js?v=20261208-polish-24');
 async function schoolTool(name){const root=$('#adminMount'),user=state.user;const {schoolTools}=await schoolToolsModule();if(!root||root!==$('#adminMount')||user!==state.user||state.tab!=='admin')return;return schoolTools({api,esc,t,money,notice,state,askConfirmation,root})[name]();}
 // Existing course/lesson edits and excluded creation fields are never written to browser storage.
 const guardedEditorSelector='form[data-course-edit],form[data-lesson-full],#lessonForm,form[data-homework-review],form[data-editor-page]';
@@ -1266,7 +1267,7 @@ function mountStudioAttention(root,user){
  const panel=document.createElement('section');panel.className='studio-attention';panel.id='studioAttention';panel.tabIndex=-1;
  panel.innerHTML='<div class="studio-attention-heading"><div><h3>'+t('Needs attention','Requiere atención')+'</h3></div><button type="button" class="btn btn-outline btn-small" data-attention-refresh>'+t('Refresh','Actualizar')+'</button></div><div class="studio-attention-list" role="status"></div><p class="studio-attention-time meta"></p>';
  const host=overview.querySelector('[data-overview-attention]');if(host)host.append(panel);else overview.append(panel);
- const nav=root.querySelector('.studio-top-actions'),control=document.createElement('button');control.type='button';control.className='studio-attention-toggle';control.setAttribute('aria-controls',panel.id);control.textContent=t('Attention','Atención');nav.append(control);
+ const nav=root.querySelector('.studio-top-actions'),control=document.createElement('button');control.type='button';control.className='studio-attention-toggle';control.setAttribute('aria-controls',panel.id);control.setAttribute('aria-label',t('Attention','Atención'));control.title=t('Attention','Atención');control.innerHTML=icon('bell',20);nav.append(control);
  const list=panel.querySelector('.studio-attention-list'),time=panel.querySelector('.studio-attention-time'),refresh=panel.querySelector('[data-attention-refresh]');
  const labels={
   payment_review:[t('Payments requiring reconciliation','Pagos que requieren conciliación'),'payments','#studioPaymentHeading'],
@@ -1288,10 +1289,10 @@ function mountStudioAttention(root,user){
    const d=await api('/admin/attention');if(!current()||version!==seq)return;
    if(!Array.isArray(d.items)||d.items.some(x=>!Number.isSafeInteger(x.count)||x.count<0)||Object.keys(labels).some(code=>!d.items.some(x=>x.code===code)))throw Error(t('Unable to verify all queues.','No se pudieron comprobar todas las tareas.'));
    const items=d.items.filter(x=>labels[x.code]&&x.count>0);
-   control.textContent=t('Attention','Atención')+(items.length?' · '+items.length:'');control.classList.toggle('has-attention',items.length>0);
+   control.innerHTML=icon('bell',20)+(items.length?'<span class="studio-attention-count">'+items.length+'</span>':'');control.setAttribute('aria-label',t('Attention','Atención')+(items.length?' · '+items.length:''));control.title=control.getAttribute('aria-label');control.classList.toggle('has-attention',items.length>0);
    list.innerHTML=items.length?items.map(x=>'<button type="button" class="studio-attention-row" data-attention-code="'+x.code+'"><strong>'+esc(labels[x.code][0])+'</strong><span>'+x.count+'</span></button>').join(''):'<p class="studio-attention-empty">'+t('No pending work in these queues.','No hay tareas pendientes en estas colas.')+'</p>';
    time.textContent=t('Last checked: ','Última comprobación: ')+new Date(d.checked_at).toLocaleTimeString();
-  }catch(error){if(current()&&version===seq){list.textContent=t('Unable to check work queues. Refresh to try again.','No se pudieron comprobar las tareas. Actualiza para reintentar.');control.textContent=t('Attention · unavailable','Atención · no disponible');control.classList.remove('has-attention')}}
+  }catch(error){if(current()&&version===seq){list.textContent=t('Unable to check work queues. Refresh to try again.','No se pudieron comprobar las tareas. Actualiza para reintentar.');control.innerHTML=icon('bell',20);control.title=t('Attention · unavailable','Atención · no disponible');control.setAttribute('aria-label',control.title);control.classList.remove('has-attention')}}
   finally{if(current()&&version===seq){refresh.disabled=false;list.removeAttribute('aria-busy')}}
  };
  refresh.addEventListener('click',load);
@@ -1339,7 +1340,7 @@ async function mountCatalogHistory(root){
 }
 function mountStudioSearch(root,nav){
  const panel=document.createElement('details');panel.className='studio-search';
- panel.innerHTML='<summary>'+studioIcon('search')+'<span>'+t('Search','Buscar')+'</span></summary><div class="studio-search-popover"><form class="studio-search-form"><label>'+t('Search the school','Buscar en la escuela')+'<input type="search" class="field" name="q" maxlength="120" minlength="2" placeholder="'+t('Student, course, class or order #','Alumna, curso, clase o pedido #')+'" required></label><button class="btn btn-dark" type="submit">'+t('Search','Buscar')+'</button><button type="button" class="btn btn-outline" data-search-close hidden>'+t('Clear','Limpiar')+'</button></form><div class="studio-search-results" aria-live="polite" hidden></div></div>';
+ panel.innerHTML='<summary aria-label="'+esc(t('Search','Buscar'))+'" title="'+esc(t('Search','Buscar'))+'">'+icon('search',19)+'</summary><div class="studio-search-popover"><form class="studio-search-form"><label>'+t('Search the school','Buscar en la escuela')+'<input type="search" class="field" name="q" maxlength="120" minlength="2" placeholder="'+t('Student, course, class or order #','Alumna, curso, clase o pedido #')+'" required></label><button class="btn btn-dark" type="submit">'+t('Search','Buscar')+'</button><button type="button" class="btn btn-outline" data-search-close hidden>'+t('Clear','Limpiar')+'</button></form><div class="studio-search-results" aria-live="polite" hidden></div></div>';
  root.querySelector('.studio-top-actions').prepend(panel);
  panel.addEventListener('toggle',()=>{if(panel.open)panel.querySelector('input')?.focus({preventScroll:true})});
  const form=panel.querySelector('form'),input=form.elements.q,results=panel.querySelector('.studio-search-results'),close=panel.querySelector('[data-search-close]');
@@ -1510,11 +1511,11 @@ function organizeAdminStudio(root,defaultGroup='overview'){
  }
  const nav=root.querySelector(':scope > .admin-studio-index')||document.createElement('nav');nav.className='admin-studio-index';nav.setAttribute('aria-label',t('Admin sections','Secciones de administración'));
  if(!nav.isConnected){
-  nav.innerHTML='<a class="studio-brand" href="#/admin/overview">LEGWORK<span> '+t('Studio','Studio')+'</span></a><div class="studio-nav-items"></div><div class="studio-owner"><span class="studio-owner-avatar">'+esc(String(state.user.name||'?').slice(0,1).toUpperCase())+'</span><div><strong>'+esc(state.user.name||'')+'</strong><small>'+t('School owner','Propietaria')+'</small></div><button type="button" data-tab="profile" class="studio-owner-settings" aria-label="'+t('Settings','Configuración')+'">↗</button></div>';
+  nav.innerHTML='<a class="studio-brand" href="#/admin/overview">LEGWORK<span> '+t('Studio','Studio')+'</span></a><div class="studio-nav-items"></div><div class="studio-owner"><span class="studio-owner-avatar">'+esc(String(state.user.name||'?').slice(0,1).toUpperCase())+'</span><div><strong>'+esc(state.user.name||'')+'</strong><small>'+t('School owner','Propietaria')+'</small></div><button type="button" data-tab="profile" class="studio-owner-settings" aria-label="'+t('Settings','Configuración')+'" title="'+t('Settings','Configuración')+'">'+icon('external-link')+'</button></div>';
   root.prepend(nav);
  }
  let top=root.querySelector(':scope > .studio-topbar');
- if(!top){top=document.createElement('header');top.className='studio-topbar';top.innerHTML='<div class="studio-breadcrumb"><span>LEGWORK</span><span aria-hidden="true">/</span><strong class="studio-current-section"></strong></div><div class="studio-top-actions"><select class="studio-language language-select" data-studio-language aria-label="'+t('Language','Idioma')+'"><option value="en">EN</option><option value="es">ES</option><option value="uk">UA</option></select><a class="studio-website-link" href="#/">'+t('View website','Ver sitio web')+' ↗</a></div>';root.insertBefore(top,nav.nextSibling);top.querySelector('[data-studio-language]').value=state.lang;top.querySelector('[data-studio-language]').onchange=event=>selectLanguage(event.target.value)}
+ if(!top){top=document.createElement('header');top.className='studio-topbar';top.innerHTML='<div class="studio-breadcrumb"><span>LEGWORK</span><span aria-hidden="true">/</span><strong class="studio-current-section"></strong></div><div class="studio-top-actions"><select class="studio-language language-select" data-studio-language aria-label="'+t('Language','Idioma')+'"><option value="en">EN</option><option value="es">ES</option><option value="uk">UA</option></select><a class="studio-website-link" href="#/" aria-label="'+esc(t('View website','Ver sitio web'))+'" title="'+esc(t('View website','Ver sitio web'))+'">'+icon('external-link',19)+'</a></div>';root.insertBefore(top,nav.nextSibling);top.querySelector('[data-studio-language]').value=state.lang;top.querySelector('[data-studio-language]').onchange=event=>selectLanguage(event.target.value)}
  const validGroups=new Set(groups.map(([key])=>key));
  const activate=(key,{focus=false,scroll=false,route=true}={})=>{
   if(!validGroups.has(key))return;
@@ -1992,7 +1993,7 @@ function mentorRecommendationFields(m){
 }
 async function adminMentorshipQueuePanel(){
  const root=$('#adminMentorshipQueue');if(!root)return;
- const {mountMentorshipWorkspace}=await import('./admin-mentorship-workspace.js?v=20261208-approved-layout');
+ const {mountMentorshipWorkspace}=await import('./admin-mentorship-workspace.js?v=20261208-polish-24');
  if(root!==$('#adminMentorshipQueue'))return;
  await mountMentorshipWorkspace(root,{state,api,esc,t,notice,askConfirmation});
 }
