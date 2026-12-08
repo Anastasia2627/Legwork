@@ -128,3 +128,36 @@ body.is-admin-workspace :is(dialog.studio-student-modal,dialog.ui-confirm-dialog
  #uiLogoutConfirm.ui-confirm-logout.ui-confirm-dialog>form{padding:18px}
  #uiLogoutConfirm.ui-confirm-logout.ui-confirm-dialog>form>footer>.btn{flex:1 1 0;min-width:0;padding-inline:8px}
 }
+
+/* First Studio pass: keep workflows, cut excess spacing and duplicate styling. */
+.admin-workspace #adminMount .studio-approved-overview>[data-overview-revenue]{grid-area:1/1}
+.admin-workspace #adminMount .studio-approved-overview>[data-overview-attention]{grid-area:1/2}
+.admin-workspace #adminMount .studio-approved-overview>[data-overview-orders]{grid-area:2/1}
+.admin-workspace #adminMount .studio-approved-overview>[data-overview-products]{grid-area:2/2}
+.admin-workspace #adminMount .studio-overview-revenue>header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.admin-workspace #adminMount .studio-overview-revenue>header .field{width:auto;min-width:100px;max-width:100%;flex:none}
+.admin-workspace #adminMount .studio-attention{background:#fff;border-radius:10px}
+.admin-workspace #adminMount .studio-space-tabs>.studio-space-tab:focus-visible,
+.admin-workspace #adminMount button[data-website-tab]:focus-visible{outline:2px solid var(--brand-primary,#cf003c);outline-offset:-3px}
+.admin-workspace #adminMount .website-studio-tabs{gap:6px;margin:-7px 0 14px;border-bottom:0}
+.admin-workspace #adminMount .website-studio-tabs>button{border:0;border-radius:7px;padding:8px 12px;min-height:40px}
+.admin-workspace #adminMount .website-studio-tabs>button[aria-current=page]{background:#fff;color:var(--studio-text);box-shadow:inset 0 0 0 1px var(--studio-border)}
+.admin-workspace #adminMount .studio-single-program-tools{grid-template-columns:minmax(0,1fr) minmax(140px,240px)}
+.admin-workspace #adminMount .admin-lesson-tools>label[hidden]{display:none!important}
+.admin-workspace #adminMount #studio-school .studio-school-actions{margin-bottom:12px}
+.admin-workspace #adminMount #studio-school .admin-lesson-tools{margin-top:10px;margin-bottom:14px}
+.admin-workspace #adminMount #studio-school #adminLessonList .admin-edit-lesson:not([open]){padding-block:0;margin-bottom:4px;background:#fff}
+.admin-workspace #adminMount #studio-school #adminLessonList .admin-edit-lesson>summary{min-height:64px;padding-block:8px}
+.admin-workspace #adminMount .studio-directory-empty{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;min-height:56px;padding:10px 14px;background:#fff;border:1px solid var(--studio-border);border-radius:8px}
+.admin-workspace #adminMount .studio-directory-empty p{margin:0;color:var(--studio-muted)}
+body.is-admin-workspace #adminMount .studio-general-form>.studio-settings-footer{padding:12px 0 0;margin:0;min-height:0;background:transparent;border-top:1px solid var(--studio-border)}
+body.is-admin-workspace #adminMount .studio-general-form>[data-general-error][hidden]{display:none!important}
+@media(max-width:760px){
+ .admin-workspace #adminMount .studio-approved-overview{grid-template-columns:minmax(0,1fr)}
+ .admin-workspace #adminMount .studio-approved-overview>[data-overview-attention]{grid-area:1/1}
+ .admin-workspace #adminMount .studio-approved-overview>[data-overview-revenue]{grid-area:2/1}
+ .admin-workspace #adminMount .studio-approved-overview>[data-overview-orders]{grid-area:3/1}
+ .admin-workspace #adminMount .studio-approved-overview>[data-overview-products]{grid-area:4/1}
+ .admin-workspace #adminMount .website-studio-tabs>button{min-height:44px}
+}
+@media(max-width:420px){.admin-workspace #adminMount .studio-single-program-tools{grid-template-columns:minmax(0,1fr)}}
