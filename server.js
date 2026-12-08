@@ -1,3 +1,4 @@
+import {initAwardReceipts,firstAchievement} from './lib/achievement-receipts.js';
 import 'dotenv/config';
 import express from 'express';
 import helmet from 'helmet';
@@ -256,15 +257,16 @@ app.post('/api/progress/:id',auth,(req,res)=>{
  const currentPrivate=homeworkFilePath(req.user.id,l.id);
  if(url&&!(url===currentPrivate&&existingFile)&&!safeExternalUrl(url))
   return res.status(400).json({error:'Invalid homework URL'});
- db.transaction(()=>{
+ const achievement=db.transaction(()=>{
   db.prepare('INSERT INTO progress(user_id,lesson_id,completed,homework_url,completed_at) VALUES(?,?,?,?,CASE WHEN ?=1 THEN CAST(strftime(\'%s\',\'now\') AS INTEGER)*1000 ELSE NULL END) ON CONFLICT(user_id,lesson_id) DO UPDATE SET completed=excluded.completed,homework_url=excluded.homework_url,completed_at=CASE WHEN excluded.completed=0 THEN NULL WHEN progress.completed=1 THEN progress.completed_at ELSE excluded.completed_at END')
    .run(req.user.id,l.id,completed,url,completed?1:0);
   if(existingFile&&url!==currentPrivate)db.prepare('DELETE FROM private_learning_files WHERE id=?').run(existingFile.id);
   if(!existing||completed!==1||String(existing.homework_url||'')!==String(url||'')){
    db.prepare('UPDATE homework_reviews SET approved=0,approved_at=NULL,approved_by=NULL WHERE user_id=? AND lesson_id=?').run(req.user.id,l.id);
   }
+  return firstAchievement(db,req.user.id,l.id,l.title);
  })();
- res.json({ok:true,completed:completed===1,homework_url:url});
+ res.json({ok:true,completed:completed===1,homework_url:url,achievement});
 });
 app.post('/api/orders',auth,mail.requireVerified,(req,res)=>{const kind=req.body?.kind,id=req.body?.item_id,plan=req.body?.plan??'self';if(!['course','lesson'].includes(kind)||!Number.isSafeInteger(id)||id<1||!['self','guru'].includes(plan))return res.status(400).json({error:'Invalid item'});if(kind==='lesson'&&req.body.plan==='guru')return res.status(400).json({error:'Plan not valid for this item'});const item=kind==='course'?db.prepare('SELECT price,guru_price FROM courses WHERE id=? AND active=1').get(id):db.prepare('SELECT l.price,l.free,l.course_id FROM lessons l JOIN courses c ON c.id=l.course_id WHERE l.id=? AND c.active=1 AND l.published=1').get(id);if(!item)return res.status(404).json({error:'Not found'});if(kind==='lesson'&&item.free===1)return res.status(409).json({error:'This lesson is already available for free'});const already=kind==='course'?db.prepare('SELECT tier FROM enrollments WHERE user_id=? AND course_id=?').get(req.user.id,id):!!(db.prepare('SELECT 1 FROM lesson_access WHERE user_id=? AND lesson_id=?').get(req.user.id,id)||db.prepare('SELECT 1 FROM enrollments WHERE user_id=? AND course_id=?').get(req.user.id,item.course_id));
 if(already&&(kind==='lesson'||already.tier==='guru'||plan==='self'))return res.status(409).json({error:'You already have access to this content'});
@@ -615,6 +617,7 @@ registerSiteMediaRoutes(app,db,{auth,admin,safeExternalUrl,safePublicImageUrl});
 registerImageUploads(app,db,{auth,admin,dbPath});
 registerCertificateRoutes(app,db,{auth,admin,mail});
 registerEditorialRoutes(app,db,{auth,admin});
+initAwardReceipts(db);
 registerLearningRoutes(app,db,{auth,admin});
 registerPlaybackProtection(app,db,{auth,admin,access,audit,sessionBinding:req=>{const token=sessionToken(req.headers.cookie);return token?tokenHash(token):null;}});
 app.get('/api/admin/lessons/:id/public-preview',auth,admin,(req,res)=>{
