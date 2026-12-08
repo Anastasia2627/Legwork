@@ -1,13 +1,13 @@
 /* Legwork accessibility and small-screen hardening */
 .skip-link{position:fixed;left:14px;top:12px;padding:13px 18px;background:#171717;color:white;z-index:500;transform:translateY(-180%);border-radius:4px;font-weight:700}
 .skip-link:focus{transform:none}
-:where(a,button,input,textarea,select,summary,[tabindex]):focus-visible{outline:3px solid #1677a8;outline-offset:3px}
+:where(a,button,input,textarea,select,summary,[tabindex]):focus-visible{outline:2px solid var(--focus-ring);outline-offset:3px}
 :where(a,button,input,textarea,select):focus:not(:focus-visible){outline:none}
 button:disabled,[aria-disabled="true"]{cursor:not-allowed;opacity:.64}
 .drawer[inert]{visibility:hidden;pointer-events:none}
 .drawer.open{visibility:visible}
 #app:focus{outline:none}
-#app:focus-visible{outline:3px solid #1677a8;outline-offset:-3px}
+#app:focus-visible{outline:2px solid var(--focus-ring);outline-offset:-3px}
 #toast{max-width:min(560px,94vw);overflow-wrap:anywhere}
 :where(.section,.hero,.cabinet-main,.shop-layout,.bundle-shelf,.study-content){min-width:0}
 :where(h1,h2,h3,p,.btn,.logo,.card-body,.item-row,.study-row-title){overflow-wrap:anywhere}

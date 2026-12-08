@@ -14,8 +14,8 @@ async function fits(page){
  const info=()=>page.evaluate(()=>({width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,overflow:[...document.querySelectorAll('#app *')].filter(el=>{const r=el.getBoundingClientRect();return r.right>innerWidth+2&&r.width>0&&!el.closest('[class*="rail"],.home-gallery-grid,.home-approved-reviews,.course-review-track')}).slice(0,8).map(el=>el.tagName+'.'+el.className)}));
  await expect.poll(async()=>{const d=await info();return d.scroll-d.width},{message:'Horizontal overflow on '+page.url()+' '+JSON.stringify(await info())}).toBeLessThanOrEqual(1);
 }
-for(const [width,height] of [[320,568],[360,640],[375,667],[375,812],[390,844],[393,852],[412,915],[430,932],[480,800],[768,1024],[820,1180],[1024,768],[1280,800],[1440,900]]){
- test('Public pages fit '+width+'px viewport',async({page})=>{
+for(const [width,height] of [[320,568],[360,640],[375,667],[375,812],[390,844],[393,852],[412,915],[430,932],[480,800],[768,1024],[820,1180],[1024,768],[1280,800],[1440,900],[1920,1080]]){
+ test('Public pages fit '+width+'×'+height+' viewport',async({page})=>{
   test.setTimeout(90000);
   await page.setViewportSize({width,height});
   await setup(page);

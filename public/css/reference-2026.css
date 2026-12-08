@@ -15,13 +15,14 @@ p{color:inherit}
 .section,.home-section{padding:clamp(58px,6.5vw,95px) max(20px,5vw)}
 .section-inner,.home-section .section-inner{max-width:1240px}
 .muted-section{background:#f4f4f4}
-.card,.price-card,.field,input,select,textarea{border-radius:var(--radius-control)}
+/* Form radius is owned by base controls. */
+.card,.price-card{border-radius:var(--radius-surface)}
 .card,.price-card{background:#fff;border-color:var(--border)}
 .btn,.header .btn{min-height:var(--control-public);padding:12px 20px;border-radius:var(--radius-control);font:700 13px/1.3 var(--font-body);letter-spacing:0;text-transform:none}
 .btn-red,.header .header-cta{background:var(--red);color:#fff;border-color:var(--red)}
 .btn-red:hover,.header .header-cta:hover{background:var(--brand-hover);border-color:var(--brand-hover)}
-.btn-dark{background:#202022;color:#fff;border-color:#202022}
-.btn-outline{border:1px solid #7d7d7d;background:#fff;color:#202022}
+.btn-dark{background:var(--text-primary);color:var(--surface);border-color:var(--text-primary)}
+.btn-outline{border:1px solid var(--control-border);background:var(--surface);color:var(--text-primary)}
 a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--red);outline-offset:3px}
 .header,body:has(.home-hero) .header{
  height:66px;min-height:66px;padding:6px max(16px,4.5vw);gap:clamp(10px,2vw,28px);
