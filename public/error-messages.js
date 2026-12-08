@@ -61,6 +61,7 @@ export function apiErrorMessage({status,code,raw='',method='GET',url='',lang='en
   if(method!=='GET')return pick(words('We could not confirm that your changes were saved. Check the current status before trying again.','No pudimos confirmar que los cambios se guardaran. Comprueba el estado antes de reintentar.','Не вдалося підтвердити збереження змін. Перевірте поточний стан перед повторною спробою.'));
   return pick(words('The service is temporarily unavailable. Try again in a moment.','El servicio no está disponible temporalmente. Inténtalo en un momento.','Сервіс тимчасово недоступний. Спробуйте трохи пізніше.'));
  }
+ if(code==='PLAYBACK_RATE_LIMIT')return pick(words('Too many videos opened in a short time. Wait a moment and try again.','Has abierto demasiados vídeos en poco tiempo. Espera un momento y vuelve a intentarlo.','Забагато відео відкрито за короткий час. Зачекайте трохи й повторіть спробу.'));
  if(code==='PLAYBACK_BUSY')return pick(rules.find(([pattern])=>pattern.test('another playback is active'))[1]);
  for(const [pattern,message] of rules)if(pattern.test(raw))return pick(message);
  if(status===404&&url.startsWith('/learning/'))return pick(words('This lesson is not available. Return to your library and choose another lesson.','Esta clase no está disponible. Vuelve a tu biblioteca y elige otra.','Цей урок недоступний. Поверніться до бібліотеки та оберіть інший.'));
