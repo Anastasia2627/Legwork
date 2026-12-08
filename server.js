@@ -15,6 +15,7 @@ import {registerExtraRoutes} from './lib/features.js';
 import {registerRequestRoutes} from './lib/requests.js';
 import {registerMarketingRoutes} from './lib/marketing.js';
 import {registerSiteMediaRoutes} from './lib/site-media.js';
+import {createYoutubeThumbnailLoader} from './lib/youtube-thumbnail.js';
 import {registerImageUploads,safePublicImageUrl} from './lib/image-upload.js';
 import {registerAccountDataRoutes} from './lib/account-data.js';
 import {registerLearningRoutes,lessonVideoReadiness,validateLessonContent} from './lib/learning.js';
@@ -232,7 +233,24 @@ app.post('/api/account/sessions/revoke-others',auth,(req,res)=>{
  res.json({ok:true,revoked_sessions:removed,message:'Other devices have been signed out.'});
 });
 app.get('/api/courses',(req,res)=>res.json({courses:db.prepare('SELECT id,slug,title,description,price,guru_price,COALESCE((SELECT days FROM guru_course_terms WHERE course_id=courses.id),0) guru_feedback_days FROM courses WHERE active=1').all()}));
-app.get('/api/lessons',(req,res)=>res.json({lessons:db.prepare("SELECT l.id,l.course_id,l.title,l.category,l.kind,l.level,l.duration,l.price,l.free,l.sort_order,l.cover_url,l.tags,l.equipment,l.focus,l.teacher,c.slug,COALESCE(lc.curriculum_group,'unassigned') AS curriculum_group,COALESCE(lp.clip_url,'') AS public_preview_url FROM lessons l JOIN courses c ON c.id=l.course_id LEFT JOIN lesson_content lc ON lc.lesson_id=l.id LEFT JOIN lesson_public_previews lp ON lp.lesson_id=l.id WHERE c.active=1 AND l.published=1 ORDER BY l.course_id,l.sort_order,l.id").all()}));
+app.get('/api/lessons',(req,res)=>res.json({lessons:db.prepare("SELECT l.id,l.course_id,l.title,l.category,l.kind,l.level,l.duration,l.price,l.free,l.sort_order,l.cover_url,CASE WHEN TRIM(COALESCE(l.video_url,''))<>'' THEN 1 ELSE 0 END AS thumbnail_available,l.tags,l.equipment,l.focus,l.teacher,c.slug,COALESCE(lc.curriculum_group,'unassigned') AS curriculum_group,COALESCE(lp.clip_url,'') AS public_preview_url FROM lessons l JOIN courses c ON c.id=l.course_id LEFT JOIN lesson_content lc ON lc.lesson_id=l.id LEFT JOIN lesson_public_previews lp ON lp.lesson_id=l.id WHERE c.active=1 AND l.published=1 ORDER BY l.course_id,l.sort_order,l.id").all()}));
+// Public catalog artwork only. Never redirect or expose the lesson's private video identifier.
+const loadYoutubeThumbnail=createYoutubeThumbnailLoader();
+app.get('/api/lessons/:id/thumbnail',async(req,res)=>{
+ const id=Number(req.params.id);
+ if(!/^[1-9][0-9]{0,15}$/.test(req.params.id)||!Number.isSafeInteger(id))return res.status(404).end();
+ const lesson=db.prepare('SELECT l.video_url FROM lessons l JOIN courses c ON c.id=l.course_id WHERE l.id=? AND l.published=1 AND c.active=1').get(id);
+ const videoId=youtubeVideoId(lesson?.video_url);
+ if(!videoId)return res.status(404).end();
+ try{
+  const bytes=await loadYoutubeThumbnail(videoId);
+  if(!bytes)return res.status(404).end();
+  // Recheck publication after the asynchronous upstream request.
+  const currentLesson=db.prepare('SELECT l.video_url FROM lessons l JOIN courses c ON c.id=l.course_id WHERE l.id=? AND l.published=1 AND c.active=1').get(id);
+  if(youtubeVideoId(currentLesson?.video_url)!==videoId)return res.status(404).end();
+  return res.set('Content-Type','image/jpeg').set('Content-Disposition','inline').set('X-Content-Type-Options','nosniff').send(Buffer.from(bytes));
+ }catch{return res.status(503).end()}
+});
 const access=(u,l)=>{
  if(!u)return false;
  if(u.role==='admin')return true;

@@ -501,6 +501,7 @@ export function actionPresentation(el){
  const withText=matchRule(el,labelActions);
  if(withText)return paired(withText);
  if(el.matches('.study-pagination a'))return compact(/^←/.test(raw)?'chevron-left':'chevron-right');
+ if(el.matches('.is-public-product .catalog-card-actions a.btn'))return paired('chevron-right');
  if(el.matches('.lesson-card button[data-cart],.bundle-card button[data-cart-bundle]'))return paired(/in bag|in bundle|en la cesta|en paquete|у кошику|у комплекті/i.test(raw)?'check':'shopping-bag');
  if(el.matches('a[download]'))return paired('download');
  if(el.matches('[data-cart],[data-cart-bundle]'))return paired('shopping-bag');

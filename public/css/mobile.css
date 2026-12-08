@@ -355,3 +355,26 @@ form[aria-busy="true"] button:disabled,button[aria-busy="true"]{cursor:progress}
  .lesson-detail-purchase .btn{min-height:44px}
  .bundle-detail-lesson{min-height:56px}
 }
+
+/* Mobile catalog, 2 columns on standard phones, no oversized secondary buttons. */
+@media(max-width:760px){
+ .header #cartLabel{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;clip-path:inset(50%)!important;white-space:nowrap!important;border:0!important}
+ .header #cartBtn{position:relative;gap:2px;padding:0;min-width:44px}
+ .header #cartBtn #cartCount{font-size:11px}
+ .header #langBtn{border:0;min-width:44px;background:transparent}
+ .shop-results-grid:not(.is-list){gap:10px}
+ .shop-results-grid .is-public-product,.shop-lesson-rail .is-public-product{border-radius:8px}
+ .shop-results-grid .is-public-product .lesson-cover,.shop-lesson-rail .is-public-product .lesson-cover{aspect-ratio:16/9;height:auto;min-height:0;padding:8px}
+ .shop-results-grid .is-public-product .lesson-cover:not(.has-image),.shop-lesson-rail .is-public-product .lesson-cover:not(.has-image){aspect-ratio:2.15/1}
+ .shop-results-grid .is-public-product .card-body,.shop-lesson-rail .is-public-product .card-body,.is-public-product .card-body{padding:9px;gap:3px}
+ .shop-results-grid .is-public-product h3,.shop-lesson-rail .is-public-product h3,.is-public-product h3{font-size:14px;line-height:1.3;letter-spacing:-.02em;margin:0}
+ .shop-results-grid .is-public-product .row,.shop-lesson-rail .is-public-product .row,.is-public-product .row{margin-top:auto;padding-top:5px;align-items:center;flex-direction:row;gap:3px}
+ .is-public-product .catalog-card-actions{gap:2px;margin-left:auto}
+ .is-public-product .catalog-card-actions .btn{background:white;color:var(--text-primary);border:1px solid var(--border);border-radius:6px}
+ .is-public-product .catalog-card-actions button[data-cart]{color:var(--brand-primary);border-color:var(--border)}
+ .is-public-product .catalog-card-actions button[data-cart][data-action-icon=check]{background:var(--brand-soft);border-color:var(--brand-soft)}
+ .is-public-product .catalog-card-actions .practice-save{width:44px;height:44px;min-width:44px;min-height:44px;padding:0}
+ .is-public-product .catalog-card-actions .practice-save svg{width:19px;height:19px}
+ .is-public-product .quick-preview-toggle{border:0;min-height:44px;padding:4px 2px}
+}
+@media(max-width:360px){.shop-results-grid:not(.is-list){grid-template-columns:minmax(0,1fr)}}

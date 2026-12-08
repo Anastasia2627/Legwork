@@ -173,3 +173,23 @@
 .shop-results-grid .lesson-card .practice-save.student-save-icon,.shop-lesson-rail .lesson-card .practice-save.student-save-icon{width:36px;min-width:36px;min-height:36px;padding:0;border-radius:var(--radius-control)}
 .shop-results-grid .lesson-card .practice-save svg,.shop-lesson-rail .lesson-card .practice-save svg{width:18px;height:18px;flex:none}
 .shop-results-grid .lesson-card .practice-card-actions,.shop-lesson-rail .lesson-card .practice-card-actions{gap:4px;margin-top:4px}
+
+/* Card anatomy: artwork, title, one metadata line, one action row. */
+.is-public-product{border-radius:var(--radius-surface);overflow:hidden}
+.is-public-product .lesson-cover{height:auto;aspect-ratio:16/9;min-height:0}
+.is-public-product .lesson-cover:not(.has-image){background:#f1edef!important;color:#62575d!important;aspect-ratio:2.15/1}
+.is-public-product .lesson-cover:not(.has-image) .lesson-cover-index{font-size:11px;letter-spacing:.03em}
+.is-public-product .lesson-cover.has-image .lesson-cover-index{display:none}
+.is-public-product .lesson-cover.has-image .lesson-cover-top{align-self:flex-start;font-size:10px;background:#202124b8;color:#fff;padding:4px 6px;border-radius:4px;letter-spacing:.045em}
+.is-public-product .lesson-cover-image[hidden],[data-lesson-artwork][hidden]{display:none!important}
+.is-public-product .card-body{display:flex;flex-direction:column;padding:12px;gap:3px;flex:1;min-width:0}
+.is-public-product h3{font:700 15px/1.25 var(--font-body);margin:0;letter-spacing:-.018em;overflow-wrap:anywhere}
+.is-public-product .meta{font:400 12px/1.4 var(--font-body);color:var(--text-readable);margin:0}
+.is-public-product .row{margin-top:auto;padding-top:8px;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.is-public-product .row b{font:700 15px/1.2 var(--font-body);font-variant-numeric:tabular-nums;white-space:normal;min-width:0}
+.catalog-card-actions{display:flex;align-items:center;gap:4px;flex:none;max-width:100%}
+.catalog-card-actions .practice-save{width:36px;height:36px;min-width:36px;min-height:36px;flex:none;padding:0;border:0;border-radius:var(--radius-control);color:var(--text-readable)}
+.catalog-card-actions .practice-save.is-saved{color:var(--brand-primary)}
+.is-public-product .practice-card-actions[hidden]{display:none!important}
+.is-public-product .quick-preview-toggle{margin-top:4px}
+.lesson-detail-media.artwork-unavailable:has(>img[hidden])::before{content:"";display:block;aspect-ratio:16/9;background:var(--workspace-canvas);border-radius:var(--radius-control)}

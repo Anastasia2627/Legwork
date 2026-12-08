@@ -700,6 +700,8 @@ test('Product cards retain purchase labels, use accessible bookmarks and consist
  await expect(card).toBeVisible();
  await expect(card.locator('[data-cart]')).toHaveText('Add to bag');
  await expect(card.locator('[data-cart]')).toHaveAttribute('data-action-icon-mode','label');
+ await expect(card.locator('.meta')).not.toContainText('Pole');
+ await expect(card.locator('.catalog-card-actions [data-cart]')).toHaveAccessibleName('Add to bag');
  const save=card.locator('[data-practice-save]');
  await expect(save.locator('svg')).toBeVisible();
  await expect(save).toHaveAttribute('aria-pressed','false');
@@ -707,7 +709,7 @@ test('Product cards retain purchase labels, use accessible bookmarks and consist
  await expect(save).toHaveAttribute('aria-pressed','true');
  await expect(save).toHaveAccessibleName('Remove from saved');
  const ratio=await card.locator('.lesson-cover').evaluate(el=>{const r=el.getBoundingClientRect();return r.width/r.height});
- expect(ratio).toBeCloseTo(16/9,1);
+ expect(ratio).toBeCloseTo(2.15,1);
  await page.route('**/api/lessons',r=>r.fulfill({json:{lessons:lessons.map(l=>l.id===1?{...l,duration:0}:l)}}));
  await page.goto('/#/bundle/10');await page.reload();
  await expect(page.locator('.bundle-detail-lesson').first()).toContainText('Duration not listed');
