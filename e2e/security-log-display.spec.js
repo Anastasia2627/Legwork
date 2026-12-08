@@ -1,3 +1,4 @@
+import {selectStudioNav,openStudioNav} from './helpers/studio-nav.js';
 import {test,expect} from '@playwright/test';
 
 test('Security activity is visible to school administrators without displaying secrets',async({page})=>{
@@ -7,8 +8,8 @@ test('Security activity is visible to school administrators without displaying s
  await page.locator('#authForm button[type="submit"]').click();
  await expect(page).toHaveURL(/#\/account/);
  await page.locator('.cabinet-nav [data-tab="admin"]').click();
- await page.locator('[data-studio-tab="system"]').click();
- await page.locator('[data-settings-tab="security"]').click();
+ await selectStudioNav(page,'[data-studio-tab="system"]');
+ await selectStudioNav(page,'[data-settings-tab="security"]');
  const section=page.locator('.admin-security-section');
  await expect(section).toBeAttached();
  const advanced=page.locator('[data-settings-panel=security] .studio-settings-advanced');

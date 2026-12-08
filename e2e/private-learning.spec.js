@@ -1,3 +1,4 @@
+import {selectStudioNav,openStudioNav} from './helpers/studio-nav.js';
 import {test,expect} from '@playwright/test';
 
 const pdf=Buffer.from('%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<<>>\n%%EOF\n');
@@ -9,7 +10,7 @@ test('Teacher can publish and remove a private PDF from the admin dashboard',asy
  await page.locator('#authForm button[type="submit"]').click();
  await expect(page).toHaveURL(/#\/account/);
  await page.locator('.cabinet-nav [data-tab="admin"]').click();
- await page.locator('[data-studio-tab="school"]').click();
+ await selectStudioNav(page,'[data-studio-tab="school"]');
  const panel=page.locator('.admin-study-files');
  await expect(panel).toBeVisible();
  await panel.locator('#adminMaterialLesson').selectOption('1');

@@ -1,3 +1,4 @@
+import {selectStudioNav,openStudioNav} from './helpers/studio-nav.js';
 import {test,expect} from '@playwright/test';
 
 test('Admin filters structured lessons and saves one public media field without resetting other editors',async({page})=>{
@@ -25,7 +26,7 @@ test('Admin filters structured lessons and saves one public media field without 
  });
  await page.goto('/#/account');
  await page.locator('[data-tab="admin"]').click();
- await page.locator('[data-studio-tab="school"]').click();
+ await selectStudioNav(page,'[data-studio-tab="school"]');
  await expect(page.locator('#adminLessonCourse')).toBeVisible();
  await page.locator('#adminLessonCourse').selectOption('701');
  await expect(page.locator('#adminLessonList .admin-edit-lesson:visible')).toHaveCount(1);
@@ -36,7 +37,7 @@ test('Admin filters structured lessons and saves one public media field without 
  await page.locator('#admin-lesson-detail-711 summary').click();
  await page.locator('#admin-lesson-detail-711 [name="title"]').fill('Unsaved working title');
  
- await page.locator('[data-studio-tab="website"]').click();
+ await selectStudioNav(page,'[data-studio-tab="website"]');
  await page.locator('[data-website-tab="media"]').click();
  const form=page.locator('[data-media-slot="school_contact"]');
  await expect(form).toBeAttached();
@@ -45,7 +46,7 @@ test('Admin filters structured lessons and saves one public media field without 
  await form.locator('button[type="submit"]').click();
  await expect(form.locator('.media-save-result')).toHaveText('Saved');
  
- await page.locator('[data-studio-tab="school"]').click();
+ await selectStudioNav(page,'[data-studio-tab="school"]');
  await expect(page.locator('#adminLessonCourse')).toHaveValue('701');
  await expect(page.locator('#admin-lesson-detail-711 [name="title"]')).toHaveValue('Unsaved working title');
  expect(writes).toBe(1);
@@ -86,16 +87,16 @@ test('Owner tool finder and promo search retain draft forms and suppress duplica
  await page.locator('[data-attention-code="orders_pending"]').click();
  await expect(page.locator('#studioPurchaseHeading')).toBeFocused();
  await expect(page.locator('#studio-business')).toBeVisible();
- await page.locator('[data-studio-tab="overview"]').click();
+ await selectStudioNav(page,'[data-studio-tab="overview"]');
  await expect(page.locator('#studio-school')).toBeHidden();
- await page.locator('[data-studio-tab="courses"]').click();
+ await selectStudioNav(page,'[data-studio-tab="courses"]');
  await expect(page.locator('#studioCourseCreate')).toBeHidden();
  await page.locator('[data-studio-add-course]').click();
  await expect(page.locator('#studioCourseCreate')).toBeVisible();
  await page.locator('#courseForm [name="title"]').fill('Unsaved course');
  await page.locator('#studioCourseCreate [data-close-course-create]').first().click();
  await expect(page.locator('#studioCourseCreate')).toBeHidden();
- await page.locator('[data-studio-tab="marketing"]').click();
+ await selectStudioNav(page,'[data-studio-tab="marketing"]');
  await expect(promo).toBeVisible();
  await expect(page.locator('#studio-courses')).toBeHidden();
  await expect(page.locator('#studio-marketing')).toBeVisible();
@@ -109,7 +110,7 @@ test('Owner tool finder and promo search retain draft forms and suppress duplica
  await form.locator('[name="code"]').fill('NEWCODE');await form.locator('[name="value"]').fill('15');
  try{await form.dispatchEvent('submit');await expect.poll(()=>creates).toBe(1);await form.dispatchEvent('submit');await expect(form.locator('[type="submit"]')).toBeDisabled();}finally{release()}
  await expect(dialog).toHaveCount(0);expect(creates).toBe(1);
- await page.reload();await page.locator('.studio-nav-family').first().locator('summary').click();await page.locator('[data-studio-tab="courses"]').click();
+ await page.reload();await openStudioNav(page);await page.locator('.studio-nav-family').first().locator('summary').click();await selectStudioNav(page,'[data-studio-tab="courses"]');
  await page.locator('[data-studio-add-course]').click();
  await expect(page.locator('#courseForm [name="title"]')).toHaveValue('Unsaved course');
  await expect(page.locator('#courseForm .studio-draft-status')).toContainText('Restored unsaved draft');

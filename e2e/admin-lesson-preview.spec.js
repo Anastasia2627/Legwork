@@ -1,3 +1,4 @@
+import {selectStudioNav,openStudioNav} from './helpers/studio-nav.js';
 import {test,expect} from '@playwright/test';
 
 async function openStaff(page){
@@ -7,7 +8,7 @@ async function openStaff(page){
  await page.locator('#authForm button[type="submit"]').click();
  await expect(page).toHaveURL(/#\/account/);
  await page.locator('[data-tab="admin"]').click();
- await page.locator('[data-studio-tab="school"]').click();
+ await selectStudioNav(page,'[data-studio-tab="school"]');
  await expect(page.locator('#lessonForm [data-preview-root]')).toBeVisible();
 }
 
@@ -79,7 +80,7 @@ test('Existing lesson editor shows preview without fetching a protected video',a
  page.once('dialog',dialog=>dialog.accept());
  await page.reload();
  await expect(page).toHaveURL(/#\/admin\/school$/);
- await page.locator('[data-studio-tab="school"]').click();
+ await selectStudioNav(page,'[data-studio-tab="school"]');
  await page.locator('#adminLessonSearch').fill('Knee Circle');
  const rowAfter=page.locator('#adminLessonList .admin-edit-lesson:visible').first();
  await rowAfter.locator('summary').click();

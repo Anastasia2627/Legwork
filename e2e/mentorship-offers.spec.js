@@ -1,3 +1,4 @@
+import {selectStudioNav,openStudioNav} from './helpers/studio-nav.js';
 import {test,expect} from '@playwright/test';
 import config from '../playwright.config.js';
 import {randomUUID} from 'node:crypto';
@@ -11,7 +12,7 @@ test('Owner publishes an approved Mentorship quote, student sees its immutable o
  await page.locator('#authForm button[type="submit"]').click();
  await expect(page).toHaveURL(/#\/account/);
  await page.locator('.cabinet-nav [data-tab="admin"]').click();
- await page.locator('[data-studio-tab="mentorship"]').click();
+ await selectStudioNav(page,'[data-studio-tab="mentorship"]');
  const offer=page.locator('.admin-mentor-offers [data-mentor-offer="Basic"]');
  await expect(offer).toBeVisible();
  await offer.locator('[name="price_usd_cents"]').fill('2500');
@@ -49,7 +50,7 @@ test('Owner publishes an approved Mentorship quote, student sees its immutable o
  await page.locator('#authForm [name="password"]').fill(testAdminPassword);
  await page.locator('#authForm button[type="submit"]').click();
  await page.locator('.cabinet-nav [data-tab="admin"]').click();
- await page.locator('[data-studio-tab="mentorship"]').click();
+ await selectStudioNav(page,'[data-studio-tab="mentorship"]');
  const after=page.locator('.admin-mentor-offers [data-mentor-offer="Basic"]');
  await expect(after).toBeVisible();
  await after.locator('[name="published"]').uncheck();
