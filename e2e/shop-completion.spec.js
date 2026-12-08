@@ -679,3 +679,31 @@ test('Data saver suppresses decorative video requests but preserves explicit vid
  await expect(page.locator('.course-hero-layout .public-promo video[controls]')).toBeVisible();
  await expect(page.locator('.course-hero-layout .public-promo video')).toHaveAttribute('preload','none');
 });
+
+
+test('Guest bag sign-in preserves the entered promo without placing an order',async({page})=>{
+ await setup(page);
+ await page.route('**/api/auth/login',r=>r.fulfill({json:{user:{id:99,name:'Test student',role:'student'}}}));
+ await page.route('**/api/dashboard',r=>r.fulfill({json:{enrollments:[],lessonAccess:[],progress:[],mentorships:[],orders:[]}}));
+ let requests=0,quotes=0;
+ await page.route('**/api/orders/batch',r=>{requests++;return r.fulfill({json:{message:'Request saved'}})});
+ await page.route('**/api/discounts/quote',r=>{quotes++;return r.fulfill({json:{code:'KEEP-ME',discount:100,total:1499}})});
+ await page.goto('/#/shop');
+ await page.locator('[data-cart="1"]').first().click();
+ await page.locator('#cartBtn').click();
+ await expect(page.locator('#requestCart')).toHaveText('SIGN IN TO CONTINUE');
+ await page.locator('#bagPromoCode').fill('KEEP-ME');
+ await page.locator('#closeCart').click();
+ await page.locator('#cartBtn').click();
+ await expect(page.locator('#bagPromoCode')).toHaveValue('KEEP-ME');
+ await page.locator('#requestCart').click();
+ await expect(page.locator('#authForm')).toBeVisible();
+ await page.locator('#authForm [name="email"]').fill('test@example.org');
+ await page.locator('#authForm [name="password"]').fill('fixture-password');
+ await page.locator('#authForm button[type="submit"]').click();
+ await expect(page.locator('#cartDrawer')).toHaveClass(/open/);
+ await expect(page.locator('#bagPromoCode')).toHaveValue('KEEP-ME');
+ await expect(page.locator('#requestCart')).toHaveText('REQUEST PURCHASE');
+ expect(requests).toBe(0);expect(quotes).toBe(0);
+ expect(await page.evaluate(()=>JSON.stringify(localStorage).includes('KEEP-ME')||JSON.stringify(sessionStorage).includes('KEEP-ME'))).toBe(false);
+});

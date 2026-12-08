@@ -141,3 +141,8 @@ P01–P06 final audit green, including homework and security integration. P07 CI
 - Free lesson login and registration name the selected class and state that no payment is required. Password reset has independent reveal controls, a back-to-login link and clears stale errors on edit. No new entitlements, pricing, payment or email features. Full acceptance remains subject to CI and deployed checks.
 
 - Follow-up to C03/C09: comparison table shows current catalog prices alongside existing features; the pricing introduction explains the common library and Guru difference, and both purchase choices specify their actual plan. The prior branch run (47917136256) failed four old browser assertions expecting the former watch label and focus; updated these to verify the new guest sign-in label and primary purchase focus. Added a comparison regression test. Full verification remains pending.
+
+### C09 / A02: existing bag continuity (candidate)
+
+- The guest bag explicitly says sign in to continue; authenticated customers still request purchase. Preserve the typed promo in page memory when closing/reopening, including the explicit guest-to-student continuation, without storing it in local/session storage or applying it automatically. Clear it on account change except that explicit continuation and on successful request. The existing quote and confirmation remain server-authoritative.
+- Inline request status and busy state communicate price/access checking, sending and recoverable errors. Existing server price/ownership rechecks remain unchanged. The order is not automatically submitted after authentication.
