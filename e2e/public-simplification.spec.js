@@ -35,3 +35,17 @@ test('Multiple published courses keep the directory',async({page})=>{
  await page.goto('/#/courses');await expect(page.locator('h1,h2').filter({hasText:'Explore our courses'})).toBeVisible();
  await expect(page).toHaveURL(/#\/courses$/);
 });
+
+test('Video lessons use one grid and a single filter panel',async({page},info)=>{
+ await fixture(page);await page.setViewportSize({width:390,height:844});
+ await page.goto('/#/shop');
+ await expect(page.locator('.shop-results-grid .lesson-card')).toHaveCount(3);
+ await expect(page.locator('.shop-view-toggle,.catalog-finder,#shopSavedShelf,#quickAddLesson')).toHaveCount(0);
+ await page.locator('#shopFiltersToggle').click();
+ await expect(page.locator('#shopFilterPanel')).toBeVisible();
+ await page.locator('#shopFiltersClose').click();
+ await expect(page.locator('#shopFilterPanel')).toBeHidden();
+ await page.goto('/#/shop?free=1');
+ await expect(page.locator('.shop-results-grid .lesson-card')).toHaveCount(1);
+ await page.screenshot({path:info.outputPath('simplified-shop-390.png'),fullPage:true,animations:'disabled'});
+});
