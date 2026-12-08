@@ -42,7 +42,7 @@ test('Account menu rows never overlap and owner returns to Studio without signin
   if(width===390)await page.screenshot({path:info.outputPath('studio-account-menu-390.png'),animations:'disabled'});
   await page.keyboard.press('Escape');await expect(menu).not.toHaveAttribute('open','');
  }
- await summary.click();await menu.locator('.studio-website-link').click();await expect(page).toHaveURL(/#\/$/);await expect(page.locator('#accountLink')).toHaveAttribute('href','#/admin/overview');await page.locator('#accountLink').click();await expect(page.locator('.studio-topbar')).toBeVisible();
+ await expect(page.locator('.studio-website-shortcut')).toBeVisible();await page.locator('.studio-website-shortcut').click();await expect(page).toHaveURL(/#\/$/);await expect(page.locator('#accountLink')).toHaveAttribute('href','#/admin/overview');await page.locator('#accountLink').click();await expect(page.locator('.studio-topbar')).toBeVisible();
 });
 
 test('Seven primary workspaces retain old deep links and contextual views',async({page},info)=>{
