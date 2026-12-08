@@ -8,6 +8,7 @@ import {catalogSearch,exactCatalogFacet,bundlePriceComparison,recommendBundle,ma
 import {MEDIA,mediaFigure} from './media.js';
 import {EDITORIAL_DEFAULTS} from './editorial-fallback.js';
 import {accessibleLessons,learningProgress,courseLearningProgress,studentLearningModel} from './account-progress.js?v=20261126-student-workspace';
+import {mountCourseWorkspace} from './admin-course-workspace.js?v=20261208-stage4';
 import {updateAdminLessonPreview,releaseAdminLessonPreviews} from './admin-lesson-preview.js';
 const loadEditorialEditor=()=>import('./editorial-admin.js');
 import {studentCertificatesMarkup,adminCertificatesMarkup,verifyCertificateView} from './certificates.js';
@@ -785,13 +786,14 @@ function shop(){
    ['Can I buy a bundle instead?','Yes. Available bundles group individual lessons into one purchase.']])+'</section></div></div></section>'
  );
 }
-function openQuickLesson(){
+function openQuickLesson(courseId=null){
  if(state.user?.role!=='admin'||document.querySelector('#quickLessonDialog'))return;
  const owner=state.user,trigger=document.activeElement,dialog=document.createElement('dialog');
  dialog.id='quickLessonDialog';dialog.className='quick-lesson-dialog';dialog.setAttribute('aria-labelledby','quickLessonHeading');
  const availableCourses=($('#adminMount')?state.admin?.courses||state.courses:state.courses).filter(c=>c.active!==2);
  dialog.innerHTML='<div class="quick-lesson-head"><h2 id="quickLessonHeading">'+t('Add lesson','Añadir clase')+'</h2><button type="button" class="studio-icon-button" data-close-quick-lesson aria-label="'+t('Close','Cerrar')+'"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><form class="form" id="quickLessonForm"><div class="quick-lesson-body"><label>'+t('Lesson title','Título de la clase')+'<input class="field" name="title" required maxlength="120" placeholder="'+t('Enter lesson title','Introduce el título')+'"></label><label>'+t('Course','Curso')+'<select class="field" required name="course_id"><option value="">'+t('Choose course','Seleccionar curso')+'</option>'+availableCourses.map(c=>'<option value="'+Number(c.id)+'" '+(availableCourses.length===1?'selected':'')+'>'+esc(c.title)+'</option>').join('')+'</select></label><label>'+t('Video URL','URL del vídeo')+'<input class="field" name="video_url" type="url" required maxlength="1000" placeholder="https://youtube.com/…"></label><label>'+t('Description','Descripción')+'<textarea class="field" name="description" maxlength="8000" rows="3" placeholder="'+t('Describe the lesson…','Describe la clase…')+'"></textarea></label><div class="quick-lesson-grid quick-lesson-price"><label>'+t('Price (USD)','Precio (USD)')+'<input class="field" name="price" type="number" min="0" max="1000000" step="0.01" required></label><label class="quick-lesson-free"><input type="checkbox" name="free"> '+t('Free lesson','Clase gratuita')+'</label></div><details class="quick-lesson-advanced"><summary>'+t('Additional settings','Configuración adicional')+'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="quick-lesson-grid"><label>'+t('Duration (minutes)','Duración (minutos)')+'<input class="field" name="duration" type="number" min="1" max="600" value="12" required></label><label>'+t('Level','Nivel')+'<select class="field" name="level"><option value="Beginner">'+t('Beginner','Principiante')+'</option><option value="Intermediate">'+t('Intermediate','Intermedio')+'</option><option value="Advanced">'+t('Advanced','Avanzado')+'</option></select></label><label>'+t('Category','Categoría')+'<input class="field" name="category" value="Legwork" maxlength="50" required></label><label>'+t('Type','Tipo')+'<select class="field" name="kind"><option value="Element">'+t('Element','Elemento')+'</option><option value="Warm-up">'+t('Warm-up','Calentamiento')+'</option><option value="Preparation">'+t('Preparation','Preparación')+'</option></select></label><label>'+t('Sequence','Orden')+'<input class="field" name="sort_order" type="number" min="0" max="1000000" value="100" required></label><label>'+t('Cover URL (optional)','URL de portada (opcional)')+'<input class="field" name="cover_url" maxlength="1000"></label></div></details><p class="quick-lesson-draft-hint">'+t('The lesson will be saved as a draft.','La clase se guardará como borrador.')+'</p><p role="alert" class="auth-form-error" hidden></p></div><div class="quick-lesson-footer"><button type="button" class="btn btn-outline" data-cancel-quick-lesson>'+t('Cancel','Cancelar')+'</button><button class="btn btn-red" type="submit">'+t('Create lesson','Crear clase')+'</button></div></form>';
  translatePage(dialog,state.lang);app.append(dialog);const form=dialog.querySelector('form'),submit=form.querySelector('[type=submit]'),error=form.querySelector('[role=alert]');let pending=false,dirty=false;
+ if(courseId!=null&&availableCourses.some(c=>Number(c.id)===Number(courseId))){form.elements.course_id.value=String(courseId);const ranks=(state.admin?.lessons||[]).filter(l=>Number(l.course_id)===Number(courseId)).map(l=>Number(l.sort_order)||0);form.elements.sort_order.value=String(Math.min(1000000,Math.max(0,...ranks)+1));}
  form.addEventListener('input',()=>{dirty=true;error.hidden=true});
  form.elements.free.addEventListener('change',()=>{form.elements.price.disabled=form.elements.free.checked;if(form.elements.free.checked)form.elements.price.value='0'});
  const close=()=>{if(pending)return;if(dirty&&!askConfirmation(t('Discard the unsaved lesson?','¿Descartar la clase sin guardar?')))return;dialog.close()};
@@ -1383,6 +1385,7 @@ function organizeAdminStudio(root,defaultGroup='overview'){
  const validGroups=new Set(groups.map(([key])=>key));
  const activate=(key,{focus=false,scroll=false,route=true}={})=>{
   if(!validGroups.has(key))return;
+  if(key!=='courses'&&root._courseWorkspace&&!root._courseWorkspace.leave())return;
   const directory=root.querySelector('[data-student-directory]');
   if(key!=='students'&&directory?.querySelector('dialog[open]')&&!directory._closeStudent?.()){if(studioRoute(location.hash)!=='students')history.pushState(history.state,'','/#/admin/students');return}
 
@@ -1424,6 +1427,7 @@ function organizeAdminStudio(root,defaultGroup='overview'){
  for(const [key,section] of sections){const empty=section.children.length===1;const existing=section.querySelector(':scope > .studio-empty');if(!empty&&existing&&section.children.length>2)existing.remove();else if(empty){const message=document.createElement('p');message.className='studio-empty';message.setAttribute('role','status');message.textContent=t('Loading tools…','Cargando herramientas…');section.append(message)}
 
  }
+ mountCourseWorkspace(root,{state,t,api,notice,askConfirmation,editorDirty,updateEditorDirty,updateAdminLessonPreview,openQuickLesson,adminPanel,courseRoute,money});
  focusStudioTarget(root);
 }
 // Contextual editing uses existing authenticated editor endpoints, never editable public HTML.
@@ -2172,6 +2176,7 @@ async function refreshAdminEditor(context){
  }
  const detail=context.id?document.getElementById(context.id):null;
  if(!detail)return;
+ if(detail.closest('.studio-course-workspace')){updateAdminLessonPreview(detail.querySelector('form[data-lesson-preview]'));return}
  const studio=detail.closest('.admin-studio-group'),mount=$('#adminMount');if(studio&&mount?.dataset.activeGroup!=='all')mount?._activateStudio(studio.id.replace('studio-',''));
  if(detail.hidden){
   // A saved video/cover may no longer belong to "missing" results.

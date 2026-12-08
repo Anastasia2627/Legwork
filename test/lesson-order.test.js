@@ -75,6 +75,18 @@ test('Admin reorders lessons atomically inside a course, without changing access
   assert.equal((await request('/api/lessons/'+courseOne[1].id+'/watch',{cookie:student})).status,403,
    'Reordering does not grant access');
 
+  const currentOrder=(await request('/api/admin/overview',{cookie:admin})).body.lessons.filter(l=>l.course_id===1).map(l=>l.id);
+  const directPath='/api/admin/lessons/'+currentOrder[0]+'/reorder';
+  const directData={target_id:currentOrder[2],expected_order:currentOrder};
+  assert.equal((await request(directPath,{method:'POST',cookie:student,data:directData})).status,403);
+  assert.equal((await request(directPath,{method:'POST',cookie:admin,data:{...directData,target_id:other.body.id}})).status,400);
+  assert.equal((await request(directPath,{method:'POST',cookie:admin,data:{...directData,expected_order:[]}})).status,409);
+  const direct=await request(directPath,{method:'POST',cookie:admin,data:directData});
+  assert.equal(direct.status,200);
+  const expectedOrder=[currentOrder[1],currentOrder[2],currentOrder[0],...currentOrder.slice(3)];
+  assert.deepEqual(direct.body.order,expectedOrder);
+  assert.equal((await request(directPath,{method:'POST',cookie:admin,data:directData})).status,409);
+  assert.equal((await request(directPath,{method:'POST',cookie:admin,data:{target_id:expectedOrder[0],expected_order:expectedOrder}})).status,200);
   const learning=await request('/api/learning/'+courseOne[0].id,{cookie:admin});
   assert.equal(learning.status,200);
   assert.deepEqual(learning.body.syllabus.slice(0,2).map(x=>x.id),[courseOne[1].id,courseOne[0].id]);
