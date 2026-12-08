@@ -31,6 +31,8 @@ export class LegworkStore extends DurableObject {
         NODE_ENV: origin.startsWith('https:') ? 'production' : 'development',
         SITE_ORIGIN: origin,
         SESSION_SECRET: this.env.SESSION_SECRET,
+        TURNSTILE_SITE_KEY: this.env.TURNSTILE_SITE_KEY || '',
+        TURNSTILE_SECRET_KEY: this.env.TURNSTILE_SECRET_KEY || '',
         ADMIN_PASSWORD: this.env.ADMIN_PASSWORD,
         RESEND_API_KEY: this.env.RESEND_API_KEY || '',
         RESEND_WEBHOOK_SECRET: this.env.RESEND_WEBHOOK_SECRET || '',
