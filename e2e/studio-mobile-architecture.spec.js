@@ -43,3 +43,29 @@ test('Account menu rows never overlap and owner returns to Studio without signin
  }
  await summary.click();await menu.locator('.studio-website-link').click();await expect(page).toHaveURL(/#\/$/);await expect(page.locator('#accountLink')).toHaveAttribute('href','#/admin/overview');await page.locator('#accountLink').click();await expect(page.locator('.studio-topbar')).toBeVisible();
 });
+
+test('Seven primary workspaces retain old deep links and contextual views',async({page},info)=>{
+ await fixture(page);await page.setViewportSize({width:1440,height:900});await page.goto('/#/admin/overview');
+ const nav=page.locator('.studio-nav-items');
+ await expect(nav.locator(':scope > button[data-studio-tab]')).toHaveCount(7);
+ await expect(nav.locator('.studio-nav-family')).toHaveCount(0);
+ await nav.locator('[data-studio-tab="courses"]').click();
+ await expect(page.locator('#studio-courses')).toBeVisible();
+ await page.locator('#studio-courses [data-studio-view="school"]').click();
+ await expect(page.locator('#studio-school')).toBeVisible();
+ await expect(nav.locator('[data-studio-tab="courses"]')).toHaveAttribute('aria-current','page');
+ await page.locator('#studio-school [data-studio-view="bundles"]').click();
+ await expect(page).toHaveURL(/#\/admin\/bundles$/);
+ await page.goto('/#/admin/payments');await expect(page.locator('#studio-payments')).toBeVisible();
+ await expect(nav.locator('[data-studio-tab="business"]')).toHaveAttribute('aria-current','page');
+ await nav.locator('[data-studio-tab="system"]').click();
+ await expect(page.locator('#studio-system .studio-settings-tabs')).toBeVisible();
+ await page.locator('#studio-system [data-settings-tab="security"]').click();
+ await expect(page.locator('#settings-panel-security')).toBeVisible();
+ await page.setViewportSize({width:390,height:844});await page.locator('.studio-mobile-nav-toggle').click();
+ await expect(nav).toBeVisible();await expect(nav.locator(':scope > button[data-studio-tab]')).toHaveCount(7);
+ await page.screenshot({path:info.outputPath('studio-seven-workspaces-390.png'),animations:'disabled'});
+ await nav.locator('[data-studio-tab="students"]').click();
+ await expect(page.locator('#studio-students')).toBeVisible();
+ await expect(page.locator('#studio-students .studio-space-tabs > button')).toHaveCount(4);
+});
