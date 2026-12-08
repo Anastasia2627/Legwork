@@ -119,7 +119,7 @@ body.is-admin-workspace{--studio-bg:var(--workspace-canvas);--studio-surface:var
 .studio-points-legend{display:flex;gap:16px;align-items:center;font-size:12px;color:var(--studio-muted);margin:4px 0 12px}.studio-points-legend span{display:flex;align-items:center;gap:6px}.studio-points-legend i{display:inline-block;width:18px;height:2px;background:var(--studio-red)}.studio-points-legend span:nth-child(2) i{background:var(--studio-muted)}.studio-marketing-subhead{font-size:16px;margin:20px 0 10px;text-transform:none}
 .studio-marketing-modal [hidden]{display:none!important}.studio-marketing-modal details{border-top:1px solid var(--studio-border);padding-top:9px}.studio-marketing-modal details summary{cursor:pointer}.studio-marketing-modal details label{margin-top:10px}.studio-marketing-modal [data-prices]{display:grid;grid-template-columns:1fr 1fr;gap:10px}.studio-marketing-workspace .studio-commerce-drawer .studio-commerce-table{min-width:500px}
 .studio-referral-funnel{margin:0 0 18px}.studio-referral-funnel .studio-product-bar{margin:10px 0}.studio-referral-funnel .studio-product-bar strong{font-size:13px}
-.studio-bundle-catalog{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:12px}.studio-bundle-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 12px;align-content:start;background:#fff;border:1px solid var(--studio-border);border-radius:var(--studio-radius);padding:14px;min-width:0}.studio-bundle-main{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.studio-bundle-main .studio-commerce-link{flex-basis:100%;font-size:16px;overflow-wrap:anywhere}.studio-bundle-prices{display:flex;align-items:center;gap:8px;grid-column:1/-1}.studio-bundle-prices strong{font-size:22px}.studio-bundle-prices s{font-size:13px;color:var(--studio-muted)}.studio-bundle-stats{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 16px;border-top:1px solid var(--studio-border);padding-top:10px;color:var(--studio-muted);font-size:12px}.studio-bundle-stats strong{display:block;color:var(--studio-text);font-size:14px}.studio-bundle-item>.studio-commerce-menu{grid-column:2;grid-row:1;align-self:start}
+.studio-bundle-catalog{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:12px}.studio-bundle-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 12px;align-content:start;background:#fff;border:1px solid var(--studio-border);border-radius:var(--studio-radius);padding:14px;min-width:0}.studio-bundle-main{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.studio-bundle-main .studio-commerce-link{flex-basis:100%;font-size:16px;overflow-wrap:anywhere}.studio-bundle-prices{display:flex;align-items:baseline;gap:8px;grid-column:1/-1;grid-row:2}.studio-bundle-prices strong{font-size:22px}.studio-bundle-prices s{font-size:13px;color:var(--studio-muted)}.studio-bundle-stats{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 16px;border-top:1px solid var(--studio-border);padding-top:10px;color:var(--studio-muted);font-size:12px}.studio-bundle-stats strong{display:block;color:var(--studio-text);font-size:14px}.studio-bundle-item>.studio-commerce-menu{grid-column:2;grid-row:1;align-self:start}
 @media(max-width:760px){.studio-marketing-workspace .studio-commerce-head{flex-wrap:wrap;align-items:flex-start}.studio-marketing-filters .field{max-width:none}.studio-marketing-modal [data-prices]{grid-template-columns:1fr}}
 
 /* Stage 11 asynchronous mentorship workspace. */
@@ -455,3 +455,14 @@ body.is-admin-workspace{--studio-bg:var(--workspace-canvas);--studio-surface:var
 
 .studio-settings-tabs>button{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
 .studio-settings-tabs>button svg{flex:none}
+
+/* Compact finance details and accessible shared filter controls. */
+.studio-bundle-item>.studio-icon-button{grid-row:1;grid-column:2;align-self:start}
+.studio-bundle-item:hover{border-color:var(--control-border)}
+.studio-commerce-drawer [data-drawer-title] .studio-status{margin-top:7px;display:inline-flex}
+.studio-finance-history .studio-commerce-history{padding:12px}
+.studio-finance-history>.studio-commerce-empty{padding:12px;margin:0}
+.studio-filter-fields>label{display:grid;gap:6px;min-width:0;font-size:13px;color:var(--text-readable)}
+.studio-filter-done{align-items:center;gap:8px}
+.studio-kpi-settings>div .studio-icon-button{flex:none}
+@media(max-width:850px){.studio-filter-fields>label .field{width:100%;min-width:0}.studio-kpi-settings>div label{min-width:0;flex:1}}
