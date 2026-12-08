@@ -1401,9 +1401,9 @@ function collapseEditorFields(form,names,label){
  const fields=document.createElement('div');fields.className='studio-editor-fields';details.append(fields);
  const controls=names.map(name=>form.elements.namedItem(name)?.closest('label')).filter(Boolean);
  if(!controls.length)return;
- const last=controls[0];last.before(details);for(const control of controls)fields.append(control);
+ let anchor=controls[0];while(anchor.parentElement!==form&&anchor.parentElement)anchor=anchor.parentElement;anchor.before(details);for(const control of controls)fields.append(control);
  form.addEventListener('invalid',event=>{for(let p=event.target.parentElement;p&&p!==form;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true},true);
- for(const grid of form.querySelectorAll('.grid'))if(!grid.children.length)grid.remove();
+ for(const grid of form.querySelectorAll('.grid')){const visible=[...grid.children].filter(el=>el.type!=='hidden');if(!visible.length){for(const hidden of [...grid.children])grid.before(hidden);grid.remove()}else if(visible.length===1&&visible[0].matches('label')){for(const child of [...grid.children])grid.before(child);grid.remove()}}
  return details;
 }
 function mountCourseCreationDialog(root){
@@ -2107,7 +2107,7 @@ async function adminExtras(a){
  for(const form of root.querySelectorAll('form[data-course-edit]'))collapseEditorFields(form,['slug'],loc('Page address','Dirección de la página','Адреса сторінки'));
  for(const form of root.querySelectorAll('form[data-lesson-full]')){
   collapseEditorFields(form,['category','kind','level','teacher','equipment','focus','tags'],loc('Lesson settings','Ajustes de la clase','Налаштування уроку'));
-  const preview=form.querySelector('[data-preview-root]');if(preview){const details=document.createElement('details');details.className='studio-editor-options';const summary=document.createElement('summary');summary.textContent=loc('Preview','Vista previa','Попередній перегляд');preview.before(details);details.append(summary,preview)}
+  const preview=form.querySelector('[data-preview-root]'),options=form.querySelector('.studio-editor-options');if(options&&preview)preview.before(options);if(preview){const details=document.createElement('details');details.className='studio-editor-options';const summary=document.createElement('summary');summary.textContent=loc('Preview','Vista previa','Попередній перегляд');preview.before(details);details.append(summary,preview)}
  }
  updateAdminBulkSelection();
  const {mountHomeworkWorkspace}=await import('./admin-homework-workspace.js?v=20261208-soft11');
