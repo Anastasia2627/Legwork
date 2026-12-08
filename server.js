@@ -236,6 +236,21 @@ app.get('/api/courses',(req,res)=>res.json({courses:db.prepare('SELECT id,slug,t
 app.get('/api/lessons',(req,res)=>res.json({lessons:db.prepare("SELECT l.id,l.course_id,l.title,l.category,l.kind,l.level,l.duration,l.price,l.free,l.sort_order,l.cover_url,CASE WHEN TRIM(COALESCE(l.video_url,''))<>'' THEN 1 ELSE 0 END AS thumbnail_available,l.tags,l.equipment,l.focus,l.teacher,c.slug,COALESCE(lc.curriculum_group,'unassigned') AS curriculum_group,COALESCE(lp.clip_url,'') AS public_preview_url FROM lessons l JOIN courses c ON c.id=l.course_id LEFT JOIN lesson_content lc ON lc.lesson_id=l.id LEFT JOIN lesson_public_previews lp ON lp.lesson_id=l.id WHERE c.active=1 AND l.published=1 ORDER BY l.course_id,l.sort_order,l.id").all()}));
 // Public catalog artwork only. Never redirect or expose the lesson's private video identifier.
 const loadYoutubeThumbnail=createYoutubeThumbnailLoader();
+app.post('/api/admin/lesson-cover-preview',auth,admin,async(req,res)=>{
+ const videoId=youtubeVideoId(typeof req.body?.video_url==='string'?req.body.video_url:'');
+ if(!videoId)return res.status(400).json({error:'Enter a valid YouTube video link'});
+ try{const bytes=await loadYoutubeThumbnail(videoId);return res.json({image:bytes?'data:image/jpeg;base64,'+Buffer.from(bytes).toString('base64'):null})}
+ catch{return res.status(503).json({error:'YouTube cover is temporarily unavailable'})}
+});
+app.get('/api/admin/lessons/:id/thumbnail',auth,admin,async(req,res)=>{
+ const id=Number(req.params.id);if(!/^[1-9][0-9]{0,15}$/.test(req.params.id)||!Number.isSafeInteger(id))return res.status(404).end();
+ const videoId=youtubeVideoId(db.prepare('SELECT video_url FROM lessons WHERE id=?').get(id)?.video_url);
+ if(!videoId)return res.status(404).end();
+ try{const bytes=await loadYoutubeThumbnail(videoId);if(!bytes)return res.status(404).end();
+ if(youtubeVideoId(db.prepare('SELECT video_url FROM lessons WHERE id=?').get(id)?.video_url)!==videoId)return res.status(404).end();
+ return res.set('Content-Type','image/jpeg').set('Content-Disposition','inline').set('X-Content-Type-Options','nosniff').send(Buffer.from(bytes))
+ }catch{return res.status(503).end()}
+});
 app.get('/api/lessons/:id/thumbnail',async(req,res)=>{
  const id=Number(req.params.id);
  if(!/^[1-9][0-9]{0,15}$/.test(req.params.id)||!Number.isSafeInteger(id))return res.status(404).end();

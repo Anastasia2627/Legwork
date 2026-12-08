@@ -74,7 +74,7 @@ export function schoolTools({api,esc,t,money,notice,state,askConfirmation,root})
   }catch(error){notice(error.message)}finally{b.disabled=false}};
   const modal=(title,content,save,action)=>{
    const dialog=document.createElement('dialog');dialog.className='studio-student-modal';dialog.setAttribute('aria-label',title);
-   dialog.innerHTML='<form class="form"><header><h2>'+esc(title)+'</h2><button type="button" class="studio-icon-button" data-cancel aria-label="'+tr('Close','Cerrar')+'">×</button></header><div class="studio-student-modal-fields">'+content+'<p role="alert" hidden></p></div><footer><button type="button" class="btn btn-outline" data-cancel>'+tr('Cancel','Cancelar')+'</button><button type="submit" class="btn btn-red">'+esc(save)+'</button></footer></form>';
+   dialog.innerHTML='<form class="form"><header><h2>'+esc(title)+'</h2><button type="button" class="studio-dialog-close" data-cancel aria-label="'+tr('Close','Cerrar')+'">×</button></header><div class="studio-student-modal-fields">'+content+'<p role="alert" hidden></p></div><footer><button type="button" class="btn btn-outline" data-cancel>'+tr('Cancel','Cancelar')+'</button><button type="submit" class="btn btn-red">'+esc(save)+'</button></footer></form>';
    view.append(dialog);const form=dialog.querySelector('form');let pending=false,dirty=false;
    form.addEventListener('input',()=>{dirty=true});
    const dismiss=()=>{if(!pending&&(!dirty||askConfirmation(t('Discard unsaved changes?','¿Descartar cambios sin guardar?'))))dialog.close()};
