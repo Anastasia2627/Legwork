@@ -452,3 +452,6 @@ body.is-admin-workspace{--studio-bg:var(--workspace-canvas);--studio-surface:var
 .website-media-cards .media-admin-row .studio-status{align-self:flex-start}
 .website-page-actions .studio-icon-button{display:grid;place-items:center;min-width:36px;min-height:36px}
 @media(max-width:600px){.website-media-cards.is-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.website-page-actions .studio-icon-button{min-width:44px;min-height:44px}}
+
+.studio-settings-tabs>button{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.studio-settings-tabs>button svg{flex:none}
