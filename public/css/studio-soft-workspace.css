@@ -106,3 +106,25 @@ body.is-admin-workspace :is(dialog.studio-student-modal,dialog.ui-confirm-dialog
  html.is-mobile-keyboard-open body.is-admin-workspace dialog.studio-student-drawer[open]{height:var(--mobile-visible-height,100dvh);max-height:var(--mobile-visible-height,100dvh);top:var(--mobile-viewport-top,0px)}
  html.is-mobile-keyboard-open body.is-admin-workspace dialog.studio-homework-filter-sheet[open]{margin-bottom:0}
 }
+
+/* Sign-out confirmation: scoped so other dialogs keep their own layout. */
+#uiLogoutConfirm.ui-confirm-logout.ui-confirm-dialog{box-sizing:border-box;width:min(400px,calc(100% - 32px));max-width:none;margin:auto;padding:0;overflow:auto;border:1px solid #e7e7ea;border-radius:16px;background:#fff;color:#202124;box-shadow:0 16px 58px #17171a30}
+#uiLogoutConfirm.ui-confirm-logout.ui-confirm-dialog::backdrop{background:#20212460}
+#uiLogoutConfirm.ui-confirm-logout.ui-confirm-dialog>form{position:relative;display:block;margin:0;padding:22px;background:#fff}
+#uiLogoutConfirm.ui-confirm-logout.ui-confirm-dialog .ui-logout-symbol{display:grid;width:40px;height:40px;place-items:center;border-radius:10px;background:#f4f4f6;color:#34343a;margin:0 0 13px}
+#uiLogoutConfirm.ui-confirm-logout.ui-confirm-dialog>form>header{display:block;min-height:0;margin:0;padding:0;border:0;background:transparent}
+#uiLogoutConfirm.ui-confirm-logout.ui-confirm-dialog>form>header>h2{margin:0;color:#202124;font:700 22px/1.2 var(--font-body);letter-spacing:-.025em}
+#uiLogoutConfirm.ui-confirm-logout.ui-confirm-dialog>form>header>button[data-confirm-close]{position:absolute;inset:14px 14px auto auto;display:grid;place-items:center;width:44px;height:44px;min-width:44px;min-height:44px;margin:0;padding:0;border:0;border-radius:9px;background:transparent;color:#53535b;box-shadow:none}
+#uiLogoutConfirm.ui-confirm-logout.ui-confirm-dialog>form>header>button[data-confirm-close]:hover{background:#f4f4f6}
+#uiLogoutConfirm.ui-confirm-logout.ui-confirm-dialog>form>p{margin:7px 0 21px;padding:0;color:#555660;font:400 14px/1.5 var(--font-body)}
+#uiLogoutConfirm.ui-confirm-logout.ui-confirm-dialog>form>footer{display:flex;flex-wrap:nowrap;justify-content:flex-end;align-items:stretch;gap:8px;margin:0;padding:0;border:0;background:transparent}
+#uiLogoutConfirm.ui-confirm-logout.ui-confirm-dialog>form>footer>.btn{display:inline-flex;align-items:center;justify-content:center;width:auto;min-width:92px;min-height:44px;padding:9px 15px;border:1px solid transparent;border-radius:8px;font:650 14px/1.25 var(--font-body);text-align:center;text-transform:none;letter-spacing:0;white-space:normal;box-shadow:none}
+#uiLogoutConfirm.ui-confirm-logout.ui-confirm-dialog>form>footer>[value=cancel]{background:#fff;border-color:#dedee3;color:#26262b}
+#uiLogoutConfirm.ui-confirm-logout.ui-confirm-dialog>form>footer>[value=cancel]:hover{background:#f5f5f7}
+#uiLogoutConfirm.ui-confirm-logout.ui-confirm-dialog>form>footer>[value=confirm]{background:#232327;color:#fff}
+#uiLogoutConfirm.ui-confirm-logout.ui-confirm-dialog>form>footer>[value=confirm]:hover{background:#3b3b42}
+#uiLogoutConfirm.ui-confirm-logout.ui-confirm-dialog button:focus-visible{outline:2px solid var(--brand-primary,#cf003c);outline-offset:2px}
+@media(max-width:480px){
+ #uiLogoutConfirm.ui-confirm-logout.ui-confirm-dialog>form{padding:18px}
+ #uiLogoutConfirm.ui-confirm-logout.ui-confirm-dialog>form>footer>.btn{flex:1 1 0;min-width:0;padding-inline:8px}
+}
