@@ -14,12 +14,10 @@ test('Homepage and course feature lesson 8 while Prestart stays free and the ori
  await page.route('**/api/learning/24/materials',r=>r.fulfill({json:{materials:[]}}));
  await page.route('**/api/account/activity',r=>r.fulfill({json:{ok:true}}));
  await page.goto('/#/');
- const link=page.locator('.home-free-invite .free-lesson-direct');
- await expect(link).toContainText('Open Lesson 8');
+ const link=page.locator('.home-free-invite a');
+ await expect(link).toHaveAttribute('href','#/study/24');
  await link.click();
- await expect(page).toHaveURL(/#\/lesson\/24$/);
- await expect(page.locator('.lesson-detail-purchase [data-cart]')).toHaveCount(0);
- await page.locator('[data-watch="24"]').click();
+ await expect(page.locator('#authForm')).toBeVisible();
  await page.locator('#authForm [name="email"]').fill('test@example.org');
  await page.locator('#authForm [name="password"]').fill('fixture-password');
  await page.locator('#authForm button[type="submit"]').click();
@@ -27,8 +25,10 @@ test('Homepage and course feature lesson 8 while Prestart stays free and the ori
  await expect(page.locator('.study-title')).toHaveText(demo.title);
  expect(orders).toBe(0);
  await page.goto('/#/course');
- await expect(page.locator('.course-hero-actions [href="#/lesson/24"]')).toBeVisible();
- await expect(page.locator('#courseProgramGrid [href="#/lesson/1"]')).toBeVisible();
+ await expect(page.locator('.course-hero-actions [href="#/study/24"]')).toBeVisible();
+ await expect(page.locator('[data-accordion-group="prestart"] .course-curriculum-lesson')).toHaveCount(1);
+ await expect(page.locator('[data-accordion-group="tutorial"] .course-curriculum-lesson')).toHaveCount(1);
+ await expect(page.locator('#courseProgramAccordion')).not.toContainText(demo.title);
  await page.goto('/#/lesson/8');
  await expect(page.locator('.lesson-detail-purchase [data-cart="8"]')).toBeVisible();
 });

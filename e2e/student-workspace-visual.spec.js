@@ -12,7 +12,7 @@ async function inspect(page,info,role){
  await expect(page.locator('body > header.header')).toBeHidden();
  await expect(page.locator('.student-topbar')).toBeVisible();
  await expect(page.locator('.cabinet-primary-nav button')).toHaveCount(4);
- if((page.viewportSize()?.width||1440)<=850){expect(await page.locator('.cabinet-primary-nav').evaluate(el=>getComputedStyle(el).position)).toBe('fixed');await expect(page.locator('.cabinet-extra-nav [data-tab="homework"]')).toBeVisible();}
+ if((page.viewportSize()?.width||1440)<=850){expect(await page.locator('.cabinet-primary-nav').evaluate(el=>getComputedStyle(el).position)).toBe('fixed');await expect(page.locator('.cabinet-primary-nav [data-tab="homework"]')).toBeVisible();}
  const heading=page.locator('#studentLibraryMount h2');
  const style=await heading.evaluate(el=>({family:getComputedStyle(el).fontFamily,size:parseFloat(getComputedStyle(el).fontSize),transform:getComputedStyle(el).textTransform}));
  expect(style.family).toContain('DM Sans');expect(style.size).toBeGreaterThanOrEqual((page.viewportSize()?.width||1440)<=760?24:28);expect(style.size).toBeLessThanOrEqual(32);expect(style.transform).toBe('none');

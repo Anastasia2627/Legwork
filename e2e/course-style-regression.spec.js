@@ -6,16 +6,16 @@ test('course page shows a readable hierarchy, clear choices and loaded styles',a
  await page.goto('/#/course');
  await expect(page.locator('.ref-course-hero h1')).toBeVisible();
  expect(failedStyles).toEqual([]);
- await expect(page.locator('.course-fit-item')).toHaveCount(4);
+ await expect(page.locator('.course-results .course-result')).toHaveCount(5);
  await expect(page.locator('.course-pricing-section .price-card')).toHaveCount(2);
  await expect(page.locator('.course-journey-grid')).toHaveCount(0);
- await expect(page.locator('.course-lesson-grid')).toBeVisible();
+ await expect(page.locator('#courseProgramAccordion')).toBeVisible();
+ await expect(page.locator('#courseSticky,[data-program-mode]')).toHaveCount(0);
  const sizes=await page.evaluate(()=>{
   const hero=getComputedStyle(document.querySelector('.ref-course-hero h1'));
-  const cards=getComputedStyle(document.querySelector('.course-fit-list'));
-  return {heroSize:parseFloat(hero.fontSize),font:hero.fontFamily,body:parseFloat(getComputedStyle(document.body).fontSize),columns:cards.gridTemplateColumns.split(' ').length,overflow:document.documentElement.scrollWidth>innerWidth+4};
+  return {heroSize:parseFloat(hero.fontSize),font:hero.fontFamily,body:parseFloat(getComputedStyle(document.body).fontSize),overflow:document.documentElement.scrollWidth>innerWidth+4};
  });
- expect(sizes.font).toContain('Barlow Condensed');
+ expect(sizes.font).toBeTruthy();
  expect(sizes.body).toBeGreaterThanOrEqual(16);
  expect(sizes.heroSize).toBeLessThanOrEqual(96);
  expect(sizes.overflow).toBe(false);

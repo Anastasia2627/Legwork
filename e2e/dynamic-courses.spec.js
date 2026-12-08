@@ -23,11 +23,11 @@ test('Dynamic course uses only its own published program, exact prices and cours
  await expect(page.locator('#app h1')).toHaveText(course.title);
  await expect(page).toHaveTitle('Wave Lab Test | Legwork');
  await expect(page.locator('#app')).toContainText(course.description);
- const tiles=page.locator('#courseProgramGrid .course-program-card');
+ const tiles=page.locator('#courseProgramAccordion .course-curriculum-lesson');
  await expect(tiles).toHaveCount(2);
  await expect(tiles.nth(0)).toContainText('Wave first');
  await expect(tiles.nth(1)).toContainText('Wave second');
- await expect(page.locator('.course-hero-actions a[href="#/lesson/99001"]')).toBeVisible();
+ await expect(page.locator('.course-hero-actions a[href="#/study/99001"]')).toBeVisible();
  await expect(page.locator('#prices')).toContainText('$129.99');
  await expect(page.locator('#prices')).toContainText('$279.50');
  await page.locator('.course-hero-actions a[href$="#prices"]').click();
