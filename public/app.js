@@ -1288,7 +1288,7 @@ async function openAdminWorkspace(group='overview'){
 function mountStudioAttention(root,user){
  const overview=root.querySelector('#studio-overview');if(!overview)return;
  const panel=document.createElement('section');panel.className='studio-attention';panel.id='studioAttention';panel.tabIndex=-1;
- panel.innerHTML='<div class="studio-attention-heading"><div><h3>'+t('Needs attention','Requiere atención')+'</h3></div><button type="button" class="btn btn-outline btn-small" data-attention-refresh>'+t('Refresh','Actualizar')+'</button></div><div class="studio-attention-list" role="status"></div><p class="studio-attention-time meta"></p>';
+ panel.innerHTML='<div class="studio-attention-heading"><div><h3>'+t('Needs attention','Requiere atención')+'</h3></div>'+iconButton('refresh-cw',t('Refresh','Actualizar'),'data-attention-refresh')+'</div><div class="studio-attention-list" role="status"></div><p class="studio-attention-time meta"></p>';
  const host=overview.querySelector('[data-overview-attention]');if(host)host.append(panel);else overview.append(panel);
  const nav=root.querySelector('.studio-top-actions'),control=document.createElement('button');control.type='button';control.className='studio-attention-toggle';control.setAttribute('aria-controls',panel.id);control.setAttribute('aria-label',t('Attention','Atención'));control.title=t('Attention','Atención');control.innerHTML=icon('bell',20);nav.insertBefore(control,nav.querySelector('.studio-profile-menu'));
  const list=panel.querySelector('.studio-attention-list'),time=panel.querySelector('.studio-attention-time'),refresh=panel.querySelector('[data-attention-refresh]');
@@ -1612,7 +1612,7 @@ function organizeAdminStudio(root,defaultGroup='overview'){
  const dismiss=()=>{setStudioMenu(false,{restoreFocus:true});if(history.state?.studioDrawer)history.back()};
  navToggle.onclick=()=>root.hasAttribute('data-mobile-nav-open')?dismiss():setStudioMenu(true,{historyEntry:true});
  closeNav.onclick=backdrop.onclick=dismiss;
- top.querySelector('[data-studio-profile-settings]').onclick=()=>{root._activateStudio?.('system',{focus:true,scroll:true});top.querySelector('.studio-profile-menu').open=false};
+ top.querySelector('[data-studio-profile-settings]').onclick=()=>{root._activateStudio?.('system',{focus:true,scroll:true});if(root.dataset.activeGroup==='system')root._selectSettingsTab?.('general');top.querySelector('.studio-profile-menu').open=false};
  const accountMenu=top.querySelector('.studio-profile-menu');
  if(!accountMenu.dataset.bound){accountMenu.dataset.bound='true';const summary=accountMenu.querySelector('summary');accountMenu.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&accountMenu.open){ev.preventDefault();ev.stopPropagation();accountMenu.open=false;summary.focus()}});accountMenu.addEventListener('focusout',ev=>{if(ev.relatedTarget&&!accountMenu.contains(ev.relatedTarget))accountMenu.open=false});accountMenu.addEventListener('click',ev=>{if(ev.target.closest('a'))accountMenu.open=false});root.addEventListener('click',ev=>{if(!accountMenu.contains(ev.target))accountMenu.open=false});if(!window._studioAccountOutside){window._studioAccountOutside=true;document.addEventListener('pointerdown',ev=>{const menu=document.querySelector('.studio-profile-menu[open]');if(menu&&!menu.contains(ev.target))menu.open=false})}}
  root._syncStudioDrawer=()=>setStudioMenu(Boolean(history.state?.studioDrawer&&mobileNav.matches));
@@ -1722,7 +1722,7 @@ function mountSettingsTabs(root){
   if(node===shell||node.classList.contains('admin-studio-group-title')||node.classList.contains('studio-empty'))continue;
   const originalKey=node.dataset.settingsCategory||'maintenance',key=settingsCategoryFor(originalKey),items=shell.querySelector('[data-settings-panel="'+key+'"] .studio-settings-items');if(!items)continue;
   if(originalKey==='maintenance'){let maintenance=items.querySelector(':scope > details[data-technical-maintenance]');if(!maintenance){maintenance=document.createElement('details');maintenance.dataset.technicalMaintenance='true';maintenance.className='studio-settings-advanced';maintenance.innerHTML='<summary>'+icon('database',16)+esc(state.lang==='uk'?'Резервні копії та обслуговування':t('Backups & technical maintenance','Copias y mantenimiento técnico'))+'</summary><div class="studio-settings-items"></div>';items.append(maintenance)}maintenance.lastElementChild.append(node);continue;}
-  if(node.dataset.settingsAdvanced){let advanced=items.querySelector(':scope > details.studio-settings-advanced');if(!advanced){advanced=document.createElement('details');advanced.className='studio-settings-advanced';advanced.innerHTML='<summary>'+esc(t('Technical details','Detalles técnicos'))+'</summary><div class="studio-settings-items"></div>';items.append(advanced)}advanced.lastElementChild.append(node);continue;}
+  if(node.dataset.settingsAdvanced){let advanced=items.querySelector(':scope > details.studio-settings-advanced:not([data-technical-maintenance])');if(!advanced){advanced=document.createElement('details');advanced.className='studio-settings-advanced';advanced.innerHTML='<summary>'+icon('shield-check',16)+esc(t('Security activity & video protection','Actividad de seguridad y protección de vídeo'))+'</summary><div class="studio-settings-items"></div>';items.append(advanced)}advanced.lastElementChild.append(node);continue;}
   // Old tools sometimes emit a heading, paragraph and list as siblings. Keep them on one surface.
   if(node.tagName==='H3'){
    const card=document.createElement('section');card.className='studio-settings-card';card.dataset.settingsLegacy=key;items.append(card);card.append(node);
@@ -1758,10 +1758,10 @@ function mountWebsiteTabs(root){
  const section=root.querySelector('#studio-website');if(!section)return;
  const tabs=[['pages',t('Pages','Páginas')],['media',t('Media library','Biblioteca multimedia')],['faq','FAQ'],['legal','Legal'],['seo','SEO']];
  let nav=section.querySelector('[data-website-tabs]');
- if(!nav){nav=document.createElement('div');nav.className='studio-commerce-tabs website-studio-tabs';nav.dataset.websiteTabs='true';nav.setAttribute('role','group');nav.innerHTML=tabs.map(([key,label])=>'<button type="button" data-website-tab="'+key+'">'+esc(label)+'</button>').join('');section.firstElementChild.after(nav)}
+ if(!nav){nav=document.createElement('div');nav.className='studio-space-tabs website-studio-tabs';nav.dataset.websiteTabs='true';nav.setAttribute('role','group');nav.innerHTML=tabs.map(([key,label])=>'<button type="button" data-website-tab="'+key+'">'+esc(label)+'</button>').join('');section.firstElementChild.after(nav)}
  const show=key=>{
   if(!tabs.some(([id])=>id===key))return;state.websiteTab=key;
-  for(const b of nav.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.websiteTab===key));
+  for(const b of nav.querySelectorAll('button')){const selected=b.dataset.websiteTab===key;b.setAttribute('aria-pressed',String(selected));if(selected)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}
   for(const panel of section.querySelectorAll(':scope > [data-website-panel]')){panel.hidden=!panel.dataset.websitePanel.split(' ').includes(key);if(panel.dataset.websitePanel.includes('pages'))panel._websiteMode?.(key)}
  };
  root._selectWebsiteTab=show;nav.onclick=ev=>{const key=ev.target.closest('[data-website-tab]')?.dataset.websiteTab;if(key)show(key)};show(state.websiteTab||'pages');
