@@ -27,3 +27,18 @@ test('promo product scope and minimum order value respect actual basket items',(
  assert.equal(discountedItems(rows,coupon)[1].discount,400);
  assert.throws(()=>discountedItems([rows[0]],coupon));
 });
+
+test('unlimited public promo still enforces per-account limits and scheduled starts',()=>{
+ const db=new Database(':memory:');try{
+ db.exec("CREATE TABLE users(id INTEGER PRIMARY KEY);CREATE TABLE orders(id INTEGER PRIMARY KEY,status TEXT);INSERT INTO users VALUES(1),(2);INSERT INTO orders VALUES(1,'pending')");
+ initDiscounts(db);
+ db.prepare("INSERT INTO promo_codes(code,kind,value,scope,enabled,expires_at,max_uses,per_user,created_at,starts_at) VALUES('UNLIMITED','percent',10,'all',1,0,0,1,?,?)").run(Date.now(),Date.now()+60000);
+ const items=[{kind:'lesson',id:1,amount:1000}];
+ assert.throws(()=>quoteDiscount(db,1,'UNLIMITED',items));
+ db.prepare("UPDATE promo_codes SET starts_at=0 WHERE code='UNLIMITED'").run();
+ const q=quoteDiscount(db,1,'UNLIMITED',items);assert.equal(q.total,900);
+ reserveDiscount(db,q,1,[{id:1}]);
+ assert.throws(()=>quoteDiscount(db,1,'UNLIMITED',items));
+ assert.equal(quoteDiscount(db,2,'UNLIMITED',items).total,900);
+ }finally{db.close()}
+});

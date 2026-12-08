@@ -82,6 +82,23 @@ test('role and entitlement matrix denies cross-account access and stale or dupli
   assert.equal((await request(base,revoke,{method:'POST',cookie:bob.cookie,data:{confirm:true}})).status,403);
   assert.equal((await request(base,revoke,{method:'POST',cookie:admin.cookie,data:{confirm:true}})).status,200);
   assert.equal((await request(base,revoke,{method:'POST',cookie:admin.cookie,data:{confirm:true}})).status,409);
+  for(const route of ['/api/admin/sales/orders','/api/admin/sales/payments','/api/admin/sales/analytics','/api/admin/sales/orders/'+orderCourse.body.id]){
+   assert.equal((await request(base,route,{cookie:alice.cookie})).status,403);
+   assert.equal((await request(base,route)).status,401);
+  }
+  const orderList=await request(base,'/api/admin/sales/orders?status=pending&sort=amount',{cookie:admin.cookie});
+  assert.equal(orderList.status,200);assert.equal(orderList.body.total,2);assert.equal(orderList.body.metrics.pending,2);
+  const detail=await request(base,'/api/admin/sales/orders/'+orderCourse.body.id,{cookie:admin.cookie});
+  assert.equal(detail.status,200);assert.equal(detail.body.order.amount,detail.body.order.original_amount);assert.equal(detail.body.history[0].kind,'order_created');
+  const analytics=await request(base,'/api/admin/sales/analytics?days=7&granularity=day',{cookie:admin.cookie});
+  assert.equal(analytics.status,200);assert.equal(analytics.body.revenue,0);assert.equal(analytics.body.series.length,7);assert.equal(analytics.body.refunds,null);assert.equal(analytics.body.average_order_value,null);
+  const promo=await request(base,'/api/admin/promos',{method:'POST',cookie:admin.cookie,data:{code:'STUDIO6',kind:'percent',value:10,scope:'lesson',expires_at:0,starts_at:0,minimum_amount:100,max_uses:0,per_user:1,product_keys:['lesson:2']}});
+  assert.equal(promo.status,201);
+  const promoId=promo.body.id;
+  const promoList=await request(base,'/api/admin/promos?q=STUDIO6&status=disabled',{cookie:admin.cookie});
+  assert.equal(promoList.status,200);assert.equal(promoList.body.promos[0].max_uses,0);assert.deepEqual(promoList.body.promos[0].product_keys,['lesson:2']);
+  assert.equal((await request(base,'/api/admin/promos/'+promoId+'/delete',{method:'POST',cookie:alice.cookie,data:{confirm:true}})).status,403);
+  assert.equal((await request(base,'/api/admin/promos/'+promoId+'/delete',{method:'POST',cookie:admin.cookie,data:{confirm:true}})).status,200);
   const overview=await request(base,'/api/admin/overview',{cookie:admin.cookie});assert.equal(overview.status,200);assert.equal(overview.body.counts.pending_orders,2);assert.ok(overview.body.counts.users>=3);
   const promos=await request(base,'/api/admin/promos?q=NONEXISTENT&offset=0',{cookie:admin.cookie});assert.equal(promos.status,200);assert.equal(promos.body.total,0);assert.equal(promos.body.has_more,false);
   assert.equal((await request(base,'/api/admin/promos?offset=-1',{cookie:admin.cookie})).status,400);
