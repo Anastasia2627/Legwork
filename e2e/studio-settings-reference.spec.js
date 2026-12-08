@@ -21,8 +21,8 @@ test('Settings follows the reference and saves only supported account preference
  await page.goto('/#/admin/system');
  const shell=page.locator('.studio-settings-shell'),form=shell.locator('#studioGeneralForm');
  await expect(shell).toBeVisible();
- await expect(shell.locator('.studio-settings-nav button')).toHaveCount(7);
- await expect(shell.locator('.studio-settings-nav button svg')).toHaveCount(7);
+ await expect(page.locator('.studio-settings-family [data-settings-tab]')).toHaveCount(6);
+ await expect(page.locator('.studio-settings-family [data-settings-tab] svg')).toHaveCount(6);
  await expect(form).toBeVisible();
  const save=form.locator('[type=submit]');
  await expect(save).toBeDisabled();
@@ -34,21 +34,22 @@ test('Settings follows the reference and saves only supported account preference
  await expect(save).toBeDisabled();
  await expect(page.locator('.studio-owner strong')).toHaveText('Updated owner');
  await form.locator('[name=name]').fill('Discard me');
- await shell.locator('[data-settings-tab=security]').click();
+ await page.locator('[data-settings-tab=security]').click();
  await expect(page.locator('.ui-confirm-dialog')).toBeVisible();
  await page.locator('.ui-confirm-dialog button[value=cancel]').click();
  await expect(form).toBeVisible();
  await expect(form.locator('[name=name]')).toHaveValue('Discard me');
- await shell.locator('[data-settings-tab=security]').click();
+ await page.locator('[data-settings-tab=security]').click();
  await page.locator('.ui-confirm-dialog button[value=confirm]').click();
  await expect(shell.locator('[data-settings-panel=security]')).toBeVisible();
- await shell.locator('[data-settings-tab=general]').click();
+ await page.locator('[data-settings-tab=general]').click();
  await expect(form.locator('[name=name]')).toHaveValue('Updated owner');
  expect(writes).toBe(1);
- await shell.locator('[data-settings-tab=payments]').click();
+ await page.locator('[data-settings-tab=payments]').click();
  await expect(shell.locator('[data-settings-panel=payments]')).toContainText('USD');
+ await expect(shell.locator('[data-settings-panel=payments]')).not.toContainText('UAH');
  await expect(shell.locator('[data-settings-panel=general]')).toBeHidden();
- await shell.locator('[data-settings-tab=general]').click();
+ await page.locator('[data-settings-tab=general]').click();
  for(const width of [320,375,390,430,768,1024,1440]){
   await page.setViewportSize({width,height:900});
   const dimensions=await shell.evaluate(el=>({width:el.clientWidth,scroll:el.scrollWidth}));

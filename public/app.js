@@ -1252,6 +1252,7 @@ function mountCreationDrafts(root,user){
 const studioGroupKeys=['overview','courses','school','homework','certificates','students','mentorship','business','payments','analytics','marketing','bundles','waitlist','website','system'];
 const studioRoute=hash=>{const m=/^#\/admin(?:\/([a-z]+))?$/.exec(hash.split('?')[0]);const key=m&&(m[1]||'overview');return (key==='classes'?'school':key==='feedback'?'homework':studioGroupKeys.includes(key)?key:key==='loyalty'||key==='referrals'||key==='campaigns'?'overview':null)};
 const studioIcon=key=>studioGlyph(key);
+const settingsCategories=()=>[['general',t('General','General'),'sliders-horizontal'],['security',t('Security','Seguridad'),'shield-check'],['payments',t('Payments','Pagos'),'credit-card'],['email',t('Email','Correo'),'mail'],['privacy',t('Privacy','Privacidad'),'lock-keyhole'],['maintenance',t('Maintenance','Mantenimiento'),'database']];
 async function openAdminWorkspace(group='overview'){
  if(!state.user){loginDestination={hash:'#/admin/'+group};authPage(false);return}
  if(state.user.role!=='admin'){state.tab='overview';layout(section(t('Access denied','Acceso denegado'),'<p>'+t('Only the school administrator can open this workspace.','Solo la administración puede acceder a este espacio.')+'</p><a class="btn btn-outline" href="#/account">'+t('My account','Mi cuenta')+'</a>'));return}
@@ -1272,7 +1273,7 @@ function mountStudioAttention(root,user){
   homework_pending:[t('Homework awaiting feedback','Tareas pendientes de comentarios'),'homework','#studioHomeworkHeading'],
   homework_reviewed:[t('Reviewed homework awaiting approval','Tareas revisadas pendientes de aprobación'),'homework','#studioHomeworkHeading'],
   mentorship_paid:[t('Paid mentorship requests awaiting review','Mentorías pagadas pendientes de revisión'),'mentorship','#adminMentorshipQueue'],
-  payment_cases:[t('Open payment review cases','Casos de pago abiertos'),'system','[data-studio-attention="payment_cases"]'],
+  payment_cases:[t('Open payment review cases','Casos de pago abiertos'),'payments','[data-studio-attention="payment_cases"]'],
   privacy_requests:[t('Account closure requests','Solicitudes de cierre de cuenta'),'system','#studioPrivacyHeading'],
   mail_failed:[t('Failed email deliveries','Envíos de correo fallidos'),'system','.admin-mail-health']
  };
@@ -1296,7 +1297,7 @@ function mountStudioAttention(root,user){
  list.addEventListener('click',e=>{
   const button=e.target.closest('[data-attention-code]');if(!button)return;const code=button.dataset.attentionCode,entry=labels[code];if(!entry)return;
   root._activateStudio(entry[1]);
-  const target=root.querySelector(entry[2]);const settingsPanel=target?.closest('[data-settings-panel]');if(settingsPanel)root._selectSettingsTab?.(settingsPanel.dataset.settingsPanel);
+  const target=root.querySelector(entry[2]);const settingsPanel=target?.closest('[data-settings-panel]');if(settingsPanel)root._selectSettingsTab?.(settingsPanel.dataset.settingsPanel);if(target){for(let d=target.closest('details');d;d=d.parentElement?.closest('details'))d.open=true}
   if(target&&['payment_review','orders_pending'].includes(code)){target.querySelector('[data-status="'+(code==='payment_review'?'review_required':'pending')+'"]')?.click()}
   if(!target){notice(t('This tool is still loading.','Esta herramienta aún se está cargando.'));return}
   if(code==='homework_pending'||code==='homework_reviewed'){
@@ -1530,6 +1531,7 @@ function organizeAdminStudio(root,defaultGroup='overview'){
    const selected=control.dataset.studioTab===key;control.setAttribute('aria-pressed',String(selected));if(selected){control.setAttribute('aria-current','page');const family=control.closest('details');if(family)family.open=true}else control.removeAttribute('aria-current');
   }
   top.querySelector('.studio-current-section').textContent=groups.find(([id])=>id===key)[1];
+  if(key==='system')root._selectSettingsTab?.(state.settingsTab||'general');else for(const b of nav.querySelectorAll('[data-settings-tab]')){b.removeAttribute('aria-current');b.setAttribute('aria-pressed','false')}
   if(route&&location.hash!=='#/admin/'+key)history.pushState(history.state,'','/#/admin/'+key);
   const destination=sections.get(key);
   if(scroll)window.scrollTo({top:0,behavior:'auto'});
@@ -1545,6 +1547,11 @@ function organizeAdminStudio(root,defaultGroup='overview'){
    if(key==='courses')edu=createFamily(t('Education','Educación'),'school');
    if(key==='business')commerce=createFamily(t('Sales','Ventas'),'business');
    if(key==='marketing')market=createFamily(t('Marketing','Marketing'),'marketing');
+   if(key==='system'){
+    const children=createFamily(label,'system'),family=children.parentElement,summary=family.querySelector('summary');family.classList.add('studio-settings-family');family.open=root.dataset.activeGroup==='system';summary.dataset.studioTab='system';summary.setAttribute('aria-controls','studio-system');summary.addEventListener('click',event=>{if(root.dataset.activeGroup!=='system'){event.preventDefault();root._activateStudio('system',{focus:true,scroll:true});family.open=root.dataset.activeGroup==='system'}});
+    for(const [id,title,glyph] of settingsCategories()){const b=document.createElement('button');b.type='button';b.dataset.settingsTab=id;b.setAttribute('aria-controls','settings-panel-'+id);b.innerHTML=icon(glyph,17)+'<span>'+esc(title)+'</span>';children.append(b);b.addEventListener('click',()=>root._changeSettingsTab?.(id))}
+    continue;
+   }
    const control=document.createElement('button');control.type='button';control.innerHTML=studioIcon(key==='courses'?'school':key==='school'?'video':key==='payments'||key==='analytics'?'business':marketing.has(key)?'marketing':key)+'<span>'+esc(label)+'</span>';control.dataset.studioTab=key;control.setAttribute('aria-controls','studio-'+key);
    control.addEventListener('click',()=>root._activateStudio(key,{focus:true,scroll:true}));(education.has(key)?edu:sales.has(key)?commerce:marketing.has(key)?market:navItems).append(control);
   }
@@ -1570,15 +1577,15 @@ function organizeAdminStudio(root,defaultGroup='overview'){
 }
 function mountSettingsTabs(root){
  const section=root.querySelector('#studio-system');if(!section)return;
- const categories=[['general',t('General','General'),'sliders-horizontal'],['security',t('Security','Seguridad'),'shield-check'],['payments',t('Payments','Pagos'),'credit-card'],['email',t('Email','Correo'),'mail'],['privacy',t('Privacy','Privacidad'),'lock-keyhole'],['backups',t('Backups','Copias de seguridad'),'database'],['system',t('System','Sistema'),'activity']];
+ const categories=settingsCategories();
  let shell=section.querySelector(':scope > .studio-settings-shell');
  const user=state.user;
  if(!shell){
   shell=document.createElement('div');shell.className='studio-settings-shell';
-  shell.innerHTML='<nav class="studio-settings-nav" aria-label="'+esc(t('Settings categories','Categorías de configuración'))+'">'+categories.map(([key,label,glyph])=>'<button type="button" data-settings-tab="'+key+'" aria-controls="settings-panel-'+key+'">'+icon(glyph,18)+'<span>'+esc(label)+'</span></button>').join('')+'</nav><div class="studio-settings-content">'+categories.map(([key,label])=>'<section id="settings-panel-'+key+'" data-settings-panel="'+key+'" aria-labelledby="settings-title-'+key+'" hidden><h3 id="settings-title-'+key+'">'+esc(label)+'</h3><div class="studio-settings-items"></div></section>').join('')+'</div>';section.append(shell);
+  shell.innerHTML='<div class="studio-settings-content">'+categories.map(([key,label])=>'<section id="settings-panel-'+key+'" data-settings-panel="'+key+'" aria-labelledby="settings-title-'+key+'" hidden><h3 id="settings-title-'+key+'">'+esc(label)+'</h3><div class="studio-settings-items"></div></section>').join('')+'</div>';section.append(shell);
   const general=shell.querySelector('[data-settings-panel="general"] .studio-settings-items'),contact=publicLink('school_contact');
   const opt=(code,label)=>'<option value="'+code+'" '+(state.lang===code?'selected':'')+'>'+label+'</option>';
-  general.innerHTML='<form id="studioGeneralForm" class="studio-settings-card studio-general-form"><h4>'+t('School information','Información de la escuela')+'</h4><div class="studio-settings-fields"><label>'+t('School name','Nombre de la escuela')+'<input class="field" value="LEGWORK" readonly aria-readonly="true"></label><label>'+t('Owner name','Nombre de la propietaria')+'<input class="field" name="name" maxlength="80" required value="'+esc(user?.name||'')+'" autocomplete="name"></label><div class="studio-setting-field"><label for="studioContact">'+t('Public contact link','Enlace público de contacto')+'</label><div class="studio-setting-input-action"><input id="studioContact" class="field" readonly aria-readonly="true" value="'+esc(contact||'')+'" placeholder="'+esc(t('Not configured','Sin configurar'))+'"><a class="studio-icon-button" href="#/admin/website?edit=media-school" title="'+esc(t('Edit website','Editar sitio'))+'" aria-label="'+esc(t('Edit website','Editar sitio'))+'">'+icon('pencil')+'</a></div></div></div><div class="studio-settings-divider"></div><label>'+t('Interface language','Idioma de interfaz')+'<select class="field" name="language">'+opt('en','English')+opt('es','Español')+opt('uk','Українська')+'</select></label><p class="studio-setting-help">'+t('Language preference applies to this browser.','La preferencia de idioma se aplica a este navegador.')+'</p><p data-general-error class="studio-setting-error" role="alert" hidden></p><footer class="studio-settings-footer"><button type="submit" class="btn btn-red" disabled>'+t('Save changes','Guardar cambios')+'</button></footer></form>';
+  general.innerHTML='<form id="studioGeneralForm" class="studio-settings-card studio-general-form"><h4>'+t('Account preferences','Preferencias de cuenta')+'</h4><div class="studio-settings-fields"><label>'+t('Owner name','Nombre de la propietaria')+'<input class="field" name="name" maxlength="80" required value="'+esc(user?.name||'')+'" autocomplete="name"></label><div class="studio-setting-field"><label for="studioContact">'+t('Public contact link','Enlace público de contacto')+'</label><div class="studio-setting-input-action"><input id="studioContact" class="field" readonly aria-readonly="true" value="'+esc(contact||'')+'" placeholder="'+esc(t('Not configured','Sin configurar'))+'"><a class="studio-icon-button" href="#/admin/website?edit=media-school" title="'+esc(t('Edit website','Editar sitio'))+'" aria-label="'+esc(t('Edit website','Editar sitio'))+'">'+icon('pencil')+'</a></div></div></div><div class="studio-settings-divider"></div><label>'+t('Interface language','Idioma de interfaz')+'<select class="field" name="language">'+opt('en','English')+opt('es','Español')+opt('uk','Українська')+'</select></label><p class="studio-setting-help">'+t('Language preference applies to this browser.','La preferencia de idioma se aplica a este navegador.')+'</p><p data-general-error class="studio-setting-error" role="alert" hidden></p><footer class="studio-settings-footer"><button type="submit" class="btn btn-red" disabled>'+t('Save changes','Guardar cambios')+'</button></footer></form>';
   const form=general.querySelector('form'),submit=form.querySelector('[type="submit"]'),error=form.querySelector('[data-general-error]');
   let busy=false;const sync=()=>{submit.disabled=busy||!editorDirty(form)||!form.elements.name.value.trim();};
   markEditorSaved(form);form.addEventListener('input',sync);form.addEventListener('change',sync);
@@ -1599,7 +1606,8 @@ function mountSettingsTabs(root){
  }
  for(const node of [...section.children]){
   if(node===shell||node.classList.contains('admin-studio-group-title')||node.classList.contains('studio-empty'))continue;
-  const key=node.dataset.settingsCategory||'system',items=shell.querySelector('[data-settings-panel="'+key+'"] .studio-settings-items');if(!items)continue;
+  const key=node.dataset.settingsCategory||'maintenance',items=shell.querySelector('[data-settings-panel="'+key+'"] .studio-settings-items');if(!items)continue;
+  if(node.dataset.settingsAdvanced){let advanced=items.querySelector(':scope > details.studio-settings-advanced');if(!advanced){advanced=document.createElement('details');advanced.className='studio-settings-advanced';advanced.innerHTML='<summary>'+esc(t('Technical details','Detalles técnicos'))+'</summary><div class="studio-settings-items"></div>';items.append(advanced)}advanced.lastElementChild.append(node);continue;}
   // Old tools sometimes emit a heading, paragraph and list as siblings. Keep them on one surface.
   if(node.tagName==='H3'){
    const card=document.createElement('section');card.className='studio-settings-card';card.dataset.settingsLegacy=key;items.append(card);card.append(node);
@@ -1608,26 +1616,28 @@ function mountSettingsTabs(root){
  }
  const select=(key,{scroll=false}={})=>{
   if(!categories.some(([id])=>id===key))key='general';state.settingsTab=key;
-  for(const b of shell.querySelectorAll('[data-settings-tab]')){const selected=b.dataset.settingsTab===key;b.setAttribute('aria-pressed',String(selected));if(selected)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}
+  const active=root.dataset.activeGroup==='system';
+  for(const b of root.querySelectorAll('[data-settings-tab]')){const selected=active&&b.dataset.settingsTab===key;b.setAttribute('aria-pressed',String(selected));if(selected)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}
   for(const panel of shell.querySelectorAll('[data-settings-panel]'))panel.hidden=panel.dataset.settingsPanel!==key;
-  if(scroll)window.scrollTo({top:0,behavior:'auto'});
+  if(active){root.querySelector('.studio-current-section').textContent=t('Settings','Configuración')+' / '+categories.find(([id])=>id===key)[1];root.querySelector('.studio-settings-family>summary')?.removeAttribute('aria-current');}
+  if(scroll)section.scrollIntoView({block:'start',behavior:'auto'});
  };
- root._selectSettingsTab=select;shell.querySelector('.studio-settings-nav').onclick=async ev=>{
-  const b=ev.target.closest('[data-settings-tab]');if(!b||b.dataset.settingsTab===state.settingsTab)return;
+ root._selectSettingsTab=select;root._changeSettingsTab=async key=>{
+  if(key===state.settingsTab&&root.dataset.activeGroup==='system')return;
   const form=shell.querySelector('#studioGeneralForm');if(form?.getAttribute('aria-busy')==='true')return;
   if(state.settingsTab==='general'&&editorDirty(form)){
    if(!await confirmAction(t('Leave without saving settings?','¿Salir sin guardar la configuración?')))return;
    form.reset();const name=form.elements.name,lang=form.elements.language;name.value=state.user.name;lang.value=state.lang;markEditorSaved(form);form.dispatchEvent(new Event('input'));
   }
-  select(b.dataset.settingsTab,{scroll:true});
+  if(root.dataset.activeGroup!=='system')root._activateStudio('system',{route:true});if(root.dataset.activeGroup==='system')select(key,{scroll:true});
  };select(state.settingsTab||'general');
  mountEditorWarnings(root);
 }
 async function adminPaymentSettingsPanel(){
- const root=$('#adminMount'),user=state.user;const [config,readiness]=await Promise.allSettled([api('/payments/config'),api('/admin/payments/readiness')]);if(root!==$('#adminMount')||user!==state.user||!root)return;
- const p=config.status==='fulfilled'?config.value:null,r=readiness.status==='fulfilled'?readiness.value:null;
- const rows=[[t('Catalog currency','Moneda del catálogo'),'USD'],[t('Provider','Proveedor'),'WayForPay'],[t('Provider settlement currency','Moneda del proveedor'),p?.currency||'—'],[t('Online checkout','Pago en línea'),p?(p.enabled?t('Enabled','Activado'):t('Not enabled','No activado')):t('Unable to check','No se pudo verificar')],[t('Configuration readiness','Configuración'),r?.checks?Object.values(r.checks).filter(Boolean).length+' / '+Object.keys(r.checks).length:t('Unable to check','No se pudo verificar')]];
- root.insertAdjacentHTML('beforeend','<section class="studio-settings-card">'+rows.map(([label,value])=>'<div class="studio-setting-row"><span>'+esc(label)+'</span><strong>'+esc(value)+'</strong></div>').join('')+'</section>');
+ const root=$('#adminMount'),user=state.user;const [config]=await Promise.allSettled([api('/payments/config')]);if(root!==$('#adminMount')||user!==state.user||!root)return;
+ const p=config.status==='fulfilled'?config.value:null;
+ const rows=[[t('Catalog currency','Moneda del catálogo'),'USD'],[t('Payment provider','Proveedor de pagos'),'WayForPay'],[t('Online checkout','Pago en línea'),p?(p.enabled?t('Enabled','Activado'):t('Not enabled','No activado')):t('Unable to check','No se pudo verificar')]];
+ root.insertAdjacentHTML('beforeend','<section class="studio-settings-card"><h4>'+t('Online payments','Pagos en línea')+'</h4>'+rows.map(([label,value])=>'<div class="studio-setting-row"><span>'+esc(label)+'</span><strong>'+esc(value)+'</strong></div>').join('')+ (p&&!p.enabled?'<p class="studio-setting-help">'+t('Online payments are not available yet.','Los pagos en línea aún no están disponibles.')+'</p>':'')+'</section>');
 }
 function mountWebsiteTabs(root){
  const section=root.querySelector('#studio-website');if(!section)return;
@@ -1705,7 +1715,7 @@ function mountStudioOverview(overview,root,user){
  const work=document.createElement('div');work.className='studio-overview-work studio-approved-overview';work.innerHTML='<div data-overview-revenue></div><div data-overview-products></div><div data-overview-orders></div><div data-overview-attention></div>';overview.append(work);
 }
 async function adminPanel(){const mount=$('#adminMount'),user=state.user;if(!mount||!user)return false;const prior=mount._adminRender||Promise.resolve();const run=prior.catch(()=>{}).then(()=>mount===$('#adminMount')&&state.user===user&&state.tab==='admin'?renderAdminPanel(mount,user):false);mount._adminRender=run;try{return await run}finally{if(mount._adminRender===run)delete mount._adminRender}}
-async function renderAdminPanel(mount,user){try{const a=await api('/admin/overview');if(!mount||mount!==$('#adminMount')||state.user!==user||state.tab!=='admin')return false;if(!confirmEditorLeave(mount)){let banner=mount.querySelector('#studioRefreshDeferred');if(!banner){banner=document.createElement('p');banner.id='studioRefreshDeferred';banner.className='notice';banner.setAttribute('role','status');mount.querySelector('.studio-topbar')?.after(banner)}banner.textContent=t('Refresh postponed to keep your edits. Some saved data may be out of date; save your edits and reopen the workspace to refresh.','Actualización aplazada para conservar tus cambios. Algunos datos pueden estar desactualizados; guarda tus cambios y vuelve a abrir el área.');return false}state.admin=a;releaseAdminLessonPreviews();delete mount._openCourseWorkspace;delete mount._closeCourseWorkspace;delete mount._courseWorkspaceContext;delete mount._selectWebsiteTab;mount.innerHTML=studioOverviewMarkup(a,user)+'<h3>Add a course</h3><form id="courseForm" class="form"><label>Course title<input class="field" name="title" placeholder="Course title" required></label><label>URL slug<input class="field" name="slug" placeholder="course-url-slug" required minlength="2" maxlength="80" pattern="[a-z0-9-]+"></label><label>Description<textarea class="field" name="description" placeholder="What students will learn"></textarea></label><label>Self-study price · USD cents<input class="field" type="number" min="0" max="100000000" step="1" name="price" value="16000" required></label><label>Guru package price · USD cents<input class="field" type="number" min="0" max="100000000" step="1" name="guru_price" value="36000" required></label><p class="description">'+t('New courses are saved privately as drafts. Publish after adding the description, prices, lesson videos and covers.','Los cursos nuevos se guardan como borradores privados. Publícalos después de añadir descripción, precios, vídeos y portadas.')+'</p><button class="btn btn-dark">'+t('CREATE DRAFT COURSE','CREAR BORRADOR')+'</button></form><h3>Add a lesson</h3><form id="lessonForm" class="form" data-lesson-preview="1"><select name="course_id">'+a.courses.map(c=>'<option value="'+c.id+'">'+esc(c.title)+'</option>').join('')+'</select><input class="field" name="title" placeholder="Lesson title" required><input class="field" name="category" placeholder="Category" value="Legwork"><input class="field" name="level" placeholder="Level" value="Beginner"><label>Lesson duration · minutes<input class="field" name="duration" type="number" min="1" max="600" step="1" value="12" required></label><label>Sequence rank (0–1,000,000)<input class="field" name="sort_order" type="number" min="0" max="1000000" step="1" value="100" required></label><input class="field" name="video_url" type="url" placeholder="Private YouTube lesson video URL"><input class="field" name="cover_url" type="text" placeholder="Public cover URL (https:// or /media/...)"><label>Or upload cover (JPEG / PNG / WebP, max 6 MB)<input class="field" type="file" name="upload_image" accept="image/jpeg,image/png,image/webp"></label><label>Lesson price · USD cents<input class="field" name="price" type="number" min="0" max="100000000" step="1" value="1500" required></label><label><input name="free" type="checkbox"> Free lesson (still requires an account)</label>'+lessonPreviewMarkup+'<p class="description">'+t('New lessons are saved as drafts and hidden from students until published.','Las clases nuevas son borradores y no aparecen a los estudiantes hasta publicarlas.')+'</p><button class="btn btn-dark">'+t('CREATE DRAFT LESSON','CREAR BORRADOR')+'</button></form><h3>MENTORSHIP REVIEW QUEUE</h3><div id="adminMentorshipQueue"><p>Loading requests…</p></div>';// A broken auxiliary admin API must not erase course editing or private queues.
+async function renderAdminPanel(mount,user){try{const a=await api('/admin/overview');if(!mount||mount!==$('#adminMount')||state.user!==user||state.tab!=='admin')return false;if(!confirmEditorLeave(mount)){let banner=mount.querySelector('#studioRefreshDeferred');if(!banner){banner=document.createElement('p');banner.id='studioRefreshDeferred';banner.className='notice';banner.setAttribute('role','status');mount.querySelector('.studio-topbar')?.after(banner)}banner.textContent=t('Refresh postponed to keep your edits. Some saved data may be out of date; save your edits and reopen the workspace to refresh.','Actualización aplazada para conservar tus cambios. Algunos datos pueden estar desactualizados; guarda tus cambios y vuelve a abrir el área.');return false}state.admin=a;releaseAdminLessonPreviews();delete mount._openCourseWorkspace;delete mount._closeCourseWorkspace;delete mount._courseWorkspaceContext;delete mount._selectWebsiteTab;delete mount._selectSettingsTab;delete mount._changeSettingsTab;mount.innerHTML=studioOverviewMarkup(a,user)+'<h3>Add a course</h3><form id="courseForm" class="form"><label>Course title<input class="field" name="title" placeholder="Course title" required></label><label>URL slug<input class="field" name="slug" placeholder="course-url-slug" required minlength="2" maxlength="80" pattern="[a-z0-9-]+"></label><label>Description<textarea class="field" name="description" placeholder="What students will learn"></textarea></label><label>Self-study price · USD cents<input class="field" type="number" min="0" max="100000000" step="1" name="price" value="16000" required></label><label>Guru package price · USD cents<input class="field" type="number" min="0" max="100000000" step="1" name="guru_price" value="36000" required></label><p class="description">'+t('New courses are saved privately as drafts. Publish after adding the description, prices, lesson videos and covers.','Los cursos nuevos se guardan como borradores privados. Publícalos después de añadir descripción, precios, vídeos y portadas.')+'</p><button class="btn btn-dark">'+t('CREATE DRAFT COURSE','CREAR BORRADOR')+'</button></form><h3>Add a lesson</h3><form id="lessonForm" class="form" data-lesson-preview="1"><select name="course_id">'+a.courses.map(c=>'<option value="'+c.id+'">'+esc(c.title)+'</option>').join('')+'</select><input class="field" name="title" placeholder="Lesson title" required><input class="field" name="category" placeholder="Category" value="Legwork"><input class="field" name="level" placeholder="Level" value="Beginner"><label>Lesson duration · minutes<input class="field" name="duration" type="number" min="1" max="600" step="1" value="12" required></label><label>Sequence rank (0–1,000,000)<input class="field" name="sort_order" type="number" min="0" max="1000000" step="1" value="100" required></label><input class="field" name="video_url" type="url" placeholder="Private YouTube lesson video URL"><input class="field" name="cover_url" type="text" placeholder="Public cover URL (https:// or /media/...)"><label>Or upload cover (JPEG / PNG / WebP, max 6 MB)<input class="field" type="file" name="upload_image" accept="image/jpeg,image/png,image/webp"></label><label>Lesson price · USD cents<input class="field" name="price" type="number" min="0" max="100000000" step="1" value="1500" required></label><label><input name="free" type="checkbox"> Free lesson (still requires an account)</label>'+lessonPreviewMarkup+'<p class="description">'+t('New lessons are saved as drafts and hidden from students until published.','Las clases nuevas son borradores y no aparecen a los estudiantes hasta publicarlas.')+'</p><button class="btn btn-dark">'+t('CREATE DRAFT LESSON','CREAR BORRADOR')+'</button></form><h3>MENTORSHIP REVIEW QUEUE</h3><div id="adminMentorshipQueue"><p>Loading requests…</p></div>';// A broken auxiliary admin API must not erase course editing or private queues.
  mountCourseCreationDialog(mount);
  organizeAdminStudio(mount);translatePage(mount,state.lang);
  const overview=mount.querySelector('#studio-overview');if(overview)mountStudioOverview(overview,mount,user);
@@ -1749,7 +1759,7 @@ async function renderAdminPanel(mount,user){try{const a=await api('/admin/overvi
   ['Operations',()=>adminOperationsPanel()],
   ['Two-factor authentication',()=>adminMfaPanel()]
  ];
- const panelGroupFor=name=>({'Student directory':'students','Orders':'business','Overview revenue':'overview','Business analytics':'analytics','Promo codes':'marketing','Guru terms':'courses','Payment cases':'system','Payment configuration':'system','Mentorship queue':'mentorship','Course and lesson editors':'school','Material readiness':'school','Catalog history':'school','Lesson content':'school','Private PDFs':'school','Bundles':'bundles','Waitlist':'waitlist','Commercial launch':'system','Payment status':'payments','Mail health':'system','Certificates':'certificates','Page content':'website','FAQ and policies':'website','Legal documents':'website','Public media':'website','Privacy':'system','Security':'system','Content protection':'system','Recovery':'system','Portable backup':'system','Operations':'system','Two-factor authentication':'system'})[name]||'overview';
+ const panelGroupFor=name=>({'Student directory':'students','Orders':'business','Overview revenue':'overview','Business analytics':'analytics','Promo codes':'marketing','Guru terms':'courses','Payment cases':'payments','Payment configuration':'system','Mentorship queue':'mentorship','Course and lesson editors':'school','Material readiness':'school','Catalog history':'school','Lesson content':'school','Private PDFs':'school','Bundles':'bundles','Waitlist':'waitlist','Commercial launch':'system','Payment status':'payments','Mail health':'system','Certificates':'certificates','Page content':'website','FAQ and policies':'website','Legal documents':'website','Public media':'website','Privacy':'system','Security':'system','Content protection':'system','Recovery':'system','Portable backup':'system','Operations':'system','Two-factor authentication':'system'})[name]||'overview';
  const pending=panels.slice();
  while(pending.length){
   if(mount!==$('#adminMount')||state.user!==user||state.tab!=='admin')return false;
@@ -1769,8 +1779,9 @@ async function renderAdminPanel(mount,user){try{const a=await api('/admin/overvi
   for(const node of [...mount.children])if(!node.matches('.admin-studio-index,.admin-studio-group,.studio-topbar,.studio-initial,#studioRefreshDeferred')){
    if(name==='Course and lesson editors'){if(node.id==='adminCourseEditor')editorGroup='courses';if(node.id==='adminLessonEditor')editorGroup='school';if(node.id==='studioHomeworkHeading')editorGroup='homework';if(node.matches('h3')&&/WAITLIST/i.test(node.textContent))editorGroup='waitlist';node.dataset.studioGroup=editorGroup}
    else node.dataset.studioGroup=panelGroup;
-   if(panelGroup==='system')node.dataset.settingsCategory=({'Privacy':'privacy','Security':'security','Two-factor authentication':'security','Content protection':'security','Payment cases':'payments','Payment configuration':'payments','Mail health':'email','Recovery':'backups','Portable backup':'backups','Operations':'system','Commercial launch':'system'})[name]||'system';
-   if(name==='Payment cases'&&node.matches('.admin-school-tools'))node.dataset.studioAttention='payment_cases';translatePage(node,state.lang)
+   if(panelGroup==='system')node.dataset.settingsCategory=({'Privacy':'privacy','Security':'security','Two-factor authentication':'security','Content protection':'security','Payment cases':'payments','Payment configuration':'payments','Mail health':'email','Recovery':'maintenance','Portable backup':'maintenance','Operations':'maintenance','Commercial launch':'maintenance'})[name]||'maintenance';
+   if(panelGroup==='system'&&['Security','Content protection','Portable backup','Operations','Commercial launch'].includes(name))node.dataset.settingsAdvanced='true';
+   if(name==='Payment cases'&&node.matches('.admin-school-tools')){node.dataset.studioAttention='payment_cases';const details=document.createElement('details');details.className='studio-settings-advanced';details.dataset.studioGroup='payments';details.innerHTML='<summary>'+esc(t('Payment review cases','Casos de revisión de pagos'))+'</summary>';node.replaceWith(details);details.append(node)}translatePage(node,state.lang)
   }
   organizeAdminStudio(mount,panelGroup);
  }
@@ -2098,26 +2109,12 @@ async function adminMaterialsPanel(a){
 async function adminMailPanel(){
  const response=await api('/admin/email-outbox'),root=$('#adminMount');if(!root)return;
  const counts=Object.fromEntries((response.stats||[]).map(row=>[row.status,row.n]));
- const delivery=Object.fromEntries((response.delivery||[]).map(row=>[row.status,row.n]));
- const method=response.provider==='resend'?'Resend HTTPS':response.provider==='brevo'?'Brevo HTTPS':response.provider==='smtp'?'SMTP':response.provider==='test'?'Test transport':'Not configured';
- const configured=response.enabled?'Sender transport configured ('+method+'). This does not prove email reached a real mailbox.':'Verify a sending domain and configure credentials before allowing production registration.';
- const delivered=Number(delivery.delivered||0),bounced=Number(delivery.bounced||0),complained=Number(delivery.complained||0);
- const delayed=Number(delivery.delayed||0),providerFailed=Number(delivery.failed||0)+Number(delivery.suppressed||0);
- const webhook=response.provider!=='resend'?'No Resend webhook is needed for this transport.':
-  response.webhook_configured?'Webhook signature verification configured. Delivery metrics depend on real Resend callbacks.':
-   'Missing RESEND_WEBHOOK_SECRET: accepted messages cannot be independently tracked as delivered, bounced or complained.';
- root.insertAdjacentHTML('beforeend','<section class="admin-mail-health"><h3>'+t('Email delivery','Envío de correo')+'</h3><div class="studio-mail-summary">'+
-  card(response.registration_open?'OPEN':'CLOSED',response.registration_open?'New students may register. Continue monitoring sender delivery and password resets.':'New account creation is paused. Existing students can still sign in.','STUDENT REGISTRATION')+
-  card(response.enabled?'CONFIGURED':'NOT CONFIGURED',configured,'SENDING PROVIDER')+
-  card(String(counts.sent||0)+' ACCEPTED','The email provider accepted the request. This is not evidence of actual inbox placement.','OUTBOX')+
-  card(String(delivered)+' DELIVERED','Resend confirmed delivery to a receiving mail server, not placement in inbox.','WEBHOOKS')+
-  card(String(counts.pending||0)+' QUEUED / '+String(counts.failed||0)+' FAILED','Transport retry queue; automatic retries stop after eight attempts.','RETRY QUEUE')+
-  card(String(bounced)+' BOUNCED / '+String(complained)+' COMPLAINTS','Provider reported permanent rejection or a spam complaint.','DELIVERY ISSUES')+
-  card(String(delayed)+' DELAYED / '+String(providerFailed)+' FAILED','Provider is attempting again, or has returned a final failure.','PROVIDER STATUS')+
-  '</div><p class="description">'+esc(webhook)+'</p>'+
-  '<p class="description">'+Number(response.suppressed||0)+' addresses locally suppressed after provider rejection or complaint. Suppressed recipients are never automatically retried.</p>'+
-  ((counts.failed||0)>0?'<p><button class="btn btn-outline btn-small" id="retryEmailDelivery" type="button" '+(response.enabled?'':'disabled')+'>Retry up to 10 failed emails</button></p>':'')+
-  '<p class="description">Launch check: register a disposable student on the deployed site; confirm its email and reset password in a real inbox. Check sender verification and the provider delivery logs. Never paste secrets into this dashboard.</p></section>');
+ const method=String(response.provider||'').trim().toLowerCase();
+ const names={resend:'Resend',brevo:'Brevo',smtp:'SMTP',mailjet:'Mailjet',test:t('Test transport','Transporte de prueba')};
+ const configured=response.enabled?(names[method]||t('Configured','Configurado')):t('Not configured','Sin configurar');
+ const pending=Number(counts.pending||0),failed=Number(counts.failed||0);
+ const rows=[[t('Student registration','Registro de alumnas'),response.registration_open?t('Open','Abierto'):t('Closed','Cerrado')],[t('Sending provider','Proveedor de envío'),configured],[t('Accepted by provider','Aceptados por el proveedor'),Number(counts.sent||0)],[t('Pending emails','Correos pendientes'),pending],[t('Failed emails','Correos fallidos'),failed]];
+ root.insertAdjacentHTML('beforeend','<section class="admin-mail-health studio-settings-card"><h4>'+t('Email delivery','Envío de correo')+'</h4>'+rows.map(([label,value],i)=>'<div class="studio-setting-row"><span>'+esc(label)+'</span><strong class="'+(i===4&&failed?'studio-setting-error':'')+'">'+esc(value)+'</strong></div>').join('')+'<p class="studio-setting-help">'+t('Accepted emails are not necessarily delivered to the inbox.','Los correos aceptados no necesariamente llegan a la bandeja de entrada.')+'</p>'+(failed?'<div class="studio-settings-footer"><button class="btn btn-outline btn-small" id="retryEmailDelivery" type="button" '+(response.enabled?'':'disabled')+'>'+t('Retry failed emails','Reintentar correos fallidos')+'</button></div>':'')+'</section>');
  if(Number(response.suppressed||0)>0){
   const data=await api('/admin/email-suppressions');
   const rows=(data.suppressed||[]).map(item=>
@@ -2126,7 +2123,7 @@ async function adminMailPanel(){
     '<label>Confirm administrator password<input type="password" class="field" name="password" autocomplete="current-password" required></label>'+
     '<button type="submit" class="btn btn-outline btn-small">Release local suppression</button></form>').join('');
   root.insertAdjacentHTML('beforeend','<section class="admin-suppressions"><h3>BOUNCED / COMPLAINT ADDRESSES</h3>'+
-   '<p class="description">Release only after verifying a corrected address and checking the Resend suppression list. Releasing does not re-subscribe anyone to marketing.</p>'+
+   '<p class="description">Release only after verifying a corrected address and checking the sending provider’s suppression list. Releasing does not re-subscribe anyone to marketing.</p>'+
    '<div class="stack">'+rows+'</div></section>');
  }
 
