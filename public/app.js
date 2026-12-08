@@ -14,10 +14,10 @@ import {MEDIA,mediaFigure} from './media.js';
 import {EDITORIAL_DEFAULTS} from './editorial-fallback.js';
 import {accessibleLessons,learningProgress,courseLearningProgress,studentLearningModel} from './account-progress.js?v=20261126-student-workspace';
 import {updateAdminLessonPreview,releaseAdminLessonPreviews} from './admin-lesson-preview.js?v=20261208-usd';
-const loadEditorialEditor=()=>import('./editorial-admin.js?v=20261208-website-minimal');
-import {studentCertificatesMarkup,adminCertificatesMarkup,verifyCertificateView,bindCertificateWorkspace,copyCertificateLink} from './certificates.js?v=20261208-skeleton2';
+const loadEditorialEditor=()=>import('./editorial-admin.js?v=20261209-lucide');
+import {studentCertificatesMarkup,adminCertificatesMarkup,verifyCertificateView,bindCertificateWorkspace,copyCertificateLink} from './certificates.js?v=20261209-lucide';
 const renderStudy=(...args)=>import('./learning.js?v=20261209-lucide').then(m=>m.renderStudy(...args));
-import {beginCheckout,resumeCheckout,renderPaymentStatus,orderSelectionMarkup,paymentHistoryMarkup,updatePaymentSelection} from './checkout.js?v=20261208-polish-24d';
+import {beginCheckout,resumeCheckout,renderPaymentStatus,orderSelectionMarkup,paymentHistoryMarkup,updatePaymentSelection} from './checkout.js?v=20261209-lucide';
 const $=s=>document.querySelector(s),app=$('#app');
 const readCart=()=>{try{const v=JSON.parse(localStorage.getItem('legwork_cart')||'[]');return Array.isArray(v)?[...new Set(v.filter(Number.isSafeInteger))].slice(0,30):[]}catch{return []}};
 const readBundleCart=()=>{try{const ids=JSON.parse(localStorage.getItem('legwork_bundle_cart')||'[]');return Array.isArray(ids)?[...new Set(ids.filter(Number.isSafeInteger))].slice(0,30):[]}catch{return []}};
@@ -1202,7 +1202,7 @@ const lessonPreviewMarkup='<section class="admin-lesson-preview" data-preview-ro
  '<p class="admin-preview-note">Preview only. Video playback, ownership and access are checked separately. Save the lesson to publish these changes.</p></section>';
 async function commerceTool(name){const root=$('#adminMount'),user=state.user;const {studioCommerce}=await import('./admin-commerce.js?v=20261208-mobile-first-1');if(!root||root!==$('#adminMount')||user!==state.user||state.tab!=='admin')return;return studioCommerce({api,esc,t,money,notice,state,askConfirmation,root})[name]();}
 async function marketingTool(name){const root=$('#adminMount'),user=state.user;const {studioMarketing}=await import('./admin-marketing.js?v=20261208-mobile-first-1');if(!root||root!==$('#adminMount')||user!==state.user||state.tab!=='admin')return;return studioMarketing({api,esc,t,notice,state,askConfirmation,root})[name]();}
-const schoolToolsModule=()=>import('./admin-school-tools.js?v=20261209-audit-students');
+const schoolToolsModule=()=>import('./admin-school-tools.js?v=20261209-lucide');
 async function schoolTool(name){const root=$('#adminMount'),user=state.user;const {schoolTools}=await schoolToolsModule();if(!root||root!==$('#adminMount')||user!==state.user||state.tab!=='admin')return;return schoolTools({api,esc,t,money,notice,state,askConfirmation,root})[name]();}
 // Existing course/lesson edits and excluded creation fields are never written to browser storage.
 const guardedEditorSelector='form[data-course-edit],form[data-lesson-full],form[data-lesson-material],#lessonForm,form[data-homework-review],form[data-editor-page],#studioGeneralForm';
@@ -2174,7 +2174,7 @@ async function adminExtras(a){
  }
  const bulk=root.querySelector('#adminLessonBulkForm');if(bulk){displayUsdPrices(bulk,['price']);bulk.elements.price.closest('label').firstChild.textContent=loc('Price (USD)','Precio (USD)','Ціна (USD)');}
  updateAdminBulkSelection();
- const {mountHomeworkWorkspace}=await import('./admin-homework-workspace.js?v=20261208-review-ux');
+ const {mountHomeworkWorkspace}=await import('./admin-homework-workspace.js?v=20261209-lucide');
  if(!root.isConnected)return;
  const panel=document.createElement('section');panel.id='studioHomeworkHeading';root.append(panel);
  await mountHomeworkWorkspace(panel,{api,esc,t,state,notice,askConfirmation,courses:a.courses||[],lessons:a.lessons||[]});
