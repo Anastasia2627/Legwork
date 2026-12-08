@@ -54,3 +54,24 @@ test('rolls back when content cannot be saved; an existing draft with the exact 
  assert.equal(db.prepare('SELECT published FROM lessons WHERE title=?').get(demoTitle).published,0);
  db.close();
 });
+
+test('restores only an already published, empty, zero-price demo without changing its metadata',()=>{
+ const db=database();
+ const id=Number(db.prepare('INSERT INTO lessons(course_id,title,free,published,price,sort_order) VALUES(1,?,1,1,0,10)').run(demoTitle).lastInsertRowid);
+ const before=db.prepare('SELECT * FROM lessons WHERE id=?').get(id);
+ assert.deepEqual(publishDeploymentDemoLesson(db,env(),'production'),{id,repaired:true});
+ assert.deepEqual(db.prepare('SELECT * FROM lessons WHERE id=?').get(id),before);
+ const raw=db.prepare('SELECT content_json FROM lesson_content WHERE lesson_id=?').get(id).content_json;
+ assert.equal(selectPlaybackVideo(before,raw,'tutorials-0').url,'https://www.youtube.com/watch?v=abcdefghijk');
+ assert.equal(publishDeploymentDemoLesson(db,env(),'production'),null);
+ db.close();
+});
+test('demo repair does not change an existing paid lesson or ambiguous duplicate titles',()=>{
+ const db=database();
+ db.prepare('INSERT INTO lessons(course_id,title,free,published,price) VALUES(1,?,0,1,1500)').run(demoTitle);
+ assert.equal(publishDeploymentDemoLesson(db,env(),'production'),null);
+ db.prepare('INSERT INTO lessons(course_id,title,free,published,price) VALUES(1,?,1,1,0)').run(demoTitle);
+ assert.equal(publishDeploymentDemoLesson(db,env(),'production'),null);
+ assert.equal(db.prepare('SELECT COUNT(*) n FROM lesson_content').get().n,1);
+ db.close();
+});
