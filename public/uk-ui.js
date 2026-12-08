@@ -901,3 +901,5 @@ Object.assign(ukUI,{
   "Search student": "Пошук учениці",
   "Discard unsaved changes?": "Скасувати незбережені зміни?"
 });
+
+Object.assign(ukUI,{"Home":"Головна","Video lessons":"Відеоуроки","View course":"Переглянути курс","Upcoming courses":"Майбутні курси","Choose your package":"Обрати пакет","Try a free lesson":"Спробувати безкоштовний урок","Main program":"Основна програма","Prestart":"Підготовка","Course program":"Програма курсу","What will change?":"Що зміниться?","A free account is needed to watch.":"Для перегляду потрібен безкоштовний акаунт."});
