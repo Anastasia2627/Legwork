@@ -19,7 +19,6 @@ import {createYoutubeThumbnailLoader} from './lib/youtube-thumbnail.js';
 import {registerImageUploads,safePublicImageUrl} from './lib/image-upload.js';
 import {registerAccountDataRoutes} from './lib/account-data.js';
 import {registerLearningRoutes,lessonVideoReadiness,validateLessonContent,publicLessonMetadata} from './lib/learning.js';
-import {registerTurnstile} from './lib/turnstile.js';
 import {registerPlaybackProtection} from './lib/playback-protection.js';
 import {registerSchoolManagement} from './lib/school-management.js';
 import {registerStudioSales} from './lib/studio-sales.js';
@@ -92,7 +91,7 @@ const secret=process.env.ADMIN_PASSWORD;if(secret&&secret.length>=12&&!secret.st
 db.prepare("UPDATE users SET name=? WHERE email=? AND role='admin' AND name='Admin'").run('Sveta','admin@legwork.local');
 if(prod&&!process.env.SITE_ORIGIN)throw Error('SITE_ORIGIN must be set to the HTTPS public origin in production');
 if(prod&&(!process.env.SESSION_SECRET||process.env.SESSION_SECRET.length<32||process.env.SESSION_SECRET.startsWith('REPLACE_')))throw Error('Set a unique SESSION_SECRET of at least 32 characters for production');
-app.disable('x-powered-by');app.use(helmet({referrerPolicy:{policy:'strict-origin-when-cross-origin'},contentSecurityPolicy:{directives:{defaultSrc:["'self'"],scriptSrc:["'self'","https://www.youtube.com","https://s.ytimg.com","https://challenges.cloudflare.com"],styleSrc:["\u0027self\u0027","https://fonts.googleapis.com"],fontSrc:["\u0027self\u0027","https://fonts.gstatic.com"],styleSrcAttr:["\u0027unsafe-inline\u0027"],imgSrc:["'self'","data:","https:"],mediaSrc:["'self'","https:","blob:"],frameSrc:["'self'","https://www.youtube-nocookie.com","https://challenges.cloudflare.com"],formAction:["'self'","https://secure.wayforpay.com"],connectSrc:["'self'","https://challenges.cloudflare.com"],objectSrc:["'none'"],frameAncestors:["'none'"],upgradeInsecureRequests:prod?[]:null}}}));app.use((req,res,next)=>{res.setHeader('Permissions-Policy','camera=(), microphone=(), geolocation=(), display-capture=()');next()});app.use('/api/email/resend/webhook',express.raw({type:'application/json',limit:'64kb'}));
+app.disable('x-powered-by');app.use(helmet({referrerPolicy:{policy:'strict-origin-when-cross-origin'},contentSecurityPolicy:{directives:{defaultSrc:["'self'"],scriptSrc:["'self'","https://www.youtube.com","https://s.ytimg.com"],styleSrc:["\u0027self\u0027","https://fonts.googleapis.com"],fontSrc:["\u0027self\u0027","https://fonts.gstatic.com"],styleSrcAttr:["\u0027unsafe-inline\u0027"],imgSrc:["'self'","data:","https:"],mediaSrc:["'self'","https:","blob:"],frameSrc:["'self'","https://www.youtube-nocookie.com"],formAction:["'self'","https://secure.wayforpay.com"],connectSrc:["'self'"],objectSrc:["'none'"],frameAncestors:["'none'"],upgradeInsecureRequests:prod?[]:null}}}));app.use((req,res,next)=>{res.setHeader('Permissions-Policy','camera=(), microphone=(), geolocation=(), display-capture=()');next()});app.use('/api/email/resend/webhook',express.raw({type:'application/json',limit:'64kb'}));
 // WayForPay's official SDK decodes the raw serviceUrl body as JSON, even if its
 // sender omits the MIME type or labels it as plain data. Scope that to this route.
 app.post('/api/payments/wayforpay/webhook',express.json({
@@ -177,8 +176,7 @@ const login=(u,res,req)=>{
  res.json({user:{id:u.id,name:u.name,email:u.email,role:u.role,staff:featureFlags.staff?staffAssignment(db,u.id):null,staff_mfa:featureFlags.staff&&u.role==='student'&&staffMfaActive(db,u.id)}});
 };
 app.get('/api/me',(req,res)=>res.json({user:current(req)||null,features:featureFlags}));
-const requireTurnstile=registerTurnstile(app,{siteOrigin});
-app.post('/api/auth/register',requireTurnstile('register'),(req,res)=>{
+app.post('/api/auth/register',(req,res)=>{
  if(prod&&!mail.registrationOpen)return res.status(503).json({error:'New account registration is temporarily unavailable. Please try again later.'});
  const body=req.body||{},name=typeof body.name==='string'?body.name.trim():'',email=typeof body.email==='string'?body.email.trim().toLowerCase():'',password=body.password;
  if(!name||name.length>80||email.length>254||!emailPattern.test(email)||typeof password!=='string'||password.length<12||password.length>128)return res.status(400).json({error:'Name, valid email and 12–128 character password required'});
@@ -200,7 +198,7 @@ app.post('/api/auth/register',requireTurnstile('register'),(req,res)=>{
 });
 const dummyLoginHash=hashPassword('not-an-actual-login-account','0123456789abcdef0123456789abcdef');
 const accountLoginGuard=createAccountLoginGuard(db);
-app.post('/api/auth/login',requireTurnstile('login'),(req,res)=>{
+app.post('/api/auth/login',(req,res)=>{
  const id=cleanText(req.body?.email,254).toLowerCase(),p=req.body?.password;
  if(typeof p!=='string'||p.length>128||!p.length)return res.status(401).json({error:'Invalid credentials'});
  const u=id==='admin'?db.prepare("SELECT * FROM users WHERE role='admin'").get():db.prepare('SELECT * FROM users WHERE email=?').get(id);
