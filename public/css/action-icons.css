@@ -12,7 +12,9 @@ body :is(button,a.btn)[data-action-icon]:not([hidden])::before{
 body :is(button,a.btn)[data-action-icon-mode="label"]:not([hidden])::before{
  width:17px;height:17px;margin-inline-end:7px;
 }
-body :is(button,a.btn)[data-action-icon-mode="label"]:not([hidden]){text-align:center}
+body :is(button,a.btn)[data-action-icon-mode="label"]:not([hidden]){text-align:center;align-items:center;justify-content:center}
+body :is(button,a.btn)[data-action-icon-mode="label"][data-action-icon="chevron-right"]:not([hidden])::before{order:2;margin-inline:7px 0}
+body :is(button,a.btn)[data-action-icon-mode="label"][data-action-icon="chevron-right"]:not([hidden]){display:inline-flex}
 body :is([role="menu"],.studio-commerce-menu,.studio-student-menu,.dropdown-menu) button[data-action-icon-mode="label"]:not([hidden]){text-align:start}
 body :is(button,a.btn)[data-action-icon]:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
 body :is(button,a.btn)[data-action-icon]:disabled{opacity:.45;cursor:not-allowed}

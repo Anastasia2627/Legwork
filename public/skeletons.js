@@ -21,7 +21,7 @@ const shapes={
  checkout:()=>title()+'<div class="sk-detail">'+form()+rows(4)+'</div>',
  status:()=>'<div class="sk-status"><i class="sk-square"></i>'+title()+lines(3)+'</div>',
  overview:dashboard,
- lessons:()=>title()+'<div class="sk-toolbar"><i class="sk-control"></i><i class="sk-square"></i></div>'+grid(),
+ lessons:()=>'<div class="sk-library-desktop">'+title()+'<div class="sk-toolbar"><i class="sk-control"></i><i class="sk-square"></i></div>'+grid()+'</div><div class="sk-library-mobile">'+title()+'<i class="sk-library-segment"></i><div class="sk-library-search">'+line('short')+'</div>'+line('short')+'<div class="sk-library-course"><i class="sk-media"></i>'+lines(3)+'</div>'+line('short')+grid()+'</div>',
  achievements:()=>title()+'<div class="sk-metrics">'+Array.from({length:6},()=>'<div class="sk-metric"><i class="sk-medal"></i>'+line('medium')+'</div>').join('')+'</div>',
  profile:()=>title()+form()+rows(3),
  homework:()=>title()+rows(5),

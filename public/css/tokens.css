@@ -10,9 +10,12 @@
  --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:20px;--space-6:24px;--space-8:32px;--space-10:40px;--space-12:48px;--space-16:64px;
  --radius-control:6px;--focus-ring:var(--info);--control-border:#A5A5AD;--motion-fast:160ms;--motion-normal:200ms;--radius-surface:10px;--radius:var(--radius-control);
  --control-public:44px;--control-workspace:38px;--container:1240px;
- --mobile-gutter:16px;--mobile-touch:44px;--mobile-section-gap:24px;--mobile-header:54px;--mobile-bottom-nav:64px;
+ --mobile-gutter:16px;--mobile-touch:44px;--mobile-section-gap:24px;--mobile-header:56px;--mobile-bottom-nav:62px;
  --type-caption:12px;--type-body:14px;--type-section:20px;--type-page:28px;
  --ink:var(--text-primary);--black:var(--text-primary);--muted:var(--text-readable);
  --red:var(--brand-primary);--cyan:var(--info);--soft:var(--workspace-canvas);
  --cream:var(--workspace-canvas);--light:#EEEEF1;--line:var(--border);
 }
+
+/* Mobile First handoff 447:802 — spacing changes, not scaled desktop. */
+@media(max-width:359px){:root{--mobile-gutter:12px}}

@@ -49,6 +49,7 @@ export function updateAdminLessonPreview(form){
  const level=value('level').trim()||'All levels';
  const duration=Number(value('duration'));
  const price=Number(value('price'));
+ const usd=form.elements.namedItem('price')?.dataset.currencyUnit==='usd'?price:price/100;
  const free=!!form.elements.namedItem('free')?.checked;
  const file=form.elements.namedItem('upload_image')?.files?.[0]||null;
  let cached=blobPreviews.get(form);
@@ -76,7 +77,7 @@ export function updateAdminLessonPreview(form){
  set('title',title);
  set('category',category);
  set('meta',level+' · '+(Number.isFinite(duration)&&duration>0?duration+' min':'Duration not set'));
- set('price',free?'FREE':Number.isFinite(price)&&price>=0?'$'+(price/100).toFixed(2):'Set a valid price');
+ set('price',free?'FREE':Number.isFinite(price)&&price>=0?'$'+usd.toFixed(2):'Set a valid price');
  set('image-status',status);
  const img=preview.querySelector('[data-preview-image]');
  const blank=preview.querySelector('[data-preview-placeholder]');
