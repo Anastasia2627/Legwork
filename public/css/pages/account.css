@@ -394,3 +394,14 @@ body.is-student-workspace #app{max-width:none;width:100%;padding:0;margin:0}
  .student-library-search input.field{min-height:44px}
 }
 @media(max-width:359px){.student-welcome h2,.cabinet-main>h2{font-size:23px}.student-library-segment{width:100%;max-width:100%}.student-library-segment button{padding-inline:5px;flex:1;min-width:0;white-space:normal}.student-video-grid .student-library-copy{padding:9px}.student-library-course .student-library-cover{aspect-ratio:92/66}}
+
+/* One library, with progress shared across all accessible lessons. */
+.student-unified-progress{display:grid;gap:7px;margin:0 0 18px;padding:12px;border:1px solid var(--border);border-radius:8px;background:var(--surface)}
+.student-unified-progress>span{font:500 13px/1.4 var(--font-body);color:var(--text-readable)}
+.student-unified-progress .progress-bar{margin:0;height:6px}
+.student-library-tools:has(#studentLibrarySearch){display:flex;align-items:center;gap:8px}
+.student-library-tools .student-library-search{flex:1;min-width:0}
+.student-library-tools .student-library-search:has(>input:first-child) input{padding-inline:12px}
+.student-library-filter-popover summary:has(svg){display:flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;position:relative}
+.student-library-filter-popover summary>small{position:absolute;top:2px;right:3px;color:var(--brand-primary);font-size:10px}
+@media(max-width:850px){.student-library-tools:has(#studentLibrarySearch){flex-wrap:nowrap}.student-library-grid.student-video-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
