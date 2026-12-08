@@ -11,7 +11,7 @@ import {MEDIA,mediaFigure} from './media.js';
 import {EDITORIAL_DEFAULTS} from './editorial-fallback.js';
 import {accessibleLessons,learningProgress,courseLearningProgress,studentLearningModel} from './account-progress.js?v=20261126-student-workspace';
 import {updateAdminLessonPreview,releaseAdminLessonPreviews} from './admin-lesson-preview.js';
-const loadEditorialEditor=()=>import('./editorial-admin.js?v=20261208-polish-24b');
+const loadEditorialEditor=()=>import('./editorial-admin.js?v=20261208-polish-24c');
 import {studentCertificatesMarkup,adminCertificatesMarkup,verifyCertificateView,bindCertificateWorkspace,copyCertificateLink} from './certificates.js?v=20261208-stage18';
 const renderStudy=(...args)=>import('./learning.js?v=20261208-stage18').then(m=>m.renderStudy(...args));
 import {beginCheckout,resumeCheckout,renderPaymentStatus,orderSelectionMarkup,paymentHistoryMarkup,updatePaymentSelection} from './checkout.js?v=20261208-stage15';
@@ -105,6 +105,13 @@ const uploadPublicImage=async file=>{
  }finally{bitmap?.close?.()}
 };
 const askConfirmation=message=>window.confirm(translateText(message,state.lang));
+// Asynchronous actions can use a real accessible modal. Navigation guards remain synchronous.
+function confirmAction(message,{title=t('Confirm action','Confirmar acción'),label=t('Confirm','Confirmar'),danger=false}={}){
+ if(document.querySelector('.ui-confirm-dialog[open]'))return Promise.resolve(false);
+ return new Promise(resolve=>{const prior=document.activeElement,dialog=document.createElement('dialog');dialog.className='ui-confirm-dialog';dialog.setAttribute('aria-labelledby','uiConfirmTitle');dialog.setAttribute('aria-describedby','uiConfirmMessage');
+ dialog.innerHTML='<form method="dialog"><header><h2 id="uiConfirmTitle">'+esc(title)+'</h2>'+iconButton('x',t('Close','Cerrar'),'data-confirm-close')+'</header><p id="uiConfirmMessage">'+esc(translateText(message,state.lang))+'</p><footer><button value="cancel" class="btn btn-outline" autofocus>'+t('Cancel','Cancelar')+'</button><button value="confirm" class="btn '+(danger?'btn-red':'btn-dark')+'">'+esc(label)+'</button></footer></form>';
+ dialog.querySelector('[data-confirm-close]').onclick=()=>dialog.close('cancel');dialog.addEventListener('cancel',e=>{e.preventDefault();dialog.close('cancel')});dialog.addEventListener('close',()=>{const accepted=dialog.returnValue==='confirm';dialog.remove();if(prior?.isConnected)prior.focus({preventScroll:true});resolve(accepted)},{once:true});document.body.append(dialog);dialog.showModal()})
+}
 const askReason=message=>window.prompt(translateText(message,state.lang));
 const notice=(m,kind='info')=>{const el=$('#toast'),message=translateText(String(m??''),state.lang);if(!message)return;const tone=['success','error','info'].includes(kind)?kind:'info';if(el.dataset.message===message&&el.style.display==='flex')return;el.dataset.message=message;el.dataset.tone=tone;el.setAttribute('aria-live',tone==='error'?'assertive':'polite');el.innerHTML=icon(tone==='success'?'circle-check':'info')+'<span>'+esc(message)+'</span>'+iconButton('x',t('Close','Cerrar'),'data-dismiss-toast');el.style.display='flex';const dismiss=()=>{clearTimeout(notice.timer);el.style.display='none';delete el.dataset.message};el.querySelector('[data-dismiss-toast]').onclick=dismiss;clearTimeout(notice.timer);notice.timer=setTimeout(dismiss,tone==='error'?10000:4500)};
 const btn=(label,route,style='btn-red')=>'<a class="btn '+style+'" href="#/'+route+'">'+label+'</a>';
@@ -1175,9 +1182,9 @@ const lessonPreviewMarkup='<section class="admin-lesson-preview" data-preview-ro
  '<p class="admin-preview-image-status" data-preview-image-status role="status"></p>'+
  '<div class="admin-preview-video"><span data-preview-video>No video yet</span><a data-preview-video-link href="#" hidden target="_blank" rel="noopener noreferrer">Check on YouTube ↗</a></div>'+
  '<p class="admin-preview-note">Preview only. Video playback, ownership and access are checked separately. Save the lesson to publish these changes.</p></section>';
-async function commerceTool(name){const root=$('#adminMount'),user=state.user;const {studioCommerce}=await import('./admin-commerce.js?v=20261208-polish-24b');if(!root||root!==$('#adminMount')||user!==state.user||state.tab!=='admin')return;return studioCommerce({api,esc,t,money,notice,state,askConfirmation,root})[name]();}
-async function marketingTool(name){const root=$('#adminMount'),user=state.user;const {studioMarketing}=await import('./admin-marketing.js?v=20261208-polish-24b');if(!root||root!==$('#adminMount')||user!==state.user||state.tab!=='admin')return;return studioMarketing({api,esc,t,notice,state,askConfirmation,root})[name]();}
-const schoolToolsModule=()=>import('./admin-school-tools.js?v=20261208-polish-24b');
+async function commerceTool(name){const root=$('#adminMount'),user=state.user;const {studioCommerce}=await import('./admin-commerce.js?v=20261208-polish-24c');if(!root||root!==$('#adminMount')||user!==state.user||state.tab!=='admin')return;return studioCommerce({api,esc,t,money,notice,state,askConfirmation,root})[name]();}
+async function marketingTool(name){const root=$('#adminMount'),user=state.user;const {studioMarketing}=await import('./admin-marketing.js?v=20261208-polish-24c');if(!root||root!==$('#adminMount')||user!==state.user||state.tab!=='admin')return;return studioMarketing({api,esc,t,notice,state,askConfirmation,root})[name]();}
+const schoolToolsModule=()=>import('./admin-school-tools.js?v=20261208-polish-24c');
 async function schoolTool(name){const root=$('#adminMount'),user=state.user;const {schoolTools}=await schoolToolsModule();if(!root||root!==$('#adminMount')||user!==state.user||state.tab!=='admin')return;return schoolTools({api,esc,t,money,notice,state,askConfirmation,root})[name]();}
 // Existing course/lesson edits and excluded creation fields are never written to browser storage.
 const guardedEditorSelector='form[data-course-edit],form[data-lesson-full],#lessonForm,form[data-homework-review],form[data-editor-page]';
@@ -1624,7 +1631,7 @@ function focusStudioTarget(root){
  const params=new URLSearchParams(location.hash.split('?')[1]||''),edit=params.get('edit'),from=params.get('from')||'';
  const back=root.querySelector('.studio-website-link');
  if(back){const valid=/^(home|courses|shop|mentorship|course(?:\/[a-z0-9-]+)?|lesson\/\d+|bundle\/\d+|study\/\d+|policy\/(privacy|terms|refunds))$/.test(from);
-  back.href=valid?'#/'+(from==='home'?'':from):'#/';back.textContent=valid?t('Back to page','Volver a la página')+' ↗':t('View website','Ver sitio web')+' ↗'}
+  back.href=valid?'#/'+(from==='home'?'':from):'#/';back.title=valid?t('Back to page','Volver a la página'):t('View website','Ver sitio web');back.setAttribute('aria-label',back.title);back.innerHTML=icon('external-link',19)}
  if(!edit||root._lastContextEdit===edit)return;
  let target,selectValue=null;
  if(/^text-(home|course|mentorship)$/.test(edit)){
@@ -1909,25 +1916,26 @@ async function adminSecurityPanel(){
  const response=await api('/admin/security-audit?limit=35'),root=$('#adminMount');
  if(!root)return;
  const labels=state.lang==='es'?{
-  heading:'ACTIVIDAD DE SEGURIDAD',
+  heading:'Actividad de seguridad',
   description:'Registro de accesos, cambios de permisos y operaciones administrativas. No se almacenan contraseñas, cookies ni enlaces privados de YouTube.',
   empty:'No hay eventos de seguridad.',
   success:'CORRECTO',denied:'DENEGADO',failed:'FALLIDO'
  }:{
-  heading:'SECURITY ACTIVITY',
+  heading:'Security activity',
   description:'Recent sign-ins, account access changes, and administrator decisions. Passwords, cookies and private YouTube links are never stored here.',
   empty:'No security events have been recorded.',
   success:'SUCCESS',denied:'DENIED',failed:'FAILED'
  };
- const rows=response.events.map(event=>{
-  const when=new Date(event.occurred_at).toLocaleString(state.lang==='es'?'es-ES':'en-GB',{dateStyle:'medium',timeStyle:'short'});
-  const actor=event.actor_name?esc(event.actor_name)+' (#'+event.actor_user_id+')':event.actor_user_id?'User #'+event.actor_user_id:'External / anonymous';
-  const target=event.target_type?esc(event.target_type)+(event.target_id?' #'+esc(event.target_id):''):'';
-  const extra=Object.entries(event.details||{}).map(([key,value])=>esc(key)+': '+esc(value)).join(' · ');
-  const statusLabel=labels[event.outcome]||event.outcome.toUpperCase();
-  return '<div class="item-row audit-event"><div class="audit-event-main"><strong>'+esc(event.action.replaceAll('.',' · '))+'</strong><span class="badge-label">'+esc(statusLabel)+'</span></div><p class="meta">'+esc(when)+' · '+actor+' · HTTP '+event.http_status+(target?' · '+target:'')+'</p>'+(extra?'<p class="meta">'+extra+'</p>':'')+'</div>';
- }).join('')||'<p class="description">'+esc(labels.empty)+'</p>';
- root.insertAdjacentHTML('beforeend','<section class="admin-security-section"><h3>'+esc(labels.heading)+'</h3><p class="description">'+esc(labels.description)+'</p><div class="stack">'+rows+'</div></section>');
+ const events=response.events||[];
+ const when=event=>new Date(event.occurred_at).toLocaleString(state.lang==='es'?'es-ES':state.lang==='uk'?'uk-UA':'en-GB',{dateStyle:'medium',timeStyle:'short'});
+ const actor=event=>event.actor_name?event.actor_name+' (#'+event.actor_user_id+')':event.actor_user_id?'#'+event.actor_user_id:t('External / anonymous','Externo / anónimo');
+ const panel=document.createElement('section');panel.className='admin-security-section';panel.innerHTML='<h3>'+esc(labels.heading)+'</h3><div class="studio-security-toolbar"><input type="search" class="field" aria-label="'+t('Search events','Buscar eventos')+'" placeholder="'+t('Search events','Buscar eventos')+'"><select class="field" aria-label="'+t('Status','Estado')+'"><option value="">'+t('All statuses','Todos los estados')+'</option>'+['success','denied','failed'].map(key=>'<option value="'+key+'">'+esc(labels[key])+'</option>').join('')+'</select></div><div data-security-list></div><dialog class="studio-commerce-drawer studio-security-drawer" aria-label="'+t('Event details','Detalles del evento')+'"></dialog>';root.append(panel);
+ const list=panel.querySelector('[data-security-list]'),drawer=panel.querySelector('dialog'),query=panel.querySelector('input'),status=panel.querySelector('select');
+ const render=()=>{const q=query.value.toLowerCase().trim();const rows=events.map((event,i)=>({event,i})).filter(({event})=>(!status.value||event.outcome===status.value)&&(!q||[event.action,actor(event),event.target_type].join(' ').toLowerCase().includes(q)));list.innerHTML=rows.length?'<div class="studio-table-wrap"><table class="studio-commerce-table studio-security-table"><thead><tr>'+[t('Event','Evento'),t('Account','Cuenta'),t('Date','Fecha'),t('Status','Estado')].map(label=>'<th>'+esc(label)+'</th>').join('')+'<th></th></tr></thead><tbody>'+rows.map(({event,i})=>'<tr><td><strong>'+esc(event.action.replaceAll('.',' · '))+'</strong></td><td>'+esc(actor(event))+'</td><td>'+esc(when(event))+'</td><td><span class="studio-status '+(event.outcome==='success'?'is-success':'is-warning')+'">'+esc(labels[event.outcome]||event.outcome)+'</span></td><td>'+iconButton('chevron-right',t('Event details','Detalles del evento'),'data-event-detail="'+i+'"')+'</td></tr>').join('')+'</tbody></table></div>':'<p class="studio-table-empty">'+esc(labels.empty)+'</p>'};
+ query.addEventListener('input',render);status.addEventListener('change',render);
+ list.addEventListener('click',ev=>{const b=ev.target.closest('[data-event-detail]');if(!b)return;const event=events[Number(b.dataset.eventDetail)];if(!event)return;
+ const details=[[t('Event','Evento'),event.action],[t('Account','Cuenta'),actor(event)],[t('Date','Fecha'),when(event)],[t('Status','Estado'),labels[event.outcome]||event.outcome],['HTTP',event.http_status],[t('Target','Objetivo'),[event.target_type,event.target_id].filter(Boolean).join(' #')],...Object.entries(event.details||{})];
+ drawer.innerHTML='<header class="studio-drawer-head"><h2>'+t('Event details','Detalles del evento')+'</h2>'+iconButton('x',t('Close','Cerrar'),'data-close-event')+'</header><div class="studio-drawer-body"><dl class="studio-commerce-fields">'+details.map(([key,value])=>'<div><dt>'+esc(key)+'</dt><dd>'+esc(value??'—')+'</dd></div>').join('')+'</dl></div>';drawer.querySelector('[data-close-event]').onclick=()=>drawer.close();drawer.showModal()});render();
 }
 async function adminPrivacyPanel(){
  const response=await api('/admin/deletion-requests');
@@ -2013,7 +2021,7 @@ function mentorRecommendationFields(m){
 }
 async function adminMentorshipQueuePanel(){
  const root=$('#adminMentorshipQueue');if(!root)return;
- const {mountMentorshipWorkspace}=await import('./admin-mentorship-workspace.js?v=20261208-polish-24b');
+ const {mountMentorshipWorkspace}=await import('./admin-mentorship-workspace.js?v=20261208-polish-24c');
  if(root!==$('#adminMentorshipQueue'))return;
  await mountMentorshipWorkspace(root,{state,api,esc,t,notice,askConfirmation});
 }
@@ -2401,7 +2409,7 @@ else if(form.id==='mentorshipForm'){
 else if((form.id==='subscribeForm'||form.id==='footerSubscribeForm'||form.id==='bookSubscribeForm')){const r=await api('/subscribe','POST',{email:data.email,purpose:data.purpose,consent:form.elements.consent?.checked===true});notice(r.message);form.reset();if(data.purpose==='free-lesson'){const free=state.lessons.find(l=>l.free);if(free){const current=$('#freeLessonNext');current?.remove();form.insertAdjacentHTML('afterend','<p id="freeLessonNext" role="status" class="free-lesson-next"><a href="#/lesson/'+free.id+'">Open your free lesson →</a></p>')}}}
 else if(form.id==='unsubscribeForm'){const result=await api('/subscriptions/unsubscribe','POST',{token:data.token});layout(section('EMAIL PREFERENCES','<p>'+esc(result.message)+'</p>'+btn('Return to the school',''),'','','muted-section'));notice(result.message);return}
 else if(form.id==='revokeSessionsForm'){const r=await api('/account/sessions/revoke-others','POST',{password:data.password});notice(r.message);await account();return}
-else if(form.id==='deletionRequestForm'){if(!askConfirmation('Send an account closure request for manual review? Your account will stay active until the school processes it.'))return;const result=await api('/account/deletion-request','POST',{password:data.password});await account();notice(result.message);return}
+else if(form.id==='deletionRequestForm'){if(!await confirmAction(t('Send an account closure request for manual review? Your account will stay active until the school processes it.','¿Enviar una solicitud de cierre para revisión manual? Tu cuenta seguirá activa hasta que la escuela la procese.'),{title:t('Request account closure','Solicitar cierre de cuenta'),danger:true}))return;const result=await api('/account/deletion-request','POST',{password:data.password});await account();notice(result.message);return}
 else if(form.id==='profileForm'){const result=await api('/profile','PATCH',data);Object.assign(state.user,result.profile);notice('Profile saved');await account()}
 else if(form.id==='passwordForm'){if(data.new_password!==data.confirm_password){notice(t('Passwords do not match','Las contraseñas no coinciden'));return;}const result=await api('/account/change-password','POST',{current_password:data.current_password,new_password:data.new_password});clearAccountState();location.hash='#/login';await navigate();notice(result.message)}
 else if(form.dataset.editorPage){if(form.dataset.sending)return;const page=form.dataset.editorPage,lang=form.dataset.editorLang,revision=Number(form.dataset.revision),snapshot=editorSnapshot(form),owner=state.user,submit=form.querySelector('[type=submit]');form.dataset.sending='true';submit.disabled=true;try{await api('/admin/content/'+page+'/'+lang,'PUT',{values:data,expected_revision:revision});if(state.user!==owner)return;markEditorSaved(form,snapshot);const fresh=await api('/content');if(state.user!==owner)return;state.content=fresh.pages;state.documents=fresh.documents||{};notice('Page text updated for '+lang.toUpperCase());await adminPanel()}finally{delete form.dataset.sending;submit.disabled=false}return}
@@ -2434,7 +2442,7 @@ else if(form.id==='adminMfaEnable'){
  return;
 }
 else if(form.id==='adminMfaDisable'){
- if(!askConfirmation('Disable administrator MFA and revoke all admin sessions?'))return;
+ if(!await confirmAction(t('Disable administrator MFA and revoke all admin sessions?','¿Desactivar la autenticación de dos factores y cerrar todas las sesiones de administración?'),{title:t('Disable two-factor authentication','Desactivar autenticación de dos factores'),danger:true}))return;
  const result=await api('/admin/mfa/disable','POST',{password:data.password,otp:data.otp});
  clearAccountState();location.hash='#/login';await navigate();notice(result.message);return;
 }
@@ -2744,13 +2752,13 @@ if(button.dataset.reviewFilter){
 }
 if(button.dataset.tab){if(!confirmEditorLeave())return;const tab=button.dataset.tab;if(tab==='admin'){if(state.user?.role!=='admin')return;location.hash='#/admin/overview';return}if(studioRoute(location.hash))history.pushState(history.state,'','/#/account');state.tab=tab;releaseAdminLessonPreviews();await account()}
 if(button.dataset.reviewClosure){const result=await api('/admin/deletion-requests/'+Number(button.dataset.reviewClosure)+'/review','POST',{});notice(result.message);await adminPanel();return}
-if(button.dataset.cancelOrder){if(button.disabled||!askConfirmation('Cancel this unpaid order request?'))return;button.disabled=true;const user=state.user,hash=location.hash,tab=state.tab;try{const r=await api('/orders/'+Number(button.dataset.cancelOrder)+'/cancel','POST',{});if(state.user===user&&location.hash===hash&&state.tab===tab){notice(r.message);await account()}}finally{button.disabled=false}return}
-if(button.dataset.cancelMentorship){if(!askConfirmation('Cancel this mentorship request before payment?'))return;const r=await api('/mentorships/'+Number(button.dataset.cancelMentorship)+'/cancel','POST',{});notice(r.message);await account();return}
+if(button.dataset.cancelOrder){if(button.disabled||!await confirmAction(t('Cancel this unpaid order request? No access will be granted for this order.','¿Cancelar este pedido sin pagar? No se concederá acceso.'),{title:t('Cancel order','Cancelar pedido'),danger:true}))return;button.disabled=true;const user=state.user,hash=location.hash,tab=state.tab;try{const r=await api('/orders/'+Number(button.dataset.cancelOrder)+'/cancel','POST',{});if(state.user===user&&location.hash===hash&&state.tab===tab){notice(r.message);await account()}}finally{button.disabled=false}return}
+if(button.dataset.cancelMentorship){if(!await confirmAction(t('Cancel this mentorship request before payment?','¿Cancelar esta solicitud antes de pagar?'),{title:t('Cancel mentorship','Cancelar mentoría'),danger:true}))return;const r=await api('/mentorships/'+Number(button.dataset.cancelMentorship)+'/cancel','POST',{});notice(r.message);await account();return}
 if(button.id==='retryEmailDelivery'){if(!askConfirmation('Retry failed emails after verifying the sender and delivery settings?'))return;const result=await api('/admin/email-outbox/retry','POST',{});notice(result.message);await adminPanel();return}
 if(button.id==='createReferralCode'){button.disabled=true;try{await api('/account/referrals/code','POST',{});await account()}finally{button.disabled=false}return}
 if(button.dataset.studentWithdraw){if(button.disabled||!askConfirmation(t('Withdraw this email consent?','¿Retirar este consentimiento?')))return;button.disabled=true;try{await api('/account/email-preferences/withdraw','POST',{purpose:button.dataset.studentWithdraw,confirm:true});notice(t('Consent withdrawn','Consentimiento retirado'));await account()}finally{button.disabled=false}return}
 if(button.id==='resendVerification'){if(button.disabled)return;button.disabled=true;button.setAttribute('aria-busy','true');try{const answer=await authApi('/auth/resend-verification',{language:editorialLang()});notice(answer.message)}finally{button.disabled=false;button.removeAttribute('aria-busy')}return}
-if(button.id==='logout'){if(!confirmEditorLeave())return;await api('/auth/logout','POST');rememberLoginReturn(null);retainPromo('');loginDestination=null;mentorshipDraft=null;selectedCoursePlan=null;sessionStorage.removeItem('legwork_return_to_bag');clearAccountState();location.hash='#/';await navigate()}
+if(button.id==='logout'){if(!confirmEditorLeave()||!await confirmAction(t('You will be signed out of this device. Your saved learning progress will be kept.','Cerrarás sesión en este dispositivo. Se conservará tu progreso.'),{title:t('Log out?','¿Cerrar sesión?'),label:t('Log out','Cerrar sesión')}))return;await api('/auth/logout','POST');rememberLoginReturn(null);retainPromo('');loginDestination=null;mentorshipDraft=null;selectedCoursePlan=null;sessionStorage.removeItem('legwork_return_to_bag');clearAccountState();location.hash='#/';await navigate()}
 if(button.dataset.resumePayment||button.id==='beginPayment'){if(paymentRequestPending||button.disabled)return;const ids=[...document.querySelectorAll('[data-pay-order]:checked:not(:disabled)')].map(el=>Number(el.value));if(button.id==='beginPayment'&&!ids.length){notice('Select at least one pending order');return}const user=state.user,hash=location.hash,tab=state.tab;const isCurrent=()=>state.user===user&&location.hash===hash&&state.tab===tab&&button.isConnected;paymentRequestPending=true;button.disabled=true;button.setAttribute('aria-busy','true');try{const sent=button.dataset.resumePayment?await resumeCheckout(Number(button.dataset.resumePayment),{api,isCurrent}):await beginCheckout(ids,{api,isCurrent});if(!sent&&isCurrent())await account()}finally{paymentRequestPending=false;button.disabled=false;button.removeAttribute('aria-busy');updatePaymentSelection()}return}
 if(button.dataset.paymentAccount){state.tab=button.dataset.paymentAccount;location.hash='#/account';return}
 if(button.dataset.paymentRefresh){if(button.disabled)return;button.disabled=true;const user=state.user,hash=location.hash;try{await renderPaymentStatus(Number(button.dataset.paymentRefresh),{api,layout,notice,t,isCurrent:()=>state.user===user&&location.hash===hash&&button.isConnected})}finally{button.disabled=false}return}
