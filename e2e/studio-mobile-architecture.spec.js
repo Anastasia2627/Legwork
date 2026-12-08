@@ -1,9 +1,9 @@
 import {test,expect} from '@playwright/test';
 const routes=['overview','courses','school','homework','certificates','students','mentorship','business','payments','analytics','marketing','bundles','waitlist','website','system'];
-async function fixture(page,{courses=[],lessons=[]}={}){
+async function fixture(page,{courses=[],lessons=[],extra={}}={}){
  await page.route('**/api/**',async route=>{
   const url=new URL(route.request().url()),path=url.pathname;
-  const data={'/api/me':{user:{id:900,role:'admin',name:'Owner'},features:{}},'/api/courses':{courses},'/api/lessons':{lessons},'/api/bundles':{bundles:[]},'/api/content':{},'/api/media':{assets:{}},'/api/admin/overview':{counts:{users:0,pending_orders:0,paid_mentorships:0},users:[],orders:[],mentorships:[],courses,lessons},'/api/payments/config':{enabled:false,currency:'USD'},'/api/admin/sales/payments':{total:1,has_more:false,metrics:[{received_usd:1500,pending_usd:0}],rows:[{id:1,reference:'TEST-1',name:'Test learner',email:'fixture@example.invalid',usd_cents:1500,provider:'wayforpay',status:'approved',created_at:'2026-01-01'}]},'/api/admin/sales/orders':{total:0,has_more:false,metrics:{total:0,paid:0,pending:0,cancelled:0},rows:[]},'/api/admin/promos':{total:0,has_more:false,metrics:{total:0,active:0,redemptions:0,generated_sales:0},promos:[]},'/api/admin/studio/waitlist':{total:1,has_more:false,metrics:{total:1,active:1,withdrawn:0},rows:[{name:'Test learner',email:'fixture@example.invalid',purpose:'newsletter',consent_at:'2026-01-01',status:'active'}]},'/api/admin/mentorship-queue':{count:0,has_more:false,totals:{awaiting_payment:0,paid:0,answered:0},requests:[]}};
+  const data={'/api/me':{user:{id:900,role:'admin',name:'Owner'},features:{}},'/api/courses':{courses},'/api/lessons':{lessons},'/api/bundles':{bundles:[]},'/api/content':{},'/api/media':{assets:{}},'/api/admin/overview':{counts:{users:0,pending_orders:0,paid_mentorships:0},users:[],orders:[],mentorships:[],courses,lessons},'/api/payments/config':{enabled:false,currency:'USD'},'/api/admin/sales/payments':{total:1,has_more:false,metrics:[{received_usd:1500,pending_usd:0}],rows:[{id:1,reference:'TEST-1',name:'Test learner',email:'fixture@example.invalid',usd_cents:1500,provider:'wayforpay',status:'approved',created_at:'2026-01-01'}]},'/api/admin/sales/orders':{total:0,has_more:false,metrics:{total:0,paid:0,pending:0,cancelled:0},rows:[]},'/api/admin/promos':{total:0,has_more:false,metrics:{total:0,active:0,redemptions:0,generated_sales:0},promos:[]},'/api/admin/studio/waitlist':{total:1,has_more:false,metrics:{total:1,active:1,withdrawn:0},rows:[{name:'Test learner',email:'fixture@example.invalid',purpose:'newsletter',consent_at:'2026-01-01',status:'active'}]},'/api/admin/mentorship-queue':{count:0,has_more:false,totals:{awaiting_payment:0,paid:0,answered:0},requests:[]},...extra};
   return Object.hasOwn(data,path)?route.fulfill({json:data[path]}):route.fulfill({status:503,json:{error:'Unavailable in isolated shell fixture'}});
  });
 }
@@ -138,4 +138,32 @@ test('Single program opens lesson catalog directly and exposes program settings 
  await expect(page.locator('#admin-course-detail-1 > summary')).toBeHidden();
  await expect(page.locator('[data-studio-add-course]')).toBeHidden();
  await page.screenshot({path:info.outputPath('program-settings-390.png'),fullPage:true,animations:'disabled'});
+});
+
+test('Lesson editor loads videos, homework and private PDFs only for the selected lesson',async({page},info)=>{
+ const courses=[{id:1,slug:'legwork-lab',title:'Legwork Lab',description:'Course',active:1,price:16000,guru_price:22000}];
+ const base={course_id:1,category:'Legwork',kind:'Tutorial',level:'Beginner',duration:12,price:1500,published:0,free:0,video_url:'',cover_url:'',teacher:'Teacher'};
+ const lessons=[{...base,id:11,title:'First lesson',sort_order:1},{...base,id:22,title:'Second lesson',sort_order:2}];
+ const content={revision:1,group:'tutorial',intro:'',intro_videos:[],preparation:[],preparation_notes:'',tutorials:[],tutorial_notes:'',homework:'Practice the second lesson',examples:[],closing:'',closing_videos:[]};
+ const calls=[];page.on('request',request=>calls.push(new URL(request.url()).pathname));
+ await fixture(page,{courses,lessons,extra:{'/api/admin/lessons/22/content':{content},'/api/admin/lessons/22/public-preview':{revision:0,url:''},'/api/learning/22/materials':{materials:[{id:77,title:'Second lesson checklist',bytes:1024}]}}});
+ await page.setViewportSize({width:390,height:844});await page.goto('/#/admin/content');
+ const school=page.locator('#studio-school'),row=school.locator('#admin-lesson-detail-22');
+ await expect(row).toBeVisible();
+ await expect(school.locator('.admin-lesson-content')).toHaveCount(2);
+ expect(calls.filter(p=>/\/api\/admin\/lessons\/\d+\/content$|\/api\/learning\/\d+\/materials$/.test(p))).toEqual([]);
+ await row.locator(':scope > summary .admin-lesson-summary-title').click();
+ await expect(row.locator('form[data-lesson-full]')).toBeVisible();
+ await row.locator('[data-lesson-section="content"] > summary').click();
+ await expect(row.locator('textarea[name="homework"]')).toHaveValue(content.homework);
+ await expect(row.getByRole('combobox',{name:'Choose a lesson'})).toBeHidden();
+ await row.locator('[data-lesson-section="materials"] > summary').click();
+ await expect(row.getByText('Second lesson checklist')).toBeVisible();
+ await expect(row.locator('form[data-lesson-material]')).toBeVisible();
+ expect(calls).toContain('/api/admin/lessons/22/content');
+ expect(calls).toContain('/api/learning/22/materials');
+ expect(calls).not.toContain('/api/admin/lessons/11/content');
+ expect(calls).not.toContain('/api/learning/11/materials');
+ await expect(school.locator(':scope > .studio-catalog-optional .admin-lesson-content')).toHaveCount(0);
+ await page.screenshot({path:info.outputPath('unified-lesson-editor-390.png'),fullPage:true,animations:'disabled'});
 });
