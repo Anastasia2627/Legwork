@@ -230,3 +230,8 @@
 .lesson-access-plan .btn{width:100%;min-height:44px}
 .lesson-access-signin{display:block;margin-top:16px;text-align:center;font-size:13px}
 @media(max-width:600px){.lesson-access-dialog{margin:auto auto 0;width:100%;max-width:none;max-height:calc(100dvh - 24px);border-radius:16px 16px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px))}}
+
+/* Common action treatment for product and plan selection. */
+.mobile-class-action{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.single-program-plan.is-resumed-plan{outline:2px solid var(--brand-primary,#CF003C);outline-offset:2px}
+.lesson-access-dialog [data-close-lesson-access]{display:grid;place-items:center;min-width:44px;min-height:44px;padding:0;flex:none}
