@@ -20,6 +20,7 @@ import {registerLearningRoutes,lessonVideoReadiness,validateLessonContent} from 
 import {registerPlaybackProtection} from './lib/playback-protection.js';
 import {registerSchoolManagement} from './lib/school-management.js';
 import {registerStudioSales} from './lib/studio-sales.js';
+import {registerStudioMarketing} from './lib/studio-marketing.js';
 import {initDiscounts,registerDiscountRoutes,quoteDiscount,reserveDiscount} from './lib/discounts.js';
 import {initReferrals,referralSource,recordReferral,registerReferralRoutes} from './lib/referrals.js';
 import {initGuruTerms,currentGuruDays,snapshotGuruOrder,grantGuruTerms,guruExpired,registerGuruTermsRoutes} from './lib/guru-terms.js';
@@ -618,6 +619,7 @@ initRewards(db);registerRewardsRoutes(app,db,{auth,admin});
 registerStaffRoutes(app,db,{auth,admin,verifyPassword,mail,cleanText});
 registerSchoolManagement(app,db,{auth,admin,mail,hashPassword});
 registerStudioSales(app,db,{auth,admin});
+registerStudioMarketing(app,db,{auth,admin});
  // Match common catalog and private account query patterns without changing data.
  db.exec([
   'CREATE INDEX IF NOT EXISTS lessons_course_public_order_idx ON lessons(course_id,published,sort_order,id)',

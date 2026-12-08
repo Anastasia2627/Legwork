@@ -94,7 +94,7 @@ export class LegworkStore extends DurableObject {
       await this.fetch(new Request(new URL('/health', this.env.SITE_ORIGIN)));
     }
     if (this.mail?.dispatch) await this.mail.dispatch();
-    if (this.db?.prepare("SELECT 1 FROM mail_outbox WHERE status='pending' AND attempts<8 LIMIT 1").get()) {
+    if (this.db?.prepare("SELECT 1 FROM mail_outbox WHERE status='pending' AND attempts<8 AND (?=1 OR event_key NOT LIKE 'newsletter:%') LIMIT 1").get(this.mail?.campaignsEnabled?.()?1:0)) {
       await this.ctx.storage.setAlarm(Date.now() + 60_000);
     }
   }

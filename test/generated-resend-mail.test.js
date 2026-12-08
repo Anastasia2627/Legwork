@@ -27,9 +27,14 @@ test('Cloudflare generated mail sends stable idempotency key and persists Resend
   registerResendWebhooks(app,db,{secret:''});
   assert.equal(mail.enabled,true);
   assert.equal(mail.registrationOpen,false,'Email credentials alone must not open production enrollment');
+  assert.equal(mail.campaignsEnabled(),false);
+  assert.equal(mail.notify('subscriber@example.org','newsletter:campaign:1:fixture','News','Do not send'),false);
+  db.prepare("INSERT INTO mail_outbox(recipient,event_key,payload,next_attempt,created_at) VALUES(?,?,?,?,?)").run('subscriber@example.org','newsletter:campaign:2:fixture','retained ciphertext',0,0);
+  await mail.dispatch();assert.equal(sent.length,0);
+  assert.deepEqual(db.prepare("SELECT status,attempts,payload FROM mail_outbox WHERE event_key='newsletter:campaign:2:fixture'").get(),{status:'pending',attempts:0,payload:'retained ciphertext'});
   assert.equal(mail.notify('student@example.org','teacher:feedback:1','Legwork · Feedback ready','See feedback in your account'),true);
   await Promise.all(pending);
-  const record=db.prepare('SELECT status,provider_id,delivery_status,attempts,payload FROM mail_outbox').get();
+  const record=db.prepare('SELECT status,provider_id,delivery_status,attempts,payload FROM mail_outbox WHERE event_key=\'teacher:feedback:1\'').get();
   assert.equal(record.status,'sent');
   assert.equal(record.provider_id,'em_test_123');
   assert.equal(record.delivery_status,'accepted');

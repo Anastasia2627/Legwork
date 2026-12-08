@@ -1,4 +1,4 @@
-import {translatePage,translateText} from './i18n.js?v=20261208-stage67';
+import {translatePage,translateText} from './i18n.js?v=20261208-stage89';
 import {practiceLibrary} from './practice-library.js?v=9';
 import {mountDailyPractice} from './daily-practice.js?v=2';
 import {mountPracticeActivity} from './practice-activity.js?v=1';
@@ -29,7 +29,7 @@ const ratingText=value=>({comfortable:t('Comfortable','Me resulta fácil'),repea
 const savedState=(button,active)=>{button.classList.toggle('is-saved',active);button.setAttribute('aria-pressed',String(active));button.innerHTML='<span aria-hidden="true">'+(active?'♥':'♡')+'</span><span>'+(active?t('Saved','Guardada'):t('Save','Guardar'))+'</span>'};
 const practiceRows=(kind,items,study=false)=>practice().list(kind).map(id=>items.find(l=>Number(l.id)===id)).filter(Boolean).slice(0,kind==='saved'||kind==='review'?200:6).map(l=>lessonCard(l,study)).join('');
 const practiceShelf=(title,rows)=>rows?'<section class="practice-shelf"><div class="shop-shelf-title"><h3>'+title+'</h3></div><div class="shop-lesson-rail">'+rows+'</div></section>':'';
-const clearAccountState=()=>{practiceStore=null;practiceOwner=null;if(state.user){for(const id of ['courseForm','lessonForm'])try{sessionStorage.removeItem('legwork_creation_draft_v1_'+state.user.id+'_'+id)}catch{}}state.user=null;state.dashboard=null;state.admin=null;delete state.studentDirectoryPreferences;delete state.commercePreferences;state.tab='overview';state.libraryFilter='all';state.libraryCourse=null;};
+const clearAccountState=()=>{practiceStore=null;practiceOwner=null;if(state.user){for(const id of ['courseForm','lessonForm'])try{sessionStorage.removeItem('legwork_creation_draft_v1_'+state.user.id+'_'+id)}catch{}}state.user=null;state.dashboard=null;state.admin=null;delete state.studentDirectoryPreferences;delete state.commercePreferences;delete state.marketingPreferences;state.tab='overview';state.libraryFilter='all';state.libraryCourse=null;};
 const api=async(url,method='GET',data,{signal}={})=>{
  const previousUser=state.user;
  let r,d;
@@ -1136,6 +1136,7 @@ const lessonPreviewMarkup='<section class="admin-lesson-preview" data-preview-ro
  '<div class="admin-preview-video"><span data-preview-video>No video yet</span><a data-preview-video-link href="#" hidden target="_blank" rel="noopener noreferrer">Check on YouTube ↗</a></div>'+
  '<p class="admin-preview-note">Preview only. Video playback, ownership and access are checked separately. Save the lesson to publish these changes.</p></section>';
 async function commerceTool(name){const root=$('#adminMount'),user=state.user;const {studioCommerce}=await import('./admin-commerce.js?v=20261208-stage67b');if(!root||root!==$('#adminMount')||user!==state.user||state.tab!=='admin')return;return studioCommerce({api,esc,t,money,notice,state,askConfirmation,root})[name]();}
+async function marketingTool(name){const root=$('#adminMount'),user=state.user;const {studioMarketing}=await import('./admin-marketing.js?v=20261208-stage89');if(!root||root!==$('#adminMount')||user!==state.user||state.tab!=='admin')return;return studioMarketing({api,esc,t,notice,state,askConfirmation,root})[name]();}
 const schoolToolsModule=()=>import('./admin-school-tools.js?v=20261208-students-v5');
 async function schoolTool(name){const root=$('#adminMount'),user=state.user;const {schoolTools}=await schoolToolsModule();if(!root||root!==$('#adminMount')||user!==state.user||state.tab!=='admin')return;return schoolTools({api,esc,t,money,notice,state,askConfirmation,root})[name]();}
 // Existing course/lesson edits and excluded creation fields are never written to browser storage.
@@ -1197,7 +1198,7 @@ function mountCreationDrafts(root,user){
  }
 }
 // Live work queues, not persistent read/unread notifications. No financial action is performed here.
-const studioGroupKeys=['overview','courses','school','classes','students','feedback','business','payments','analytics','marketing','loyalty','referrals','bundles','campaigns','waitlist','website','system'];
+const studioGroupKeys=['overview','courses','school','classes','students','feedback','business','payments','analytics','marketing','loyalty','referrals','bundles','waitlist','website','system'];
 const studioRoute=hash=>{const m=/^#\/admin(?:\/([a-z]+))?$/.exec(hash.split('?')[0]);const key=m&&(m[1]||'overview');return studioGroupKeys.includes(key)?key:null};
 const studioIcon=key=>'<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+({
  overview:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
@@ -1348,7 +1349,6 @@ function organizeAdminStudio(root,defaultGroup='overview'){
   ['loyalty',t('Loyalty','Fidelidad')],
   ['referrals',t('Referrals','Referidos')],
   ['bundles',t('Bundles','Paquetes')],
-  ['campaigns',t('Email campaigns','Campañas de correo')],
   ['waitlist',t('Waitlist','Lista de espera')],
   ['website',t('Website','Sitio web')],
   ['system',t('Settings','Configuración')]
@@ -1359,7 +1359,7 @@ function organizeAdminStudio(root,defaultGroup='overview'){
   if(/student directory|give a student|certificate|closure|privacy/.test(h))return 'students';
   if(/purchase requests/.test(h))return 'business';
   if(/payment|commercial launch|mail health/.test(h))return 'system';
-  if(/newsletter/.test(h))return 'campaigns';if(/loyalty/.test(h))return 'loyalty';if(/referral/.test(h))return 'referrals';if(/3\+1|bundle/.test(h))return 'bundles';if(/waitlist/.test(h))return 'waitlist';if(/promo codes/.test(h))return 'marketing';
+  if(/loyalty/.test(h))return 'loyalty';if(/referral/.test(h))return 'referrals';if(/3\+1|bundle/.test(h))return 'bundles';if(/waitlist/.test(h))return 'waitlist';if(/promo codes/.test(h))return 'marketing';
   if(/analytics/.test(h))return 'analytics';
   if(/faq and policies|public media|page content|editorial|website|site copy/.test(h))return 'website';
   if(/staff assignments|security|recovery|backup|operations|infrastructure|two.factor|authenticator/.test(h))return 'system';
@@ -1408,7 +1408,7 @@ function organizeAdminStudio(root,defaultGroup='overview'){
  root._activateStudio=activate;
  const navItems=nav.querySelector('.studio-nav-items');
  if(!navItems.childElementCount){
-  const education=new Set(['courses','school','classes']),sales=new Set(['business','payments','analytics']),marketing=new Set(['marketing','loyalty','referrals','bundles','campaigns','waitlist']);
+  const education=new Set(['courses','school','classes']),sales=new Set(['business','payments','analytics']),marketing=new Set(['marketing','loyalty','referrals','bundles','waitlist']);
   const createFamily=(label,key)=>{const details=document.createElement('details');details.className='studio-nav-family';details.innerHTML='<summary>'+studioIcon(key)+'<span>'+esc(label)+'</span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="studio-nav-children"></div>';details.open=root.dataset.activeGroup==='overview'||(key==='school'?education:key==='marketing'?marketing:sales).has(root.dataset.activeGroup);navItems.append(details);return details.querySelector('.studio-nav-children')};
   let edu,commerce,market;
   for(const [key,label] of groups){
@@ -1471,7 +1471,7 @@ function focusStudioTarget(root){
  else if(edit==='media')target=root.querySelector('#adminMediaSearch');
  else if(edit==='mentorship')target=root.querySelector('.admin-mentor-offers');
  else if(edit==='catalog')target=root.querySelector('#adminLessonEditor');
- else if(edit==='bundles')target=[...root.querySelectorAll('#studio-bundles h3')].find(h=>/bundle/i.test(h.textContent));
+ else if(edit==='bundles')target=root.querySelector('#studioBundles');
  else if(edit==='new-lesson')target=root.querySelector('[data-studio-add-lesson]');
  if(!target)return;
  const section=target.closest('.admin-studio-group');if(section)root._activateStudio(section.id.slice(7),{route:false});
@@ -1527,12 +1527,10 @@ async function renderAdminPanel(mount,user){try{const a=await api('/admin/overvi
   ['Overview revenue',()=>commerceTool('overviewRevenue')],
   ['Business analytics',()=>commerceTool('analytics')],
   ['Promo codes',()=>commerceTool('promos')],
-  ['Referrals',()=>schoolTool('referrals')],
-  ['Loyalty points',()=>schoolTool('rewards')],
+  ['Referrals',()=>marketingTool('referrals')],
+  ['Loyalty points',()=>marketingTool('loyalty')],
   ['Staff assignments',()=>schoolTool('staff')],
-  ['Newsletter campaigns',()=>schoolTool('campaigns')],
   ['Guru terms',()=>schoolTool('guruTerms')],
-  ['3+1 offers',()=>schoolTool('offers')],
   ['Payment cases',()=>schoolTool('paymentCases')],
   ['Mentorship queue',()=>adminMentorshipQueuePanel()],
   ['Mentorship offers',()=>adminMentorshipOffersPanel()],
@@ -1547,7 +1545,8 @@ async function renderAdminPanel(mount,user){try{const a=await api('/admin/overvi
    root.append(panel);mountLessonContentEditor(panel,a.lessons||[],{api,notice,lang:state.lang,courses:a.courses||[],onSaved:updates=>updateStructuredReadiness(a,root,updates)});
   }],
   ['Private PDFs',()=>adminMaterialsPanel(a)],
-  ['Bundles',()=>adminBundlePanel(a)],
+  ['Bundles',()=>marketingTool('bundles')],
+  ['Waitlist',()=>marketingTool('waitlist')],
   ['Commercial launch',()=>adminLaunchPanel()],
   ['Payment status',()=>commerceTool('payments')],
   ['Mail health',()=>adminMailPanel()],
@@ -1563,7 +1562,7 @@ async function renderAdminPanel(mount,user){try{const a=await api('/admin/overvi
   ['Operations',()=>adminOperationsPanel()],
   ['Two-factor authentication',()=>adminMfaPanel()]
  ];
- const panelGroupFor=name=>({'Student directory':'students','Orders':'business','Overview revenue':'overview','Business analytics':'analytics','Promo codes':'marketing','Referrals':'referrals','Loyalty points':'loyalty','Staff assignments':'system','Newsletter campaigns':'campaigns','Guru terms':'courses','3+1 offers':'bundles','Payment cases':'system','Mentorship queue':'feedback','Mentorship offers':'classes','Course and lesson editors':'school','Material readiness':'school','Catalog history':'school','Lesson content':'school','Private PDFs':'school','Bundles':'bundles','Commercial launch':'system','Payment status':'payments','Mail health':'system','Certificates':'students','Page content':'website','FAQ and policies':'website','Public media':'website','Privacy':'students','Security':'system','Content protection':'system','Recovery':'system','Portable backup':'system','Operations':'system','Two-factor authentication':'system'})[name]||'overview';
+ const panelGroupFor=name=>({'Student directory':'students','Orders':'business','Overview revenue':'overview','Business analytics':'analytics','Promo codes':'marketing','Referrals':'referrals','Loyalty points':'loyalty','Staff assignments':'system','Guru terms':'courses','Payment cases':'system','Mentorship queue':'feedback','Mentorship offers':'classes','Course and lesson editors':'school','Material readiness':'school','Catalog history':'school','Lesson content':'school','Private PDFs':'school','Bundles':'bundles','Waitlist':'waitlist','Commercial launch':'system','Payment status':'payments','Mail health':'system','Certificates':'students','Page content':'website','FAQ and policies':'website','Public media':'website','Privacy':'students','Security':'system','Content protection':'system','Recovery':'system','Portable backup':'system','Operations':'system','Two-factor authentication':'system'})[name]||'overview';
  const pending=panels.slice();
  while(pending.length){
   if(mount!==$('#adminMount')||state.user!==user||state.tab!=='admin')return false;
@@ -1822,18 +1821,12 @@ async function adminExtras(a){
  // Render the lesson editors before waiting for independent review queues.
  root.insertAdjacentHTML('beforeend',editCourses+editLessons);
  updateAdminBulkSelection();
- const [homeworkResult,waitlistResult]=await Promise.allSettled([
-  api('/admin/homework?status='+encodeURIComponent(status)+'&limit='+limit+'&offset='+(page*limit)),
-  api('/admin/waitlist')
- ]);
+ const [homeworkResult]=await Promise.allSettled([api('/admin/homework?status='+encodeURIComponent(status)+'&limit='+limit+'&offset='+(page*limit))]);
  const homework=homeworkResult.status==='fulfilled'?homeworkResult.value:{homework:[],totals:{},count:0,has_more:false};
- const waitlist=waitlistResult.status==='fulfilled'?waitlistResult.value:{entries:[]};
  const homeworkCards='<h3 id="studioHomeworkHeading">GURU HOMEWORK REVIEW QUEUE</h3><p class="description">Review only verified Guru assignments. Filter status and paginate instead of loading every private submission.</p><div class="row homework-queue-filters" role="group" aria-label="Homework status">'+['pending','reviewed','approved','all'].map(x=>'<button type="button" class="btn btn-small '+(status===x?'btn-dark':'btn-outline')+'" data-homework-status="'+x+'">'+x.toUpperCase()+' · '+Number(homework.totals?.[x]||0)+'</button>').join('')+'</div><div class="stack">'+(homework.homework.map(h=>'<div class="item-row"><p class="eyebrow">'+esc(h.course)+' · '+esc(h.email)+'</p><h3>'+esc(h.lesson)+'</h3><a href="'+esc(h.homework_url)+'" target="_blank" rel="noopener noreferrer">VIEW HOMEWORK</a><p class="meta">'+(h.reviewed_at?'Answered: '+esc(h.reviewed_at):'Awaiting review')+'</p><form class="form" data-homework-review="'+h.user_id+'-'+h.lesson_id+'"><label>Feedback<textarea class="field" rows="4" name="feedback" required>'+esc(h.feedback||'')+'</textarea></label><button class="btn btn-red">SAVE FEEDBACK</button></form><div class="row" style="margin-top:12px"><span class="badge-label">'+(h.approved?'APPROVED':'AWAITING APPROVAL')+'</span>'+(h.feedback?'<button type="button" class="btn btn-outline btn-small" data-homework-approval="'+h.user_id+'-'+h.lesson_id+'" data-approved="'+(h.approved?'false':'true')+'">'+(h.approved?'REVOKE APPROVAL':'APPROVE HOMEWORK')+'</button>':'')+'</div></div>').join('')||'<p class="empty">No Guru homework submissions in this filter.</p>')+'</div><div class="row homework-queue-paging"><button type="button" class="btn btn-outline btn-small" data-homework-page="'+(page-1)+'" '+(page?'':'disabled')+'>PREVIOUS</button><span>Page '+(page+1)+' · '+Number(homework.count||0)+' submissions</span><button type="button" class="btn btn-outline btn-small" data-homework-page="'+(page+1)+'" '+(homework.has_more?'':'disabled')+'>NEXT</button></div>';
- const leadList='<h3>WAITLIST SIGNUPS</h3><div class="stack">'+(waitlist.entries.map(x=>'<div class="item-row row"><b>'+esc(x.email)+'</b><span>'+esc(x.purpose)+' · '+esc(x.consent_at)+'</span></div>').join('')||'<p class="description">No subscribers yet.</p>')+'</div>';
  if(!root.isConnected)return;
  root.insertAdjacentHTML('beforeend',
-  (homeworkResult.status==='fulfilled'?homeworkCards:'<section class="admin-section-unavailable" role="status"><strong>Guru homework queue unavailable</strong><p>Lesson editing is still available. Reload to retry this queue.</p></section>')+
-  (waitlistResult.status==='fulfilled'?leadList:'<h3>WAITLIST</h3><section class="admin-section-unavailable" role="status"><strong>Waitlist unavailable</strong><p>Reload to retry the waitlist.</p></section>'));
+  (homeworkResult.status==='fulfilled'?homeworkCards:'<section class="admin-section-unavailable" role="status"><strong>Guru homework queue unavailable</strong><p>Lesson editing is still available. Reload to retry this queue.</p></section>'));
 
 }
 

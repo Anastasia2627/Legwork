@@ -99,6 +99,17 @@ test('role and entitlement matrix denies cross-account access and stale or dupli
   assert.equal(promoList.status,200);assert.equal(promoList.body.promos[0].max_uses,0);assert.deepEqual(promoList.body.promos[0].product_keys,['lesson:2']);
   assert.equal((await request(base,'/api/admin/promos/'+promoId+'/delete',{method:'POST',cookie:alice.cookie,data:{confirm:true}})).status,403);
   assert.equal((await request(base,'/api/admin/promos/'+promoId+'/delete',{method:'POST',cookie:admin.cookie,data:{confirm:true}})).status,200);
+  for(const route of ['/api/admin/studio/loyalty','/api/admin/studio/loyalty/members','/api/admin/studio/loyalty/transactions','/api/admin/studio/loyalty/member/'+aliceId,'/api/admin/studio/referrals','/api/admin/studio/bundles','/api/admin/studio/waitlist']){
+    assert.equal((await request(base,route,{cookie:alice.cookie})).status,403);
+    assert.equal((await request(base,route)).status,401);
+    assert.equal((await request(base,route,{cookie:admin.cookie})).status,200);
+  }
+  const loyalty=await request(base,'/api/admin/studio/loyalty?days=7',{cookie:admin.cookie});
+  assert.equal(loyalty.body.metrics.members,0);assert.equal(loyalty.body.series.length,7);
+  const waitlist=await request(base,'/api/admin/studio/waitlist',{cookie:admin.cookie});
+  assert.equal(waitlist.body.metrics.notified,null);assert.equal(waitlist.body.metrics.converted,null);
+  assert.equal((await request(base,'/api/admin/studio/waitlist/withdraw',{method:'POST',cookie:alice.cookie,data:{email:'fixture@example.org',purpose:'book',confirm:true}})).status,403);
+  assert.equal((await request(base,'/api/admin/newsletter-campaigns/1/queue',{method:'POST',cookie:admin.cookie,data:{expected_revision:1,expected_count:1,confirm_send:true}})).status,409);
   const overview=await request(base,'/api/admin/overview',{cookie:admin.cookie});assert.equal(overview.status,200);assert.equal(overview.body.counts.pending_orders,2);assert.ok(overview.body.counts.users>=3);
   const promos=await request(base,'/api/admin/promos?q=NONEXISTENT&offset=0',{cookie:admin.cookie});assert.equal(promos.status,200);assert.equal(promos.body.total,0);assert.equal(promos.body.has_more,false);
   assert.equal((await request(base,'/api/admin/promos?offset=-1',{cookie:admin.cookie})).status,400);
