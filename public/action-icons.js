@@ -433,6 +433,8 @@ const managedTitles=new WeakMap(),managedLabels=new WeakMap();
 const passwordLabels={en:['Show password','Hide password'],es:['Mostrar contraseña','Ocultar contraseña'],uk:['Показати пароль','Приховати пароль']};
 const compact=name=>({name,mode:'compact'});
 const paired=name=>({name,mode:'label'});
+const forwardLabels=/^(next(?: (?:step|lesson|page|video))?|continue(?: to .+)?|siguiente(?: (?:paso|clase|página|vídeo))?|continuar(?: a .+)?|далі|продовжити|наступн(?:ий|а|е)(?: .+)?)$/iu;
+const backLabels=/^(previous(?: (?:step|lesson|page|video))?|back|anterior(?: (?:paso|clase|página|vídeo))?|atrás|назад|попередн(?:ій|я|є)(?: .+)?)$/iu;
 const views={
  grid:'layout-grid',list:'list',carousel:'panels-top-left',accordion:'panel-top',
  split:'panel-left',structure:'list',desktop:'monitor',mobile:'smartphone'
@@ -452,7 +454,9 @@ const compactActions=[
  ['[data-add-note],[data-doc-add]','plus'],
  ['[data-mentor-settings]','settings'],
  ['[data-website-preview]','eye'],
- ['[data-editor-back],[data-course-back],[data-guru-back]','chevron-left'],
+ ['[data-editor-back],[data-course-back],[data-guru-back],[data-back]','chevron-left'],
+ ['[data-preview-youtube]','eye'],
+ ['[data-owner-security]','settings'],
  ['#adminBulkClear,[data-search-close]','list-x'],
  ['#adminBulkSelect','square-check'],
  ['#cartUndo','undo-2'],
@@ -501,6 +505,13 @@ export function actionPresentation(el){
  const withText=matchRule(el,labelActions);
  if(withText)return paired(withText);
  if(el.matches('.study-pagination a'))return compact(/^←/.test(raw)?'chevron-left':'chevron-right');
+ if(forwardLabels.test(label))return paired('chevron-right');
+ if(backLabels.test(label))return paired('chevron-left');
+ if(/^(save|guardar|зберегти)(?:\s|$)/iu.test(label))return paired('save');
+ if(/^(publish|publicar|опублікувати)(?:\s|$)/iu.test(label))return paired('upload');
+ if(/^(send|enviar|надіслати)(?:\s|$)/iu.test(label))return paired('send');
+ if(/^(create|crear|створити)(?:\s|$)/iu.test(label))return paired('plus');
+ if(/^(apply|aplicar|застосувати)(?:\s|$)/iu.test(label))return paired('check');
  if(el.matches('.is-public-product .catalog-card-actions a.btn'))return paired('chevron-right');
  if(el.matches('.lesson-card button[data-cart],.bundle-card button[data-cart-bundle]'))return paired(/in bag|in bundle|en la cesta|en paquete|у кошику|у комплекті/i.test(raw)?'check':'shopping-bag');
  if(el.matches('a[download]'))return paired('download');
