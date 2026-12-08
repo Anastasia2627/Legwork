@@ -1,4 +1,4 @@
-import {translatePage,translateText} from './i18n.js';
+import {translatePage,translateText} from './i18n.js?v=20261208-uk';
 import {practiceLibrary} from './practice-library.js?v=9';
 import {mountDailyPractice} from './daily-practice.js?v=2';
 import {mountPracticeActivity} from './practice-activity.js?v=1';
@@ -11,15 +11,16 @@ import {accessibleLessons,learningProgress,courseLearningProgress,studentLearnin
 import {updateAdminLessonPreview,releaseAdminLessonPreviews} from './admin-lesson-preview.js';
 const loadEditorialEditor=()=>import('./editorial-admin.js');
 import {studentCertificatesMarkup,adminCertificatesMarkup,verifyCertificateView} from './certificates.js';
-const renderStudy=(...args)=>import('./learning.js?v=20261208-compact').then(m=>m.renderStudy(...args));
+const renderStudy=(...args)=>import('./learning.js?v=20261208-uk').then(m=>m.renderStudy(...args));
 import {beginCheckout,resumeCheckout,renderPaymentStatus,orderSelectionMarkup,paymentHistoryMarkup,updatePaymentSelection} from './checkout.js?v=20261207-checkout-readiness';
 const $=s=>document.querySelector(s),app=$('#app');
 const readCart=()=>{try{const v=JSON.parse(localStorage.getItem('legwork_cart')||'[]');return Array.isArray(v)?[...new Set(v.filter(Number.isSafeInteger))].slice(0,30):[]}catch{return []}};
 const readBundleCart=()=>{try{const ids=JSON.parse(localStorage.getItem('legwork_bundle_cart')||'[]');return Array.isArray(ids)?[...new Set(ids.filter(Number.isSafeInteger))].slice(0,30):[]}catch{return []}};
-const state={user:null,courses:[],lessons:[],bundles:[],mentorshipOffers:[],content:null,media:{},dashboard:null,admin:null,cart:readCart(),bundleCart:readBundleCart(),lang:localStorage.getItem('legwork_lang')==='es'?'es':'en',tab:'overview',serviceIssue:false,catalogReady:false,catalogFailed:false,registrationOpen:null,emailDelivery:null};
+const state={user:null,courses:[],lessons:[],bundles:[],mentorshipOffers:[],content:null,media:{},dashboard:null,admin:null,cart:readCart(),bundleCart:readBundleCart(),lang:['en','es','uk'].includes(localStorage.getItem('legwork_lang'))?localStorage.getItem('legwork_lang'):'en',tab:'overview',serviceIssue:false,catalogReady:false,catalogFailed:false,registrationOpen:null,emailDelivery:null};
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=c=>Number.isSafeInteger(c)&&c>=0?String.fromCharCode(36)+(c/100).toFixed(c%100===0?0:2):'—';
-const t=(en,es)=>state.lang==='es'?es:en;
+const t=(en,es)=>state.lang==='es'?es:state.lang==='uk'?translateText(en,'uk'):en;
+const editorialLang=()=>state.lang==='es'?'es':'en';
 const durationLabel=(value,full=false)=>Number.isFinite(Number(value))&&Number(value)>0?Number(value)+(full?t(' minutes',' minutos'):' min'):t('Duration not listed','Duración no indicada');
 let practiceOwner,practiceStore;
 const practice=()=>{const owner=state.user?.id||null;if(!practiceStore||practiceOwner!==owner){practiceOwner=owner;practiceStore=practiceLibrary(owner,localStorage)}return practiceStore};
@@ -107,7 +108,7 @@ const btn=(label,route,style='btn-red')=>'<a class="btn '+style+'" href="#/'+rou
 const card=(title,body,tag='')=>'<div class="card"><div class="card-body">'+(tag?'<p class="eyebrow">'+tag+'</p>':'')+'<h3>'+esc(title)+'</h3><p>'+body+'</p></div></div>';
 const visual=(label,type='dark')=>'<div class="visual '+type+'"><b>'+esc(label)+'</b></div>';
 const faq=(arr)=>'<div class="faq">'+arr.map(([q,a])=>'<details><summary>'+esc(q)+'</summary><p>'+esc(a)+'</p></details>').join('')+'</div>';
-const editableFaq=(page,defaults)=>{const custom=state.documents?.['faq-'+page]?.[state.lang];return Array.isArray(custom)?'<div data-no-i18n>'+faq(custom)+'</div>':faq(defaults)};
+const editableFaq=(page,defaults)=>{const custom=state.documents?.['faq-'+page]?.[editorialLang()];return Array.isArray(custom)?'<div data-no-i18n>'+faq(custom)+'</div>':faq(defaults)};
 const getId=(route)=>Number(route.split('/')[1]);
 const courseRoute=c=>c.slug==='legwork-lab'?'course':'course/'+encodeURIComponent(c.slug);
 const courseByRoute=route=>state.courses.find(c=>courseRoute(c)===route||(c.slug==='legwork-lab'&&route==='course/legwork-lab'));
@@ -172,16 +173,16 @@ const mediaPicture=(slot,className,fallback)=>{
  return '<figure class="'+esc(className)+' media-slot">'+mediaInline(slot,'media-photo','',['home_hero_poster','course_hero'].includes(slot))+credit+'</figure>';
 };
 
-const syncHeader=()=>{$('#accountLink').textContent=state.user?(state.lang==='es'?'Mi cuenta':'My account'):(state.lang==='es'?'Iniciar sesión':'Log in');$('#cartCount').textContent=state.cart.length+state.bundleCart.length;$('#langBtn').textContent=state.lang.toUpperCase()+' / '+(state.lang==='en'?'ES':'EN');$('#langBtn').setAttribute('aria-label',t('Switch to Spanish','Cambiar a inglés'));document.querySelector('.skip-link').textContent=t('Skip to main content','Saltar al contenido principal');$('#cartBtn').setAttribute('aria-label',t('Shopping bag','Cesta de compra'));$('#closeCart').setAttribute('aria-label',t('Close shopping cart','Cerrar cesta de compra'));document.documentElement.lang=state.lang;const cartLabel=$('#cartBtn')?.firstChild;if(cartLabel)cartLabel.nodeValue=(state.lang==='es'?'Cesta ':'Bag ');$('#cartDrawer')?.setAttribute('aria-label',state.lang==='es'?'Cesta de compra':'Shopping cart');document.querySelectorAll('#nav [data-i18n]').forEach(a=>{const labels={about:['About','Sobre mí'],courses:['Courses','Cursos'],classes:['Classes','Clases'],mentorship:['Mentorship','Mentoría']};a.textContent=labels[a.dataset.i18n]?.[state.lang==='es'?1:0]||a.textContent});const start=document.querySelector('.header-cta');if(start)start.textContent=state.lang==='es'?'Empezar':'Get started';syncCourseNavigation();}
+const syncHeader=()=>{$('#accountLink').textContent=state.user?t('My account','Mi cuenta'):t('Log in','Iniciar sesión');$('#cartCount').textContent=state.cart.length+state.bundleCart.length;$('#langBtn').textContent=({en:'EN / ES',es:'ES / UA',uk:'UA / EN'})[state.lang];$('#langBtn').setAttribute('aria-label',({en:'Switch to Spanish',es:'Cambiar a ucraniano',uk:'Перемкнути на англійську'})[state.lang]);document.querySelector('.skip-link').textContent=t('Skip to main content','Saltar al contenido principal');$('#cartBtn').setAttribute('aria-label',t('Shopping bag','Cesta de compra'));$('#closeCart').setAttribute('aria-label',t('Close shopping cart','Cerrar cesta de compra'));document.documentElement.lang=state.lang;const cartLabel=$('#cartBtn')?.firstChild;if(cartLabel)cartLabel.nodeValue=t('Bag','Cesta')+' ';$('#cartDrawer')?.setAttribute('aria-label',t('Shopping cart','Cesta de compra'));document.querySelectorAll('#nav [data-i18n]').forEach(a=>{const labels={about:['About','Sobre mí'],courses:['Courses','Cursos'],classes:['Classes','Clases'],mentorship:['Mentorship','Mentoría']};a.textContent=labels[a.dataset.i18n]?t(...labels[a.dataset.i18n]):a.textContent});const start=document.querySelector('.header-cta');if(start)start.textContent=t('Get started','Empezar');syncCourseNavigation();}
 const editorial=(page,key)=>{
- const value=state.content?.[page]?.[state.lang]?.[key]??EDITORIAL_DEFAULTS[page]?.[state.lang]?.[key]??'';
+ const value=state.content?.[page]?.[editorialLang()]?.[key]??EDITORIAL_DEFAULTS[page]?.[editorialLang()]?.[key]??'';
  // Old locally seeded editorial values can outlive a redesign.
  // Replace only the original legacy slogans; keep genuine admin edits intact.
  const outdated={
   en:{home:{headlineTop:{'MOVE LIKE':'HI THERE! SVITLANA YURCHAK,'},headlineAccent:{'A BOSS.':'EXOTIC POLE ARTIST & COACH'},intro:{'Learn exotic pole dance with confidence, intention, and movement that feels unmistakably yours.':'Online exotic pole dance lessons from the basics to advanced technique.'}}},
   es:{home:{headlineTop:{'MUÉVETE COMO':'HOLA, SOY SVITLANA YURCHAK,'},headlineAccent:{'UNA JEFA.':'ARTISTA Y PROFESORA DE EXOTIC POLE'}}}
  };
- return esc(outdated[state.lang]?.[page]?.[key]?.[value]??value)
+ return esc(outdated[editorialLang()]?.[page]?.[key]?.[value]??value)
 };
 const currentRoute=()=>location.hash.startsWith('#/')?location.hash.slice(2):location.pathname.replace(/^\/es(?=\/|$)/,'').replace(/^\//,'');
 const localizedRoutes=new Set(['','course','mentorship','shop','courses']);
@@ -197,7 +198,7 @@ const seoOrigin=(()=>{try{return new URL(document.querySelector('link[rel="canon
 const syncPublicLinks=()=>{
  // Existing hash-based links remain compatible in preview/private flows.
  // Direct public landing pages and the launch build expose crawlable links.
- if(location.hash.startsWith('#/')&&!indexPermission)return;
+ if(state.lang==='uk'||(location.hash.startsWith('#/')&&!indexPermission))return;
  for(const anchor of document.querySelectorAll('a[href^="#/"]')){
   const route=anchor.getAttribute('href').slice(2);
   if(route.includes('?')||route.includes('#'))continue;
@@ -207,7 +208,7 @@ const syncPublicLinks=()=>{
 };
 const refreshMeta=()=>{
  const route=currentRoute().split(/[?#]/)[0],page=route===''?'home':(route==='course'||route==='course/legwork-lab')?'course':route==='mentorship'?'mentorship':null;
- const values=page?(state.content?.[page]?.[state.lang]||EDITORIAL_DEFAULTS[page]?.[state.lang]):null;
+ const values=page?(state.content?.[page]?.[editorialLang()]||EDITORIAL_DEFAULTS[page]?.[editorialLang()]):null;
  const dynamic=route.startsWith('course/')&&route!=='course/legwork-lab'?courseByRoute(route):null;
  const shop=route==='shop',directory=route==='courses';
  document.title=dynamic?dynamic.title+' | Legwork':values?.metaTitle||(shop?t('Online Dance Classes & Bundles | Legwork','Clases de baile en línea | Legwork'):directory?t('Online Dance Courses | Legwork','Cursos de baile en línea | Legwork'):t('Legwork · Online Dance School','Legwork · Escuela de baile en línea'));
@@ -269,7 +270,7 @@ function setupRailControls(){
   rail._legworkRailReady=true;railObserver?.observe(rail);update();
  });
 }
-const availablePolicy=(policy,lang)=>typeof state.documents?.[policy]?.[lang]==='string'&&Boolean(state.documents[policy][lang].trim());
+const availablePolicy=(policy,lang)=>{const fallback=lang==='uk'?'en':lang;return typeof state.documents?.[policy]?.[fallback]==='string'&&Boolean(state.documents[policy][fallback].trim())};
 const publicLink=key=>{const asset=state.media?.[key];if(asset?.type!=='link'||!asset.url)return null;try{const url=new URL(asset.url);return url.protocol==='https:'&&!url.username&&!url.password&&!url.port?url.href:null}catch{return null}};
 function schoolPublicLinks(){
  const links=[
@@ -293,7 +294,7 @@ function syncFooterLinks(){
  target.innerHTML=links.map(({url,label,internal})=>'<a href="'+esc(url)+'"'+(internal?'':' target="_blank" rel="noopener noreferrer"')+'>'+esc(label)+'</a>').join('');
  target.hidden=!links.length;
 }
-function policyPage(key){const labels={privacy:t('Privacy policy','Privacidad'),terms:t('Terms of service','Condiciones'),refunds:t('Refund policy','Reembolsos')};const content=Object.hasOwn(labels,key)?state.documents?.[key]?.[state.lang]:null;layout(section(esc(labels[key]||t('Policy','Política')),typeof content==='string'&&content.trim()?'<div data-no-i18n class="policy-document">'+content.split(/\n\s*\n/).map(p=>'<p style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(p)+'</p>').join('')+'</div>':'<p>'+t('This document is not available in the current language. Contact the school.','Este documento no está disponible en el idioma actual. Contacta con la escuela.')+'</p>'));}
+function policyPage(key){const labels={privacy:t('Privacy policy','Privacidad'),terms:t('Terms of service','Condiciones'),refunds:t('Refund policy','Reembolsos')};const content=Object.hasOwn(labels,key)?state.documents?.[key]?.[editorialLang()]:null;layout(section(esc(labels[key]||t('Policy','Política')),typeof content==='string'&&content.trim()?'<div data-no-i18n class="policy-document">'+content.split(/\n\s*\n/).map(p=>'<p style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(p)+'</p>').join('')+'</div>':'<p>'+t('This document is not available in the current language. Contact the school.','Este documento no está disponible en el idioma actual. Contacta con la escuela.')+'</p>'));}
 function publicClip(l){
  try{const u=new URL(l.public_preview_url);return u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&!u.hash&&/\.(mp4|webm)$/i.test(u.pathname)?u.href:''}catch{return ''}
 }
@@ -1951,7 +1952,7 @@ async function navigate(){const navigation=++navigationSequence,expectedHash=loc
 async function init(){
  state.catalogReady=false;state.catalogFailed=false;
  if(/^(?:shop|lesson\/\d+|bundle\/\d+)$/.test(currentRoute().split('?')[0]))renderCatalogLoading();
- if(!location.hash.startsWith('#/'))state.lang=/^\/es(?:\/|$)/.test(location.pathname)?'es':'en';
+ if(!location.hash.startsWith('#/'))state.lang=/^\/es(?:\/|$)/.test(location.pathname)?'es':state.lang==='uk'?'uk':'en';
  // A partial outage (including missing deployment secrets) must never hide
  // all public content. Authentication and purchases remain server-controlled.
  const results=await Promise.allSettled([
@@ -2061,7 +2062,7 @@ else if(form.id==='forgotPasswordForm'){
  if(form.dataset.sending==='true'||state.emailDelivery===false)return;
  const submit=form.querySelector('button[type=submit]'),error=form.querySelector('.auth-form-error'),status=form.querySelector('.auth-recovery-status');
  form.dataset.sending='true';submit.disabled=true;submit.setAttribute('aria-busy','true');error.hidden=true;status.hidden=true;
- try{const response=await authApi('/auth/forgot-password',{email:data.email,language:state.lang});status.textContent=response.message||t('If an account exists, check your email for a reset link.','Si existe una cuenta, revisa tu correo para obtener el enlace.');status.hidden=false;form.reset()}
+ try{const response=await authApi('/auth/forgot-password',{email:data.email,language:editorialLang()});status.textContent=response.message||t('If an account exists, check your email for a reset link.','Si existe una cuenta, revisa tu correo para obtener el enlace.');status.hidden=false;form.reset()}
  catch(e){error.textContent=e.message;error.hidden=false}
  finally{delete form.dataset.sending;submit.disabled=false;submit.removeAttribute('aria-busy')}return
 }
@@ -2075,7 +2076,7 @@ else if(form.id==='resetPasswordForm'){
  catch(e){error.textContent=e.message;error.hidden=false}
  finally{delete form.dataset.sending;submit.disabled=false;submit.removeAttribute('aria-busy')}return
 }
-else if(form.id==='authForm'){if(form.dataset.sending==='true')return;const submit=form.querySelector('button[type=submit]'),error=form.querySelector('.auth-form-error');form.dataset.sending='true';submit.disabled=true;submit.setAttribute('aria-busy','true');error.hidden=true;const authHash=location.hash,authUser=state.user;let r;try{r=await authApi('/auth/'+data.mode,{...data,language:state.lang});}catch(e){if(form.isConnected){error.textContent=e.message;error.hidden=false;error.scrollIntoView({block:'nearest'});notice(e.message)}return}finally{delete form.dataset.sending;submit.disabled=false;submit.removeAttribute('aria-busy')}if(!r?.user||!Number.isSafeInteger(r.user.id)||!['student','admin'].includes(r.user.role)){if(form.isConnected){error.textContent=t('The sign-in response was incomplete. Try again.','La respuesta de inicio de sesión está incompleta. Inténtalo de nuevo.');error.hidden=false}return}if(state.user!==authUser)return;const stayed=location.hash===authHash&&form.isConnected;clearAccountState();state.user=r.user;if(!stayed){loginDestination=null;mentorshipDraft=null;selectedCoursePlan=null;try{sessionStorage.removeItem('legwork_return_to_bag')}catch{}await navigate();return}if(r.user?.role==='admin'){loginDestination=null;mentorshipDraft=null;selectedCoursePlan=null;sessionStorage.removeItem('legwork_return_to_bag');location.hash='#/account';return}if(loginDestination){const destination=loginDestination;loginDestination=null;if(destination.plan)selectedCoursePlan=destination.plan;if(location.hash===destination.hash)await navigate();else location.hash=destination.hash;return}if(mentorshipDraft){location.hash='#/mentorship#request';return}if(sessionStorage.getItem('legwork_return_to_bag')==='1'){sessionStorage.removeItem('legwork_return_to_bag');location.hash='#/shop';returnToBag=true;return}if(location.hash==='#/account')await navigate();else location.hash='#/account'}
+else if(form.id==='authForm'){if(form.dataset.sending==='true')return;const submit=form.querySelector('button[type=submit]'),error=form.querySelector('.auth-form-error');form.dataset.sending='true';submit.disabled=true;submit.setAttribute('aria-busy','true');error.hidden=true;const authHash=location.hash,authUser=state.user;let r;try{r=await authApi('/auth/'+data.mode,{...data,language:editorialLang()});}catch(e){if(form.isConnected){error.textContent=e.message;error.hidden=false;error.scrollIntoView({block:'nearest'});notice(e.message)}return}finally{delete form.dataset.sending;submit.disabled=false;submit.removeAttribute('aria-busy')}if(!r?.user||!Number.isSafeInteger(r.user.id)||!['student','admin'].includes(r.user.role)){if(form.isConnected){error.textContent=t('The sign-in response was incomplete. Try again.','La respuesta de inicio de sesión está incompleta. Inténtalo de nuevo.');error.hidden=false}return}if(state.user!==authUser)return;const stayed=location.hash===authHash&&form.isConnected;clearAccountState();state.user=r.user;if(!stayed){loginDestination=null;mentorshipDraft=null;selectedCoursePlan=null;try{sessionStorage.removeItem('legwork_return_to_bag')}catch{}await navigate();return}if(r.user?.role==='admin'){loginDestination=null;mentorshipDraft=null;selectedCoursePlan=null;sessionStorage.removeItem('legwork_return_to_bag');location.hash='#/account';return}if(loginDestination){const destination=loginDestination;loginDestination=null;if(destination.plan)selectedCoursePlan=destination.plan;if(location.hash===destination.hash)await navigate();else location.hash=destination.hash;return}if(mentorshipDraft){location.hash='#/mentorship#request';return}if(sessionStorage.getItem('legwork_return_to_bag')==='1'){sessionStorage.removeItem('legwork_return_to_bag');location.hash='#/shop';returnToBag=true;return}if(location.hash==='#/account')await navigate();else location.hash='#/account'}
 else if(form.id==='mentorshipForm'){
  if(!state.user){loginDestination=null;sessionStorage.removeItem('legwork_return_to_bag');mentorshipDraft=Object.fromEntries(mentorDraftFields.map(key=>[key,String(data[key]||'')]));location.hash='#/login';notice(t('Log in to review and send your saved draft','Inicia sesión para revisar y enviar tu borrador'));return}
  if(form.dataset.sending==='true')return;
@@ -2429,7 +2430,7 @@ if(button.dataset.cancelOrder){if(button.disabled||!askConfirmation('Cancel this
 if(button.dataset.cancelMentorship){if(!askConfirmation('Cancel this mentorship request before payment?'))return;const r=await api('/mentorships/'+Number(button.dataset.cancelMentorship)+'/cancel','POST',{});notice(r.message);await account();return}
 if(button.id==='retryEmailDelivery'){if(!askConfirmation('Retry failed emails after verifying the sender and delivery settings?'))return;const result=await api('/admin/email-outbox/retry','POST',{});notice(result.message);await adminPanel();return}
 if(button.id==='createReferralCode'){button.disabled=true;try{await api('/account/referrals/code','POST',{});await account()}finally{button.disabled=false}return}
-if(button.id==='resendVerification'){if(button.disabled)return;button.disabled=true;button.setAttribute('aria-busy','true');try{const answer=await authApi('/auth/resend-verification',{language:state.lang});notice(answer.message)}finally{button.disabled=false;button.removeAttribute('aria-busy')}return}
+if(button.id==='resendVerification'){if(button.disabled)return;button.disabled=true;button.setAttribute('aria-busy','true');try{const answer=await authApi('/auth/resend-verification',{language:editorialLang()});notice(answer.message)}finally{button.disabled=false;button.removeAttribute('aria-busy')}return}
 if(button.id==='logout'){if(!confirmEditorLeave())return;await api('/auth/logout','POST');loginDestination=null;mentorshipDraft=null;selectedCoursePlan=null;sessionStorage.removeItem('legwork_return_to_bag');clearAccountState();location.hash='#/';await navigate()}
 if(button.dataset.resumePayment||button.id==='beginPayment'){if(paymentRequestPending||button.disabled)return;const ids=[...document.querySelectorAll('[data-pay-order]:checked:not(:disabled)')].map(el=>Number(el.value));if(button.id==='beginPayment'&&!ids.length){notice('Select at least one pending order');return}const user=state.user,hash=location.hash,tab=state.tab;const isCurrent=()=>state.user===user&&location.hash===hash&&state.tab===tab&&button.isConnected;paymentRequestPending=true;button.disabled=true;button.setAttribute('aria-busy','true');try{const sent=button.dataset.resumePayment?await resumeCheckout(Number(button.dataset.resumePayment),{api,isCurrent}):await beginCheckout(ids,{api,isCurrent});if(!sent&&isCurrent())await account()}finally{paymentRequestPending=false;button.disabled=false;button.removeAttribute('aria-busy');updatePaymentSelection()}return}
 if(button.dataset.paymentRefresh){if(button.disabled)return;button.disabled=true;const user=state.user,hash=location.hash;try{await renderPaymentStatus(Number(button.dataset.paymentRefresh),{api,layout,notice,isCurrent:()=>state.user===user&&location.hash===hash&&button.isConnected})}finally{button.disabled=false}return}
@@ -2575,7 +2576,7 @@ const mobileFiltersQuery=matchMedia('(max-width:820px)');
 mobileFiltersQuery.addEventListener('change',e=>{if(!e.matches)closeShopFilters(false)});
 const mobileNavQuery=matchMedia('(max-width:1080px)');
 mobileNavQuery.addEventListener('change',e=>{if(!e.matches)setMobileMenu(false)});
-$('#langBtn').onclick=()=>{if(!confirmEditorLeave())return;state.lang=state.lang==='en'?'es':'en';localStorage.setItem('legwork_lang',state.lang);const route=currentRoute().split(/[?#]/)[0],path=publicRoutePath(route);if(path&&localizedRoutes.has(route)&&(!location.hash.startsWith('#/')||indexPermission)){location.assign(path);return;}navigate()};
+$('#langBtn').onclick=()=>{if(!confirmEditorLeave())return;const fullRoute=currentRoute();state.lang=({en:'es',es:'uk',uk:'en'})[state.lang];localStorage.setItem('legwork_lang',state.lang);const route=fullRoute.split(/[?#]/)[0];if(state.lang==='uk'){if(!location.hash.startsWith('#/'))history.replaceState(history.state,'','/#/'+fullRoute);navigate();return}const path=publicRoutePath(route);if(path&&localizedRoutes.has(route)&&(!location.hash.startsWith('#/')||indexPermission)){location.assign(path);return;}navigate()};
 document.addEventListener('change',e=>{if(e.target.id==='studentLibraryCourse'){state.libraryCourse=e.target.value||null;refreshStudentLibrary();return;}if(e.target.matches('.admin-bulk-lesson-check')){if(bulkLessonChecks(true).filter(input=>input.checked).length>50){e.target.checked=false;notice(t('Maximum 50 lessons per operation','Máximo 50 clases por operación'));}updateAdminBulkSelection();return;}if((e.target.id==='adminLessonStatus'||e.target.id==='adminLessonCourse')){updateAdminLessonFilter();return}if(e.target.id==='mentorshipPackage'){$('#deepFields')?.classList.toggle('hidden',e.target.value!=='Deep');sessionStorage.setItem('legwork_package',e.target.value)}if(e.target.id==='shopSort'){const p=new URLSearchParams(location.hash.split('?')[1]||'');e.target.value==='recommended'?p.delete('sort'):p.set('sort',e.target.value);refreshShopFilter(p,e.target);return}if(['filterCategory','filterLevel','filterKind','filterTeacher','filterEquipment','filterFocus','filterDuration'].includes(e.target.id)){const p=new URLSearchParams(location.hash.split('?')[1]||'');const key={filterCategory:'category',filterLevel:'level',filterKind:'kind',filterTeacher:'teacher',filterEquipment:'equipment',filterFocus:'focus',filterDuration:'duration'}[e.target.id];e.target.value?p.set(key,e.target.value):p.delete(key);refreshShopFilter(p,e.target);}});document.addEventListener('input',e=>{const previewForm=e.target?.closest?.('form[data-lesson-preview]');if(previewForm)updateAdminLessonPreview(previewForm);if(e.target.id==='adminLessonSearch'){updateAdminLessonFilter();return}if(e.target.id!=='shopSearch'||e.isComposing)return;clearTimeout(shopSearchTimer);const value=e.target.value,caret=e.target.selectionStart;const input=e.target;shopSearchTimer=setTimeout(()=>{if(input.isConnected&&document.activeElement===input&&!$('#cartDrawer').classList.contains('open')&&!$('#shopFilterPanel')?.classList.contains('is-open'))applyShopSearch(value,true,caret)},300)});document.addEventListener('keydown',e=>{if(e.target.id==='shopSearch'&&e.key==='Enter'){e.preventDefault();clearTimeout(shopSearchTimer);applyShopSearch(e.target.value,true,e.target.selectionStart)}});document.addEventListener('compositionend',e=>{if(e.target.id==='shopSearch')e.target.dispatchEvent(new Event('input',{bubbles:true}))});document.querySelector('.skip-link')?.addEventListener('click',e=>{e.preventDefault();$('#app').focus()});window.addEventListener('hashchange',event=>{
  const before=new URL(event.oldURL).hash,after=new URL(event.newURL).hash;
  if(before!==after&&dirtyAdminEditors().length&&!confirmEditorLeave()){history.replaceState(history.state,'',event.oldURL);return}

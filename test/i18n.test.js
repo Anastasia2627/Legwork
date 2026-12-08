@@ -22,3 +22,5 @@ test('EN/ES language function preserves source labels, numbers and stable values
  assert.equal(translateText('IN YOUR LIBRARY','es'),'EN TU BIBLIOTECA');
  assert.equal(translateText('Leg Wave Flow','es'),'Leg Wave Flow');
  });
+
+test('Ukrainian translates interface without changing author content or values',()=>{assert.equal(translateText('CLASSES','uk'),'УРОКИ');assert.equal(translateText('Practice toolkit','uk'),'Інструменти тренування');assert.equal(translateText('Leg Wave Flow','uk'),'Leg Wave Flow');assert.equal(translateText('  Add to bag  ','uk'),'  Додати в кошик  ');});

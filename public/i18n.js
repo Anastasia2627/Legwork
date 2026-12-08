@@ -1,3 +1,4 @@
+import {ukUI} from './uk-ui.js?v=1';
 import {esPublic} from './es-public.js';
 import {esAdmin} from './es-admin.js';
 import {esErrors} from './es-errors.js';
@@ -89,6 +90,17 @@ const counts=[
 ];
 export function translateText(value,lang='en'){
  const raw=String(value??'');
+ if(lang==='uk'){
+  const trim=raw.trim();if(!trim)return raw;
+  if(Object.hasOwn(ukUI,trim))return raw.replace(trim,ukUI[trim]);
+  const base=Object.keys(ukUI).find(key=>key.toLowerCase()===trim.toLowerCase());
+  if(base){const translated=ukUI[base];return raw.replace(trim,trim===trim.toUpperCase()?translated.toUpperCase():translated)}
+  const arrow=/^(.+?)(\s*[↗→↓✕▶])$/.exec(trim);
+  if(arrow)return raw.replace(trim,translateText(arrow[1],'uk')+arrow[2]);
+  const count=/^(\d+(?:\s*\/\s*\d+)?) lessons completed$/i.exec(trim);
+  if(count)return raw.replace(trim,count[1]+' уроків завершено');
+  return raw;
+ }
  if(lang!=='es')return raw;
  const trim=raw.trim(),start=raw.slice(0,raw.indexOf(trim)),end=raw.slice(raw.indexOf(trim)+trim.length);
  if(!trim)return raw;

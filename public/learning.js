@@ -1,3 +1,4 @@
+import {translateText} from './i18n.js?v=20261208-uk';
 /**
  * Student lesson workspace: two-column desktop player, collapsible mobile syllabus.
  * Lesson metadata and individual playback grants are issued by separate authorized APIs.
@@ -41,7 +42,7 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,isCurrent=
  const feedbackExpiry=course.guru_feedback_expires_at,feedbackExpired=Number.isFinite(feedbackExpiry)&&feedbackExpiry<=Date.now();
  const privateHomework=typeof l.homework_url==='string'&&l.homework_url.startsWith('/api/learning/homework-files/');
  const content=l.content||{};
- const label=(en,es)=>spanish?es:en;
+ const label=(en,es)=>spanish?es:lang==='uk'?translateText(en,'uk'):en;
  const durationLabel=value=>Number.isFinite(Number(value))&&Number(value)>0?Number(value)+' min':label('Duration not listed','Duración no indicada');
  const groupNames={prestart:label('Prestart','Preparación'),tutorial:label('Tutorial program','Programa de tutoriales'),unassigned:label('Lessons','Clases')};
  const hasGroups=lessons.some(row=>row.curriculum_group&&row.curriculum_group!=='unassigned');
@@ -55,7 +56,7 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,isCurrent=
   '<span class="study-check">'+(row.completed?'✓':row.accessible?String(lessons.indexOf(row)+1):'🔒')+'</span>'+
   '<span class="study-row-title"><b>'+htmlEscape(row.title)+'</b><small>'+durationLabel(row.duration)+' · '+htmlEscape(row.kind)+'</small></span></a>'
  }).join('');
- const metadata='<span>'+htmlEscape(l.level)+'</span><span>'+htmlEscape(l.equipment||'Any support')+'</span><span>'+durationLabel(l.duration)+'</span>';
+ const metadata='<span>'+htmlEscape(translateText(l.level,lang))+'</span><span>'+htmlEscape(translateText(l.equipment||'Any support',lang))+'</span><span>'+durationLabel(l.duration)+'</span>';
  const videoList=(entries,kind)=>{
   if(!Array.isArray(entries)||!entries.length)return '';
   return '<div class="study-video-grid">'+entries.map((video,i)=>'<article class="study-video-card"><div class="study-video-host study-video-trigger" data-study-video="'+kind+'-'+i+'"><button type="button" class="study-play-button" aria-label="'+htmlEscape(label('Play ','Reproducir ')+video.title)+'"><span aria-hidden="true">▶</span><span>'+label('Play video','Reproducir vídeo')+'</span></button></div><h3>'+htmlEscape(video.title)+'</h3></article>').join('')+'</div>';
@@ -70,27 +71,27 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,isCurrent=
  const tasks=content.homework||examples.length?section(label('Your assignment','Tu tarea'),paragraph(content.homework)+videoList(examples,'examples')):'';
  const finish=content.closing||closingVideos.length?section(label('Before the next lesson','Antes de la próxima clase'),paragraph(content.closing)+videoList(closingVideos,'closingVideos')):'';
  const container='<div class="study-shell">'+
- '<aside class="study-sidebar" id="studySidebar"><div class="study-sidebar-head"><a href="#/account" class="study-back">← '+(spanish?'Mis cursos':'My courses')+'</a><h3>'+htmlEscape(course.title)+'</h3><span class="badge-label">'+htmlEscape(course.tier==='guru'?'GURU':course.tier==='self'?'SELF-PACED':'SINGLE LESSON')+'</span><p class="meta" data-study-progress-label>'+done+' / '+accessible.length+' '+(spanish?'clases completadas':'lessons completed')+'</p><div class="progress-bar" role="progressbar" aria-label="'+label('Course progress','Progreso del curso')+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+percent+'"><i style="width:'+percent+'%"></i></div></div><nav class="study-outline" aria-label="'+label('Course curriculum','Programa del curso')+'">'+nav+'</nav></aside>'+
- '<article class="study-content"><div class="study-topline"><a href="#/account">← '+(spanish?'Volver al perfil':'Back to dashboard')+'</a><button class="btn btn-small btn-outline study-toggle" id="toggleSyllabus" type="button" aria-controls="studySidebar" aria-expanded="false">'+(spanish?'Programa':'Curriculum')+' ☰</button></div>'+
+ '<aside class="study-sidebar" id="studySidebar"><div class="study-sidebar-head"><a href="#/account" class="study-back">← '+label('My courses','Mis cursos')+'</a><h3>'+htmlEscape(course.title)+'</h3><span class="badge-label">'+htmlEscape(translateText(course.tier==='guru'?'GURU':course.tier==='self'?'SELF-PACED':'SINGLE LESSON',lang))+'</span><p class="meta" data-study-progress-label>'+done+' / '+accessible.length+' '+label('lessons completed','clases completadas')+'</p><div class="progress-bar" role="progressbar" aria-label="'+label('Course progress','Progreso del curso')+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+percent+'"><i style="width:'+percent+'%"></i></div></div><nav class="study-outline" aria-label="'+label('Course curriculum','Programa del curso')+'">'+nav+'</nav></aside>'+
+ '<article class="study-content"><div class="study-topline"><a href="#/account">← '+label('Back to dashboard','Volver al perfil')+'</a><button class="btn btn-small btn-outline study-toggle" id="toggleSyllabus" type="button" aria-controls="studySidebar" aria-expanded="false">'+label('Curriculum','Programa')+' ☰</button></div>'+
  '<p class="eyebrow">'+htmlEscape(course.title)+' · '+(index+1)+' / '+lessons.length+'</p>'+
  '<div class="study-mobile-progress"><span data-study-progress-label>'+done+' / '+accessible.length+' '+label('lessons completed','clases completadas')+'</span><div class="progress-bar" role="progressbar" aria-label="'+label('Course progress','Progreso del curso')+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+percent+'"><i style="width:'+percent+'%"></i></div></div>'+
  '<h1 class="study-title">'+htmlEscape(l.title)+'</h1><div class="study-meta">'+metadata+'<span class="study-current-state'+(l.completed?' is-complete':'')+'">'+(l.completed?label('✓ Completed','✓ Completada'):label('To complete','Por completar'))+'</span></div>'+
  '<div class="study-practice-actions"><div class="study-practice-tools"><button type="button" class="btn btn-outline btn-small" id="studyRepeat" aria-pressed="'+Boolean(practice?.has('review',Number(l.id)))+'">'+(practice?.has('review',Number(l.id))?label('✓ Marked for repeat','✓ Marcada para repasar'):label('↻ Repeat later','↻ Repasar después'))+'</button><small>'+label('Your repeat list is saved on this device.','Tu lista de repaso se guarda en este dispositivo.')+'</small></div></div>'+
  intro+prep+main+tasks+
-'<section class="study-materials"><p class="eyebrow">'+(spanish?'MATERIALES':'STUDY MATERIALS')+'</p><h2>'+(spanish?'Guías de esta clase':'Lesson PDF notes')+'</h2>'+
+'<section class="study-materials"><p class="eyebrow">'+label('STUDY MATERIALS','MATERIALES')+'</p><h2>'+label('Lesson PDF notes','Guías de esta clase')+'</h2>'+
  '<div class="study-material-state" aria-live="polite" aria-busy="true"><p class="description">'+label('Loading study notes…','Cargando guías…')+'</p></div>'+ 
  '</section>'+
- '<section class="study-homework"><p class="eyebrow">'+(spanish?'PRÁCTICA':'YOUR PRACTICE')+'</p><h2>'+(spanish?'Entrega de tarea':'Homework submission')+'</h2><p class="description">'+(spanish?'Comparte un enlace seguro a tu video de práctica. El feedback personal está incluido en el plan Guru.':'Share a secure link to your practice video. Personalized instructor feedback is included in the Guru plan.')+'</p>'+
+ '<section class="study-homework"><p class="eyebrow">'+label('YOUR PRACTICE','PRÁCTICA')+'</p><h2>'+label('Homework submission','Entrega de tarea')+'</h2><p class="description">'+label('Share a secure link to your practice video. Personalized instructor feedback is included in the Guru plan.','Comparte un enlace seguro a tu video de práctica. El feedback personal está incluido en el plan Guru.')+'</p>'+
  (feedbackExpiry?'<p class="notice">'+(feedbackExpired?label('The Guru submission period has ended. Existing work and course videos remain available.','El plazo Guru ha terminado. Tus tareas y vídeos siguen disponibles.'):label('Guru submissions until ','Entregas Guru hasta ')+htmlEscape(new Date(feedbackExpiry).toLocaleDateString()))+'</p>':'')+
- '<form id="studyHomeworkForm" class="form"><label for="homeworkUrl">'+(spanish?'Enlace de tarea (HTTPS)':'Homework video link (HTTPS)')+'</label><input class="field" type="url" id="homeworkUrl" name="homework" value="'+htmlEscape(privateHomework?'':l.homework_url)+'" placeholder="https://" autocomplete="off" '+(feedbackExpired?'readonly':'')+'><button type="submit" class="btn btn-dark" '+(feedbackExpired?'disabled':'')+'>'+(spanish?'Guardar entrega':'Save homework link')+'</button></form>'+
+ '<form id="studyHomeworkForm" class="form"><label for="homeworkUrl">'+label('Homework video link (HTTPS)','Enlace de tarea (HTTPS)')+'</label><input class="field" type="url" id="homeworkUrl" name="homework" value="'+htmlEscape(privateHomework?'':l.homework_url)+'" placeholder="https://" autocomplete="off" '+(feedbackExpired?'readonly':'')+'><button type="submit" class="btn btn-dark" '+(feedbackExpired?'disabled':'')+'>'+label('Save homework link','Guardar entrega')+'</button></form>'+
 
- (privateHomework?'<div class="study-private-attachment"><a href="'+htmlEscape(l.homework_url)+'" download class="btn btn-outline btn-small">'+(spanish?'Descargar mi tarea adjunta':'Download my private attachment')+'</a><button type="button" id="studyDeleteHomeworkFile" class="btn btn-outline btn-small">'+(spanish?'Eliminar archivo':'Remove attachment')+'</button></div>':'')+
- (course.tier==='guru'&&!feedbackExpired?'<form id="studyFileUploadForm" class="study-file-form"><label for="studyUploadFile">'+(spanish?'Adjuntar PDF o imagen (máx 1 MB)':'Or upload a private PDF/image (max 1 MiB)')+'</label><input type="file" class="field" id="studyUploadFile" name="practice_file" accept="application/pdf,image/jpeg,image/png,image/webp" required><button type="submit" class="btn btn-outline">'+(spanish?'Enviar archivo':'Submit private attachment')+'</button><small>'+(spanish?'Los videos grandes se envían por enlace HTTPS.':'Large practice videos must be shared using a private HTTPS link.')+'</small></form>':
- '<p class="description">'+(feedbackExpired?label('New uploads are closed.','Las nuevas entregas están cerradas.'):(spanish?'La subida de archivos está disponible en el plan Guru.':'Private file uploads are available with the Guru plan.'))+'</p>')+
- (l.teacher_feedback?'<div class="study-feedback"><b>'+(spanish?'Respuesta de la profesora':'Instructor feedback')+'</b><p>'+htmlEscape(l.teacher_feedback)+'</p></div>':'')+'</section>'+finish+
- '<div class="study-controls"><div class="study-pagination">'+(prev?'<a class="btn btn-outline" href="#/study/'+prev.id+'">← '+(spanish?'Anterior':'Previous')+'</a>':'<span></span>')+(next?'<a class="btn btn-outline" href="#/study/'+next.id+'">'+(spanish?'Siguiente':'Next')+' →</a>':'<span></span>')+'</div>'+
- '<button type="button" id="studyComplete" class="btn '+(l.completed?'btn-outline':'btn-red')+'">'+(l.completed?(spanish?'✓ Completada · Desmarcar':'✓ Completed · Undo'):(spanish?'Marcar como completada':'Mark as completed'))+'</button></div>'+
- '<p class="study-note">'+(spanish?'El acceso a esta página se comprueba con tu cuenta. Los enlaces de YouTube no pueden protegerse completamente contra compartirlos o grabar la pantalla.':'Course access on this website is tied to your account. YouTube links cannot be fully protected from sharing or screen recording.')+'</p>'+
+ (privateHomework?'<div class="study-private-attachment"><a href="'+htmlEscape(l.homework_url)+'" download class="btn btn-outline btn-small">'+label('Download my private attachment','Descargar mi tarea adjunta')+'</a><button type="button" id="studyDeleteHomeworkFile" class="btn btn-outline btn-small">'+label('Remove attachment','Eliminar archivo')+'</button></div>':'')+
+ (course.tier==='guru'&&!feedbackExpired?'<form id="studyFileUploadForm" class="study-file-form"><label for="studyUploadFile">'+label('Or upload a private PDF/image (max 1 MiB)','Adjuntar PDF o imagen (máx 1 MB)')+'</label><input type="file" class="field" id="studyUploadFile" name="practice_file" accept="application/pdf,image/jpeg,image/png,image/webp" required><button type="submit" class="btn btn-outline">'+label('Submit private attachment','Enviar archivo')+'</button><small>'+label('Large practice videos must be shared using a private HTTPS link.','Los videos grandes se envían por enlace HTTPS.')+'</small></form>':
+ '<p class="description">'+(feedbackExpired?label('New uploads are closed.','Las nuevas entregas están cerradas.'):label('Private file uploads are available with the Guru plan.','La subida de archivos está disponible en el plan Guru.'))+'</p>')+
+ (l.teacher_feedback?'<div class="study-feedback"><b>'+label('Instructor feedback','Respuesta de la profesora')+'</b><p>'+htmlEscape(l.teacher_feedback)+'</p></div>':'')+'</section>'+finish+
+ '<div class="study-controls"><div class="study-pagination">'+(prev?'<a class="btn btn-outline" href="#/study/'+prev.id+'">← '+label('Previous','Anterior')+'</a>':'<span></span>')+(next?'<a class="btn btn-outline" href="#/study/'+next.id+'">'+label('Next','Siguiente')+' →</a>':'<span></span>')+'</div>'+
+ '<button type="button" id="studyComplete" class="btn '+(l.completed?'btn-outline':'btn-red')+'">'+(l.completed?label('✓ Completed · Undo','✓ Completada · Desmarcar'):label('Mark as completed','Marcar como completada'))+'</button></div>'+
+ '<p class="study-note">'+label('Course access on this website is tied to your account. YouTube links cannot be fully protected from sharing or screen recording.','El acceso a esta página se comprueba con tu cuenta. Los enlaces de YouTube no pueden protegerse completamente contra compartirlos o grabar la pantalla.')+'</p>'+
  '</article></div>';
  layout(container);
  const study=document.querySelector('.study-content');
@@ -328,8 +329,8 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,isCurrent=
  upload?.addEventListener('submit',async event=>{
   event.preventDefault();event.stopPropagation();
   const file=document.getElementById('studyUploadFile')?.files?.[0];
-  if(!file){notice(spanish?'Selecciona un archivo':'Choose a file');return}
-  if(file.size>1024*1024){notice(spanish?'Máximo 1 MB':'File limit is 1 MiB');return}
+  if(!file){noticelabel('Choose a file','Selecciona un archivo');return}
+  if(file.size>1024*1024){noticelabel('File limit is 1 MiB','Máximo 1 MB');return}
   if(savingProgress)return;savingProgress=true;const unlock=lockHomework();
   showSaveStatus(homeworkStatus,label('Uploading attachment…','Subiendo archivo…'));
   try{
@@ -345,7 +346,7 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,isCurrent=
   }catch(error){showSaveStatus(homeworkStatus,error.message);if(currentView())notice(error.message)}finally{savingProgress=false;unlock()}
  });
  document.getElementById('studyDeleteHomeworkFile')?.addEventListener('click',async()=>{
-  if(savingProgress||!window.confirm(spanish?'¿Eliminar el archivo enviado?':'Remove this submitted private file?'))return;
+  if(savingProgress||!window.confirmlabel('Remove this submitted private file?','¿Eliminar el archivo enviado?'))return;
   savingProgress=true;const unlock=lockHomework();
   showSaveStatus(homeworkStatus,label('Removing attachment…','Eliminando archivo…'));
   try{

@@ -190,6 +190,11 @@ test('English and Spanish interface is reversible in catalog, footer and cart',a
  await expect(page.locator('#cartDrawer')).toContainText('Tu cesta está vacía');
  await page.locator('#closeCart').click();
  await page.locator('#langBtn').click();
+ await expect(page.locator('html')).toHaveAttribute('lang','uk');
+ await expect(page.locator('h1')).toContainText('УРОКИ');
+ await expect(page.locator('#filterLevel option').nth(1)).toHaveText('Початковий');
+ await expect(page.locator('#filterLevel option').nth(1)).toHaveAttribute('value','Beginner');
+ await page.locator('#langBtn').click();
  await expect(page.locator('html')).toHaveAttribute('lang','en');
  await expect(page.locator('#filterLevel option').nth(1)).toHaveText('Beginner');
  await expect(page.locator('footer')).toContainText('Online dance education');
