@@ -1,0 +1,15 @@
+# LEGWORK Mobile UX Standard
+
+Based on LEGWORK_DESIGN_SYSTEM.md and the approved Mobile UX brief. The standalone SAAS_DESIGN_KNOWLEDGE_BASE_v1.1.md was not present in the inspected tree; this document does not reconstruct its contents.
+
+## Responsive contract
+- Canonical tokens: public/css/tokens.css. Mobile gutter 12–20px, touch target 44px, section gap 24px, nominal header 58px. 44px is a project target, not a WCAG 2.5.8 minimum (24 CSS px with exceptions).
+- Use existing component CSS ownership; mobile.css owns shared responsive rules, admin-workspace.css owns Studio-specific adaptations. Mobile public/workspace rules at <=760px; Studio at <=850px; existing 820px catalog breakpoint. At <=380px prioritize legible single-column content. Landscape short screens release nonessential fixed UI.
+- DM Sans 14–16px interface, 24–28px workspace headings; retain editorial display type and the approved home layout. Form entry text 16px on phones; visible label and focus. Preserve zoom and native input semantics.
+- Safe areas: viewport-fit=cover with env() offsets. Use dvh for overlays, svh for minimum layouts. No blanket document overflow suppression. Local horizontal scrolling for data tables and heat maps.
+- Public header: compact logo, menu, language, cart and account. Account bottom navigation stays four labeled destinations; secondary links remain accessible. Study has a dedicated header; keep private playback restrictions.
+- Studio: compact disclosure navigation on mobile, desktop sidebar unchanged. Select existing sections with existing leave guards. Review workflows return to queue before selecting another record; no duplicated business logic. Preserve server authorization.
+- Mobile cart and filters full width, visible close, existing focus traps. Native dialogs retain keyboard behavior and guards; scroll internally only as needed. Form submit and purchase actions retain meaningful text; local SVG icons for familiar controls.
+- Keep actual USD product prices, existing enrollment and Guru certificate rules, secure checkout and request idempotency. No production payment, secret or database changes.
+- Performance targets: LCP <=2.5s, INP <=200ms, CLS <=0.1 at p75 when field data available; never claim compliance without measurements. Preserve existing lazy preview/visibility and reduced-motion behavior.
+- Validate 320 CSS px reflow, touch and keyboard, EN/ES/UK, portrait/landscape, reduced motion, role-specific fixtures, local overflow and real-device constraints. Emulation is not actual iOS Safari/WebView verification.

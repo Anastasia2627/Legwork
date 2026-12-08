@@ -14,11 +14,11 @@ async function fits(page){
  const info=()=>page.evaluate(()=>({width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,overflow:[...document.querySelectorAll('#app *')].filter(el=>{const r=el.getBoundingClientRect();return r.right>innerWidth+2&&r.width>0&&!el.closest('[class*="rail"],.home-gallery-grid,.home-approved-reviews,.course-review-track')}).slice(0,8).map(el=>el.tagName+'.'+el.className)}));
  await expect.poll(async()=>{const d=await info();return d.scroll-d.width},{message:'Horizontal overflow on '+page.url()+' '+JSON.stringify(await info())}).toBeLessThanOrEqual(1);
 }
-for(const width of [320,390,768]){
+for(const [width,height] of [[320,568],[360,640],[375,667],[390,844],[430,932],[480,800],[768,1024],[820,1180],[1024,768],[1440,900]]){
  test('Public pages fit '+width+'px viewport',async({page})=>{
-  await page.setViewportSize({width,height:820});
+  await page.setViewportSize({width,height});
   await setup(page);
-  for(const route of ['','courses','course','shop','lesson/2','mentorship','login','forgot-password']){
+  for(const route of ['','courses','course','shop','lesson/2','mentorship','login','forgot-password','reset-password/'+ 'a'.repeat(64)]){
    await page.goto('/#/'+route);
    await expect(page.locator('#app .loading')).toHaveCount(0);
    await expect(page.locator('#app')).not.toContainText('Unable to load');
@@ -82,4 +82,24 @@ test('A pending shop search cannot rebuild the page after the cart opens',async(
  await expect(page.locator('#app')).toHaveAttribute('inert','');
  await page.keyboard.press('Escape');
  await expect(page.locator('#app')).not.toHaveAttribute('inert','');
+});
+
+test('Compact mobile login and cart retain visible actions on short screens',async({page})=>{
+ await page.setViewportSize({width:320,height:568});await setup(page);
+ await page.goto('/#/login');
+ await expect(page.locator('#authForm')).toBeVisible();
+ const otp=page.locator('.auth-otp-disclosure');
+ await expect(otp).not.toHaveAttribute('open','');
+ await otp.locator('summary').click();
+ await expect(otp.locator('input[name=otp]')).toBeVisible();
+ await expect(page.locator('#authForm button[type=submit]')).toBeVisible();
+ await fits(page);
+ await page.goto('/#/shop');
+ await page.locator('#cartBtn').click();
+ await expect(page.locator('#cartDrawer')).toHaveClass(/open/);
+ const dimensions=await page.locator('#cartDrawer').evaluate(el=>({width:el.getBoundingClientRect().width,viewport:document.documentElement.clientWidth}));
+ expect(Math.abs(dimensions.width-dimensions.viewport)).toBeLessThanOrEqual(1);
+ await page.locator('#closeCart').click();
+ await expect(page.locator('#cartBtn')).toBeFocused();
+ await page.setViewportSize({width:667,height:375});await fits(page);
 });

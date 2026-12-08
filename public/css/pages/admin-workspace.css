@@ -247,3 +247,48 @@ body.is-admin-workspace{--studio-bg:var(--workspace-canvas);--studio-surface:var
 @media(max-width:380px){.studio-setting-row{flex-wrap:wrap}.studio-setting-row strong{text-align:left}.studio-settings-footer .btn{width:100%}}
 
 .studio-security-toolbar{display:flex;align-items:center;gap:8px;margin:12px 0}.studio-security-toolbar input{flex:1;min-width:0}.studio-security-toolbar select{max-width:160px}.studio-security-table{min-width:640px}.studio-security-table td{height:44px}.studio-security-drawer{max-width:100vw}.studio-settings-items .studio-security-section{padding:12px}.studio-settings-items .studio-table-wrap{max-width:100%}.website-page-actions .studio-commerce-menu[open]{min-width:0}.website-page-actions .studio-commerce-menu>div{min-width:144px;background:white;border:1px solid var(--studio-border);border-radius:6px;padding:8px}.studio-commerce-columns>summary{display:grid;place-items:center;width:38px;height:38px;padding:0}.studio-commerce-controls [data-export].studio-icon-button{border:1px solid var(--studio-border);background:white}
+
+/* Mobile Studio: compact navigation, sequential review, local table scrolling. */
+.studio-mobile-nav-toggle{display:none}
+@media(max-width:850px){
+ .admin-workspace #adminMount{min-height:100svh}
+ .admin-workspace #adminMount>.studio-topbar{min-height:58px;position:sticky;top:0;padding:calc(6px + env(safe-area-inset-top,0px)) 12px 6px;gap:8px;flex-wrap:nowrap;z-index:12}
+ .studio-mobile-nav-toggle{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;flex:none;border:1px solid var(--studio-border);border-radius:6px;background:white;color:var(--studio-text);cursor:pointer}
+ .studio-topbar .studio-breadcrumb{min-width:0;flex:1;overflow-wrap:anywhere;font-size:12px}
+ .studio-topbar .studio-top-actions{flex:none;gap:4px}
+ .studio-topbar .studio-top-actions :is(a,select){min-height:44px;min-width:40px}
+ .admin-workspace #adminMount>.admin-studio-index{display:none;position:relative;order:-1;width:100%;max-height:calc(100dvh - 70px);overflow-y:auto;overflow-x:clip;overscroll-behavior:contain;flex-direction:column;align-items:stretch;padding:8px 12px 12px;gap:4px}
+ .admin-workspace #adminMount[data-mobile-nav-open]>.admin-studio-index{display:flex}
+ .admin-workspace #adminMount>.admin-studio-index .studio-nav-items,.admin-workspace #adminMount>.admin-studio-index .studio-nav-children{display:flex;flex-direction:column;gap:3px;width:100%;min-width:0}
+ .admin-workspace #adminMount>.admin-studio-index .studio-nav-children{width:auto;margin-left:12px}
+ .admin-workspace #adminMount>.admin-studio-index .studio-nav-family:not([open])>.studio-nav-children{display:none}
+ .admin-workspace #adminMount>.admin-studio-index :is(button,summary){width:100%;min-height:44px;white-space:normal}
+ .admin-workspace #adminMount>.admin-studio-group{padding:16px var(--mobile-gutter) calc(28px + env(safe-area-inset-bottom,0px));min-width:0}
+ .studio-kpi{padding:12px;min-height:76px}
+ .studio-kpi strong{font-size:clamp(20px,5vw,27px);overflow-wrap:anywhere}
+ .studio-overview-work{grid-template-columns:minmax(0,1fr)}
+ .studio-table-wrap{min-width:0;max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:thin}
+ .studio-commerce-table,.studio-student-table{table-layout:auto}
+ .studio-commerce-table :is(th,td),.studio-student-table :is(th,td){padding:10px}
+ .studio-commerce-table td button,.studio-student-table td button{min-height:44px}
+ .studio-mentor-split,.studio-course-content.is-split,.website-editor-split{grid-template-columns:minmax(0,1fr)}
+ .studio-mentor-nav{position:static;max-height:none;padding:0;border:0;background:transparent}
+ .studio-mentor-split .studio-mentor-nav-row{display:none}
+ .studio-mentor-nav-head{margin:0}
+ .studio-mentor-editor,.studio-course-panel,.website-editor-fields,.studio-settings-items>section,.studio-settings-card{padding:14px;min-width:0}
+ .studio-mentor-editor textarea{font-size:16px;min-height:132px}
+ .studio-mentor-savebar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+ .studio-mentor-savebar [role=status]{flex-basis:100%}
+ .studio-student-drawer,.studio-directory-v5 .studio-student-drawer{width:100%;max-width:100%;height:100dvh;max-height:100dvh;border:0}
+ .studio-drawer-head{height:auto;min-height:58px;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 10px}
+ .studio-drawer-head button,.studio-student-modal header button{min-width:44px;min-height:44px}
+ .studio-drawer-body{padding:14px 14px calc(24px + env(safe-area-inset-bottom,0px))}
+ .studio-student-modal{max-height:calc(100dvh - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));max-width:calc(100% - 24px);overscroll-behavior:contain}
+ .studio-student-modal :is(header,footer){padding:12px 14px;flex-wrap:wrap}
+ .studio-student-modal-fields{padding:0 14px 14px}
+ .studio-student-modal footer .btn{min-height:44px}
+ .admin-workspace #adminMount .studio-general-form .field{font-size:16px;min-height:44px;height:auto}
+ .studio-security-toolbar,.studio-marketing-filters,.studio-commerce-controls{flex-wrap:wrap;min-width:0}
+ .studio-security-toolbar :is(input,select),.studio-marketing-filters :is(input,select),.studio-commerce-controls :is(input,select){min-width:0;max-width:100%;font-size:16px;min-height:44px}
+ .studio-course-workspace-identity h2{font-size:24px;overflow-wrap:anywhere}
+}

@@ -10,6 +10,7 @@
  --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:20px;--space-6:24px;--space-8:32px;
  --radius-control:6px;--radius-surface:10px;--radius:var(--radius-control);
  --control-public:44px;--control-workspace:38px;--container:1240px;
+ --mobile-gutter:16px;--mobile-touch:44px;--mobile-section-gap:24px;--mobile-header:58px;--mobile-bottom-nav:64px;
  --type-caption:12px;--type-body:14px;--type-section:20px;--type-page:28px;
  --ink:var(--text-primary);--black:var(--text-primary);--muted:var(--text-readable);
  --red:var(--brand-primary);--cyan:var(--info);--soft:var(--workspace-canvas);

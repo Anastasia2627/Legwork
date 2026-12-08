@@ -1,0 +1,25 @@
+# LEGWORK Mobile QA Report — implementation batch 1
+
+## Scope and evidence
+Inspected current main: design tokens, existing responsive rules, public page/header styles, account, study and Studio markup/styles, cart/filter and authorization code, current Playwright fixtures. No production credentials used. No local checkout or browser run available in this session (container cannot reach GitHub); GitHub connector used for source edits. Tests added but NOT executed here.
+
+## Findings and changes
+| Area | Source-level finding | Change | Verification |
+|---|---|---|---|
+| Header | compact rules shrink controls and wrap logo | safe-area-aware header, icon account, touch targets | pending browser |
+| Cart/filter | narrow desktop-like drawer, competing spacing | full-width mobile overlay, sticky close, safe-area padding | pending |
+| Forms | workspace overrides can reduce input text | 16px mobile fields and scroll margin, optional MFA disclosure | pending |
+| Auth | configuration message exposes internal details | map known 503 message to generic user-facing error; underlying deployment unchanged | pending |
+| Catalog | compact card action stacked unnecessarily | compact horizontal controls, adaptive checkout grid | pending |
+| Student | bottom nav/toast conflict and tiny heat map targets | spacing, toast offset, local heat-map scrolling, medal layout | pending |
+| Study | wide titles, tabs and short-screen controls | compact headings, local overflow, landscape adjustments | pending |
+| Studio | horizontal navigation and review queue split | mobile menu, sequential review, local table scroll, compact form and drawer | pending |
+
+## Automated tests
+Extended public route viewport matrix (320–1440px), short screen and landscape, OTP disclosure, cart dimensions and focus return. Existing role-specific and network tests retained. CI run results need read-back. No screenshots, browser execution, real-device testing, performance measurements, WCAG certification or production rollout asserted.
+
+## Remaining
+- Run all browser tests including authenticated student and admin fixtures; adapt existing navigation tests to explicit mobile disclosure where necessary.
+- Verify actual 320/360/375/390/393/412/430/480/768/820/1024/1280/1440 sizes, WebKit and Chromium, real iOS Safari/Android/Instagram WebView, keyboard/rotation, slow/offline and role matrix.
+- Finish course editing sequential navigation, media player fullscreen, contextual back, overlay history, file upload and payment return, detailed localization and accessibility checks, performance profiling. Verify production secrets issue separately with authorized deployment access; generic error does not restore service.
+- No real payments, emails, or production account creation used. No changes to business logic, prices, access or home composition intended.
