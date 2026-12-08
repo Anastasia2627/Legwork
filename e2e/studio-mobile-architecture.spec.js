@@ -23,9 +23,10 @@ test('Studio mobile headers and route shell geometry at supported widths',async(
   }
  }
 });
-test('Payment filter sheet preserves real controls and three-metric layout',async({page})=>{
+test('Payment filter sheet preserves real controls and compact metric layout',async({page})=>{
  await fixture(page);await page.setViewportSize({width:390,height:844});await page.goto('/#/admin/payments');
- const view=page.locator('#studioPaymentHeading.studio-commerce');await expect(view.locator('.studio-commerce-kpis[data-metric-count="3"]>div')).toHaveCount(3);
+ const view=page.locator('#studioPaymentHeading.studio-commerce');await expect(view.locator('.studio-commerce-kpis[data-metric-count="2"]>div')).toHaveCount(2);
+ await expect(view.locator('.studio-commerce-pager')).toHaveCount(0);
  const filter=view.locator('.studio-filter-trigger');await expect(filter).toBeVisible();await filter.click();
  const sheet=view.locator('.studio-filter-sheet');await expect(sheet).toBeVisible();await sheet.locator('select[name=sort]').selectOption('oldest');await sheet.locator('.studio-filter-done').click();
  await expect(sheet).toBeHidden();await filter.click();await expect(sheet.locator('select[name=sort]')).toHaveValue('oldest');await sheet.locator('.studio-filter-close').click();
