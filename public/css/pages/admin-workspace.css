@@ -145,7 +145,7 @@ body.is-admin-workspace{--studio-bg:var(--workspace-canvas);--studio-surface:var
 .studio-course-card-copy{display:flex;flex-direction:column;gap:7px;align-items:flex-start;min-width:0}
 .studio-course-card-copy b{font-size:17px;font-weight:650;overflow-wrap:anywhere}
 .studio-course-card-copy small{font-size:13px;color:var(--studio-muted)}
-.studio-course-manage{font-size:13px;color:#CF003C;font-weight:600}
+.studio-course-manage{display:inline-flex;align-items:center;gap:5px;font-size:13px;color:var(--brand-primary);font-weight:600}
 .studio-course-catalog.is-grid .studio-course-card>summary{display:block;padding:0}
 .studio-course-catalog.is-grid .studio-course-cover{width:100%;aspect-ratio:16/9;border-radius:0}
 .studio-course-catalog.is-grid .studio-course-card-copy{padding:14px}
@@ -399,3 +399,30 @@ body.is-admin-workspace{--studio-bg:var(--workspace-canvas);--studio-surface:var
 .studio-editor-options>.admin-lesson-preview{margin:12px;border:0;padding:0;background:none}
 [data-course-workspace] [data-open-course-students]{margin-left:auto;display:inline-flex;align-items:center;gap:5px}
 @media(max-width:600px){.studio-editor-options>.studio-editor-fields{grid-template-columns:minmax(0,1fr)}}
+
+/* Catalog rows: thumbnail, readable title, compact metadata, state and affordance. */
+#adminLessonList .admin-edit-lesson>summary{display:grid;grid-template-columns:18px 25px 64px minmax(0,1fr) auto 20px;align-items:center;gap:12px;min-height:64px;cursor:pointer;list-style:none;padding:8px 10px;border-radius:var(--radius-control)}
+#adminLessonList .admin-edit-lesson>summary::-webkit-details-marker{display:none}
+#adminLessonList .admin-edit-lesson>summary::before,#adminLessonList .admin-edit-lesson>summary::after{content:none}
+#adminLessonList .admin-edit-lesson>summary:hover{background:var(--workspace-canvas)}
+#adminLessonList .admin-edit-lesson>summary .admin-bulk-lesson-check,#adminLessonList .admin-edit-lesson>summary .admin-order-badge{margin:0;min-width:0}
+#adminLessonList .admin-lesson-thumb{display:grid;place-items:center;width:64px;aspect-ratio:16/9;border-radius:5px;overflow:hidden;background:var(--workspace-canvas);color:var(--text-secondary)}
+#adminLessonList .admin-lesson-thumb img{width:100%;height:100%;object-fit:cover}
+#adminLessonList .admin-lesson-summary-title{min-width:0;font:600 14px/1.4 var(--font-body);overflow-wrap:anywhere}
+#adminLessonList .admin-lesson-summary-title small{display:block;margin-top:3px;color:var(--text-readable);font:400 12px/1.3 var(--font-body)}
+#adminLessonList .admin-lesson-summary-meta{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px}
+#adminLessonList .studio-lesson-row-arrow{display:grid;place-items:center;color:var(--text-secondary)}
+#adminLessonList .admin-edit-lesson[open] .studio-lesson-row-arrow{transform:rotate(90deg)}
+.admin-edit-lesson .admin-lesson-order-actions .btn{display:grid;place-items:center;min-width:36px;width:36px;height:36px;min-height:36px;padding:0;flex:none}
+.studio-video-help{font-size:12px;color:var(--text-readable);margin-top:-4px}
+.studio-video-help summary{cursor:pointer;color:var(--text-readable)}
+.studio-video-help .description{margin:6px 0 0}
+@media(max-width:600px){
+ #adminLessonList .admin-edit-lesson>summary{grid-template-columns:18px 48px minmax(0,1fr) 16px;gap:8px;padding:10px 4px}
+ #adminLessonList .admin-order-badge{display:none}
+ #adminLessonList .admin-lesson-thumb{width:48px;grid-column:2;grid-row:1/3}
+ #adminLessonList .admin-lesson-summary-title{grid-column:3;grid-row:1}
+ #adminLessonList .admin-lesson-summary-meta{grid-column:3;grid-row:2;justify-content:flex-start}
+ #adminLessonList .studio-lesson-row-arrow{grid-column:4;grid-row:1/3}
+ .admin-edit-lesson .admin-lesson-order-actions .btn{width:44px;min-width:44px;height:44px;min-height:44px;flex:none}
+}
