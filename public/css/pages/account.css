@@ -285,3 +285,9 @@
 .payment-selection-summary .btn{min-height:44px}
 .account-partial-warning{margin-bottom:20px}
 @media(max-width:520px){.payment-order{flex-wrap:wrap}.payment-order .badge-label{margin-left:31px}.payment-selection-summary{align-items:stretch;flex-direction:column}.payment-selection-summary .btn{width:100%}}
+
+/* Keep the account overview focused on learning and avoid oversized empty blocks. */
+.account-course-grid>.account-library-empty{grid-column:1/-1;max-width:none;padding:18px 20px}
+.account-course-grid>.account-library-empty p{margin:0 0 12px}
+.account-course-grid>.account-library-empty .btn{min-height:44px;white-space:normal}
+@media(max-width:550px){.cabinet-main .account-section-head{margin-top:26px;gap:10px}.cabinet-main .account-section-head .tiny-link{min-height:44px;white-space:nowrap}.account-continue{min-height:0}.account-course-grid>.account-library-empty{padding:16px}}

@@ -2,7 +2,7 @@ import {test,expect} from '@playwright/test';
 
 test('Account tabs fetch only their required data and recover from failure',async({page})=>{
  const calls=[];
- let failProfile=false;
+ let failProfile=false,failAchievements=false,failFeedback=false;
  const user={id:99099,name:'Performance student',role:'student',email:'perf@example.org'};
  await page.route('**/api/me',route=>route.fulfill({json:{user}}));
  const model={
@@ -20,6 +20,7 @@ test('Account tabs fetch only their required data and recover from failure',asyn
  };
  for(const [path,data] of Object.entries(model))await page.route('**'+path,route=>{
   calls.push(path);
+  if((failAchievements&&path==='/api/account/achievements')||(failFeedback&&path==='/api/account/homework-reviews'))return route.fulfill({status:503,json:{error:'Unavailable for test'}});
   if(failProfile&&path==='/api/account/sessions')return route.fulfill({status:503,json:{error:'Unavailable for test'}});
   return route.fulfill({json:data});
  });
@@ -27,6 +28,7 @@ test('Account tabs fetch only their required data and recover from failure',asyn
  await expect(page.locator('.account-continue')).toBeVisible();
  expect(calls).toHaveLength(7);
  expect(calls).not.toContain('/api/account/deletion-request');
+ expect(await page.locator('.account-course-grid').evaluate(el=>Boolean(el.compareDocumentPosition(document.querySelector('#trainingCalendarMount'))&Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
  calls.length=0;
  await page.locator('.cabinet-nav [data-tab="lessons"]').click();
  await expect(page.locator('#studentLibraryMount')).toBeVisible();
@@ -61,4 +63,16 @@ test('Account tabs fetch only their required data and recover from failure',asyn
  await page.locator('.cabinet-nav [data-tab="achievements"]').click();
  await expect(page.locator('.cabinet-main')).toContainText('LOYALTY POINTS');
  await expect(page.locator('.cabinet-main')).toContainText('0 points');
+ failAchievements=true;failFeedback=true;
+ await page.locator('.cabinet-nav [data-tab="overview"]').click();
+ await expect(page.locator('.account-continue')).toBeVisible();
+ await expect(page.locator('.cabinet-main')).toContainText('Achievement statistics are temporarily unavailable.');
+ await expect(page.locator('.cabinet-main')).toContainText('Homework feedback is temporarily unavailable.');
+ await expect(page.locator('.account-achievements')).toHaveCount(0);
+ await page.setViewportSize({width:390,height:820});
+ const settings=page.locator('.cabinet-nav [data-tab="profile"]');
+ await settings.focus();await settings.press('Enter');
+ await expect(page.locator('#profileForm')).toBeVisible();
+ await expect(settings).toBeFocused();
+ expect(await settings.evaluate(node=>{const bar=node.parentElement.getBoundingClientRect(),item=node.getBoundingClientRect();return item.left>=bar.left-2&&item.right<=bar.right+2})).toBe(true);
 });

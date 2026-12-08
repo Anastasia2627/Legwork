@@ -146,3 +146,10 @@ P01–P06 final audit green, including homework and security integration. P07 CI
 
 - The guest bag explicitly says sign in to continue; authenticated customers still request purchase. Preserve the typed promo in page memory when closing/reopening, including the explicit guest-to-student continuation, without storing it in local/session storage or applying it automatically. Clear it on account change except that explicit continuation and on successful request. The existing quote and confirmation remain server-authoritative.
 - Inline request status and busy state communicate price/access checking, sending and recoverable errors. Existing server price/ownership rechecks remain unchanged. The order is not automatically submitted after authentication.
+
+### A02 / C07 existing account hierarchy (candidate)
+
+- The student overview prioritizes continuation, actual next steps and library access before practice planning, local activity and history. Existing payment actions remain intact; free-only students get a direct library action instead of a misleading empty-library message. Mobile section spacing is reduced.
+- Missing homework feedback or achievement APIs are shown as temporarily unavailable, not zero/empty results. Account tab focus and horizontal position are restored through loading and final render; the current tab remains visible on narrow screens. Existing account-performance test extended. No new backend, features, access or pricing changes. Pending full browser verification.
+
+- Combined candidate fixes the earlier account syntax error and mobile cart overlap (run 48014859640: 229 passed, 1 failed). The summary stays in document flow on mobile or short screens so warnings and removal controls cannot be obscured. Both fixes retain real browser assertions; full verification pending.
