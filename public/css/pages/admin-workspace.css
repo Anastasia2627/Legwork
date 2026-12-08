@@ -163,7 +163,6 @@ body.is-admin-workspace{--studio-bg:var(--workspace-canvas);--studio-surface:var
 .studio-course-workspace-identity .studio-course-cover{width:112px;aspect-ratio:1.5}
 .studio-course-workspace-identity h2{font-size:28px;line-height:1.15;margin:0 0 8px;letter-spacing:-.03em;text-transform:none}
 .studio-course-workspace-identity small{color:var(--studio-muted);font-size:13px}
-.studio-course-content-tools{display:flex;justify-content:flex-end}
 .studio-course-content{display:grid;gap:14px;align-items:start}
 .studio-course-content.is-split{grid-template-columns:minmax(200px,31%) minmax(0,1fr)}
 .studio-course-panel{border:1px solid var(--studio-border);background:white;border-radius:9px;min-width:0;padding:14px}
@@ -178,7 +177,6 @@ body.is-admin-workspace{--studio-bg:var(--workspace-canvas);--studio-surface:var
 .studio-course-lesson-row span:last-child{min-width:0}
 .studio-course-lesson-row strong{display:block;overflow-wrap:anywhere;font-size:13px}
 .studio-course-lesson-row small{display:block;color:var(--studio-muted);font-size:11px}
-.studio-course-add{padding:12px 15px;color:#CF003C;font-weight:650;background:none;border:0;cursor:pointer}
 .studio-course-active-lesson{border:0!important;margin:0!important;padding:0!important}
 .studio-course-active-lesson>summary{display:none!important}
 .studio-course-active-details{background:white!important;border:1px solid var(--studio-border)!important;padding:16px!important;border-radius:9px}
@@ -295,7 +293,7 @@ body.is-admin-workspace{--studio-bg:var(--workspace-canvas);--studio-surface:var
 
 .studio-course-mobile-back{display:none}
 @media(max-width:850px){
- [data-course-workspace] .studio-course-content-tools{display:none}
+
  [data-course-workspace] .studio-course-lesson-nav{max-height:none;overflow:visible}
  [data-course-workspace][data-mobile-lesson-open] .studio-course-lesson-nav{display:none}
  [data-course-workspace][data-mobile-lesson-open] .studio-course-mobile-back:not([hidden]){display:block;scroll-margin-top:80px}
@@ -389,3 +387,15 @@ body.is-admin-workspace{--studio-bg:var(--workspace-canvas);--studio-surface:var
 .studio-commerce-inline-total small{display:block;font-size:11px}
 .studio-bundle-item{align-content:center;gap:8px 12px}
 .studio-commerce-table td>small{display:block;margin-top:4px;color:var(--studio-muted);font-size:12px}
+
+/* Secondary editor fields use the same disclosure pattern as catalog tools. */
+.studio-editor-options{border:1px solid var(--studio-border);border-radius:var(--radius-control);background:var(--surface);min-width:0}
+.studio-editor-options>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:42px;padding:10px 12px;list-style:none;cursor:pointer;font:600 13px/1.4 var(--font-body);color:var(--text-primary)}
+.studio-editor-options>summary::-webkit-details-marker{display:none}
+.studio-editor-options>summary::after{content:"";width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);margin-right:4px}
+.studio-editor-options[open]>summary::after{transform:rotate(225deg)}
+.studio-editor-options[open]>summary{border-bottom:1px solid var(--studio-border)}
+.studio-editor-options>.studio-editor-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:12px}
+.studio-editor-options>.admin-lesson-preview{margin:12px;border:0;padding:0;background:none}
+[data-course-workspace] [data-open-course-students]{margin-left:auto;display:inline-flex;align-items:center;gap:5px}
+@media(max-width:600px){.studio-editor-options>.studio-editor-fields{grid-template-columns:minmax(0,1fr)}}
