@@ -10,7 +10,7 @@ body.cart-open,body.shop-filters-open{overflow:hidden;overscroll-behavior:none}
 @media(max-width:850px){
  .cabinet{grid-template-columns:minmax(0,1fr)}
  .cabinet-nav{min-width:0;max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:thin}
- .cabinet-nav button{flex:none;min-height:44px}
+ .cabinet-nav button{flex:none;min-height:40px}
  .cabinet-main,#adminMount{min-width:0;max-width:100%}
  #adminMount .form,#adminMount .form>*{min-width:0;max-width:100%}
  #adminMount .item-row,#adminMount details,#adminMount summary{min-width:0;overflow-wrap:anywhere}

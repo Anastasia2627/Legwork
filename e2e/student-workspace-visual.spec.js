@@ -1,0 +1,56 @@
+import {test,expect} from '@playwright/test';
+async function login(page,email,password){
+ await page.goto('/#/login');
+ await page.locator('#authForm [name="email"]').fill(email);
+ await page.locator('#authForm [name="password"]').fill(password);
+ await page.locator('#authForm button[type="submit"]').click();
+ await expect(page).toHaveURL(/#\/account/);
+}
+async function inspect(page,info,role){
+ await page.locator('.cabinet-nav [data-tab="lessons"]').click();
+ await expect(page.locator('#studentLibraryMount')).toBeVisible();
+ await expect(page.locator('body > header.header')).toBeHidden();
+ await expect(page.locator('.student-topbar')).toBeVisible();
+ const heading=page.locator('#studentLibraryMount h2');
+ const style=await heading.evaluate(el=>({family:getComputedStyle(el).fontFamily,size:parseFloat(getComputedStyle(el).fontSize),transform:getComputedStyle(el).textTransform}));
+ expect(style.family).toContain('DM Sans');expect(style.size).toBeGreaterThanOrEqual(28);expect(style.size).toBeLessThanOrEqual(32);expect(style.transform).toBe('none');
+ await page.screenshot({path:info.outputPath('student-visual-'+role+'-library.png'),fullPage:true});
+ await page.locator('.cabinet-nav [data-tab="achievements"]').click();
+ await expect(page.locator('.student-stat-strip')).toBeVisible();
+ await expect(page.locator('.student-heat-grid')).toBeVisible();
+ await expect(page.locator('.legwork-medal-item')).not.toHaveCount(0);
+ await page.locator('.legwork-medal-item').first().click();
+ await expect(page.locator('.student-award-dialog')).toBeVisible();
+ await page.locator('[data-close-award]').click();
+ await page.screenshot({path:info.outputPath('student-visual-'+role+'-achievements.png'),fullPage:true});
+ await page.locator('.cabinet-nav [data-tab="profile"]').click();
+ await expect(page.locator('.student-profile-surface')).toBeVisible();
+ await expect(page.locator('[data-profile-dialog="studentPersonalDialog"]')).toHaveCount(1);
+ await page.screenshot({path:info.outputPath('student-visual-'+role+'-profile.png'),fullPage:true});
+}
+test('Real authenticated student and Guru learning surfaces, owner independently',async({page,browser},info)=>{
+ test.setTimeout(90000);
+ const email='visual-'+info.project.name+'-'+Date.now()+'@example.test',password='StudentVisualTestPassword-2026!';
+ await page.goto('/#/register');
+ await page.locator('#authForm [name="name"]').fill('Visual Test Student');
+ await page.locator('#authForm [name="email"]').fill(email);
+ await page.locator('#authForm [name="password"]').fill(password);
+ await page.locator('#authForm button[type="submit"]').click();
+ await expect(page).toHaveURL(/#\/account/);
+ const me=await (await page.request.get('/api/me')).json();
+ expect(me.user.role).toBe('student');
+ await inspect(page,info,'independent');
+ const ownerContext=await browser.newContext({baseURL:'http://127.0.0.1:3000',viewport:page.viewportSize()||{width:1280,height:720}});
+ try{
+  const owner=await ownerContext.newPage();await login(owner,'Admin','LegworkTestAdminPassword-2026-only');
+  await owner.locator('.cabinet-nav [data-tab="admin"]').click();
+  await expect(owner.locator('.admin-workspace')).toBeVisible();
+  await owner.screenshot({path:info.outputPath('student-visual-owner-overview.png'),fullPage:true});
+  const grant=await owner.request.post('/api/admin/enroll',{data:{user_id:me.user.id,course_id:1,tier:'guru'}});
+  expect(grant.ok()).toBeTruthy();
+ }finally{await ownerContext.close()}
+ await page.reload();
+ const dashboard=await (await page.request.get('/api/dashboard')).json();
+ expect(dashboard.enrollments.some(c=>c.tier==='guru')).toBeTruthy();
+ await inspect(page,info,'guru');
+});

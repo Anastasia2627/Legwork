@@ -23,7 +23,7 @@ test('Student account shows true owned progress and clear lesson completion',asy
 
  await page.locator('.cabinet-nav [data-tab="lessons"]').click();
  await expect(page.locator('.student-video-grid .lesson-card')).toHaveCount(1);
- await expect(page.locator('#studentLibraryMount [role="status"]')).toContainText('1 / 1 classes shown');
+ await expect(page.locator('#studentLibraryMount [role="status"]')).toContainText('1 results');
  await page.locator('#practiceCollectionsMount summary').click();
  await page.locator('#collectionName').fill('Floorwork');
  await page.getByRole('button',{name:'Create collection',exact:true}).click();
@@ -36,7 +36,7 @@ test('Student account shows true owned progress and clear lesson completion',asy
  const cards=page.locator('.cabinet-main .lesson-card');
  await expect(cards).toHaveCount(1);
  await expect(cards.first().locator('.lesson-library-status')).toHaveText(/Purchased|Free preview/);
- await expect(cards.first().locator('.card-body .row')).toContainText('Study');
+ await expect(cards.first().locator('.student-library-card-footer')).toContainText('Study');
  await expect(cards.first().locator('a[href="#/study/1"]')).toHaveCount(3);
 
  // Hold the first response, navigate away and back to the same route, then release it.
@@ -141,6 +141,6 @@ test('Student account shows true owned progress and clear lesson completion',asy
  await expect(page.locator('.student-video-grid .lesson-card.is-complete .btn')).toHaveText('Revisit');
  await page.locator('.student-library-filter-popover summary').click();
  await page.locator('[data-library-filter="challenging"]').click();
- await expect(page.locator('#studentLibraryMount [role="status"]')).toContainText('1 / 1 classes shown');
+ await expect(page.locator('#studentLibraryMount [role="status"]')).toContainText('1 results');
  await expect(page.locator('.practice-rating-label')).toHaveText('Challenging');
 });
