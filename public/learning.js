@@ -1,5 +1,5 @@
 import {loadYouTubeApi,youtubeEmbedUrl,youtubeErrorKind} from './youtube-player.js?v=1';
-import {apiErrorMessage} from './error-messages.js?v=1';
+import {apiErrorMessage} from './error-messages.js?v=20261209-playback';
 import {headerMarkup,headerIcon,schoolBrand} from './workspace-header.js?v=20261209-lucide';
 import {icon,iconElement} from './ui-icons.js?v=20261209-lucide';
 import {skeletonMarkup} from './skeletons.js?v=20261208-skeleton1';
