@@ -1,9 +1,9 @@
 import {test,expect} from '@playwright/test';
 const routes=['overview','courses','school','homework','certificates','students','mentorship','business','payments','analytics','marketing','bundles','waitlist','website','system'];
-async function fixture(page){
+async function fixture(page,{courses=[],lessons=[]}={}){
  await page.route('**/api/**',async route=>{
   const url=new URL(route.request().url()),path=url.pathname;
-  const data={'/api/me':{user:{id:900,role:'admin',name:'Owner'},features:{}},'/api/courses':{courses:[]},'/api/lessons':{lessons:[]},'/api/bundles':{bundles:[]},'/api/content':{},'/api/media':{assets:{}},'/api/admin/overview':{counts:{users:0,pending_orders:0,paid_mentorships:0},users:[],orders:[],mentorships:[],courses:[],lessons:[]},'/api/payments/config':{enabled:false,currency:'USD'},'/api/admin/sales/payments':{total:1,has_more:false,metrics:[{received_usd:1500,pending_usd:0}],rows:[{id:1,reference:'TEST-1',name:'Test learner',email:'fixture@example.invalid',usd_cents:1500,provider:'wayforpay',status:'approved',created_at:'2026-01-01'}]},'/api/admin/sales/orders':{total:0,has_more:false,metrics:{total:0,paid:0,pending:0,cancelled:0},rows:[]},'/api/admin/promos':{total:0,has_more:false,metrics:{total:0,active:0,redemptions:0,generated_sales:0},promos:[]},'/api/admin/studio/waitlist':{total:1,has_more:false,metrics:{total:1,active:1,withdrawn:0},rows:[{name:'Test learner',email:'fixture@example.invalid',purpose:'newsletter',consent_at:'2026-01-01',status:'active'}]},'/api/admin/mentorship-queue':{count:0,has_more:false,totals:{awaiting_payment:0,paid:0,answered:0},requests:[]}};
+  const data={'/api/me':{user:{id:900,role:'admin',name:'Owner'},features:{}},'/api/courses':{courses},'/api/lessons':{lessons},'/api/bundles':{bundles:[]},'/api/content':{},'/api/media':{assets:{}},'/api/admin/overview':{counts:{users:0,pending_orders:0,paid_mentorships:0},users:[],orders:[],mentorships:[],courses,lessons},'/api/payments/config':{enabled:false,currency:'USD'},'/api/admin/sales/payments':{total:1,has_more:false,metrics:[{received_usd:1500,pending_usd:0}],rows:[{id:1,reference:'TEST-1',name:'Test learner',email:'fixture@example.invalid',usd_cents:1500,provider:'wayforpay',status:'approved',created_at:'2026-01-01'}]},'/api/admin/sales/orders':{total:0,has_more:false,metrics:{total:0,paid:0,pending:0,cancelled:0},rows:[]},'/api/admin/promos':{total:0,has_more:false,metrics:{total:0,active:0,redemptions:0,generated_sales:0},promos:[]},'/api/admin/studio/waitlist':{total:1,has_more:false,metrics:{total:1,active:1,withdrawn:0},rows:[{name:'Test learner',email:'fixture@example.invalid',purpose:'newsletter',consent_at:'2026-01-01',status:'active'}]},'/api/admin/mentorship-queue':{count:0,has_more:false,totals:{awaiting_payment:0,paid:0,answered:0},requests:[]}};
   return Object.hasOwn(data,path)?route.fulfill({json:data[path]}):route.fulfill({status:503,json:{error:'Unavailable in isolated shell fixture'}});
  });
 }
@@ -121,4 +121,21 @@ test('Mobile First filter changes require Apply and can be reset or dismissed',a
   expect(geom.header).toBeCloseTo(56,0);expect(geom.scroll).toBeLessThanOrEqual(geom.width+1);
   await page.screenshot({path:info.outputPath('445-1290-payments-'+width+'.png'),fullPage:true,animations:'disabled'});
  }
+});
+
+test('Single program opens lesson catalog directly and exposes program settings without selecting a course',async({page},info)=>{
+ const courses=[{id:1,slug:'legwork-lab',title:'Legwork Lab',description:'',active:1,price:16000,guru_price:22000}];
+ await fixture(page,{courses});await page.setViewportSize({width:390,height:844});
+ await page.goto('/#/admin/content');
+ await expect(page.locator('#studio-school')).toBeVisible();
+ await expect(page.locator('#adminLessonCourse')).toBeHidden();
+ await page.locator('[data-studio-add-lesson]').click();
+ const dialog=page.locator('#quickLessonDialog');
+ await expect(dialog).toBeVisible();await expect(dialog.locator('[name=course_id]')).toHaveValue('1');await expect(dialog.locator('[name=course_id]')).toBeHidden();
+ await dialog.locator('[data-cancel-quick-lesson]').click();
+ await page.locator('#studio-school [data-studio-view="courses"]').click();
+ await expect(page.locator('#admin-course-detail-1 form[data-course-edit]')).toBeVisible();
+ await expect(page.locator('#admin-course-detail-1 > summary')).toBeHidden();
+ await expect(page.locator('[data-studio-add-course]')).toBeHidden();
+ await page.screenshot({path:info.outputPath('program-settings-390.png'),fullPage:true,animations:'disabled'});
 });
