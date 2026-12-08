@@ -1149,7 +1149,7 @@ function editorSnapshot(form,defaults=false){
 function editorDirty(form){return JSON.stringify(editorSnapshot(form))!==JSON.stringify(editorBaselines.get(form)||editorSnapshot(form,true))}
 function dirtyAdminEditors(root=$('#adminMount')){
  if(!root)return [];
- return [...[...root.querySelectorAll(guardedEditorSelector)].filter(editorDirty),...[...root.querySelectorAll('.admin-lesson-content')].filter(panel=>panel._hasUnsavedLessonContent?.()),...[...root.querySelectorAll('[data-student-directory]')].filter(panel=>panel._hasUnsavedStudentNote?.())];
+ return [...[...root.querySelectorAll(guardedEditorSelector)].filter(editorDirty),...[...root.querySelectorAll('.admin-lesson-content')].filter(panel=>panel._hasUnsavedLessonContent?.()),...[...root.querySelectorAll('[data-student-directory]')].filter(panel=>panel._hasUnsavedStudentNote?.()),...[...root.querySelectorAll('#adminMentorshipQueue')].filter(panel=>panel._hasUnsavedMentorship?.())];
 }
 function updateEditorDirty(form){
  if(!form?.matches(guardedEditorSelector))return;
@@ -1390,6 +1390,7 @@ function organizeAdminStudio(root,defaultGroup='overview'){
  const validGroups=new Set(groups.map(([key])=>key));
  const activate=(key,{focus=false,scroll=false,route=true}={})=>{
   if(!validGroups.has(key))return;
+  if(key!=='mentorship'&&root.querySelector('#adminMentorshipQueue')?._hasUnsavedMentorship?.()&&!askConfirmation(t('Leave unsaved feedback?','¿Salir sin guardar los comentarios?')))return;
   const directory=root.querySelector('[data-student-directory]');
   if(key!=='students'&&directory?.querySelector('dialog[open]')&&!directory._closeStudent?.()){if(studioRoute(location.hash)!=='students')history.pushState(history.state,'','/#/admin/students');return}
 
@@ -1575,7 +1576,7 @@ async function renderAdminPanel(mount,user){try{const a=await api('/admin/overvi
   // Translate only newly appended panels; never detach an active editor while the rest loads.
   let editorGroup=panelGroup;
   for(const node of [...mount.children])if(!node.matches('.admin-studio-index,.admin-studio-group,.studio-topbar,.studio-initial,#studioRefreshDeferred')){
-   if(name==='Course and lesson editors'){if(node.id==='adminCourseEditor')editorGroup='courses';if(node.id==='adminLessonEditor')editorGroup='school';if(node.id==='studioHomeworkHeading')editorGroup='feedback';if(node.matches('h3')&&/WAITLIST/i.test(node.textContent))editorGroup='waitlist';node.dataset.studioGroup=editorGroup}
+   if(name==='Course and lesson editors'){if(node.id==='adminCourseEditor')editorGroup='courses';if(node.id==='adminLessonEditor')editorGroup='school';if(node.id==='studioHomeworkHeading')editorGroup='homework';if(node.matches('h3')&&/WAITLIST/i.test(node.textContent))editorGroup='waitlist';node.dataset.studioGroup=editorGroup}
    else node.dataset.studioGroup=panelGroup;
    if(name==='Payment cases'&&node.matches('.admin-school-tools'))node.dataset.studioAttention='payment_cases';translatePage(node,state.lang)
   }
