@@ -2,7 +2,7 @@
  * Student lesson workspace: two-column desktop player, collapsible mobile syllabus.
  * Lesson metadata and individual playback grants are issued by separate authorized APIs.
  */
-import {mountPracticeTools} from './practice-tools.js?v=7';
+import {mountPracticeTools} from './practice-tools.js?v=8';
 import {mountPracticeMode} from './practice-mode.js?v=2';
 const htmlEscape=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const el=(tag,attrs,children)=>{
@@ -75,7 +75,7 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,isCurrent=
  '<p class="eyebrow">'+htmlEscape(course.title)+' · '+(index+1)+' / '+lessons.length+'</p>'+
  '<div class="study-mobile-progress"><span data-study-progress-label>'+done+' / '+accessible.length+' '+label('lessons completed','clases completadas')+'</span><div class="progress-bar" role="progressbar" aria-label="'+label('Course progress','Progreso del curso')+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+percent+'"><i style="width:'+percent+'%"></i></div></div>'+
  '<h1 class="study-title">'+htmlEscape(l.title)+'</h1><div class="study-meta">'+metadata+'<span class="study-current-state'+(l.completed?' is-complete':'')+'">'+(l.completed?label('✓ Completed','✓ Completada'):label('To complete','Por completar'))+'</span></div>'+
- '<div class="study-practice-tools"><button type="button" class="btn btn-outline btn-small" id="studyRepeat" aria-pressed="'+Boolean(practice?.has('review',Number(l.id)))+'">'+(practice?.has('review',Number(l.id))?label('✓ Marked for repeat','✓ Marcada para repasar'):label('↻ Repeat later','↻ Repasar después'))+'</button><small>'+label('Your repeat list is saved on this device.','Tu lista de repaso se guarda en este dispositivo.')+'</small></div>'+
+ '<div class="study-practice-actions"><div class="study-practice-tools"><button type="button" class="btn btn-outline btn-small" id="studyRepeat" aria-pressed="'+Boolean(practice?.has('review',Number(l.id)))+'">'+(practice?.has('review',Number(l.id))?label('✓ Marked for repeat','✓ Marcada para repasar'):label('↻ Repeat later','↻ Repasar después'))+'</button><small>'+label('Your repeat list is saved on this device.','Tu lista de repaso se guarda en este dispositivo.')+'</small></div></div>'+
  intro+prep+main+tasks+
 '<section class="study-materials"><p class="eyebrow">'+(spanish?'MATERIALES':'STUDY MATERIALS')+'</p><h2>'+(spanish?'Guías de esta clase':'Lesson PDF notes')+'</h2>'+
  '<div class="study-material-state" aria-live="polite" aria-busy="true"><p class="description">'+label('Loading study notes…','Cargando guías…')+'</p></div>'+ 
@@ -145,7 +145,7 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,isCurrent=
   jump.append(controls);study.querySelector('.study-meta')?.after(jump);
  }
  const screen=document.querySelector('.study-content');
- const toolkit=document.createElement('div');toolkit.className='study-toolkit-mount';screen?.querySelector('.study-practice-tools')?.after(toolkit);
+ const toolkit=document.createElement('div');toolkit.className='study-toolkit-mount';screen?.querySelector('.study-practice-actions')?.after(toolkit);
  const releasePractice=mountPracticeTools(toolkit,{label,practice,lessonId:Number(l.id)});
  const releasePracticeMode=mountPracticeMode(screen,{label,toolkit});
  const playButton=(title)=>el('button',{type:'button',className:'study-play-button','aria-label':label('Play ','Reproducir ')+title},[el('span',{'aria-hidden':'true',text:'▶'}),el('span',{text:label('Play video','Reproducir vídeo')})]);

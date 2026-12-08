@@ -141,3 +141,7 @@ P01–P06 final audit green, including homework and security integration. P07 CI
 - Free lesson login and registration name the selected class and state that no payment is required. Password reset has independent reveal controls, a back-to-login link and clears stale errors on edit. No new entitlements, pricing, payment or email features. Full acceptance remains subject to CI and deployed checks.
 
 - Follow-up to C03/C09: comparison table shows current catalog prices alongside existing features; the pricing introduction explains the common library and Guru difference, and both purchase choices specify their actual plan. The prior branch run (47917136256) failed four old browser assertions expecting the former watch label and focus; updated these to verify the new guest sign-in label and primary purchase focus. Added a comparison regression test. Full verification remains pending.
+
+### Owner requested visual polish (8 December)
+
+- Reduce classroom header height, group practice controls, explain and distinguish during/after practice tools. Keep existing timer, repeat, rhythm and notes behavior. Profile separates personal information, password, sessions and privacy. Admin Studio uses clearer section hierarchy and compact navigation. Replace account View all text visually with a red diagonal arrow, retaining the accessible text. Omit the repeated Svitlana Yurchak byline on lesson cards. Rename only the default seeded admin to Sveta, preserving any custom name. Full browser checks and production deployment still required.

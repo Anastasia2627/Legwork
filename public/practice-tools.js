@@ -40,12 +40,12 @@ export function mountPracticeTools(root,{label,practice,lessonId}){
  if(!root)return ()=>{};
  const clock=practiceClock();let reps=0,interval=null,disposed=false;
  const details=node('details',{class:'practice-toolbox'});
- details.append(node('summary',{},label('Practice toolkit','Herramientas de práctica')));
+ const summary=node('summary',{class:'practice-toolbox-summary'});const heading=node('span',{class:'practice-toolbox-heading'},label('Practice toolkit','Herramientas de práctica'));const hint=node('small',{},label('Timer · reps · rhythm · notes','Temporizador · repeticiones · ritmo · notas'));summary.append(heading,hint);details.append(summary);
  const inner=node('div',{class:'practice-toolbox-inner'});
  const desc=node('p',{class:'description'},label('Use a short timer, count your repetitions and keep personal notes. Nothing is submitted to your teacher.','Usa un temporizador, cuenta repeticiones y guarda notas personales. No se envía nada a tu profesora.'));
  const grid=node('div',{class:'practice-toolbox-grid'});
  const timer=node('section',{class:'practice-tool-panel','aria-label':label('Practice timer','Temporizador')});
- timer.append(node('h3',{},label('Practice timer','Temporizador')));
+ timer.append(node('h3',{},label('Practice timer','Temporizador')),node('p',{class:'practice-tool-hint'},label('Set a duration, then start. A 3-second countdown gives you time to get ready.','Elige la duración y empieza. Una cuenta de 3 segundos te permite prepararte.')));
  const duration=node('select',{class:'field','aria-label':label('Practice duration','Duración de práctica')});
  for(const seconds of [30,60,120,180]){const option=node('option',{value:seconds},seconds<60?seconds+' s':seconds/60+' min');if(seconds===60)option.selected=true;duration.append(option)}
  const time=node('output',{class:'practice-time',role:'timer','aria-live':'off','aria-label':label('Remaining time','Tiempo restante')},'01:00');
@@ -55,7 +55,7 @@ export function mountPracticeTools(root,{label,practice,lessonId}){
  const reset=node('button',{type:'button',class:'btn btn-outline btn-small'},label('Reset','Reiniciar'));
  row.append(start,reset);timer.append(duration,time,status,row);
  const counter=node('section',{class:'practice-tool-panel','aria-label':label('Repetition counter','Contador de repeticiones')});
- counter.append(node('h3',{},label('Repetitions','Repeticiones')));
+ counter.append(node('h3',{},label('Repetitions','Repeticiones')),node('p',{class:'practice-tool-hint'},label('Tap +1 after each repetition. Use − to correct the count.','Pulsa +1 después de cada repetición. Usa − para corregir el recuento.')));
  const count=node('output',{class:'practice-time','data-practice-count':'1','aria-live':'polite'},'0');
  const countRow=node('div',{class:'practice-tool-row'});
  const minus=node('button',{type:'button',class:'btn btn-outline btn-small','aria-label':label('Remove one repetition','Quitar una repetición')},'−');
@@ -109,7 +109,7 @@ export function mountPracticeTools(root,{label,practice,lessonId}){
   };choices.append(control);
  }
  self.append(choices,feedback);draw();
- inner.append(desc,grid);const rhythm=mountRhythm(inner,{label});inner.append(self,notePanel);details.append(inner);root.append(details);
+ inner.append(desc,node('h3',{class:'practice-group-label'},label('During practice','Durante la práctica')),grid);const rhythm=mountRhythm(inner,{label});inner.append(node('h3',{class:'practice-group-label'},label('After practice','Después de la práctica')),self,notePanel);details.append(inner);root.append(details);
  let lastPhase='';
  const update=()=>{
   if(disposed)return;
