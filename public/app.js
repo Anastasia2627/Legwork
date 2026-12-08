@@ -1203,7 +1203,7 @@ function editorSnapshot(form,defaults=false){
 function editorDirty(form){return JSON.stringify(editorSnapshot(form))!==JSON.stringify(editorBaselines.get(form)||editorSnapshot(form,true))}
 function dirtyAdminEditors(root=$('#adminMount')){
  if(!root)return [];
- return [...[...root.querySelectorAll(guardedEditorSelector)].filter(editorDirty),...[...root.querySelectorAll('.admin-lesson-content')].filter(panel=>panel._hasUnsavedLessonContent?.()),...[...root.querySelectorAll('[data-student-directory]')].filter(panel=>panel._hasUnsavedStudentNote?.()),...[...root.querySelectorAll('#adminMentorshipQueue')].filter(panel=>panel._hasUnsavedMentorship?.()),...[...root.querySelectorAll('#studioHomeworkHeading')].filter(panel=>panel._hasUnsavedHomework?.()),...[...root.querySelectorAll('[data-website-panel="faq"],[data-website-panel="legal"]')].filter(panel=>panel._hasUnsavedDocument?.())];
+ return [...[...root.querySelectorAll(guardedEditorSelector)].filter(editorDirty),...[...root.querySelectorAll('.admin-lesson-content')].filter(panel=>panel._hasUnsavedLessonContent?.()),...[...root.querySelectorAll('.admin-study-files[data-material-busy]')],...[...root.querySelectorAll('[data-student-directory]')].filter(panel=>panel._hasUnsavedStudentNote?.()),...[...root.querySelectorAll('#adminMentorshipQueue')].filter(panel=>panel._hasUnsavedMentorship?.()),...[...root.querySelectorAll('#studioHomeworkHeading')].filter(panel=>panel._hasUnsavedHomework?.()),...[...root.querySelectorAll('[data-website-panel="faq"],[data-website-panel="legal"]')].filter(panel=>panel._hasUnsavedDocument?.())];
 }
 function updateEditorDirty(form){
  if(!form?.matches(guardedEditorSelector))return;
@@ -2746,7 +2746,7 @@ if(target.id==='shopFilterShade'){e.preventDefault();document.querySelector('#sh
   const id=Number(button.dataset.publishLesson);
   try{
    const prepared=await reviewPublication('lesson',id,button);if(!prepared)return;
-   prepared.approve.addEventListener('click',async()=>{if(prepared.approve.disabled)return;if(prepared.form&&editorDirty(prepared.form)){notice(t('Save changes and review again.','Guarda cambios y revisa de nuevo.'));return}prepared.approve.disabled=true;
+   prepared.approve.addEventListener('click',async()=>{if(prepared.approve.disabled)return;if((prepared.form&&editorDirty(prepared.form))||dirtyAdminEditors(button.closest('.admin-edit-lesson')).length){notice(t('Save changes and review again.','Guarda cambios y revisa de nuevo.'));return}prepared.approve.disabled=true;
     try{const context=captureAdminEditorContext(prepared.form);const result=await api('/admin/lessons/'+id+'/publish','POST',{confirm:true,expected_revision:prepared.review.revision});state.lessons=(await api('/lessons')).lessons;await refreshAdminEditor(context);notice(result.course_active===1?t('Lesson published','Clase publicada'):t('Lesson approved; course still a draft','Clase aprobada; curso aún en borrador'))}
     catch(error){notice(error.message,'error')}finally{prepared.approve.disabled=false}
    });
