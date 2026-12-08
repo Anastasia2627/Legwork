@@ -20,7 +20,7 @@ export function chooseImportBatch(entries){
  }
  return selected.map(entry=>entry.index);
 }
-export function mountLessonContentEditor(root,lessons,{api,notice,lang,courses=[],onSaved=()=>{}}){
+export function mountLessonContentEditor(root,lessons,{api,notice,lang,courses=[],onSaved=()=>{},lessonId=null}){
  const t=(en,es)=>lang==='es'?es:en;
  const heading=el('h3',{text:t('LESSON CONTENT','CONTENIDO DE LA CLASE')});
  const description=el('p',{className:'description',text:t('Build the private lesson in sections. Paid video links are never included in the public catalog.','Organiza la clase privada por secciones. Los enlaces de pago no aparecen en el catálogo público.')});
@@ -28,7 +28,9 @@ export function mountLessonContentEditor(root,lessons,{api,notice,lang,courses=[
  for(const lesson of lessons)select.append(el('option',{value:lesson.id,text:lesson.title+' · #'+lesson.id+(lesson.published===0?' · '+t('Draft','Borrador'):'')}));
  const status=el('p',{className:'description',role:'status'});
  const body=el('div',{className:'lesson-content-editor-body'});
- root.append(heading,description,el('label',{text:t('Select lesson','Seleccionar clase')},[select]),status,body);
+ const selectorLabel=el('label',{text:t('Select lesson','Seleccionar clase')},[select]);
+ if(lessonId!==null){select.value=String(lessonId);selectorLabel.hidden=true;heading.hidden=true;description.hidden=true;}
+ root.append(heading,description,selectorLabel,status,body);
  if(!lessons.length){select.disabled=true;status.textContent=t('Create a lesson first.','Crea una clase primero.');return}
  let active=Number(select.value),request=0,dirty=false,saving=false,loadedRevision=null,imported=[];
  // Independent public teaser editor: no private lesson URL is copied into it.
@@ -67,7 +69,7 @@ export function mountLessonContentEditor(root,lessons,{api,notice,lang,courses=[
  const matchInfo=el('p',{className:'description',role:'status'});
  const importProgress=el('p',{className:'description',role:'status'});
  const matchButton=el('button',{type:'button',className:'btn btn-outline btn-small',text:t('Select matching lesson','Seleccionar clase coincidente')});
- matchButton.disabled=true;
+ matchButton.disabled=true;if(lessonId!==null)matchButton.hidden=true;
  const savedSources=new Map();
  let pendingSource=null,batchSaving=false,fileRequest=0;
  // Integrate private content and teaser changes into the studio-wide leave guard.
@@ -287,6 +289,7 @@ export function mountLessonContentEditor(root,lessons,{api,notice,lang,courses=[
   catch(error){if(current!==request||!root.isConnected)return;status.textContent=error.message+' ';const retry=el('button',{type:'button',className:'btn btn-outline btn-small',text:t('Retry lesson loading','Reintentar carga de la clase')});retry.onclick=()=>{if(saving||previewSaving||batchSaving)return;if(previewDirty&&!window.confirm(t('Discard unsaved teaser changes?','¿Descartar cambios del avance sin guardar?')))return;load(id)};status.append(retry)}
  };
  select.addEventListener('change',()=>{
+  if(lessonId!==null){select.value=String(active);return;}
   if(saving||previewSaving||batchSaving){select.value=String(active);return}if((dirty||previewDirty)&&!window.confirm(t('Discard unsaved lesson changes?','¿Descartar cambios sin guardar?'))){select.value=String(active);return}
   load(Number(select.value));
  });
