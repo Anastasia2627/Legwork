@@ -1,6 +1,6 @@
 // Device-local UI preferences, never entitlements or proof of completion.
 import {practiceActivity} from './practice-activity.js?v=1';
-import {practiceCollections} from './practice-collections.js?v=1';
+import {practiceCollections} from './practice-collections.js?v=2';
 const validId=id=>Number.isSafeInteger(id)&&id>0;
 export function practiceLibrary(userId,storage){
  const key='legwork_practice_v1_'+(validId(userId)?userId:'guest');

@@ -27,7 +27,7 @@ Railway and local Docker remain alternative environments, not steps required for
 - **Media:** staff can replace public HTTPS URLs in Admin Studio → Public Media Library. Provide owner-approved hero footage, five story photos, approved photo/video galleries and reviews, lesson covers and public teasers. Private video binaries, malware scanning and protected uploads are not supplied.
 - **Course and mentorship data:** publish real lesson recordings, prices, copy, delivery times and approved testimonials. Admin Studio has unpublished Basic/Deep price-and-turnaround forms; no real offer price is seeded. Instructor-selected lesson and bundle recommendations use current catalog prices; discounts are not activated. Guru students can submit private small PDF/image homework, and videos stay HTTPS links.
 - **Payments and policy:** decide refunds/chargebacks, tax receipts, commercial terms, privacy/consent, deletion/retention and backups before selling. Automatic refunds are not implemented.
-- **Shop promotions:** the 3+1 and Shopify rules have not been activated because eligibility, pricing, dates and external integration details are not confirmed. Do not advertise an enforceable offer until they are approved.
+- **School promotions:** 3+1 recorded-lesson bundles and internal promo codes use existing server rules. Publish specific offers only after owner approval.
 - **Localization and SEO:** the client has EN/ES common interface strings; translate owner-authored custom content, complete SEO/structured data and audit mobile accessibility.
 - **Deployment:** persistent SQLite and a backup/restore plan are required. Migrating to a distributed database and object storage is separate follow-on work.
 
