@@ -1,4 +1,4 @@
-import {loadYouTubeApi,youtubeEmbedUrl,youtubeErrorKind} from './youtube-player.js?v=1';
+import {loadYouTubeApi,youtubeEmbedUrl,youtubeErrorKind,YOUTUBE_FRAME_SANDBOX} from './youtube-player.js?v=2';
 import {apiErrorMessage} from './error-messages.js?v=20261209-playback';
 import {headerMarkup,headerIcon,schoolBrand} from './workspace-header.js?v=20261209-lucide';
 import {icon,iconElement} from './ui-icons.js?v=20261209-lucide';
@@ -204,7 +204,7 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
    if(!validTtl(result.ttl_ms)){release(result.lease_id);throw Error(label('The video session could not be started. Press Play to try again.','No se pudo iniciar la sesión de vídeo. Pulsa Reproducir para intentarlo de nuevo.'))}
    if(disposed||controller.signal.aborted||document.hidden||!screen.isConnected||Date.now()-started.wall>=result.ttl_ms||performance.now()-started.mono>=result.ttl_ms){release(result.lease_id);return}
    reset(false); // The server atomically replaced the same-tab lease.
-   const frame=el('iframe',{src:youtubeEmbedUrl(result.video_id,location.origin),title:title+' · Legwork',loading:'eager',referrerpolicy:'strict-origin-when-cross-origin',allow:'accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen',allowfullscreen:'true'});
+   const frame=el('iframe',{src:youtubeEmbedUrl(result.video_id,location.origin),sandbox:YOUTUBE_FRAME_SANDBOX,title:title+' · Legwork',loading:'eager',referrerpolicy:'strict-origin-when-cross-origin',allow:'accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen',allowfullscreen:'true'});
    // The playback ID and lease remain internal; the native player handles normal controls.
    const status=el('div',{className:'study-player-status',role:'status',text:label('Loading video player…','Cargando reproductor…')});
    const connection=el('p',{className:'study-player-status study-connection-status',role:'status',hidden:''});
