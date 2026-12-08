@@ -21,6 +21,7 @@ import {registerPlaybackProtection} from './lib/playback-protection.js';
 import {registerSchoolManagement} from './lib/school-management.js';
 import {registerStudioSales} from './lib/studio-sales.js';
 import {registerStudioMarketing} from './lib/studio-marketing.js';
+import {studioFeatureFlags,pausedStudioFeature} from './lib/studio-feature-flags.js';
 import {initDiscounts,registerDiscountRoutes,quoteDiscount,reserveDiscount} from './lib/discounts.js';
 import {initReferrals,referralSource,recordReferral,registerReferralRoutes} from './lib/referrals.js';
 import {initGuruTerms,currentGuruDays,snapshotGuruOrder,grantGuruTerms,guruExpired,registerGuruTermsRoutes} from './lib/guru-terms.js';
@@ -143,8 +144,10 @@ registerPaymentWebhook(app,db,()=>mail);
 
 const cookie=(t,maxAge=604800)=>'legwork_session='+t+'; Path=/; HttpOnly; SameSite=Lax; Max-Age='+maxAge+(prod?'; Secure':'');
 initStaff(db);
-const current=req=>{const token=sessionToken(req.headers.cookie);const user=token?db.prepare('SELECT u.id,u.email,u.name,u.instagram,u.role FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?').get(tokenHash(token),Date.now()):null;return user?{...user,staff:staffAssignment(db,user.id),staff_mfa:user.role==='student'&&staffMfaActive(db,user.id)}:null};
+const featureFlags=studioFeatureFlags(process.env);
+const current=req=>{const token=sessionToken(req.headers.cookie);const user=token?db.prepare('SELECT u.id,u.email,u.name,u.instagram,u.role FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?').get(tokenHash(token),Date.now()):null;return user?{...user,staff:featureFlags.staff?staffAssignment(db,user.id):null,staff_mfa:featureFlags.staff&&user.role==='student'&&staffMfaActive(db,user.id)}:null};
 const auth=(req,res,next)=>{req.user=current(req);return req.user?next():res.status(401).json({error:'Please log in'})};const admin=(req,res,next)=>req.user.role==='admin'?next():res.status(403).json({error:'Forbidden'});
+app.use((req,res,next)=>{const feature=pausedStudioFeature(req.path,featureFlags);if(!feature)return next();return auth(req,res,()=>{if(req.path.startsWith('/api/admin/')&&req.user.role!=='admin')return res.status(403).json({error:'Forbidden'});res.setHeader('Cache-Control','private, no-store');return res.status(409).json({error:'Feature is paused'});});});
 const staffSelf=(req,res,next)=>req.user.role==='student'&&(staffAssignment(db,req.user.id)||staffMfaActive(db,req.user.id))?next():res.status(403).json({error:'No staff security access'});
 const mfa=registerAdminMfa(app,db,{auth,admin,staffSelf,verifyPassword,tokenHash});
 const mail=createMailService(app,db,{auth,hashPassword,cleanText});
@@ -164,20 +167,20 @@ const login=(u,res)=>{
  })();
  res.setHeader('Set-Cookie',cookie(token,ttlSeconds));
  res.setHeader('Cache-Control','private, no-store');
- res.json({user:{id:u.id,name:u.name,email:u.email,role:u.role,staff:staffAssignment(db,u.id),staff_mfa:u.role==='student'&&staffMfaActive(db,u.id)}});
+ res.json({user:{id:u.id,name:u.name,email:u.email,role:u.role,staff:featureFlags.staff?staffAssignment(db,u.id):null,staff_mfa:featureFlags.staff&&u.role==='student'&&staffMfaActive(db,u.id)}});
 };
-app.get('/api/me',(req,res)=>res.json({user:current(req)||null}));
+app.get('/api/me',(req,res)=>res.json({user:current(req)||null,features:featureFlags}));
 app.post('/api/auth/register',(req,res)=>{
  if(prod&&!mail.registrationOpen)return res.status(503).json({error:'New account registration is temporarily unavailable. Please try again later.'});
  const body=req.body||{},name=typeof body.name==='string'?body.name.trim():'',email=typeof body.email==='string'?body.email.trim().toLowerCase():'',password=body.password;
  if(!name||name.length>80||email.length>254||!emailPattern.test(email)||typeof password!=='string'||password.length<12||password.length>128)return res.status(400).json({error:'Name, valid email and 12–128 character password required'});
  let user,invitation;
- try{invitation=referralSource(db,body.referral_code)}catch(e){return res.status(400).json({error:e.message})}
+ try{invitation=featureFlags.referrals?referralSource(db,body.referral_code):null}catch(e){return res.status(400).json({error:e.message})}
  try{
   user=db.transaction(()=>{
    const result=db.prepare('INSERT INTO users(email,name,password_hash,registered_at) VALUES(?,?,?,?)').run(email,name,hashPassword(password),Date.now());
    const created={id:Number(result.lastInsertRowid),email,name,role:'student'};
-   recordReferral(db,created.id,invitation);
+   if(featureFlags.referrals)recordReferral(db,created.id,invitation);
    mail.signup(created,true,body.language);
    return created;
   })();
