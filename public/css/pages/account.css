@@ -55,7 +55,7 @@ body.is-student-workspace #app{max-width:none;width:100%;padding:0;margin:0}
 
 
 /* Dashboard stays a learning workspace rather than a tiled marketing page. */
-.cabinet-nav{display:flex;flex-direction:column;align-items:stretch;gap:5px}
+.cabinet-nav{display:flex;flex-direction:column;align-items:stretch;gap:5px}.cabinet-primary-nav,.cabinet-extra-nav{display:flex;flex-direction:column;gap:5px}.cabinet-extra-nav{margin-top:12px;padding-top:12px;border-top:1px solid var(--border)}
 
 .cabinet-nav button.active{border-left:0;background:var(--brand-soft)}
 .cabinet-main{width:100%}
@@ -74,7 +74,7 @@ body.is-student-workspace #app{max-width:none;width:100%;padding:0;margin:0}
 .account-continue{border-radius:4px;min-height:205px;padding:clamp(22px,3vw,36px)}
 .account-continue h3{font-size:clamp(19px,2.1vw,28px);letter-spacing:-.03em}
 .account-continue-art{background:#3c3438}
-@media(max-width:850px){.cabinet-nav{flex-direction:row;border-right:0;border-bottom:1px solid var(--border)}.cabinet-nav button.active{border-left:0;border-bottom:3px solid var(--red)}.account-continue{grid-template-columns:110px minmax(0,1fr)}}
+@media(max-width:850px){.cabinet-nav{display:block;border-right:0;border-bottom:1px solid var(--border);padding:4px 12px;overflow:visible}.cabinet-extra-nav{margin:0;padding:0;border:0;flex-direction:row;gap:4px;overflow-x:auto;scrollbar-width:none;max-width:100%;overscroll-behavior-inline:contain}.cabinet-extra-nav button{flex:none;min-height:40px;white-space:nowrap}.cabinet-primary-nav{position:fixed;z-index:30;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;padding:4px 6px calc(4px + env(safe-area-inset-bottom,0px));background:#fff;border-top:1px solid var(--border)}.cabinet-primary-nav button{min-width:0;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:5px 1px;text-align:center;font-size:10px;line-height:1.2;white-space:normal}.cabinet-primary-nav button span{max-width:100%;overflow-wrap:anywhere}.cabinet-primary-nav button.active{background:var(--brand-soft);color:var(--brand-primary);border:0}.cabinet-main{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}.account-continue{grid-template-columns:110px minmax(0,1fr)}}
 @media(max-width:550px){
  .account-continue{grid-template-columns:1fr}
  .account-continue .btn{grid-column:1;width:100%}

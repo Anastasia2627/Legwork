@@ -9,7 +9,7 @@ body.cart-open,body.shop-filters-open{overflow:hidden;overscroll-behavior:none}
 }
 @media(max-width:850px){
  .cabinet{grid-template-columns:minmax(0,1fr)}
- .cabinet-nav{min-width:0;max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:thin}
+ .cabinet-nav{min-width:0;max-width:100%;overflow:visible}
  .cabinet-nav button{flex:none;min-height:40px}
  .cabinet-main,#adminMount{min-width:0;max-width:100%}
  #adminMount .form,#adminMount .form>*{min-width:0;max-width:100%}
@@ -106,7 +106,7 @@ body.cart-open,body.shop-filters-open{overflow:hidden;overscroll-behavior:none}
 }
 
 /* Motor accessibility: larger hit areas without changing the approved visual identity. */
-#toast{pointer-events:none}
+#toast{pointer-events:auto}
 form[aria-busy="true"] button:disabled,button[aria-busy="true"]{cursor:progress}
 :where(button,.btn,summary){touch-action:manipulation}
 @media (pointer:coarse), (max-width:760px){

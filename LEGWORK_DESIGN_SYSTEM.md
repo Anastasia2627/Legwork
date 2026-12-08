@@ -18,3 +18,5 @@ Check canonical token ownership, desktop/mobile 360/768/1440, focus, reduced mot
 
 ## Stage 24 polish
 Studio uses compact named icon controls for pagination, header and page actions. Shared SVG paths are vendored from Lucide with the original license. Catalog reporting uses stored USD minor units; provider reconciliation retains actual settlement currency, amounts and signatures. Settings categories group existing controls; do not invent school configuration or claim production readiness.
+
+Mobile account navigation: Overview, My library, Achievements and Profile are anchored at the bottom. Homework, mentorship, purchases and permitted owner tools remain accessible in the compact contextual row. Payment handoff and certificate decisions use modal confirmation; the native unsaved-edit guard remains until all synchronous navigation consumers are migrated together.

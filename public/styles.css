@@ -78,3 +78,6 @@
 @media(max-width:690px){.cms-form{max-width:100%}}
 
 .ui-confirm-dialog{border:1px solid #E5E5E8;border-radius:10px;background:white;color:#202124;width:min(420px,calc(100% - 32px));padding:20px;box-shadow:0 12px 50px #0002;font:400 14px/1.5 var(--font-body)}.ui-confirm-dialog::backdrop{background:#20212455}.ui-confirm-dialog header,.ui-confirm-dialog footer{display:flex;align-items:center;gap:8px}.ui-confirm-dialog header{justify-content:space-between}.ui-confirm-dialog h2{font:700 20px/1.3 var(--font-body);margin:0;text-transform:none}.ui-confirm-dialog p{margin:16px 0 20px}.ui-confirm-dialog footer{justify-content:flex-end}.ui-confirm-dialog .btn{min-height:38px;padding:8px 12px;border-radius:7px;font:600 13px var(--font-body)}
+
+@media(max-width:850px){body.is-student-workspace .toast{bottom:calc(76px + env(safe-area-inset-bottom,0px))}}
+@media(prefers-reduced-motion:reduce){.studio-icon-button,.cabinet-nav button,.ui-confirm-dialog,.toast{transition:none;animation:none}}

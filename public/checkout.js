@@ -3,19 +3,20 @@
  * User return is informative; ONLY the signed webhook grants purchased content.
  */
 const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c]));
-export async function beginCheckout(orderIds,{api,isCurrent=()=>true}){
+export async function beginCheckout(orderIds,{api,isCurrent=()=>true,confirmAction}){
  const result=await api('/payments/checkout','POST',{order_ids:orderIds,language:document.documentElement.lang});
- return isCurrent()&&submitHostedPayment(result);
+ return isCurrent()&&await submitHostedPayment(result,{isCurrent,confirmAction});
 }
-export async function resumeCheckout(attemptId,{api,isCurrent=()=>true}){
+export async function resumeCheckout(attemptId,{api,isCurrent=()=>true,confirmAction}){
  const result=await api('/payments/continue','POST',{attempt_id:attemptId,language:document.documentElement.lang});
- return isCurrent()&&submitHostedPayment(result);
+ return isCurrent()&&await submitHostedPayment(result,{isCurrent,confirmAction});
 }
-function submitHostedPayment(result){
+async function submitHostedPayment(result,{isCurrent,confirmAction}){
  if(result?.url!=='https://secure.wayforpay.com/pay'||!result.fields||typeof result.fields!=='object'||Array.isArray(result.fields)||result.provider!=='WayForPay'||!Number.isSafeInteger(result.price?.uah_kopecks)||result.price.uah_kopecks<100||result.price.currency!=='UAH'||!/^\d+\.\d{2}$/.test(result.price.rate_uah_per_usd||''))throw Error('Payment gateway response is invalid');
  const amount=(result.price.uah_kopecks/100).toFixed(2);
  const rate=result.price.rate_uah_per_usd;
- if(!window.confirm(document.documentElement.lang==='es'?'Pago seguro con WayForPay: '+amount+' UAH al tipo de cambio de la tienda '+rate+' UAH por USD. ¿Continuar al pago?':'Secure WayForPay checkout: '+amount+' UAH at store rate '+rate+' UAH per USD. Continue to payment?'))return false;
+ const message=document.documentElement.lang==='es'?'Pago seguro con WayForPay: '+amount+' UAH al tipo de cambio de la tienda '+rate+' UAH por USD. ¿Continuar al pago?':document.documentElement.lang==='uk'?'Безпечна оплата WayForPay: '+amount+' UAH за курсом магазину '+rate+' UAH за USD. Продовжити оплату?':'Secure WayForPay checkout: '+amount+' UAH at store rate '+rate+' UAH per USD. Continue to payment?';
+ if(typeof confirmAction!=='function'||!await confirmAction(message)||!isCurrent())return false;
  const form=document.createElement('form');form.method='POST';form.action=result.url;form.acceptCharset='UTF-8';form.style.display='none';
  for(const [name,value] of Object.entries(result.fields)){
   for(const item of Array.isArray(value)?value:[value]){
