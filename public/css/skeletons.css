@@ -53,5 +53,6 @@
  .sk-layout-lessons .sk-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
  .sk-layout-lessons .sk-tile:nth-child(n+5){display:none}
 }
+.sk-library-desktop{display:grid;gap:20px}
 .sk-library-mobile{display:none}
 @media(max-width:850px){.sk-library-mobile{display:grid;gap:16px}.sk-library-desktop{display:none}}
