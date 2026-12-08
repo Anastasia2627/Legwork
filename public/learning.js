@@ -1,3 +1,4 @@
+import {loadYouTubeApi,youtubeEmbedUrl,youtubeErrorKind} from './youtube-player.js?v=1';
 import {apiErrorMessage} from './error-messages.js?v=1';
 import {headerMarkup,headerIcon,schoolBrand} from './workspace-header.js?v=20261209-lucide';
 import {icon,iconElement} from './ui-icons.js?v=20261209-lucide';
@@ -186,7 +187,7 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
  const reset=(send=true)=>{
   clearTimeout(timer);timer=null;clearInterval(watchdog);watchdog=null;
   const old=current;current=null;
-  if(old){clearTimeout(old.loadTimer);old.controller?.abort();old.host.replaceChildren(old.trigger);old.marker?.remove();old.status?.remove();old.connection?.remove();if(send)release(old.lease)}
+  if(old){clearTimeout(old.loadTimer);old.controller?.abort();try{old.player?.destroy()}catch{}old.host.replaceChildren(old.trigger);old.marker?.remove();old.status?.remove();old.connection?.remove();if(send)release(old.lease)}
  };
  const expire=()=>{if(current&&isExpired(current)){reset();notice(label('Playback expired. Start the video again.','La reproducción ha caducado. Inicia el vídeo de nuevo.'))}};
  const onVisibility=()=>{if(document.hidden){pendingStart?.abort();reset()}else expire()};
@@ -196,26 +197,39 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
  if(screen)screen._releasePlayback=cleanup;
  const start=async(host,clip,title,trigger)=>{
   if(disposed||busy||!screen?.isConnected)return;
-  host.querySelector('[data-playback-error]')?.remove();busy=true;trigger.disabled=true;trigger.setAttribute('aria-busy','true');const controller=new AbortController();pendingStart=controller;const started=stamp();
+  host.querySelector('[data-playback-error]')?.remove();if(host.nextElementSibling?.hasAttribute('data-playback-error'))host.nextElementSibling.remove();busy=true;trigger.disabled=true;trigger.setAttribute('aria-busy','true');const controller=new AbortController();pendingStart=controller;const started=stamp();
   try{
    const result=await timedApi('/learning/'+l.id+'/playback',{clip,client_id:clientId},controller);
    if(!/^[a-f0-9]{32}$/.test(result.lease_id||'')||!/^LGW-[A-F0-9]{20}$/.test(result.watermark||'')||result.provider!=='youtube'||! /^[a-zA-Z0-9_-]{11}$/.test(result.video_id||''))throw Error(label('The video player could not be started. Press Play to try again.','No se pudo iniciar el reproductor. Pulsa Reproducir para intentarlo de nuevo.'));
    if(!validTtl(result.ttl_ms)){release(result.lease_id);throw Error(label('The video session could not be started. Press Play to try again.','No se pudo iniciar la sesión de vídeo. Pulsa Reproducir para intentarlo de nuevo.'))}
    if(disposed||controller.signal.aborted||document.hidden||!screen.isConnected||Date.now()-started.wall>=result.ttl_ms||performance.now()-started.mono>=result.ttl_ms){release(result.lease_id);return}
    reset(false); // The server atomically replaced the same-tab lease.
-   const frame=el('iframe',{src:'https://www.youtube-nocookie.com/embed/'+result.video_id+'?rel=0&playsinline=1&autoplay=1',title:title+' · Legwork',loading:'eager',referrerpolicy:'strict-origin-when-cross-origin',allow:'accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen',allowfullscreen:'true'});
+   const frame=el('iframe',{src:youtubeEmbedUrl(result.video_id,location.origin),title:title+' · Legwork',loading:'eager',referrerpolicy:'strict-origin-when-cross-origin',allow:'accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen',allowfullscreen:'true'});
    const marker=el('div',{className:'study-playback-marker','data-no-action-icon':''},[el('span',{className:'study-watermark',title:label('Private playback','Reproducción privada'),text:result.watermark}),el('button',{type:'button',className:'btn btn-small btn-outline',text:label('Stop video','Detener vídeo')}),el('button',{type:'button',className:'btn btn-small btn-outline',text:label('Reload video','Recargar vídeo')})]);
    marker.querySelector('button').addEventListener('click',()=>{reset();trigger.focus()});
    marker.querySelectorAll('button')[1].addEventListener('click',()=>{reset();start(host,clip,title,trigger)});
    const status=el('p',{className:'study-player-status',role:'status',text:label('Loading video player…','Cargando reproductor…')});
    const connection=el('p',{className:'study-player-status study-connection-status',role:'status',hidden:''});
-   const entry={host,trigger,marker,status,connection,lease:result.lease_id,controller:null,loadTimer:null};
+   const entry={host,trigger,marker,status,connection,lease:result.lease_id,controller:null,loadTimer:null,player:null};
    const loaded=()=>{if(current!==entry)return;clearTimeout(entry.loadTimer);status.hidden=true};
    frame.addEventListener('load',loaded,{once:true});
    frame.addEventListener('error',()=>{if(current!==entry)return;clearTimeout(entry.loadTimer);status.hidden=false;status.textContent=label('The player could not load. Select Reload video to try again.','No se pudo cargar el reproductor. Pulsa Recargar vídeo para volver a intentarlo.')},{once:true});
    current=entry;setDeadline(entry,started,result.ttl_ms);
    host.replaceChildren(frame);host.after(status,connection,marker);
    entry.loadTimer=setTimeout(()=>{if(current!==entry)return;status.hidden=false;status.textContent=label('The player is taking longer than expected. If it stays blank, reload the video.','El reproductor tarda más de lo esperado. Si no aparece, recarga el vídeo.')},15000);
+   // A failed or completed video must not leave a playback lease or an abandoned iframe.
+   // The native YouTube controls, attribution and links remain available.
+   void loadYouTubeApi().then(YT=>{
+    if(current!==entry||disposed||!frame.isConnected)return;
+    entry.player=new YT.Player(frame,{events:{
+     onReady:()=>{if(current===entry){clearTimeout(entry.loadTimer);status.hidden=true}},
+     onStateChange:event=>{if(current!==entry||event.data!==0)return;reset();trigger.focus({preventScroll:true});notice(label('Video finished. Replay or continue with the lesson.','Vídeo terminado. Repite o continúa con la clase.'))},
+     onError:event=>{if(current!==entry)return;const kind=youtubeErrorKind(event.data);
+      const message=kind==='missing'?label('This video is private or has been removed. Contact the school.','Este vídeo es privado o se ha eliminado. Contacta con la escuela.'):kind==='embedding'?label('The video owner has disabled playback on this website. Contact the school.','La propietaria del vídeo ha desactivado la reproducción en este sitio. Contacta con la escuela.'):kind==='configuration'?label('The player configuration could not be verified. Reload the lesson.','No se pudo verificar la configuración del reproductor. Recarga la clase.'):label('Video could not play. Try again.','No se pudo reproducir el vídeo. Inténtalo de nuevo.');
+      reset();host.after(el('p',{'data-playback-error':'',className:'study-player-status',role:'alert',text:message}));notice(message,'error');
+     }
+    }});
+   }).catch(()=>{/* Keep the standard embed usable if the optional API is blocked. */});
    watchdog=setInterval(expire,1000);
    frame.focus({preventScroll:true});
    // Renew the same lease only. Transient failures never extend its local deadline.
@@ -254,7 +268,7 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
     }finally{if(entry.controller===heartbeat)entry.controller=null}
    };
    scheduleHeartbeat(30000);
-  }catch(error){if(!disposed&&!document.hidden&&currentView()&&host.isConnected){const message=error.name==='AbortError'?label('The video did not start in time. Press Play to try again.','El vídeo tardó demasiado. Pulsa Reproducir para intentarlo de nuevo.'):error.message;host.querySelector('[data-playback-error]')?.remove();host.append(el('p',{'data-playback-error':'',className:'study-player-status',role:'alert',text:message}));notice(message,'error')}}
+  }catch(error){if(!disposed&&!document.hidden&&currentView()&&host.isConnected){const message=error.name==='AbortError'?label('The video did not start in time. Press Play to try again.','El vídeo tardó demasiado. Pulsa Reproducir para intentarlo de nuevo.'):error.message;host.querySelector('[data-playback-error]')?.remove();if(host.nextElementSibling?.hasAttribute('data-playback-error'))host.nextElementSibling.remove();host.after(el('p',{'data-playback-error':'',className:'study-player-status',role:'alert',text:message}));notice(message,'error')}}
   finally{if(pendingStart===controller)pendingStart=null;busy=false;trigger.disabled=false;trigger.removeAttribute('aria-busy')}
  };
  const mainHost=document.getElementById('studyVideoHost');
