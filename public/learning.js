@@ -73,7 +73,8 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
  const hasStructured=!!(content.intro||content.homework||content.closing||content.preparation_notes||content.tutorial_notes||preparation.length||tutorials.length||examples.length||introVideos.length||closingVideos.length);
  const intro=content.intro||introVideos.length?section(label('Introduction','Introducción'),paragraph(content.intro)+videoList(introVideos,'introVideos')):'';
  const prep=preparation.length||content.preparation_notes?section(label('Preparing exercises','Ejercicios de preparación'),paragraph(content.preparation_notes)+videoList(preparation,'preparation')):'';
- const main=tutorials.length?section(label('Main tutorial','Tutorial principal'),paragraph(content.tutorial_notes)+videoList(tutorials,'tutorials'),'study-main-tutorial'):'<div id="studyVideoHost" class="study-video-host"></div>';
+ const structuredVideoCount=[introVideos,preparation,tutorials,examples,closingVideos].reduce((n,clips)=>n+clips.length,0);
+ const main=tutorials.length?section(label('Main tutorial','Tutorial principal'),paragraph(content.tutorial_notes)+videoList(tutorials,'tutorials'),'study-main-tutorial'):l.video_available||!structuredVideoCount?'<div id="studyVideoHost" class="study-video-host"></div>':'';
  const tasks=content.homework||examples.length?section(label('Your assignment','Tu tarea'),paragraph(content.homework)+videoList(examples,'examples')):'';
  const finish=content.closing||closingVideos.length?section(label('Before the next lesson','Antes de la próxima clase'),paragraph(content.closing)+videoList(closingVideos,'closingVideos')):'';
  const container='<div class="study-shell'+(showSyllabus?' has-syllabus':' is-single')+'">'+
@@ -252,7 +253,7 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
  const mainHost=document.getElementById('studyVideoHost');
  if(mainHost){
   if(l.video_available){const trigger=playButton(l.title);if(l.thumbnail_available||l.cover_url){const img=el('img',{className:'study-poster',src:l.cover_url||('/api/lessons/'+Number(l.id)+'/thumbnail'),alt:'',decoding:'async'});img.addEventListener('error',()=>img.remove());trigger.prepend(img)}mainHost.append(trigger);trigger.addEventListener('click',()=>start(mainHost,'main',l.title,trigger));}
-  else{mainHost.classList.add('is-unavailable');mainHost.append(el('div',{className:'study-video-empty'},[el('p',{text:label('The instructor has not published this video yet.','La profesora aún no ha publicado este video.')} )]))}
+  else{mainHost.classList.add('is-unavailable');mainHost.append(el('div',{className:'study-video-empty'},[el('p',{text:label('The video is temporarily unavailable.','El vídeo no está disponible temporalmente.')}),el('button',{className:'btn btn-outline btn-small',type:'button',text:label('Try again','Reintentar')})]));mainHost.querySelector('button').onclick=()=>renderStudy(l.id,{api,layout,notice,lang,practice,teacherPortrait,isCurrent});}
  }
  for(const [kind,entries] of Object.entries({introVideos,preparation,tutorials,examples,closingVideos})){
   entries.forEach((video,i)=>{
