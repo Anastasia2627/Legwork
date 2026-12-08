@@ -1,0 +1,40 @@
+/* Shared LEGWORK field treatment. Keep layout, native arrows, checkbox and
+   button styles intact; only field surfaces/feedback override legacy skin. */
+:root{
+ --form-fill:#eaf2fa;
+ --form-fill-hover:#e2edf8;
+ --form-fill-readonly:#f0f4f8;
+ --form-ink:#202d3b;
+ --form-placeholder:#536579;
+ --form-focus:#37618c;
+ --form-error:#a62243;
+}
+body :is(input:not([type]),input:is([type=text],[type=search],[type=email],[type=password],[type=url],[type=tel],[type=number],[type=date],[type=datetime-local],[type=time],[type=month],[type=week],[type=file]),textarea,select):not(:where(#langBtn,[data-unstyled-field])){
+ background-color:var(--form-fill)!important;
+ border-color:transparent!important;
+ border-radius:8px!important;
+ box-shadow:none!important;
+ color:var(--form-ink)!important;
+}
+body :is(input,textarea)::placeholder{color:var(--form-placeholder);opacity:1}
+body :is(input:not([type]),input:is([type=text],[type=search],[type=email],[type=password],[type=url],[type=tel],[type=number],[type=date],[type=datetime-local],[type=time],[type=month],[type=week],[type=file]),textarea,select):not(:where(#langBtn,[data-unstyled-field],:disabled,[readonly])):hover{
+ background-color:var(--form-fill-hover)!important;
+}
+body :is(input:not([type]),input:is([type=text],[type=search],[type=email],[type=password],[type=url],[type=tel],[type=number],[type=date],[type=datetime-local],[type=time],[type=month],[type=week],[type=file]),textarea,select):not(:where(#langBtn,[data-unstyled-field])):is(:disabled,[readonly]){
+ background-color:var(--form-fill-readonly)!important;
+}
+body :is(input:not([type]),input:is([type=text],[type=search],[type=email],[type=password],[type=url],[type=tel],[type=number],[type=date],[type=datetime-local],[type=time],[type=month],[type=week],[type=file]),textarea,select):not(:where(#langBtn,[data-unstyled-field])):focus{
+ outline:2px solid var(--form-focus)!important;
+ outline-offset:1px!important;
+}
+body :is(input:not([type]),input:is([type=text],[type=search],[type=email],[type=password],[type=url],[type=tel],[type=number],[type=date],[type=datetime-local],[type=time],[type=month],[type=week],[type=file]),textarea,select):not(:where(#langBtn,[data-unstyled-field])):is([aria-invalid=true],:user-invalid){
+ background-color:#fff1f3!important;
+ outline:2px solid var(--form-error)!important;
+ outline-offset:1px!important;
+}
+@media(forced-colors:active){
+ body :is(input:not([type]),input:is([type=text],[type=search],[type=email],[type=password],[type=url],[type=tel],[type=number],[type=date],[type=datetime-local],[type=time],[type=month],[type=week],[type=file]),textarea,select):not(:where(#langBtn,[data-unstyled-field])){
+  background-color:Field!important;color:FieldText!important;border-color:FieldText!important
+ }
+ body :is(input,textarea,select):focus-visible{outline-color:Highlight!important}
+}
