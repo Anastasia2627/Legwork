@@ -526,3 +526,13 @@ body.is-admin-workspace{--studio-bg:var(--workspace-canvas);--studio-surface:var
 .studio-commerce-menu summary .ui-icon,.studio-student-menu summary .ui-icon,.studio-profile-menu summary .ui-icon{flex-shrink:0}
 .studio-commerce-controls form .studio-icon-button,.studio-marketing-filters .studio-icon-button{flex-shrink:0}
 @media(max-width:600px){.studio-bundle-picker-list{max-height:200px}.studio-bundle-picker-list label[data-lesson-choice]{min-height:48px}}
+
+/* Same disclosure and tab treatment throughout Studio; technical content stays secondary. */
+.studio-settings-items>.studio-settings-advanced>summary{display:flex;align-items:center;gap:8px;min-height:44px;font-weight:600;cursor:pointer}
+.studio-settings-items>.studio-settings-advanced>summary>.ui-icon{flex:none;color:var(--studio-muted)}
+.studio-settings-items>.studio-settings-advanced>.studio-settings-items{margin-top:12px}
+.studio-mail-details{margin-top:10px}
+.studio-mail-details>summary{min-height:40px;display:flex;align-items:center}
+.studio-settings-tabs>button{min-height:44px}
+.website-studio-tabs{margin-bottom:16px}
+@media(max-width:600px){.studio-settings-items{gap:10px}.studio-settings-tabs>button{padding-inline:10px}.studio-settings-tabs>button>.ui-icon{width:16px;height:16px}}
