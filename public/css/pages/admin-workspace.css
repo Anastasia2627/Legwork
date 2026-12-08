@@ -426,3 +426,22 @@ body.is-admin-workspace{--studio-bg:var(--workspace-canvas);--studio-surface:var
  #adminLessonList .studio-lesson-row-arrow{grid-column:4;grid-row:1/3}
  .admin-edit-lesson .admin-lesson-order-actions .btn{width:44px;min-width:44px;height:44px;min-height:44px;flex:none}
 }
+
+/* Shared review workspace: direct queue navigation and compact context. */
+.studio-mentor-nav-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.studio-review-stepper{display:flex;align-items:center;gap:4px;color:var(--text-readable);font:500 12px/1.4 var(--font-body);white-space:nowrap}
+.studio-review-stepper button{display:grid;place-items:center;width:32px;height:32px;min-height:32px;padding:0;border:0;border-radius:var(--radius-control);background:transparent;color:var(--text-primary)}
+.studio-review-stepper button:not(:disabled):hover{background:var(--workspace-canvas)}
+.studio-review-stepper button:disabled{opacity:.35;cursor:not-allowed}
+.studio-review-context{margin:0 0 18px}
+.studio-review-context .studio-commerce-fields{padding:0 12px;margin:0}
+.studio-review-recommendations>label{padding:12px}
+.studio-review-table{min-width:560px}
+.studio-review-table td:last-child button{min-height:36px}
+.studio-mentor-savebar button:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:850px){
+ .studio-review-stepper button{width:44px;height:44px;min-height:44px}
+ .studio-review-stepper{gap:2px}
+ .studio-mentor-nav-head{margin-bottom:10px}
+ .studio-review-table td:last-child button{min-height:44px}
+}
