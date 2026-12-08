@@ -16,7 +16,7 @@ import {registerMarketingRoutes} from './lib/marketing.js';
 import {registerSiteMediaRoutes} from './lib/site-media.js';
 import {registerImageUploads,safePublicImageUrl} from './lib/image-upload.js';
 import {registerAccountDataRoutes} from './lib/account-data.js';
-import {registerLearningRoutes,lessonVideoReadiness} from './lib/learning.js';
+import {registerLearningRoutes,lessonVideoReadiness,validateLessonContent} from './lib/learning.js';
 import {registerPlaybackProtection} from './lib/playback-protection.js';
 import {registerSchoolManagement} from './lib/school-management.js';
 import {initDiscounts,registerDiscountRoutes,quoteDiscount,reserveDiscount} from './lib/discounts.js';
@@ -456,10 +456,18 @@ app.post('/api/admin/lessons',auth,admin,(req,res)=>{
  }
  if(body.draft!==true&&db.prepare('SELECT active FROM courses WHERE id=?').get(course)?.active===2)return res.status(409).json({error:'Restore course sales before publishing new lessons'});
  const published=body.draft===true?0:1;
- const r=db.prepare('INSERT INTO lessons(course_id,title,category,kind,level,duration,price,video_url,cover_url,free,sort_order,published) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)')
-  .run(course,title,cleanText(body.category,50)||'Legwork',cleanText(body.kind,40)||'Element',
-   cleanText(body.level,40)||'Beginner',duration,price,url,cover,body.free===true?1:0,order,published);
- res.locals.catalogCreatedId=Number(r.lastInsertRowid);res.status(201).json({id:r.lastInsertRowid,published});
+ let content=null;
+ if(body.description!==undefined){
+  try{content=validateLessonContent({group:'unassigned',intro:body.description,preparation:[],tutorials:[],homework:'',examples:[],closing:''})}
+  catch(e){return res.status(400).json({error:e.message})}
+ }
+ const id=db.transaction(()=>{
+  const r=db.prepare('INSERT INTO lessons(course_id,title,category,kind,level,duration,price,video_url,cover_url,free,sort_order,published) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)')
+   .run(course,title,cleanText(body.category,50)||'Legwork',cleanText(body.kind,40)||'Element',cleanText(body.level,40)||'Beginner',duration,price,url,cover,body.free===true?1:0,order,published);
+  if(content?.intro)db.prepare('INSERT INTO lesson_content(lesson_id,curriculum_group,content_json,revision) VALUES(?,?,?,1)').run(r.lastInsertRowid,content.group,JSON.stringify(content));
+  return r.lastInsertRowid;
+ })();
+ res.locals.catalogCreatedId=Number(id);res.status(201).json({id,published});
 });
 // Apply an explicitly selected set of fields in a single transaction.
 // No entitlement, media, title, free status or lesson order changes are allowed here.

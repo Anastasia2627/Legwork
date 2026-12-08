@@ -1,0 +1,22 @@
+import {test,expect} from '@playwright/test';
+test('Only administrators see quick lesson creation and drafts use validated server fields',async({page})=>{
+ const course={id:1,slug:'legwork-lab',title:'Legwork Lab',price:16000,guru_price:48000};
+ let user=null,submitted=null;
+ for(const [path,json] of Object.entries({'/api/courses':{courses:[course]},'/api/lessons':{lessons:[]},'/api/bundles':{bundles:[]},'/api/media':{assets:{}}}))await page.route('**'+path,r=>r.fulfill({json}));
+ await page.route('**/api/me',r=>r.fulfill({json:{user}}));
+ await page.route('**/api/admin/lessons',r=>{submitted=r.request().postDataJSON();return r.fulfill({status:201,json:{id:99,published:0}})});
+ await page.goto('/#/shop');await expect(page.locator('.shop-heading h1')).toBeVisible();
+ await expect(page.locator('#quickAddLesson')).toHaveCount(0);
+ user={id:10,name:'Sveta',role:'admin'};await page.reload();
+ await page.locator('#quickAddLesson').click();
+ const dialog=page.locator('#quickLessonDialog'),form=dialog.locator('form');
+ await expect(dialog).toBeVisible();
+ await form.locator('[name=course_id]').selectOption('1');
+ await form.locator('[name=title]').fill('New draft');
+ await form.locator('[name=description]').fill('Intro for the student');
+ await form.locator('[name=video_url]').fill('https://youtu.be/abcdefghijk');
+ await form.locator('[name=price]').fill('12.50');
+ await form.locator('[type=submit]').click();
+ await expect(dialog).toHaveCount(0);
+ expect(submitted).toMatchObject({course_id:1,title:'New draft',description:'Intro for the student',price:1250,draft:true,free:false});
+});

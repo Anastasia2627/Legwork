@@ -145,3 +145,5 @@ P01–P06 final audit green, including homework and security integration. P07 CI
 ### Owner requested visual polish (8 December)
 
 - Reduce classroom header height, group practice controls, explain and distinguish during/after practice tools. Keep existing timer, repeat, rhythm and notes behavior. Profile separates personal information, password, sessions and privacy. Admin Studio uses clearer section hierarchy and compact navigation. Replace account View all text visually with a red diagonal arrow, retaining the accessible text. Omit the repeated Svitlana Yurchak byline on lesson cards. Rename only the default seeded admin to Sveta, preserving any custom name. Full browser checks and production deployment still required.
+
+- Admin-only quick draft creation on Classes: native accessible modal, course, title, description, YouTube URL, duration, level, category, type, price in USD, sequence, free option and cover URL. Description is validated and saved atomically as lesson introduction. The existing server authorization and draft publication gate remain in effect; no automatic retry of creation. 
