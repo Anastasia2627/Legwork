@@ -8,6 +8,7 @@ test('deferred modules default to off and direct routes cannot bypass pause',()=
   for(const path of paths)assert.equal(pausedStudioFeature(path,off),feature);
  }
  for(const path of ['/api/admin/mfa/status','/api/staff/mfa/status','/api/discounts/quote','/api/admin/studio/bundles','/api/admin/studio/waitlist','/api/admin/mentorship-queue'])assert.equal(pausedStudioFeature(path,off),null);
+ assert.equal(pausedStudioFeature('/API/ADMIN/REWARDS/1/AWARD',off),'loyalty');
  assert.equal(studioFeatureFlags({LOYALTY_ENABLED:'1'}).loyalty,false);
  assert.equal(pausedStudioFeature('/api/account/rewards',studioFeatureFlags({LOYALTY_ENABLED:'true'})),null);
 });

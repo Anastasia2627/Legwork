@@ -15,7 +15,7 @@ test('role and entitlement matrix denies cross-account access and stale or dupli
  const dir=await mkdtemp(path.join(tmpdir(),'legwork-access-matrix-')),number=await port(),base='http://127.0.0.1:'+number;
  const adminPassword='Access-Matrix-Admin-Password-2026';
  const env={
-  ...process.env,PORT:String(number),NODE_ENV:'test',SITE_ORIGIN:base,
+  ...process.env,PORT:String(number),NODE_ENV:'test',SITE_ORIGIN:base,STAFF_DELEGATION_ENABLED:'false',LOYALTY_ENABLED:'false',REFERRALS_ENABLED:'false',MARKETING_CAMPAIGNS_ENABLED:'false',
   DATABASE_PATH:path.join(dir,'test.sqlite'),SESSION_SECRET:'legwork-access-test-unique-session-secret-2026',
   ADMIN_PASSWORD:adminPassword,PAYMENT_PROVIDER:'wayforpay',
   WAYFORPAY_MERCHANT_ACCOUNT:'legwork_test_merchant',WAYFORPAY_SECRET_KEY:'test-merchant-secret-for-local-only-no-transactions',
@@ -102,10 +102,12 @@ test('role and entitlement matrix denies cross-account access and stale or dupli
   for(const route of ['/api/admin/studio/loyalty','/api/admin/studio/loyalty/members','/api/admin/studio/loyalty/transactions','/api/admin/studio/loyalty/member/'+aliceId,'/api/admin/studio/referrals','/api/admin/studio/bundles','/api/admin/studio/waitlist']){
     assert.equal((await request(base,route,{cookie:alice.cookie})).status,403);
     assert.equal((await request(base,route)).status,401);
-    assert.equal((await request(base,route,{cookie:admin.cookie})).status,200);
+    assert.equal((await request(base,route,{cookie:admin.cookie})).status,/(loyalty|referrals)/.test(route)?409:200);
   }
-  const loyalty=await request(base,'/api/admin/studio/loyalty?days=7',{cookie:admin.cookie});
-  assert.equal(loyalty.body.metrics.members,0);assert.equal(loyalty.body.series.length,7);
+  for(const route of ['/api/admin/rewards/'+aliceId+'/award','/api/admin/rewards/'+aliceId+'/redeem','/api/admin/referrals/'+aliceId+'/review','/api/admin/newsletter-campaigns'])assert.equal((await request(base,route,{cookie:admin.cookie,method:'POST',data:{}})).status,409);
+  assert.equal((await request(base,'/api/admin/staff/'+aliceId,{cookie:admin.cookie,method:'PUT',data:{}})).status,409);
+  assert.equal((await request(base,'/api/account/referrals/code',{cookie:alice.cookie,method:'POST',data:{}})).status,409);
+  assert.equal((await request(base,'/api/account/rewards',{cookie:alice.cookie})).status,409);
   const waitlist=await request(base,'/api/admin/studio/waitlist',{cookie:admin.cookie});
   assert.equal(waitlist.body.metrics.notified,null);assert.equal(waitlist.body.metrics.converted,null);
   assert.equal((await request(base,'/api/admin/studio/waitlist/withdraw',{method:'POST',cookie:alice.cookie,data:{email:'fixture@example.org',purpose:'book',confirm:true}})).status,403);
