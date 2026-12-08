@@ -1,0 +1,30 @@
+import {test,expect} from '@playwright/test';
+test('Password visibility uses an accessible eye inside the field, without changing submit',async({page})=>{
+ await page.goto('/#/login');
+ const field=page.locator('#authForm input[name=password]'),toggle=page.locator('.auth-password-toggle');
+ await expect(toggle).toHaveAttribute('data-action-icon','eye');
+ await expect(toggle).toHaveAccessibleName('Show password');
+ await field.fill('TestPassword123!');
+ await toggle.click();
+ await expect(field).toHaveAttribute('type','text');
+ await expect(toggle).toHaveAttribute('data-action-icon','eye-off');
+ await expect(toggle).toHaveAccessibleName('Hide password');
+ await toggle.click();
+ await expect(field).toHaveAttribute('type','password');
+ await expect(toggle).toHaveAttribute('data-action-icon','eye');
+ await expect(page.locator('#authForm button[type=submit]')).not.toHaveAttribute('data-action-icon',/.+/);
+ const geometry=await toggle.evaluate(el=>({size:getComputedStyle(el).fontSize,position:getComputedStyle(el).position,icon:getComputedStyle(el,'::before').maskImage}));
+ expect(geometry.size).toBe('0px');expect(geometry.position).toBe('absolute');expect(geometry.icon).toContain('data:image/svg+xml');
+});
+test('Icon controls survive catalog re-render and keep their names',async({page})=>{
+ await page.goto('/#/shop');
+ const grid=page.locator('[data-shop-view=grid]'),list=page.locator('[data-shop-view=list]');
+ await expect(grid).toHaveAttribute('data-action-icon','layout-grid');
+ await expect(list).toHaveAttribute('data-action-icon','list');
+ await expect(list).toHaveAccessibleName('List');
+ await list.click();
+ await expect(list).toHaveAttribute('aria-pressed','true');
+ await expect(list).toHaveAttribute('data-action-icon','list');
+ await grid.click();
+ await expect(grid).toHaveAttribute('aria-pressed','true');
+});
