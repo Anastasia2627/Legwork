@@ -88,7 +88,12 @@ test('Owner tool finder and promo search retain draft forms and suppress duplica
  await page.locator('[data-studio-tab="overview"]').click();
  await expect(page.locator('#studio-school')).toBeHidden();
  await page.locator('[data-studio-tab="courses"]').click();
+ await expect(page.locator('#studioCourseCreate')).toBeHidden();
+ await page.locator('[data-studio-add-course]').click();
+ await expect(page.locator('#studioCourseCreate')).toBeVisible();
  await page.locator('#courseForm [name="title"]').fill('Unsaved course');
+ await page.locator('#studioCourseCreate [data-close-course-create]').first().click();
+ await expect(page.locator('#studioCourseCreate')).toBeHidden();
  await page.locator('[data-studio-tab="marketing"]').click();
  await expect(promo).toBeVisible();
  await expect(page.locator('#studio-courses')).toBeHidden();
@@ -103,6 +108,7 @@ test('Owner tool finder and promo search retain draft forms and suppress duplica
  await expect(form).not.toHaveAttribute('aria-busy','true');expect(creates).toBe(1);
  await expect(form.locator('[name="code"]')).toHaveValue('');
  await page.reload();await page.locator('.studio-nav-family').first().locator('summary').click();await page.locator('[data-studio-tab="courses"]').click();
+ await page.locator('[data-studio-add-course]').click();
  await expect(page.locator('#courseForm [name="title"]')).toHaveValue('Unsaved course');
  await expect(page.locator('#courseForm .studio-draft-status')).toContainText('Restored unsaved draft');
 });
