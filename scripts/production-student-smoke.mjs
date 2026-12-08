@@ -53,18 +53,27 @@ try{
    await iframe.waitFor({state:'visible',timeout:20000});
    stage='embedded player';
    const frame=page.frameLocator('.study-content iframe[src*="youtube-nocookie.com/embed/"]');
-   const play=frame.locator('button.ytp-large-play-button');
-   // Browser automation, not application JS, may inspect the embedded player.
-   // A consent interstitial, regional restriction, or unavailable video fails.
-   if(await play.isVisible().catch(()=>false))await play.click({timeout:10000});
-   const video=frame.locator('video');
-   await video.waitFor({state:'attached',timeout:15000});
+   const video=frame.locator('video').first();
+   // YouTube renders different controls on touch devices and on desktop.
+   // Wait for either autoplay or a visible Play control before measuring time.
+   const play=frame.getByRole('button',{name:/^(play|play video|play \(k\))$/i}).filter({visible:true}).first();
+   const timeout=15000;
+   const ready=await Promise.any([
+    video.evaluate(v=>new Promise(resolve=>{
+     if(!v.paused)return resolve();
+     v.addEventListener('playing',resolve,{once:true});
+    }),undefined,{timeout}).then(()=>'playing'),
+    play.waitFor({state:'visible',timeout}).then(()=>'control')
+   ]);
+   if(ready==='control'&&await video.evaluate(v=>v.paused,undefined,{timeout:500}).catch(()=>true)){
+    await play.click({timeout});
+   }
    stage='actual video progression';
    const progressed=await video.evaluate(async v=>{
     const start=v.currentTime;
     for(let n=0;n<40;n++){
      if(v.error)return false;
-     if(v.currentTime-start>=0.75)return true;
+     if(!v.paused&&!v.seeking&&v.currentTime-start>=0.75)return true;
      await new Promise(resolve=>setTimeout(resolve,500));
     }
     return false;
