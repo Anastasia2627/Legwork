@@ -2,7 +2,7 @@ import {headerMarkup,headerIcon,schoolBrand} from './workspace-header.js?v=20261
 import {apiErrorMessage} from './error-messages.js?v=1';
 import {skeletonKind,skeletonMarkup} from './skeletons.js?v=20261208-mobile-first-1';
 import {icon,iconButton,studioGlyph} from './ui-icons.js?v=20261209-lucide';
-import {workspaceIcon,metricStrip,activityMap,achievementMarkup,bindStudentWorkspace} from './student-workspace.js?v=20261209-lucide';
+import {workspaceIcon,metricStrip,achievementMarkup,bindStudentWorkspace} from './student-workspace.js?v=20261209-lucide';
 import {translatePage,translateText} from './i18n.js?v=20261208-soft12';
 import {practiceLibrary} from './practice-library.js?v=stage10';
 import {mountDailyPractice} from './daily-practice.js?v=2';
@@ -16,7 +16,7 @@ import {accessibleLessons,learningProgress,courseLearningProgress,studentLearnin
 import {updateAdminLessonPreview,releaseAdminLessonPreviews} from './admin-lesson-preview.js?v=20261208-usd';
 const loadEditorialEditor=()=>import('./editorial-admin.js?v=20261209-lucide');
 import {studentCertificatesMarkup,adminCertificatesMarkup,verifyCertificateView,bindCertificateWorkspace,copyCertificateLink} from './certificates.js?v=20261209-lucide';
-const renderStudy=(...args)=>import('./learning.js?v=20261209-lucide').then(m=>m.renderStudy(...args));
+const renderStudy=(...args)=>import('./learning.js?v=20261209-student-refine').then(m=>m.renderStudy(...args));
 import {beginCheckout,resumeCheckout,renderPaymentStatus,orderSelectionMarkup,paymentHistoryMarkup,updatePaymentSelection} from './checkout.js?v=20261209-lucide';
 const $=s=>document.querySelector(s),app=$('#app');
 const readCart=()=>{try{const v=JSON.parse(localStorage.getItem('legwork_cart')||'[]');return Array.isArray(v)?[...new Set(v.filter(Number.isSafeInteger))].slice(0,30):[]}catch{return []}};
@@ -1116,8 +1116,17 @@ function refreshStudentLibrary(focusFilter){
  const mount=$('#studentLibraryMount'),d=state.dashboard;if(!mount||!d||!state.user)return;
  const lessons=[...new Map([...state.lessons,...(d.archived_lessons||[])].map(l=>[Number(l.id),l])).values()];
  const model=studentLearningModel(lessons,d,state.user.role),names=new Map([...state.courses,...d.enrollments].map(c=>[Number(c.id),c.title]));
- const previousSearch=mount.querySelector('#studentLibrarySearch');const active=document.activeElement===previousSearch;const next=document.createElement('div');next.innerHTML=studentLibraryMarkup(model,d.progress,names);const nextSearch=next.querySelector('#studentLibrarySearch');if(previousSearch&&nextSearch){nextSearch.replaceWith(previousSearch);if(previousSearch.value!==(state.librarySearch||''))previousSearch.value=state.librarySearch||''}mount.replaceChildren(...next.childNodes);translatePage(mount,state.lang);
- if(focusFilter){const popover=mount.querySelector('.student-library-filter-popover');popover.open=true;mount.querySelector('[data-library-filter="'+focusFilter+'"]')?.focus({preventScroll:true})}else if(active)$('#studentLibrarySearch')?.focus({preventScroll:true});
+ const fresh=document.createElement('div');fresh.innerHTML=studentLibraryMarkup(model,d.progress,names);
+ // Keep the actual input node attached, including its mobile keyboard, caret and IME state.
+ const search=mount.querySelector('#studentLibrarySearch'),count=mount.querySelector('.student-library-count'),newCount=fresh.querySelector('.student-library-count');
+ if(!search||!count||!newCount){mount.replaceChildren(...fresh.childNodes);translatePage(mount,state.lang);return}
+ if(search.value!==(state.librarySearch||''))search.value=state.librarySearch||'';
+ if(focusFilter){const current=mount.querySelector('.student-library-filter-popover'),replacement=fresh.querySelector('.student-library-filter-popover');if(current&&replacement)current.replaceWith(replacement);
+  mount.querySelector('.student-library-active-filter')?.remove();const chip=fresh.querySelector('.student-library-active-filter');if(chip)count.before(chip);
+  const popover=mount.querySelector('.student-library-filter-popover');if(popover){popover.open=false;popover.querySelector('summary')?.focus({preventScroll:true})}
+ }
+ count.textContent=newCount.textContent;const rows=mount.querySelector('.student-library-grid,.account-library-empty'),newRows=fresh.querySelector('.student-library-grid,.account-library-empty');if(rows&&newRows){rows.replaceWith(newRows);translatePage(newRows,state.lang)}
+
 }
 let accountRenderSequence=0;
 async function account(){
