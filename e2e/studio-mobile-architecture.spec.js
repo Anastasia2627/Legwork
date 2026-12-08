@@ -65,6 +65,10 @@ test('Six primary workspaces retain old deep links and contextual views',async({
  await expect(nav.locator('[data-studio-tab="business"]')).toHaveAttribute('aria-current','page');
  await nav.locator('[data-studio-tab="system"]').click();
  await expect(page.locator('#studio-system .studio-settings-tabs')).toBeVisible();
+ await expect(page.locator('#studio-system .studio-settings-tabs > button')).toHaveCount(4);
+ await page.locator('#studio-system [data-settings-tab="services"]').click();
+ await expect(page.locator('#settings-panel-services')).toBeVisible();
+ await expect(page.locator('#settings-panel-general')).toBeHidden();
  await page.locator('#studio-system [data-settings-tab="security"]').click();
  await expect(page.locator('#settings-panel-security')).toBeVisible();
  await page.setViewportSize({width:390,height:844});await page.locator('.studio-mobile-nav-toggle').click();
