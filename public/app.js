@@ -12,7 +12,7 @@ import {catalogSearch,exactCatalogFacet,bundlePriceComparison,recommendBundle,ma
 import {MEDIA,mediaFigure} from './media.js';
 import {EDITORIAL_DEFAULTS} from './editorial-fallback.js';
 import {accessibleLessons,learningProgress,courseLearningProgress,studentLearningModel} from './account-progress.js?v=20261126-student-workspace';
-import {updateAdminLessonPreview,releaseAdminLessonPreviews} from './admin-lesson-preview.js';
+import {updateAdminLessonPreview,releaseAdminLessonPreviews} from './admin-lesson-preview.js?v=20261208-usd';
 const loadEditorialEditor=()=>import('./editorial-admin.js?v=20261208-polish-24d');
 import {studentCertificatesMarkup,adminCertificatesMarkup,verifyCertificateView,bindCertificateWorkspace,copyCertificateLink} from './certificates.js?v=20261208-skeleton2';
 const renderStudy=(...args)=>import('./learning.js?v=20261208-workspace6').then(m=>m.renderStudy(...args));
@@ -1236,7 +1236,7 @@ const creationDraftKey=(user,id)=>'legwork_creation_draft_v1_'+user.id+'_'+id;
 function mountCreationDrafts(root,user){
  for(const [id,keys] of Object.entries(creationFields)){
   const form=root.querySelector('#'+id);if(!form)continue;
-  const key=creationDraftKey(user,id),read=()=>Object.fromEntries(keys.flatMap(k=>{const f=form.elements.namedItem(k);return f?[[k,f.type==='checkbox'?f.checked:f.value]]:[]}));
+  const key=creationDraftKey(user,id),read=()=>Object.fromEntries(keys.flatMap(k=>{const f=form.elements.namedItem(k);return f?[[k,f.type==='checkbox'?f.checked:f.dataset.currencyUnit==='usd'&&f.value!==''?String(editorPriceMinor(form,k,f.value)):f.value]]:[]}));
   const baseline=read(),status=document.createElement('p');status.className='studio-draft-status';status.setAttribute('role','status');
   const discard=document.createElement('button');discard.type='button';discard.className='btn btn-outline btn-small';discard.textContent=t('Discard local draft','Descartar borrador local');discard.hidden=true;
   const bar=document.createElement('div');bar.className='studio-draft-bar';bar.append(status,discard);form.prepend(bar);
@@ -1248,7 +1248,7 @@ function mountCreationDrafts(root,user){
    }catch{status.textContent=t('Local draft storage unavailable','Almacenamiento local no disponible')}
   };
   try{const saved=JSON.parse(sessionStorage.getItem(key)||'null');if(saved&&typeof saved==='object'){
-   for(const k of keys){const f=form.elements.namedItem(k),v=saved[k];if(!f)continue;if(f.type==='checkbox'){if(typeof v==='boolean')f.checked=v}else if(typeof v==='string'&&v.length<=12000){if(f.tagName!=='SELECT'||[...f.options].some(o=>o.value===v))f.value=v}}
+   for(const k of keys){const f=form.elements.namedItem(k),v=saved[k];if(!f)continue;if(f.type==='checkbox'){if(typeof v==='boolean')f.checked=v}else if(typeof v==='string'&&v.length<=12000){if(f.tagName!=='SELECT'||[...f.options].some(o=>o.value===v))f.value=f.dataset.currencyUnit==='usd'&&v!==''?String(Number(v)/100):v}}
    status.textContent=t('Restored unsaved draft · check video and files separately','Borrador recuperado · revisa vídeo y archivos por separado');discard.hidden=false;
   }}catch{}
   form.addEventListener('input',store);form.addEventListener('change',store);
@@ -1396,6 +1396,16 @@ function mountStudioSearch(root,nav){
  });
 }
 // Move the existing controls, preserving names, values, events and server validation.
+function displayUsdPrices(form,names){
+ for(const name of names){
+  const field=form.elements.namedItem(name);if(!field||field.dataset.currencyUnit==='usd')continue;
+  const convert=value=>value===''?'':String(Number(value)/100);
+  const value=convert(field.value),initial=convert(field.defaultValue);
+  field.dataset.currencyUnit='usd';field.step='0.01';if(field.max)field.max=String(Number(field.max)/100);else field.max='1000000';
+  field.defaultValue=initial;field.value=value;
+ }
+}
+const editorPriceMinor=(form,name,value)=>form.elements.namedItem(name)?.dataset.currencyUnit==='usd'?Math.round(Number(value)*100):Number(value);
 function collapseEditorFields(form,names,label){
  const details=document.createElement('details');details.className='studio-editor-options';const summary=document.createElement('summary');summary.textContent=label;details.append(summary);
  const fields=document.createElement('div');fields.className='studio-editor-fields';details.append(fields);
@@ -1413,9 +1423,10 @@ function mountCourseCreationDialog(root){
  const label=(en,es,uk)=>state.lang==='uk'?uk:t(en,es);
  const fields=document.createElement('div');fields.className='studio-student-modal-fields';
  // Retain the existing input names, server contract and per-tab local draft storage.
- const controls=[['title','Course title','Título del curso','Назва курсу'],['slug','URL slug','URL del curso','Адреса курсу (URL)'],['description','Description','Descripción','Опис'],['price','Independent price · USD cents','Precio Independiente · centavos','Ціна Independent · центи USD'],['guru_price','Guru price · USD cents','Precio Guru · centavos','Ціна Guru · центи USD']];
+ const controls=[['title','Course title','Título del curso','Назва курсу'],['slug','URL slug','URL del curso','Адреса курсу (URL)'],['description','Description','Descripción','Опис'],['price','Independent price (USD)','Precio Independiente (USD)','Ціна Independent (USD)'],['guru_price','Guru price (USD)','Precio Guru (USD)','Ціна Guru (USD)']];
  for(const [name,en,es,uk] of controls){const input=form.elements.namedItem(name),parent=input.closest('label');parent.firstChild.textContent=label(en,es,uk);if(input.placeholder)input.placeholder=name==='slug'?'course-url-slug':name==='title'?label('Course title','Título del curso','Назва курсу'):label('What students will learn','Qué aprenderán','Чого навчаться учениці')}
  const submit=form.querySelector('button');submit.className='btn btn-red';submit.textContent=label('Create draft','Crear borrador','Створити чернетку');
+ displayUsdPrices(form,['price','guru_price']);
  const advanced=collapseEditorFields(form,['slug'],label('Page address','Dirección de la página','Адреса сторінки'));
  const titleInput=form.elements.title,slugInput=form.elements.slug;
  const slugify=value=>String(value).normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,80).replace(/-+$/,'');
@@ -1439,6 +1450,8 @@ function mountLessonCreationDialog(root){
  const fields=document.createElement('div');fields.className='studio-student-modal-fields';
  const labels=[['course_id','Course','Curso','Курс'],['title','Lesson title','Título de la clase','Назва уроку'],['category','Category','Categoría','Категорія'],['level','Level','Nivel','Рівень'],['video_url','Video link','Enlace de vídeo','Посилання на відео'],['cover_url','Cover URL','URL de portada','Посилання на обкладинку']];
  for(const [name,en,es,uk] of labels){const input=form.elements.namedItem(name);if(input&&!input.closest('label')){const label=document.createElement('label');label.textContent=loc(en,es,uk);input.before(label);label.append(input)}}
+ displayUsdPrices(form,['price']);
+ form.elements.price.closest('label').firstChild.textContent=loc('Price (USD)','Precio (USD)','Ціна (USD)');
  collapseEditorFields(form,['category','level','duration'],loc('Lesson settings','Ajustes de la clase','Налаштування уроку'));
  const submit=form.querySelector('button');submit.className='btn btn-red';submit.textContent=loc('Create draft','Crear borrador','Створити чернетку');
  while(form.firstChild)fields.append(form.firstChild);
@@ -2104,11 +2117,16 @@ async function adminExtras(a){
  // Render the lesson editors before waiting for independent review queues.
  root.insertAdjacentHTML('beforeend',editCourses+editLessons);
  const loc=(en,es,uk)=>state.lang==='uk'?uk:t(en,es);
- for(const form of root.querySelectorAll('form[data-course-edit]'))collapseEditorFields(form,['slug'],loc('Page address','Dirección de la página','Адреса сторінки'));
+ for(const form of root.querySelectorAll('form[data-course-edit]')){
+  displayUsdPrices(form,['price','guru_price']);form.elements.price.closest('label').firstChild.textContent=loc('Independent price (USD)','Precio Independiente (USD)','Ціна Independent (USD)');form.elements.guru_price.closest('label').firstChild.textContent=loc('Guru price (USD)','Precio Guru (USD)','Ціна Guru (USD)');
+  collapseEditorFields(form,['slug'],loc('Page address','Dirección de la página','Адреса сторінки'));
+ }
  for(const form of root.querySelectorAll('form[data-lesson-full]')){
+  displayUsdPrices(form,['price']);form.elements.price.closest('label').firstChild.textContent=loc('Price (USD)','Precio (USD)','Ціна (USD)');
   collapseEditorFields(form,['category','kind','level','teacher','equipment','focus','tags'],loc('Lesson settings','Ajustes de la clase','Налаштування уроку'));
   const preview=form.querySelector('[data-preview-root]'),options=form.querySelector('.studio-editor-options');if(options&&preview)preview.before(options);if(preview){const details=document.createElement('details');details.className='studio-editor-options';const summary=document.createElement('summary');summary.textContent=loc('Preview','Vista previa','Попередній перегляд');preview.before(details);details.append(summary,preview)}
  }
+ const bulk=root.querySelector('#adminLessonBulkForm');if(bulk){displayUsdPrices(bulk,['price']);bulk.elements.price.closest('label').firstChild.textContent=loc('Price (USD)','Precio (USD)','Ціна (USD)');}
  updateAdminBulkSelection();
  const {mountHomeworkWorkspace}=await import('./admin-homework-workspace.js?v=20261208-soft11');
  if(!root.isConnected)return;
@@ -2589,7 +2607,7 @@ else if(form.id==='adminLessonMaterialForm'){
 }
 else if(form.id==='adminLessonBulkForm'){
  const ids=bulkLessonChecks(true).filter(input=>input.checked).map(input=>Number(input.value));
- const changes={};for(const key of ['category','kind','level','equipment','teacher','focus','tags','price']){const value=String(data[key]??'').trim();if(value!=='')changes[key]=key==='price'?Number(value):value;}
+ const changes={};for(const key of ['category','kind','level','equipment','teacher','focus','tags','price']){const value=String(data[key]??'').trim();if(value!=='')changes[key]=key==='price'?editorPriceMinor(form,key,value):value;}
  const publish=form.querySelector('[name="publish"]').checked;
  if(!ids.length||ids.length>50||(!Object.keys(changes).length&&!publish)){notice(t('Select lessons and at least one change or publication.','Selecciona clases y al menos un cambio o publicación.'));return;}
  if(!confirm(t('Apply saved changes to '+ids.length+' selected lessons? This reloads the editor and discards unsaved individual edits.','¿Aplicar cambios a '+ids.length+' clases seleccionadas? Se perderán los cambios individuales no guardados.')))return;
@@ -2603,8 +2621,8 @@ else if(form.id==='adminLessonBulkForm'){
  return;
 }
 else if(form.id==='enrollForm'){if(form.dataset.sending==='true')return;const uid=Number(data.user_id),cid=Number(data.course_id),student=state.admin?.users.find(u=>u.id===uid&&u.role==='student'),course=state.admin?.courses.find(c=>c.id===cid&&c.active===1);if(!student||!course){notice(t('Choose a valid student and course','Selecciona estudiante y curso válidos'));return}if(!await confirmAction(t('Grant self-study access without recording a payment?','¿Conceder acceso sin registrar un pago?')+'\n'+student.email+' · '+course.title))return;const submit=form.querySelector('button[type=submit]'),user=state.user;form.dataset.sending='true';submit.disabled=true;try{const result=await api('/admin/enroll','POST',{user_id:uid,course_id:cid});if(state.user===user&&form.isConnected){notice(result.changed===false?t('Student already has access','La estudiante ya tiene acceso'):t('Access granted','Acceso concedido'));await adminPanel()}}finally{delete form.dataset.sending;submit.disabled=false}return}
-else if(form.id==='courseForm'){if(form.dataset.sending==='true')return;form.dataset.sending='true';const submit=form.querySelector('button[type=submit],button.btn-dark');if(submit)submit.disabled=true;try{await api('/admin/courses','POST',{...data,price:Number(data.price),guru_price:Number(data.guru_price),draft:true});form._clearCreationDraft?.();state.courses=(await api('/courses')).courses;notice(t('Draft course created','Borrador creado'));await adminPanel()}finally{delete form.dataset.sending;if(submit)submit.disabled=false}}
-else if(form.id==='lessonForm'){if(form.dataset.sending==='true')return;form.dataset.sending='true';const submit=form.querySelector('button[type=submit],button.btn-dark'),snapshot=editorSnapshot(form);if(submit)submit.disabled=true;try{const selected=form.querySelector('[name="upload_image"]')?.files?.[0];if(selected?.size)data.cover_url=await uploadPublicImage(selected);delete data.upload_image;await api('/admin/lessons','POST',{...data,course_id:Number(data.course_id),price:Number(data.price),duration:Number(data.duration),free:form.querySelector('[name=free]').checked,draft:true});markEditorSaved(form,snapshot);form._clearCreationDraft?.();state.lessons=(await api('/lessons')).lessons;notice(t('Draft lesson created','Borrador de clase creado'));await adminPanel()}finally{delete form.dataset.sending;if(submit)submit.disabled=false}}
+else if(form.id==='courseForm'){if(form.dataset.sending==='true')return;form.dataset.sending='true';const submit=form.querySelector('button[type=submit],button.btn-dark');if(submit)submit.disabled=true;try{await api('/admin/courses','POST',{...data,price:editorPriceMinor(form,'price',data.price),guru_price:editorPriceMinor(form,'guru_price',data.guru_price),draft:true});form._clearCreationDraft?.();state.courses=(await api('/courses')).courses;notice(t('Draft course created','Borrador creado'));await adminPanel()}finally{delete form.dataset.sending;if(submit)submit.disabled=false}}
+else if(form.id==='lessonForm'){if(form.dataset.sending==='true')return;form.dataset.sending='true';const submit=form.querySelector('button[type=submit],button.btn-dark'),snapshot=editorSnapshot(form);if(submit)submit.disabled=true;try{const selected=form.querySelector('[name="upload_image"]')?.files?.[0];if(selected?.size)data.cover_url=await uploadPublicImage(selected);delete data.upload_image;await api('/admin/lessons','POST',{...data,course_id:Number(data.course_id),price:editorPriceMinor(form,'price',data.price),duration:Number(data.duration),free:form.querySelector('[name=free]').checked,draft:true});markEditorSaved(form,snapshot);form._clearCreationDraft?.();state.lessons=(await api('/lessons')).lessons;notice(t('Draft lesson created','Borrador de clase creado'));await adminPanel()}finally{delete form.dataset.sending;if(submit)submit.disabled=false}}
 else if(form.dataset.feedback){
  const select=form.querySelector('[name="recommendations"]');
  const recommendations=select?[...select.selectedOptions].map(option=>{const [kind,id]=option.value.split(':');return {kind,id:Number(id)}}):undefined;
@@ -2641,8 +2659,8 @@ else if(form.dataset.mediaSlot){
  }finally{submit.disabled=false}
  return
 }
-else if(form.dataset.courseEdit){if(form.dataset.sending==='true')return;form.dataset.sending='true';const submit=form.querySelector('button.btn-dark'),snapshot=editorSnapshot(form),editorContext=captureAdminEditorContext(form);if(submit)submit.disabled=true;try{await api('/admin/courses/'+form.dataset.courseEdit,'PATCH',{...data,price:Number(data.price),guru_price:Number(data.guru_price)});markEditorSaved(form,snapshot);await refreshPublicCatalog();await refreshAdminEditor(editorContext);notice('Course updated')}finally{delete form.dataset.sending;if(submit)submit.disabled=false}}
-else if(form.dataset.lessonFull){if(form.dataset.sending==='true')return;form.dataset.sending='true';const submit=form.querySelector('button.btn-dark'),snapshot=editorSnapshot(form),editorContext=captureAdminEditorContext(form);if(submit)submit.disabled=true;try{const selected=form.querySelector('[name="upload_image"]')?.files?.[0];if(selected?.size)data.cover_url=await uploadPublicImage(selected);delete data.upload_image;await api('/admin/lessons/'+form.dataset.lessonFull+'/full','PATCH',{...data,price:Number(data.price),duration:Number(data.duration),sort_order:Number(data.sort_order),free:form.querySelector('[name=free]').checked});markEditorSaved(form,snapshot);state.lessons=(await api('/lessons')).lessons;await refreshAdminEditor(editorContext);notice('Lesson details updated')}finally{delete form.dataset.sending;if(submit)submit.disabled=false}}
+else if(form.dataset.courseEdit){if(form.dataset.sending==='true')return;form.dataset.sending='true';const submit=form.querySelector('button.btn-dark'),snapshot=editorSnapshot(form),editorContext=captureAdminEditorContext(form);if(submit)submit.disabled=true;try{await api('/admin/courses/'+form.dataset.courseEdit,'PATCH',{...data,price:editorPriceMinor(form,'price',data.price),guru_price:editorPriceMinor(form,'guru_price',data.guru_price)});markEditorSaved(form,snapshot);await refreshPublicCatalog();await refreshAdminEditor(editorContext);notice('Course updated')}finally{delete form.dataset.sending;if(submit)submit.disabled=false}}
+else if(form.dataset.lessonFull){if(form.dataset.sending==='true')return;form.dataset.sending='true';const submit=form.querySelector('button.btn-dark'),snapshot=editorSnapshot(form),editorContext=captureAdminEditorContext(form);if(submit)submit.disabled=true;try{const selected=form.querySelector('[name="upload_image"]')?.files?.[0];if(selected?.size)data.cover_url=await uploadPublicImage(selected);delete data.upload_image;await api('/admin/lessons/'+form.dataset.lessonFull+'/full','PATCH',{...data,price:editorPriceMinor(form,'price',data.price),duration:Number(data.duration),sort_order:Number(data.sort_order),free:form.querySelector('[name=free]').checked});markEditorSaved(form,snapshot);state.lessons=(await api('/lessons')).lessons;await refreshAdminEditor(editorContext);notice('Lesson details updated')}finally{delete form.dataset.sending;if(submit)submit.disabled=false}}
 else if(form.id==='bundleCreateForm'||form.dataset.bundleEdit){
  const lesson_ids=[...form.querySelector('[name="lesson_ids"]').selectedOptions].map(option=>Number(option.value));
  const payload={...data,price:Number(data.price),original_price:Number(data.original_price),lesson_ids};
