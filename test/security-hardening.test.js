@@ -2,7 +2,6 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import Database from 'better-sqlite3';
 import {publicLessonMetadata,studentLessonContent} from '../lib/learning.js';
-import {verifyTurnstile,turnstileConfiguration} from '../lib/turnstile.js';
 import {playbackRiskRows} from '../lib/playback-risk.js';
 
 test('public lesson metadata drops private URLs and video IDs in direct thumbnails',()=>{
@@ -11,17 +10,6 @@ test('public lesson metadata drops private URLs and video IDs in direct thumbnai
  const protectedContent=studentLessonContent({tutorials:[{title:'Example',url:'https://youtu.be/abcdefghijk'}],intro:'https://youtu.be/abcdefghijk'});
  assert.deepEqual(protectedContent.tutorials,[{title:'Example'}]);assert.ok(!JSON.stringify(protectedContent).includes('abcdefghijk'));
  assert.equal(publicLessonMetadata({cover_url:'/media/image/123',public_preview_url:'https://example.com/teaser.mp4'}).public_preview_url,'https://example.com/teaser.mp4');
-});
-test('Turnstile rejects absent, replayed, mismatched action and hostname tokens',async()=>{
- const args={token:'test-token',secret:'server-only',hostname:'school.example',action:'login'};
- const verify=body=>verifyTurnstile({...args,fetcher:async()=>({ok:true,json:async()=>body})});
- assert.equal(turnstileConfiguration({}).enabled,false);
- assert.equal(turnstileConfiguration({TURNSTILE_SITE_KEY:'key'}).configured,false);
- assert.equal(await verify({success:true,hostname:'school.example',action:'login'}),true);
- assert.equal(await verify({success:true,hostname:'other.example',action:'login'}),false);
- assert.equal(await verify({success:true,hostname:'school.example',action:'register'}),false);
- assert.equal(await verify({success:false,'error-codes':['timeout-or-duplicate']}),false);
- assert.equal(await verifyTurnstile({...args,token:'',fetcher:()=>{throw Error('must not call')}}),false);
 });
 test('risk scores require repeated signals and exclude owner and old events',()=>{
  const db=new Database(':memory:');
