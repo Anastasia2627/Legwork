@@ -43,10 +43,20 @@ test('Certificate issuance requires admin-accepted Guru homework, PDF is private
   assert.equal((await request(base,'/api/admin/certificates/issue',{method:'POST',cookie:staff,data:{user_id:uid,course_id:1}})).status,409);
   assert.equal((await request(base,'/api/admin/homework/'+uid+'/2/review',{method:'POST',cookie:staff,data:{feedback:'Accepted revised submission'}})).status,200);
   assert.equal((await request(base,'/api/admin/homework/'+uid+'/2/approve',{method:'POST',cookie:staff,data:{approved:true}})).status,200);
+  const requirements='/api/admin/certificates/requirements/'+uid+'/1';
+  assert.equal((await request(base,requirements,{cookie})).status,403);
+  const detail=await request(base,requirements,{cookie:staff});
+  assert.equal(detail.body.status.eligible,true);assert.equal(detail.body.requirements.length,23);
+  assert.equal((await request(base,'/api/admin/certificates',{cookie:staff})).body.metrics.ready,1);
   const issue=await request(base,'/api/admin/certificates/issue',{method:'POST',cookie:staff,data:{user_id:uid,course_id:1}});
   assert.equal(issue.status,201);const serial=issue.body.certificate.serial;assert.match(serial,/^[a-f0-9-]{36}$/);
   assert.equal((await request(base,'/api/admin/certificates/issue',{method:'POST',cookie:staff,data:{user_id:uid,course_id:1}})).status,409);
   const verify=await request(base,'/api/certificates/verify/'+serial);assert.equal(verify.status,200);assert.equal(verify.body.valid,true);assert.equal(verify.body.student_name,'Олена Example');
+  assert.equal((await request(base,'/api/admin/certificates',{cookie:staff})).body.metrics.issued,1);
+  assert.equal(Object.hasOwn(verify.body,'email'),false);
+  const inline=await fetch(base+'/api/certificates/'+serial+'/pdf?preview=1',{headers:{Cookie:cookie}});
+  assert.equal(inline.status,200);assert.match(inline.headers.get('content-disposition'),/^inline/);
+  assert.equal((await fetch(base+'/api/certificates/'+serial+'/pdf?preview=1',{headers:{Cookie:stranger.cookie}})).status,403);
   const ownPDF=await fetch(base+'/api/certificates/'+serial+'/pdf',{headers:{Cookie:cookie}});
   assert.equal(ownPDF.status,200,errors);assert.match(ownPDF.headers.get('content-type'),/application\/pdf/);
   const pdf=Buffer.from(await ownPDF.arrayBuffer());assert.equal(pdf.subarray(0,5).toString(),'%PDF-');assert.ok(pdf.length>2500,'PDF should contain page objects and fonts; received '+pdf.length+' bytes');assert.ok(pdf.toString('latin1').includes('/FontFile'),'Must embed a usable Unicode font');
@@ -56,6 +66,7 @@ test('Certificate issuance requires admin-accepted Guru homework, PDF is private
   assert.equal((await request(base,'/api/admin/certificates/'+serial+'/revoke',{method:'POST',cookie,data:{reason:'Not valid'}})).status,403);
   assert.equal((await request(base,'/api/admin/certificates/'+serial+'/revoke',{method:'POST',cookie:staff,data:{reason:'Duplicate enrollment evidence'}})).status,200);
   assert.equal((await request(base,'/api/certificates/verify/'+serial)).body.valid,false);
+  assert.equal((await request(base,'/api/admin/certificates',{cookie:staff})).body.metrics.revoked,1);
   assert.equal((await fetch(base+'/api/certificates/'+serial+'/pdf',{headers:{Cookie:cookie}})).status,410);
  }finally{child.kill('SIGTERM');await rm(dir,{recursive:true,force:true})}
 },{timeout:40000});
