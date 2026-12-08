@@ -27,7 +27,7 @@ The extra-routes module applies additive, idempotent schema upgrades. Never dele
 - Full English/Spanish translations, indexable server-rendered SEO/structured data, browser E2E test suite
 - Private homework uploads and malware scanning, secure data deletion and retention
 - Final certificate PDF issuance and approved assignments
-- Shopify voucher integration, shop discounts and promotions
+- Internal school promotions and discounts, subject to owner approval
 
 ## Quality checks
 Run npm test to verify the authorization, price integrity, course tiers, video access, student isolation, reviews, hostile-origin rejection and password rotation. Run npm start for browser UI testing.

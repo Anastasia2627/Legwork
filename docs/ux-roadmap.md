@@ -28,7 +28,7 @@ Last updated: 2026-12-07. This is the single operational backlog for the researc
 - [x] P05 Personal notes autosave with clear saved/error/unsaved state, bounded data and no teacher sharing (106). Acceptance: recover draft after reload, no false saved indicator, explicit clear. Debounced autosave, flush on blur/pagehide/background/route cleanup, explicit manual retry and clear/undo; no writes when untouched. Storage errors are visible.
 - [x] P06 Personal daily practice plan from accessible lessons, time budget, repeat queue, user-selected goals (36, 52–55, 57, 61–64). Acceptance: explain selection, no unsupported technique ranking; empty library directs to free/owned lessons. Local preferences (10/20/40/60 min; continue, review, balanced). At most three authorized classes, listed duration within budget; longer/unknown duration clearly separate. No new server writes.
 - [x] P07 Activity calendar and weekly recap, separate opened/completed/manual practice, no mandatory streak or inflated minutes (40–42, 47, 56). Acceptance: local timezone, no invented history, no shame copy. Implemented 28-day device-local calendar, rolling seven-day unique opened/marked-complete classes and finished manual timers (not minutes); bounded per-account records, no server changes or historical backfill.
-- [x] P08 Personal collections and training calendar (59, 147). Acceptance: rename/delete, local isolation, accessible lessons only for practice. Collections and dated plans up to 90 days ahead; private device-local storage, no completion changes.
+- [x] P08 Personal collections (59, 147). Acceptance: rename/delete, local isolation, accessible lessons only for practice. Private device-local storage; no completion changes. The former personal planning calendar has been retired; existing local records are retained without a scheduling interface.
 - [x] P09 Optional rhythm aid/metronome and eight-count (24, 25); explicit start, 40–180 BPM, independent visual count, opt-in sound with volume control, stop on collapse/background/navigation. No claims about soundtrack BPM. Candidate pending verification.
 - [x] P10 Review progress map based on real completion and clearly labelled self-assessment (37–39, 45, 46, 48). Group accessible classes by course; filter all, unfinished, completed or review; separate account completion and device-local reflection. Candidate pending verification and merge. No inferred skill percentage.
 
@@ -99,7 +99,7 @@ Last updated: 2026-12-07. This is the single operational backlog for the researc
 | Progress and homework action separation | b549e617b67c6a69d3e4ff84e953541bc763ef73 | Docker 47706884847 and availability 47706884764 passed; Verify 47706884878 failed on old toast assertion; quality 47706884857 failed on admin login fixture (401) |
 | Final audit test corrections | 06e1a4371aad5e83e6755b1bea10d7fa94ec6098 | Verify 47707571833, Docker 47707571770, quality 47707571644 — success |
 | P07 practice activity | 450c3500eee803b6e98248bd352e61209b87ea3d | Verify 47708544479, quality 47708544488, Docker 47708544464, availability 47708544457 — success |
-| P08 collections and training calendar | bfc100aad7b653fd08517fd317fca2b495abb206 | branch Verify 47761744210 and Docker 47761744223 — success; combined main CI pending |
+| P08 collections (former planner retired) | bfc100aad7b653fd08517fd317fca2b495abb206 | branch Verify 47761744210 and Docker 47761744223 — success; combined main CI pending |
 
 ## Next action
 

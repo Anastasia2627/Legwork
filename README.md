@@ -40,7 +40,7 @@ Open http://localhost:3000. A SQLite database is created at `data/legwork.sqlite
 
 ## Missing inputs for production
 
-Real lesson video URLs, owner-approved visuals, finalized copy, mentorship pricing/turnaround, merchant credentials for the integrated but disabled-by-default WayForPay checkout, transactional email provider, full legal documents and confirmed Shopify promotion terms. Public media URLs are editable in the admin; file uploads, direct refund automation and bulk newsletter campaigns are not included.
+Real lesson video URLs, owner-approved visuals, finalized copy, mentorship pricing/turnaround, merchant credentials for the integrated but disabled-by-default WayForPay checkout, transactional email provider, and full legal documents. Public media URLs are editable in the admin; file uploads, direct refund automation and bulk newsletter campaigns are not included.
 
 ## Tests
 
