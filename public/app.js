@@ -1,6 +1,6 @@
 import {icon,iconButton,studioGlyph} from './ui-icons.js?v=3';
 import {workspaceIcon,metricStrip,activityMap,achievementMarkup,bindStudentWorkspace} from './student-workspace.js?v=20261208-polish-24d';
-import {translatePage,translateText} from './i18n.js?v=20261208-stage16';
+import {translatePage,translateText} from './i18n.js?v=20261208-visual2';
 import {practiceLibrary} from './practice-library.js?v=stage10';
 import {mountDailyPractice} from './daily-practice.js?v=2';
 import {mountPracticeActivity} from './practice-activity.js?v=1';
@@ -308,7 +308,13 @@ function syncFooterLinks(){
  target.innerHTML=links.map(({url,label,internal})=>'<a href="'+esc(url)+'"'+(internal?'':' target="_blank" rel="noopener noreferrer"')+'>'+esc(label)+'</a>').join('');
  target.hidden=!links.length;
 }
-function policyPage(key){const labels={privacy:t('Privacy policy','Privacidad'),terms:t('Terms of service','Condiciones'),refunds:t('Refund policy','Reembolsos')};const content=Object.hasOwn(labels,key)?state.documents?.[key]?.[editorialLang()]:null;layout(section(esc(labels[key]||t('Policy','Política')),typeof content==='string'&&content.trim()?'<div data-no-i18n class="policy-document">'+content.split(/\n\s*\n/).map(p=>'<p style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(p)+'</p>').join('')+'</div>':'<p>'+t('This document is not available in the current language. Contact the school.','Este documento no está disponible en el idioma actual. Contacta con la escuela.')+'</p>'));}
+function policyPage(key){
+ const labels={privacy:t('Privacy policy','Privacidad'),terms:t('Terms of service','Condiciones'),refunds:t('Refund policy','Reembolsos')};
+ const content=Object.hasOwn(labels,key)?state.documents?.[key]?.[editorialLang()]:null;
+ const title=labels[key]||t('Policy','Política'),links=Object.entries(labels).filter(([id])=>id!==key).map(([id,label])=>'<a href="#/policy/'+id+'">'+esc(label)+'</a>').join('');
+ const documentBody=typeof content==='string'&&content.trim()?((state.lang==='uk'?'<p class="policy-language-note">'+t('This document is available in English.','Este documento está disponible en inglés.')+'</p>':'')+'<div data-no-i18n class="policy-document" lang="'+editorialLang()+'">'+content.split(/\n\s*\n/).map(p=>'<p>'+esc(p)+'</p>').join('')+'</div>'):'<p role="status" class="policy-language-note">'+t('This document is not available in the current language. Contact the school.','Este documento no está disponible en el idioma actual. Contacta con la escuela.')+'</p>';
+ layout('<section class="public-policy"><a class="policy-back" href="#/">'+t('Back to website','Volver al sitio web')+'</a><h1>'+esc(title)+'</h1>'+documentBody+'<nav class="policy-related" aria-label="'+t('Related policies','Políticas relacionadas')+'">'+links+'</nav></section>');
+}
 function publicClip(l){
  try{const u=new URL(l.public_preview_url);return u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&!u.hash&&/\.(mp4|webm)$/i.test(u.pathname)?u.href:''}catch{return ''}
 }
@@ -438,8 +444,9 @@ function captureWebsitePreview(page,lang,values){
  return '<!doctype html><html lang="'+esc(lang)+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">'+css+'</head><body><main id="app">'+tree.innerHTML+'</main></body></html>';
 }
 function layout(markup){if(websitePreviewCapture){websitePreviewCapture(markup);return}document.body.classList.toggle('is-admin-workspace',markup.includes('class="admin-workspace"'));document.body.classList.toggle('is-study-workspace',markup.includes('class="study-shell'));document.body.classList.toggle('is-student-workspace',markup.includes('class="cabinet"'));backgroundVideoObserver?.disconnect();for(const video of visibleBackgroundVideos)video.pause();visibleBackgroundVideos.clear();closeQuickPreview();stopHoverPreviews();document.querySelector('.study-content')?._releasePlayback?.();closeShopFilters(false);const offline=state.serviceIssue?'<div class="site-service-notice" role="status">'+t('Some school services are temporarily unavailable. You can still explore the school; account and purchase features may need attention.','Algunos servicios no están disponibles temporalmente. Puedes explorar la escuela; el acceso y las compras pueden verse afectados.')+'</div>':'';app.innerHTML=offline+markup;syncHeader();syncFooterLinks();translatePage(app,state.lang);syncBagButtons();translatePage(document.querySelector('footer'),state.lang);refreshMeta();mountPageEditing();setupRailControls();setupPublicPreviews();setupPromoRecovery();setupBackgroundVideos()}
-function renderCatalogLoading(){layout(section(t('Loading classes','Cargando clases'),'<div class="account-skeleton" role="status" aria-label="'+t('Loading classes','Cargando clases')+'"><span></span><span></span><span></span></div>'))}
-function renderCatalogUnavailable(){layout(section(t('Classes are temporarily unavailable','Las clases no están disponibles temporalmente'),'<p role="alert">'+t('We could not retrieve the catalog. Please try again.','No pudimos obtener el catálogo. Inténtalo de nuevo.')+'</p><button type="button" class="btn btn-outline" data-catalog-retry="1">'+t('Try again','Reintentar')+'</button>'))}
+function renderCatalogLoading(){layout('<section class="public-catalog-loading" aria-busy="true"><h1>'+t('Loading classes','Cargando clases')+'</h1><div class="catalog-loading-tools" aria-hidden="true"><span></span><span></span></div><div class="catalog-loading-grid" aria-hidden="true">'+Array.from({length:6},()=>'<div><span></span><i></i><i></i></div>').join('')+'</div></section>')}
+function publicState(title,message,actions='',alert=false){return '<section class="public-state"'+(alert?' role="alert"':'')+'><div class="public-state-inner"><h1>'+esc(title)+'</h1><p>'+esc(message)+'</p>'+(actions?'<div class="public-state-actions">'+actions+'</div>':'')+'</div></section>'}
+function renderCatalogUnavailable(){layout(publicState(t('Classes are temporarily unavailable','Las clases no están disponibles temporalmente'),t('We could not retrieve the catalog. Please try again.','No pudimos obtener el catálogo. Inténtalo de nuevo.'),'<button type="button" class="btn btn-outline" data-catalog-retry="1">'+t('Try again','Reintentar')+'</button>',true))}
 function section(title,content,kicker='',cls=''){return '<section class="section '+cls+'"><div class="section-inner">'+(kicker?'<p class="eyebrow">'+kicker+'</p>':'')+(title?'<h2>'+title+'</h2>':'')+content+'</div></section>'}
 
 function homeExperienceContent(topic){
@@ -534,7 +541,7 @@ function courseDirectory(){
 }
 function dynamicCourse(route){
  const c=courseByRoute(route);
- if(!c)return layout(section(t('Course not available','Curso no disponible'),'<p>'+t('This course is not currently on sale. Already enrolled? Open your library.','Este curso no está a la venta. Si ya tienes acceso, abre tu biblioteca.')+'</p>'+btn(t('Browse courses','Ver cursos'),'courses')+' '+btn(t('My account','Mi cuenta'),'account','btn-outline')));
+ if(!c)return layout(publicState(t('Course not available','Curso no disponible'),t('This course is not currently on sale. Already enrolled? Open your library.','Este curso no está a la venta. Si ya tienes acceso, abre tu biblioteca.'),btn(t('Browse courses','Ver cursos'),'courses','btn-dark')+btn(t('My account','Mi cuenta'),'account','btn-outline')));
  const lessons=state.lessons.filter(l=>Number(l.course_id)===Number(c.id)).sort((a,b)=>Number(a.sort_order)-Number(b.sort_order)||Number(a.id)-Number(b.id));
  const free=lessons.find(l=>l.free===1||l.free===true),cover=lessons.find(l=>l.cover_url)?.cover_url;
  const duration=lessons.reduce((sum,l)=>sum+(Number(l.duration)||0),0);
@@ -668,7 +675,7 @@ function bundleCard(bundle){
 }
 function bundlePage(route){
  const id=Number(route.split('/')[1]),b=state.bundles.find(x=>x.id===id);
- if(!b)return layout(section(t('Bundle unavailable','Paquete no disponible'),'<p>'+t('This bundle is no longer available.','Este paquete ya no está disponible.')+'</p>'+btn(t('BACK TO CLASSES','VOLVER A CLASES'),'shop')));
+ if(!b)return layout(publicState(t('Bundle unavailable','Paquete no disponible'),t('This bundle is no longer available.','Este paquete ya no está disponible.'),btn(t('Back to classes','Volver a clases'),'shop','btn-dark')));
  const lessons=b.lesson_ids.map(id=>state.lessons.find(l=>l.id===id)).filter(Boolean);
  const duration=lessons.reduce((sum,l)=>sum+Number(l.duration||0),0);
  const comparison=bundleComparison(b),savings=comparison?.savings||0;
@@ -870,7 +877,7 @@ function setupLessonPreview(){
 }
 function lesson(route){
  const l=state.lessons.find(item=>item.id===getId(route));
- if(!l)return layout(section('Lesson not found','<p>This class is no longer available.</p>'+btn('Back to classes','shop')));
+ if(!l)return layout(publicState(t('Lesson not found','Clase no encontrada'),t('This class is no longer available.','Esta clase ya no está disponible.'),btn(t('Back to classes','Volver a clases'),'shop','btn-dark')));
  practice().visit('recent',Number(l.id));
  const parentCourse=state.courses.find(c=>Number(c.id)===Number(l.course_id));
  const bundle=state.bundles.filter(item=>item.lesson_ids.includes(l.id)).sort((a,b)=>a.price-b.price)[0];
@@ -2210,7 +2217,7 @@ function setMobileMenu(open){if(!open){document.querySelector('.header-course-me
  const nav=$('#nav'),toggle=$('#menuBtn');
  nav.classList.toggle('open',open);
  toggle.setAttribute('aria-expanded',String(open));
- toggle.setAttribute('aria-label',open?(state.lang==='es'?'Cerrar menú de navegación':'Close navigation menu'):(state.lang==='es'?'Abrir menú de navegación':'Open navigation menu'));
+ toggle.setAttribute('aria-label',open?t('Close navigation menu','Cerrar menú de navegación'):t('Open navigation menu','Abrir menú de navegación'));
 }
 function cartOwnership(){
  const d=state.user&&state.dashboard;
@@ -2331,7 +2338,7 @@ async function navigate(){const navigation=++navigationSequence,expectedHash=loc
  const chosen=app.querySelector('[data-order="course"][data-id="'+selection.id+'"][data-plan="'+selection.plan+'"]');
  if(chosen){chosen.closest('.price-card')?.classList.add('is-resumed-plan');chosen.focus({preventScroll:true});notice(t('Your selected plan is ready. Confirm it to send a purchase request.','Tu plan está seleccionado. Confírmalo para enviar una solicitud de compra.'))}
  }
- if(location.hash.includes('#prices')||location.hash.includes('#request'))setTimeout(()=>document.getElementById(location.hash.split('#').pop())?.scrollIntoView({behavior:'smooth'}),50)}catch(e){if(currentNavigation()&&(location.hash==='#/'+route||location.hash.startsWith('#/'+route+'?'))){if(route.startsWith('study/')&&e.status===403){const id=Number(route.split('/')[1]);layout(section(t('This lesson is not included in your access','Esta clase no está incluida en tu acceso'),'<p>'+t('Return to the class page to see available access options, or explore your library.','Vuelve a la página de la clase para consultar las opciones de acceso o explora tu biblioteca.')+'</p><a class="btn btn-dark" href="#/lesson/'+id+'">'+t('Back to class','Volver a la clase')+'</a> <a class="btn btn-outline" href="#/account">'+t('My account','Mi cuenta')+'</a>'));}else layout(section(t('Unable to load','No se pudo cargar'),esc(e.message)));}}}
+ if(location.hash.includes('#prices')||location.hash.includes('#request'))setTimeout(()=>document.getElementById(location.hash.split('#').pop())?.scrollIntoView({behavior:'smooth'}),50)}catch(e){if(currentNavigation()&&(location.hash==='#/'+route||location.hash.startsWith('#/'+route+'?'))){if(route.startsWith('study/')&&e.status===403){const id=Number(route.split('/')[1]);layout(section(t('This lesson is not included in your access','Esta clase no está incluida en tu acceso'),'<p>'+t('Return to the class page to see available access options, or explore your library.','Vuelve a la página de la clase para consultar las opciones de acceso o explora tu biblioteca.')+'</p><a class="btn btn-dark" href="#/lesson/'+id+'">'+t('Back to class','Volver a la clase')+'</a> <a class="btn btn-outline" href="#/account">'+t('My account','Mi cuenta')+'</a>'));}else layout(publicState(t('Unable to load','No se pudo cargar'),e.status>=400&&e.status<500?e.message:t('The service is temporarily unavailable. Try again.','El servicio no está disponible temporalmente. Inténtalo de nuevo.'),'<button type="button" class="btn btn-outline" data-route-retry>'+t('Try again','Reintentar')+'</button> '+btn(t('View website','Ver sitio web'),'','btn-outline'),true));}}}
 async function init(){
  state.catalogReady=false;state.catalogFailed=false;
  if(/^(?:shop|lesson\/\d+|bundle\/\d+)$/.test(currentRoute().split('?')[0]))renderCatalogLoading();
@@ -2618,7 +2625,8 @@ else if(form.dataset.homeworkReview){
 if(target.id==='shopFilterShade'){e.preventDefault();document.querySelector('#shopFiltersClose')?.click();return}
  if(!button||e.type!=='click')return;
  if(button.dataset.quickPreview){toggleQuickPreview(button);return}
- if(button.dataset.catalogRetry){await init();return}
+ if(button.dataset.catalogRetry){button.disabled=true;try{await init()}finally{button.disabled=false}return}
+ if(button.hasAttribute('data-route-retry')){button.disabled=true;try{await navigate()}finally{button.disabled=false}return}
  if(button.dataset.jumpClassAction){const purchase=$('.lesson-detail-purchase');purchase?.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});purchase?.querySelector('.btn-red[data-watch],.btn-red[data-cart], [data-watch], [data-cart]')?.focus({preventScroll:true});return}
  if(button.id==='adminBulkSelect'||button.id==='adminBulkClear'){
   e.preventDefault();const visible=bulkLessonChecks(true);

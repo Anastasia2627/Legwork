@@ -131,3 +131,19 @@ test('Long mobile bag preserves its scrolling container and promo after a remova
  expect(await body.evaluate(el=>el.scrollTop)).toBeGreaterThan(0);
  await page.locator('#closeCart').click();await expect(page.locator('#app')).not.toHaveAttribute('inert','');
 });
+
+test('Unavailable products and policies use readable recovery layouts and localized controls',async({page})=>{
+ await page.setViewportSize({width:320,height:640});await setup(page);
+ await page.addInitScript(()=>localStorage.setItem('legwork_lang','uk'));
+ await page.route('**/api/content',r=>r.fulfill({json:{documents:{privacy:{en:'Privacy document.\\n\\nSecond paragraph.'}}}}));
+ await page.goto('/#/lesson/999999');
+ await expect(page.locator('.public-state h1')).toHaveText('Урок не знайдено');
+ await expect(page.locator('.public-state-actions a')).toHaveAttribute('href','#/shop');
+ await fits(page);
+ await page.goto('/#/policy/privacy');
+ await expect(page.locator('.public-policy h1')).toBeVisible();
+ await expect(page.locator('.policy-document')).toHaveAttribute('lang','en');
+ await expect(page.locator('.policy-language-note')).toContainText('англійською');
+ await expect(page.locator('.policy-document')).toContainText('Privacy document.');
+ await fits(page);
+});

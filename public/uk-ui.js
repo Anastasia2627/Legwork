@@ -808,3 +808,39 @@ Object.assign(ukUI,{"School information":"Інформація про школу
 Object.assign(ukUI,{"Maintenance":"Обслуговування","Technical details":"Технічні подробиці","Account preferences":"Налаштування акаунта","Payment provider":"Платіжний сервіс","Online payments":"Онлайн-платежі","Online payments are not available yet.":"Онлайн-оплата поки недоступна.","Student registration":"Реєстрація учениць","Sending provider":"Поштовий сервіс","Accepted by provider":"Прийнято сервісом","Pending emails":"Листи в черзі","Failed emails":"Не надіслані листи","Retry failed emails":"Повторити надсилання","Accepted emails are not necessarily delivered to the inbox.":"Прийняття листа сервісом не гарантує доставку до скриньки."});
 
 Object.assign(ukUI,{"Processed emails":"Оброблені листи","Processed emails are not proof of inbox delivery.":"Обробка листа не гарантує доставку до скриньки."});
+
+// Public recovery, policy and mobile navigation states.
+Object.assign(ukUI,{
+  "Classes are temporarily unavailable": "Уроки тимчасово недоступні",
+  "We could not retrieve the catalog. Please try again.": "Не вдалося завантажити каталог. Спробуйте ще раз.",
+  "This document is not available in the current language. Contact the school.": "Документ недоступний цією мовою. Зверніться до школи.",
+  "This document is available in English.": "Цей документ доступний англійською мовою.",
+  "Related policies": "Інші правила та політики",
+  "Back to website": "Повернутися на сайт",
+  "Open navigation menu": "Відкрити меню навігації",
+  "Close navigation menu": "Закрити меню навігації",
+  "Close curriculum": "Закрити програму курсу",
+  "Back to course content": "До змісту курсу",
+  "Authenticator or recovery code (if enabled)": "Код автентифікатора або відновлення (якщо ввімкнено)",
+  "Some school services are temporarily unavailable. You can still explore the school; account and purchase features may need attention.": "Деякі сервіси школи тимчасово недоступні. Ви можете переглядати сайт, але вхід і покупки можуть бути обмежені.",
+  "The service is temporarily unavailable. Try again.": "Сервіс тимчасово недоступний. Спробуйте ще раз.",
+  "Lesson not found": "Урок не знайдено",
+  "This class is no longer available.": "Цей урок більше недоступний.",
+  "Back to classes": "До каталогу уроків",
+  "Bundle unavailable": "Пакет недоступний",
+  "This bundle is no longer available.": "Цей пакет більше недоступний.",
+  "Course not available": "Курс недоступний",
+  "This course is not currently on sale. Already enrolled? Open your library.": "Цей курс наразі не продається. Уже маєте доступ? Відкрийте свою бібліотеку.",
+  "Browse courses": "Переглянути курси",
+  "Unable to load": "Не вдалося завантажити",
+  "Close preview": "Закрити попередній перегляд",
+  "New accounts are temporarily unavailable. Please try again later or log in to your existing account.": "Реєстрація тимчасово недоступна. Спробуйте пізніше або увійдіть до свого акаунта.",
+  "Password reset by email is temporarily unavailable. Please contact the school for account assistance.": "Відновлення пароля електронною поштою тимчасово недоступне. Зверніться до школи.",
+  "Your free lesson is ready": "Ваш безкоштовний урок готовий",
+  "Create an account or sign in to continue directly to the lesson. No payment required.": "Зареєструйтеся або увійдіть, щоб перейти до уроку. Оплата не потрібна.",
+  "This lesson is not included in your access": "Цей урок не входить до вашого доступу",
+  "Return to the class page to see available access options, or explore your library.": "Поверніться на сторінку уроку, щоб переглянути варіанти доступу, або відкрийте бібліотеку.",
+  "Back to class": "До сторінки уроку",
+  "Unable to load Admin Studio": "Не вдалося завантажити Admin Studio",
+  "Unable to load account": "Не вдалося завантажити кабінет"
+});
