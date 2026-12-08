@@ -29,7 +29,7 @@ const ratingText=value=>({comfortable:t('Comfortable','Me resulta fácil'),repea
 const savedState=(button,active)=>{button.classList.toggle('is-saved',active);button.setAttribute('aria-pressed',String(active));button.innerHTML='<span aria-hidden="true">'+(active?'♥':'♡')+'</span><span>'+(active?t('Saved','Guardada'):t('Save','Guardar'))+'</span>'};
 const practiceRows=(kind,items,study=false)=>practice().list(kind).map(id=>items.find(l=>Number(l.id)===id)).filter(Boolean).slice(0,kind==='saved'||kind==='review'?200:6).map(l=>lessonCard(l,study)).join('');
 const practiceShelf=(title,rows)=>rows?'<section class="practice-shelf"><div class="shop-shelf-title"><h3>'+title+'</h3></div><div class="shop-lesson-rail">'+rows+'</div></section>':'';
-const clearAccountState=()=>{practiceStore=null;practiceOwner=null;if(state.user){for(const id of ['courseForm','lessonForm'])try{sessionStorage.removeItem('legwork_creation_draft_v1_'+state.user.id+'_'+id)}catch{}}state.user=null;state.dashboard=null;state.admin=null;delete state.studentDirectoryPreferences;state.tab='overview';state.libraryFilter='all';state.libraryCourse=null;};
+const clearAccountState=()=>{practiceStore=null;practiceOwner=null;if(state.user){for(const id of ['courseForm','lessonForm'])try{sessionStorage.removeItem('legwork_creation_draft_v1_'+state.user.id+'_'+id)}catch{}}state.user=null;state.dashboard=null;state.admin=null;delete state.studentDirectoryPreferences;delete state.commercePreferences;state.tab='overview';state.libraryFilter='all';state.libraryCourse=null;};
 const api=async(url,method='GET',data,{signal}={})=>{
  const previousUser=state.user;
  let r,d;
@@ -1135,6 +1135,7 @@ const lessonPreviewMarkup='<section class="admin-lesson-preview" data-preview-ro
  '<p class="admin-preview-image-status" data-preview-image-status role="status"></p>'+
  '<div class="admin-preview-video"><span data-preview-video>No video yet</span><a data-preview-video-link href="#" hidden target="_blank" rel="noopener noreferrer">Check on YouTube ↗</a></div>'+
  '<p class="admin-preview-note">Preview only. Video playback, ownership and access are checked separately. Save the lesson to publish these changes.</p></section>';
+async function commerceTool(name){const root=$('#adminMount'),user=state.user;const {studioCommerce}=await import('./admin-commerce.js?v=20261208-stage67');if(!root||root!==$('#adminMount')||user!==state.user||state.tab!=='admin')return;return studioCommerce({api,esc,t,money,notice,state,askConfirmation,root})[name]();}
 const schoolToolsModule=()=>import('./admin-school-tools.js?v=20261208-students-v5');
 async function schoolTool(name){const root=$('#adminMount'),user=state.user;const {schoolTools}=await schoolToolsModule();if(!root||root!==$('#adminMount')||user!==state.user||state.tab!=='admin')return;return schoolTools({api,esc,t,money,notice,state,askConfirmation,root})[name]();}
 // Existing course/lesson edits and excluded creation fields are never written to browser storage.
@@ -1196,7 +1197,7 @@ function mountCreationDrafts(root,user){
  }
 }
 // Live work queues, not persistent read/unread notifications. No financial action is performed here.
-const studioGroupKeys=['overview','courses','school','classes','students','feedback','business','payments','analytics','marketing','website','system'];
+const studioGroupKeys=['overview','courses','school','classes','students','feedback','business','payments','analytics','marketing','loyalty','referrals','bundles','campaigns','waitlist','website','system'];
 const studioRoute=hash=>{const m=/^#\/admin(?:\/([a-z]+))?$/.exec(hash.split('?')[0]);const key=m&&(m[1]||'overview');return studioGroupKeys.includes(key)?key:null};
 const studioIcon=key=>'<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+({
  overview:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
@@ -1228,7 +1229,7 @@ function mountStudioAttention(root,user){
   homework_pending:[t('Homework awaiting feedback','Tareas pendientes de comentarios'),'feedback','#studioHomeworkHeading'],
   homework_reviewed:[t('Reviewed homework awaiting approval','Tareas revisadas pendientes de aprobación'),'feedback','#studioHomeworkHeading'],
   mentorship_paid:[t('Paid mentorship requests awaiting review','Mentorías pagadas pendientes de revisión'),'feedback','#adminMentorshipQueue'],
-  payment_cases:[t('Open payment review cases','Casos de pago abiertos'),'payments','[data-studio-attention="payment_cases"]'],
+  payment_cases:[t('Open payment review cases','Casos de pago abiertos'),'system','[data-studio-attention="payment_cases"]'],
   privacy_requests:[t('Account closure requests','Solicitudes de cierre de cuenta'),'students','#studioPrivacyHeading'],
   mail_failed:[t('Failed email deliveries','Envíos de correo fallidos'),'system','.admin-mail-health']
  };
@@ -1253,6 +1254,7 @@ function mountStudioAttention(root,user){
   const button=e.target.closest('[data-attention-code]');if(!button)return;const code=button.dataset.attentionCode,entry=labels[code];if(!entry)return;
   root._activateStudio(entry[1]);
   const target=root.querySelector(entry[2]);
+  if(target&&['payment_review','orders_pending'].includes(code)){target.querySelector('[data-status="'+(code==='payment_review'?'review_required':'pending')+'"]')?.click()}
   if(!target){notice(t('This tool is still loading.','Esta herramienta aún se está cargando.'));return}
   if(code==='homework_pending'||code==='homework_reviewed'){
    const status=code==='homework_pending'?'pending':'reviewed',filter=root.querySelector('[data-homework-status="'+status+'"]');
@@ -1317,7 +1319,8 @@ function mountStudioSearch(root,nav){
  results.addEventListener('click',async e=>{
   const button=e.target.closest('[data-search-kind]');if(!button||!active())return;
   const kind=button.dataset.searchKind,id=Number(button.dataset.searchId),row=found[kind]?.find(x=>Number(x.id)===id);if(!row)return;
-  if(kind==='students'||kind==='orders'){
+  if(kind==='orders'){const orders=root.querySelector('#studioPurchaseHeading');if(!orders?._openOrder){notice(t('Order tools are still loading. Try again.','Los pedidos aún se están cargando. Inténtalo de nuevo.'));return}root._activateStudio('business');results.hidden=true;panel.open=false;await orders._openOrder(id);return;}
+  if(kind==='students'){
    const directory=root.querySelector('[data-student-directory]');if(!directory?._openStudent){notice(t('Student directory is still loading. Try again.','El directorio aún se está cargando. Inténtalo de nuevo.'));return}
    root._activateStudio('students');results.hidden=true;panel.open=false;
    try{await directory._openStudent(kind==='orders'?row.user_id:id)}catch(error){notice(error.message)}return;
@@ -1335,13 +1338,18 @@ function organizeAdminStudio(root,defaultGroup='overview'){
   ['overview',t('Overview','Resumen')],
   ['courses',t('Courses','Cursos')],
   ['school',t('Lessons','Clases')],
-  ['classes',t('Classes & bundles','Clases y paquetes')],
+  ['classes',t('Classes','Clases')],
   ['students',t('Students','Alumnas')],
   ['feedback',t('Feedback','Comentarios')],
   ['business',t('Orders','Pedidos')],
   ['payments',t('Payments','Pagos')],
   ['analytics',t('Analytics','Análisis')],
-  ['marketing',t('Marketing','Marketing')],
+  ['marketing',t('Promo codes','Códigos promocionales')],
+  ['loyalty',t('Loyalty','Fidelidad')],
+  ['referrals',t('Referrals','Referidos')],
+  ['bundles',t('Bundles','Paquetes')],
+  ['campaigns',t('Email campaigns','Campañas de correo')],
+  ['waitlist',t('Waitlist','Lista de espera')],
   ['website',t('Website','Sitio web')],
   ['system',t('Settings','Configuración')]
  ];
@@ -1350,8 +1358,8 @@ function organizeAdminStudio(root,defaultGroup='overview'){
   if(/homework|mentorship review|mentorship queue/.test(h))return 'feedback';
   if(/student directory|give a student|certificate|closure|privacy/.test(h))return 'students';
   if(/purchase requests/.test(h))return 'business';
-  if(/payment|commercial launch|mail health/.test(h))return 'payments';
-  if(/newsletter|loyalty|referral|3\+1|promo codes|waitlist/.test(h))return 'marketing';
+  if(/payment|commercial launch|mail health/.test(h))return 'system';
+  if(/newsletter/.test(h))return 'campaigns';if(/loyalty/.test(h))return 'loyalty';if(/referral/.test(h))return 'referrals';if(/3\+1|bundle/.test(h))return 'bundles';if(/waitlist/.test(h))return 'waitlist';if(/promo codes/.test(h))return 'marketing';
   if(/analytics/.test(h))return 'analytics';
   if(/faq and policies|public media|page content|editorial|website|site copy/.test(h))return 'website';
   if(/staff assignments|security|recovery|backup|operations|infrastructure|two.factor|authenticator/.test(h))return 'system';
@@ -1400,14 +1408,15 @@ function organizeAdminStudio(root,defaultGroup='overview'){
  root._activateStudio=activate;
  const navItems=nav.querySelector('.studio-nav-items');
  if(!navItems.childElementCount){
-  const education=new Set(['courses','school','classes']),sales=new Set(['business','payments','analytics']);
-  const createFamily=(label,key)=>{const details=document.createElement('details');details.className='studio-nav-family';details.innerHTML='<summary>'+studioIcon(key)+'<span>'+esc(label)+'</span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="studio-nav-children"></div>';details.open=root.dataset.activeGroup==='overview'||(key==='school'?education:sales).has(root.dataset.activeGroup);navItems.append(details);return details.querySelector('.studio-nav-children')};
-  let edu,commerce;
+  const education=new Set(['courses','school','classes']),sales=new Set(['business','payments','analytics']),marketing=new Set(['marketing','loyalty','referrals','bundles','campaigns','waitlist']);
+  const createFamily=(label,key)=>{const details=document.createElement('details');details.className='studio-nav-family';details.innerHTML='<summary>'+studioIcon(key)+'<span>'+esc(label)+'</span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="studio-nav-children"></div>';details.open=root.dataset.activeGroup==='overview'||(key==='school'?education:key==='marketing'?marketing:sales).has(root.dataset.activeGroup);navItems.append(details);return details.querySelector('.studio-nav-children')};
+  let edu,commerce,market;
   for(const [key,label] of groups){
    if(key==='courses')edu=createFamily(t('Education','Educación'),'school');
    if(key==='business')commerce=createFamily(t('Sales','Ventas'),'business');
-   const control=document.createElement('button');control.type='button';control.innerHTML=studioIcon(key==='courses'||key==='classes'?'school':key==='feedback'?'students':key==='payments'||key==='analytics'||key==='marketing'?'business':key)+'<span>'+esc(label)+'</span>';control.dataset.studioTab=key;control.setAttribute('aria-controls','studio-'+key);
-   control.addEventListener('click',()=>root._activateStudio(key,{focus:true,scroll:true}));(education.has(key)?edu:sales.has(key)?commerce:navItems).append(control);
+   if(key==='marketing')market=createFamily(t('Marketing','Marketing'),'marketing');
+   const control=document.createElement('button');control.type='button';control.innerHTML=studioIcon(key==='courses'||key==='classes'?'school':key==='feedback'?'students':key==='payments'||key==='analytics'||marketing.has(key)?'business':key)+'<span>'+esc(label)+'</span>';control.dataset.studioTab=key;control.setAttribute('aria-controls','studio-'+key);
+   control.addEventListener('click',()=>root._activateStudio(key,{focus:true,scroll:true}));(education.has(key)?edu:sales.has(key)?commerce:marketing.has(key)?market:navItems).append(control);
   }
  }
  for(const [key] of groups){const section=sections.get(key);if(section.isConnected)continue;root.append(section)}
@@ -1441,7 +1450,7 @@ function mountPageEditing(){
  if(route==='shop')add(t('Add lesson','Añadir clase'),'school','new-lesson');
  if(route==='course'||route.startsWith('course/')){const c=courseByRoute(route);if(c)add(t('Edit course','Editar curso'),'courses','course-'+Number(c.id))}
  if(/^lesson\/\d+$/.test(route)||/^study\/\d+$/.test(route))add(t('Edit lesson','Editar clase'),'school','lesson-'+Number(route.split('/')[1]));
- if(/^bundle\/\d+$/.test(route))add(t('Edit bundles','Editar paquetes'),'classes','bundles');
+ if(/^bundle\/\d+$/.test(route))add(t('Edit bundles','Editar paquetes'),'bundles','bundles');
  if(/^policy\/(privacy|terms|refunds)$/.test(route))add(t('Edit policy','Editar política'),'website',route.replace('policy/','policy-'));
  if(!links.length)return;
  const bar=document.createElement('div');bar.className='page-edit-bar';bar.innerHTML='<a class="page-edit-studio" href="#/admin/overview">LEGWORK Studio</a><span>'+t('Edit this page','Editar esta página')+'</span><div class="page-edit-actions">'+links.join('')+'</div>';
@@ -1462,7 +1471,7 @@ function focusStudioTarget(root){
  else if(edit==='media')target=root.querySelector('#adminMediaSearch');
  else if(edit==='mentorship')target=root.querySelector('.admin-mentor-offers');
  else if(edit==='catalog')target=root.querySelector('#adminLessonEditor');
- else if(edit==='bundles')target=[...root.querySelectorAll('#studio-classes h3')].find(h=>/bundle/i.test(h.textContent));
+ else if(edit==='bundles')target=[...root.querySelectorAll('#studio-bundles h3')].find(h=>/bundle/i.test(h.textContent));
  else if(edit==='new-lesson')target=root.querySelector('[data-studio-add-lesson]');
  if(!target)return;
  const section=target.closest('.admin-studio-group');if(section)root._activateStudio(section.id.slice(7),{route:false});
@@ -1508,14 +1517,15 @@ function mountStudioOverview(overview,root,user){
  }catch{if(recent.isConnected&&state.user===user){list.textContent=t('Unable to load activity.','No se pudo cargar la actividad.');const retry=document.createElement('button');retry.type='button';retry.className='btn btn-outline btn-small';retry.textContent=t('Try again','Reintentar');retry.onclick=load;list.append(retry)}}};void load();
 }
 async function adminPanel(){const mount=$('#adminMount'),user=state.user;if(!mount||!user)return false;const prior=mount._adminRender||Promise.resolve();const run=prior.catch(()=>{}).then(()=>mount===$('#adminMount')&&state.user===user&&state.tab==='admin'?renderAdminPanel(mount,user):false);mount._adminRender=run;try{return await run}finally{if(mount._adminRender===run)delete mount._adminRender}}
-async function renderAdminPanel(mount,user){try{const a=await api('/admin/overview');if(!mount||mount!==$('#adminMount')||state.user!==user||state.tab!=='admin')return false;if(!confirmEditorLeave(mount)){let banner=mount.querySelector('#studioRefreshDeferred');if(!banner){banner=document.createElement('p');banner.id='studioRefreshDeferred';banner.className='notice';banner.setAttribute('role','status');mount.querySelector('.studio-topbar')?.after(banner)}banner.textContent=t('Refresh postponed to keep your edits. Some saved data may be out of date; save your edits and reopen the workspace to refresh.','Actualización aplazada para conservar tus cambios. Algunos datos pueden estar desactualizados; guarda tus cambios y vuelve a abrir el área.');return false}state.admin=a;releaseAdminLessonPreviews();mount.innerHTML=studioOverviewMarkup(a,user)+'<h3 id="studioPurchaseHeading">Purchase requests</h3>'+studioOrderTable(a.orders)+'<h3>Give a student course access</h3><p class="description">'+t('Manual access grants do not record a payment. Use only for a verified reason; pending purchases belong in the order queue.','El acceso manual no registra un pago. Úsalo solo con un motivo verificado; las compras pendientes se gestionan en pedidos.')+'</p><form id="enrollForm" class="form"><label>'+t('Student','Estudiante')+'<select name="user_id" required><option value="" selected disabled>'+t('Choose student','Seleccionar estudiante')+'</option>'+a.users.filter(x=>x.role==='student').map(u=>'<option value="'+u.id+'">'+esc(u.name+' · '+u.email)+'</option>').join('')+'</select></label><label>'+t('Published course','Curso publicado')+'<select name="course_id" required><option value="" selected disabled>'+t('Choose course','Seleccionar curso')+'</option>'+a.courses.filter(c=>c.active===1).map(c=>'<option value="'+c.id+'">'+esc(c.title)+'</option>').join('')+'</select></label><button type="submit" class="btn btn-dark" '+(!a.users.some(x=>x.role==='student')||!a.courses.some(c=>c.active===1)?'disabled':'')+'>'+t('GRANT ACCESS','CONCEDER ACCESO')+'</button></form><h3>Add a course</h3><form id="courseForm" class="form"><label>Course title<input class="field" name="title" placeholder="Course title" required></label><label>URL slug<input class="field" name="slug" placeholder="course-url-slug" required minlength="2" maxlength="80" pattern="[a-z0-9-]+"></label><label>Description<textarea class="field" name="description" placeholder="What students will learn"></textarea></label><label>Self-study price · USD cents<input class="field" type="number" min="0" max="100000000" step="1" name="price" value="16000" required></label><label>Guru package price · USD cents<input class="field" type="number" min="0" max="100000000" step="1" name="guru_price" value="36000" required></label><p class="description">'+t('New courses are saved privately as drafts. Publish after adding the description, prices, lesson videos and covers.','Los cursos nuevos se guardan como borradores privados. Publícalos después de añadir descripción, precios, vídeos y portadas.')+'</p><button class="btn btn-dark">'+t('CREATE DRAFT COURSE','CREAR BORRADOR')+'</button></form><h3>Add a lesson</h3><form id="lessonForm" class="form" data-lesson-preview="1"><select name="course_id">'+a.courses.map(c=>'<option value="'+c.id+'">'+esc(c.title)+'</option>').join('')+'</select><input class="field" name="title" placeholder="Lesson title" required><input class="field" name="category" placeholder="Category" value="Legwork"><input class="field" name="level" placeholder="Level" value="Beginner"><label>Lesson duration · minutes<input class="field" name="duration" type="number" min="1" max="600" step="1" value="12" required></label><label>Sequence rank (0–1,000,000)<input class="field" name="sort_order" type="number" min="0" max="1000000" step="1" value="100" required></label><input class="field" name="video_url" type="url" placeholder="Private YouTube lesson video URL"><input class="field" name="cover_url" type="text" placeholder="Public cover URL (https:// or /media/...)"><label>Or upload cover (JPEG / PNG / WebP, max 6 MB)<input class="field" type="file" name="upload_image" accept="image/jpeg,image/png,image/webp"></label><label>Lesson price · USD cents<input class="field" name="price" type="number" min="0" max="100000000" step="1" value="1500" required></label><label><input name="free" type="checkbox"> Free lesson (still requires an account)</label>'+lessonPreviewMarkup+'<p class="description">'+t('New lessons are saved as drafts and hidden from students until published.','Las clases nuevas son borradores y no aparecen a los estudiantes hasta publicarlas.')+'</p><button class="btn btn-dark">'+t('CREATE DRAFT LESSON','CREAR BORRADOR')+'</button></form><h3>MENTORSHIP REVIEW QUEUE</h3><div id="adminMentorshipQueue"><p>Loading requests…</p></div>';// A broken auxiliary admin API must not erase course editing or private queues.
+async function renderAdminPanel(mount,user){try{const a=await api('/admin/overview');if(!mount||mount!==$('#adminMount')||state.user!==user||state.tab!=='admin')return false;if(!confirmEditorLeave(mount)){let banner=mount.querySelector('#studioRefreshDeferred');if(!banner){banner=document.createElement('p');banner.id='studioRefreshDeferred';banner.className='notice';banner.setAttribute('role','status');mount.querySelector('.studio-topbar')?.after(banner)}banner.textContent=t('Refresh postponed to keep your edits. Some saved data may be out of date; save your edits and reopen the workspace to refresh.','Actualización aplazada para conservar tus cambios. Algunos datos pueden estar desactualizados; guarda tus cambios y vuelve a abrir el área.');return false}state.admin=a;releaseAdminLessonPreviews();mount.innerHTML=studioOverviewMarkup(a,user)+'<h3>Give a student course access</h3><p class="description">'+t('Manual access grants do not record a payment. Use only for a verified reason; pending purchases belong in the order queue.','El acceso manual no registra un pago. Úsalo solo con un motivo verificado; las compras pendientes se gestionan en pedidos.')+'</p><form id="enrollForm" class="form"><label>'+t('Student','Estudiante')+'<select name="user_id" required><option value="" selected disabled>'+t('Choose student','Seleccionar estudiante')+'</option>'+a.users.filter(x=>x.role==='student').map(u=>'<option value="'+u.id+'">'+esc(u.name+' · '+u.email)+'</option>').join('')+'</select></label><label>'+t('Published course','Curso publicado')+'<select name="course_id" required><option value="" selected disabled>'+t('Choose course','Seleccionar curso')+'</option>'+a.courses.filter(c=>c.active===1).map(c=>'<option value="'+c.id+'">'+esc(c.title)+'</option>').join('')+'</select></label><button type="submit" class="btn btn-dark" '+(!a.users.some(x=>x.role==='student')||!a.courses.some(c=>c.active===1)?'disabled':'')+'>'+t('GRANT ACCESS','CONCEDER ACCESO')+'</button></form><h3>Add a course</h3><form id="courseForm" class="form"><label>Course title<input class="field" name="title" placeholder="Course title" required></label><label>URL slug<input class="field" name="slug" placeholder="course-url-slug" required minlength="2" maxlength="80" pattern="[a-z0-9-]+"></label><label>Description<textarea class="field" name="description" placeholder="What students will learn"></textarea></label><label>Self-study price · USD cents<input class="field" type="number" min="0" max="100000000" step="1" name="price" value="16000" required></label><label>Guru package price · USD cents<input class="field" type="number" min="0" max="100000000" step="1" name="guru_price" value="36000" required></label><p class="description">'+t('New courses are saved privately as drafts. Publish after adding the description, prices, lesson videos and covers.','Los cursos nuevos se guardan como borradores privados. Publícalos después de añadir descripción, precios, vídeos y portadas.')+'</p><button class="btn btn-dark">'+t('CREATE DRAFT COURSE','CREAR BORRADOR')+'</button></form><h3>Add a lesson</h3><form id="lessonForm" class="form" data-lesson-preview="1"><select name="course_id">'+a.courses.map(c=>'<option value="'+c.id+'">'+esc(c.title)+'</option>').join('')+'</select><input class="field" name="title" placeholder="Lesson title" required><input class="field" name="category" placeholder="Category" value="Legwork"><input class="field" name="level" placeholder="Level" value="Beginner"><label>Lesson duration · minutes<input class="field" name="duration" type="number" min="1" max="600" step="1" value="12" required></label><label>Sequence rank (0–1,000,000)<input class="field" name="sort_order" type="number" min="0" max="1000000" step="1" value="100" required></label><input class="field" name="video_url" type="url" placeholder="Private YouTube lesson video URL"><input class="field" name="cover_url" type="text" placeholder="Public cover URL (https:// or /media/...)"><label>Or upload cover (JPEG / PNG / WebP, max 6 MB)<input class="field" type="file" name="upload_image" accept="image/jpeg,image/png,image/webp"></label><label>Lesson price · USD cents<input class="field" name="price" type="number" min="0" max="100000000" step="1" value="1500" required></label><label><input name="free" type="checkbox"> Free lesson (still requires an account)</label>'+lessonPreviewMarkup+'<p class="description">'+t('New lessons are saved as drafts and hidden from students until published.','Las clases nuevas son borradores y no aparecen a los estudiantes hasta publicarlas.')+'</p><button class="btn btn-dark">'+t('CREATE DRAFT LESSON','CREAR BORRADOR')+'</button></form><h3>MENTORSHIP REVIEW QUEUE</h3><div id="adminMentorshipQueue"><p>Loading requests…</p></div>';// A broken auxiliary admin API must not erase course editing or private queues.
  organizeAdminStudio(mount);translatePage(mount,state.lang);
  const overview=mount.querySelector('#studio-overview');if(overview)mountStudioOverview(overview,mount,user);
  mountStudioAttention(mount,user);mountCreationDrafts(mount,user);updateAdminLessonPreview($('#lessonForm'));
  const panels=[
   ['Student directory',()=>schoolTool('directory')],
-  ['Business analytics',()=>schoolTool('metrics')],
-  ['Promo codes',()=>schoolTool('promos')],
+  ['Orders',()=>commerceTool('orders')],
+  ['Business analytics',()=>commerceTool('analytics')],
+  ['Promo codes',()=>commerceTool('promos')],
   ['Referrals',()=>schoolTool('referrals')],
   ['Loyalty points',()=>schoolTool('rewards')],
   ['Staff assignments',()=>schoolTool('staff')],
@@ -1538,7 +1548,7 @@ async function renderAdminPanel(mount,user){try{const a=await api('/admin/overvi
   ['Private PDFs',()=>adminMaterialsPanel(a)],
   ['Bundles',()=>adminBundlePanel(a)],
   ['Commercial launch',()=>adminLaunchPanel()],
-  ['Payment status',()=>adminPaymentPanel()],
+  ['Payment status',()=>commerceTool('payments')],
   ['Mail health',()=>adminMailPanel()],
   ['Certificates',()=>adminCertificatePanel()],
   ['Page content',()=>adminEditorialPanel()],
@@ -1552,7 +1562,7 @@ async function renderAdminPanel(mount,user){try{const a=await api('/admin/overvi
   ['Operations',()=>adminOperationsPanel()],
   ['Two-factor authentication',()=>adminMfaPanel()]
  ];
- const panelGroupFor=name=>({'Student directory':'students','Business analytics':'analytics','Promo codes':'marketing','Referrals':'marketing','Loyalty points':'marketing','Staff assignments':'system','Newsletter campaigns':'marketing','Guru terms':'courses','3+1 offers':'marketing','Payment cases':'payments','Mentorship queue':'feedback','Mentorship offers':'classes','Course and lesson editors':'school','Material readiness':'school','Catalog history':'school','Lesson content':'school','Private PDFs':'school','Bundles':'classes','Commercial launch':'payments','Payment status':'payments','Mail health':'system','Certificates':'students','Page content':'website','FAQ and policies':'website','Public media':'website','Privacy':'students','Security':'system','Content protection':'system','Recovery':'system','Portable backup':'system','Operations':'system','Two-factor authentication':'system'})[name]||'overview';
+ const panelGroupFor=name=>({'Student directory':'students','Orders':'business','Business analytics':'analytics','Promo codes':'marketing','Referrals':'referrals','Loyalty points':'loyalty','Staff assignments':'system','Newsletter campaigns':'campaigns','Guru terms':'courses','3+1 offers':'bundles','Payment cases':'system','Mentorship queue':'feedback','Mentorship offers':'classes','Course and lesson editors':'school','Material readiness':'school','Catalog history':'school','Lesson content':'school','Private PDFs':'school','Bundles':'bundles','Commercial launch':'system','Payment status':'payments','Mail health':'system','Certificates':'students','Page content':'website','FAQ and policies':'website','Public media':'website','Privacy':'students','Security':'system','Content protection':'system','Recovery':'system','Portable backup':'system','Operations':'system','Two-factor authentication':'system'})[name]||'overview';
  const pending=panels.slice();
  while(pending.length){
   if(mount!==$('#adminMount')||state.user!==user||state.tab!=='admin')return false;
@@ -1570,7 +1580,7 @@ async function renderAdminPanel(mount,user){try{const a=await api('/admin/overvi
   // Translate only newly appended panels; never detach an active editor while the rest loads.
   let editorGroup=panelGroup;
   for(const node of [...mount.children])if(!node.matches('.admin-studio-index,.admin-studio-group,.studio-topbar,.studio-initial,#studioRefreshDeferred')){
-   if(name==='Course and lesson editors'){if(node.id==='adminCourseEditor')editorGroup='courses';if(node.id==='adminLessonEditor')editorGroup='school';if(node.id==='studioHomeworkHeading')editorGroup='feedback';if(node.matches('h3')&&/WAITLIST/i.test(node.textContent))editorGroup='marketing';node.dataset.studioGroup=editorGroup}
+   if(name==='Course and lesson editors'){if(node.id==='adminCourseEditor')editorGroup='courses';if(node.id==='adminLessonEditor')editorGroup='school';if(node.id==='studioHomeworkHeading')editorGroup='feedback';if(node.matches('h3')&&/WAITLIST/i.test(node.textContent))editorGroup='waitlist';node.dataset.studioGroup=editorGroup}
    else node.dataset.studioGroup=panelGroup;
    if(name==='Payment cases'&&node.matches('.admin-school-tools'))node.dataset.studioAttention='payment_cases';translatePage(node,state.lang)
   }
@@ -1822,7 +1832,7 @@ async function adminExtras(a){
  if(!root.isConnected)return;
  root.insertAdjacentHTML('beforeend',
   (homeworkResult.status==='fulfilled'?homeworkCards:'<section class="admin-section-unavailable" role="status"><strong>Guru homework queue unavailable</strong><p>Lesson editing is still available. Reload to retry this queue.</p></section>')+
-  (waitlistResult.status==='fulfilled'?leadList:'<section class="admin-section-unavailable" role="status"><strong>Waitlist unavailable</strong><p>Lesson editing is still available. Reload to retry the waitlist.</p></section>'));
+  (waitlistResult.status==='fulfilled'?leadList:'<h3>WAITLIST</h3><section class="admin-section-unavailable" role="status"><strong>Waitlist unavailable</strong><p>Reload to retry the waitlist.</p></section>'));
 
 }
 
