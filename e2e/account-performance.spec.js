@@ -33,6 +33,7 @@ test('Account tabs fetch only their required data and recover from failure',asyn
  await expect(page.locator('#studentLibraryMount')).toBeVisible();
  expect(calls).toEqual(['/api/dashboard']);
  calls.length=0;
+ await page.locator('.student-library-filter-popover summary').click();
  await page.locator('[data-library-filter="done"]').click();
  expect(calls).toEqual([]);
  await page.locator('.cabinet-nav [data-tab="orders"]').click();

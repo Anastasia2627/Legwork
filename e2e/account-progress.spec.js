@@ -35,7 +35,7 @@ test('Student account shows true owned progress and clear lesson completion',asy
  await expect(page.locator('#collectionPicker option:checked')).toHaveText('Warm-up');
  const cards=page.locator('.cabinet-main .lesson-card');
  await expect(cards).toHaveCount(1);
- await expect(cards.first().locator('.lesson-library-status')).toHaveText('IN YOUR LIBRARY');
+ await expect(cards.first().locator('.lesson-library-status')).toHaveText(/Purchased|Free preview/);
  await expect(cards.first().locator('.card-body .row')).toContainText('Study');
  await expect(cards.first().locator('a[href="#/study/1"]')).toHaveCount(3);
 
@@ -137,8 +137,9 @@ test('Student account shows true owned progress and clear lesson completion',asy
  page.once('dialog',dialog=>dialog.accept());
  await page.getByRole('button',{name:'Delete collection',exact:true}).click();
  await expect(page.locator('#practiceCollectionsMount a')).toHaveCount(0);
- await expect(page.locator('.lesson-card.is-complete .lesson-library-status')).toHaveText('COMPLETED');
+ await expect(page.locator('.lesson-card.is-complete .lesson-library-status')).toHaveText('Completed');
  await expect(page.locator('.student-video-grid .lesson-card.is-complete .btn')).toHaveText('Revisit');
+ await page.locator('.student-library-filter-popover summary').click();
  await page.locator('[data-library-filter="challenging"]').click();
  await expect(page.locator('#studentLibraryMount [role="status"]')).toContainText('1 / 1 classes shown');
  await expect(page.locator('.practice-rating-label')).toHaveText('Challenging');

@@ -80,7 +80,6 @@ body.cart-open,body.shop-filters-open{overflow:hidden;overscroll-behavior:none}
  .shop-results-grid .lesson-card .btn,.shop-lesson-rail .lesson-card .btn{width:100%;white-space:normal}
  .shop-results-grid .bundle-card{grid-column:1/-1}
  .cabinet-main{padding-inline:16px}
- .cabinet-main>h2{font-size:clamp(26px,8vw,36px)}
  .cabinet-main .item-row .btn{white-space:normal;max-width:100%}
  .account-continue{min-width:0;grid-template-columns:minmax(0,1fr)}
  .account-continue-content{min-width:0}
