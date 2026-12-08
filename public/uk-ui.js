@@ -297,3 +297,30 @@ export const ukUI = {
   "Good to know": "Корисно знати",
   "Loading classes": "Завантаження уроків"
 };
+Object.assign(ukUI,{
+  "Language": "Мова",
+  "Courses & lessons": "Курси й уроки",
+  "Sales & payments": "Продажі й оплати",
+  "Edit website": "Редагувати сайт",
+  "Students & feedback": "Учениці й відгуки",
+  "System & security": "Система й безпека",
+  "Page text": "Текст сторінки",
+  "Images and media": "Зображення й медіа",
+  "FAQ": "Поширені запитання",
+  "Website links": "Посилання сайту",
+  "Prices and packages": "Ціни й пакети",
+  "Courses and lessons": "Курси й уроки",
+  "Edit course": "Редагувати курс",
+  "Edit lesson": "Редагувати урок",
+  "Edit bundles": "Редагувати набори",
+  "Edit policy": "Редагувати політику",
+  "Edit this page": "Редагувати цю сторінку",
+  "In this section": "У цьому розділі",
+  "Back to page": "Назад до сторінки",
+  "View website": "На сайт",
+  "Completed lessons": "Завершені уроки",
+  "Student directory": "Каталог учениць",
+  "Open student": "Відкрити профіль",
+  "Back to students": "Назад до учениць",
+  "No matching students": "Учениць не знайдено"
+});

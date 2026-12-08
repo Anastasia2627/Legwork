@@ -1,4 +1,4 @@
-import {translatePage,translateText} from './i18n.js?v=20261208-uk';
+import {translatePage,translateText} from './i18n.js?v=20261208-context';
 import {practiceLibrary} from './practice-library.js?v=9';
 import {mountDailyPractice} from './daily-practice.js?v=2';
 import {mountPracticeActivity} from './practice-activity.js?v=1';
@@ -1135,7 +1135,7 @@ const lessonPreviewMarkup='<section class="admin-lesson-preview" data-preview-ro
 const schoolToolsModule=()=>import('./admin-school-tools.js?v=20261208-directory');
 async function schoolTool(name){const root=$('#adminMount'),user=state.user;const {schoolTools}=await schoolToolsModule();if(!root||root!==$('#adminMount')||user!==state.user||state.tab!=='admin')return;return schoolTools({api,esc,t,money,notice,state,askConfirmation,root})[name]();}
 // Existing course/lesson edits and excluded creation fields are never written to browser storage.
-const guardedEditorSelector='form[data-course-edit],form[data-lesson-full],#lessonForm,form[data-homework-review]';
+const guardedEditorSelector='form[data-course-edit],form[data-lesson-full],#lessonForm,form[data-homework-review],form[data-editor-page]';
 const editorBaselines=new WeakMap();
 function editorSnapshot(form,defaults=false){
  const controls=[...form.elements].filter(f=>f.name&&!['submit','button','hidden','reset'].includes(f.type)&&(form.id!=='lessonForm'||['video_url','cover_url','upload_image'].includes(f.name)));
@@ -1414,10 +1414,11 @@ function organizeAdminStudio(root,defaultGroup='overview'){
 function mountPageEditing(){
  if(state.user?.role!=='admin'||document.body.classList.contains('is-admin-workspace'))return;
  const route=currentRoute().split(/[?#]/)[0],links=[];
- const add=(label,group,edit)=>links.push('<a href="#/admin/'+group+'?edit='+encodeURIComponent(edit)+'">'+esc(label)+'</a>');
+ const add=(label,group,edit)=>links.push('<a href="#/admin/'+group+'?edit='+encodeURIComponent(edit)+'&amp;from='+encodeURIComponent(route||'home')+'">'+esc(label)+'</a>');
  const page=route===''?'home':route==='mentorship'?'mentorship':route==='course'||route==='course/legwork-lab'?'course':null;
  if(page)add(t('Page text','Texto de página'),'website','text-'+page);
- if(route===''||route==='shop'||route==='courses'||route==='mentorship'||route.startsWith('course'))add(t('Images and media','Imágenes y medios'),'website','media');
+ if(route===''||route==='shop'||route==='mentorship'||route==='course'||route==='course/legwork-lab')add(t('Images and media','Imágenes y medios'),'website','media-'+(page||'shop'));
+ if(route===''||route==='courses')add(t('Website links','Enlaces del sitio'),'website','media-school');
  if(page||route==='shop')add(t('FAQ','Preguntas frecuentes'),'website','faq-'+(page||'shop'));
  if(route==='mentorship')add(t('Prices and packages','Precios y paquetes'),'business','mentorship');
  if(route==='courses'||route==='shop')add(t('Courses and lessons','Cursos y clases'),'school','catalog');
@@ -1431,12 +1432,17 @@ function mountPageEditing(){
  app.prepend(bar);
 }
 function focusStudioTarget(root){
- const edit=new URLSearchParams(location.hash.split('?')[1]||'').get('edit');if(!edit||root._lastContextEdit===edit)return;
+ const params=new URLSearchParams(location.hash.split('?')[1]||''),edit=params.get('edit'),from=params.get('from')||'';
+ const back=root.querySelector('.studio-website-link');
+ if(back){const valid=/^(home|courses|shop|mentorship|course(?:\/[a-z0-9-]+)?|lesson\/\d+|bundle\/\d+|study\/\d+|policy\/(privacy|terms|refunds))$/.test(from);
+  back.href=valid?'#/'+(from==='home'?'':from):'#/';back.textContent=valid?t('Back to page','Volver a la página')+' ↗':t('View website','Ver sitio web')+' ↗'}
+ if(!edit||root._lastContextEdit===edit)return;
  let target,selectValue=null;
  if(/^text-(home|course|mentorship)$/.test(edit))target=root.querySelector('form[data-editor-page="'+edit.slice(5)+'"][data-editor-lang="'+editorialLang()+'"]');
  else if(/^lesson-\d+$/.test(edit))target=root.querySelector('#admin-lesson-detail-'+edit.slice(7));
  else if(/^course-\d+$/.test(edit))target=root.querySelector('#admin-course-detail-'+edit.slice(7));
  else if(/^faq-(home|course|shop|mentorship)$/.test(edit)||/^policy-(privacy|terms|refunds)$/.test(edit)){target=root.querySelector('[data-doc-key]');selectValue=edit.startsWith('policy-')?edit.slice(7):edit}
+ else if(/^media-(home|course|shop|mentorship|school)$/.test(edit)){target=root.querySelector('#adminMediaSearch');selectValue=edit.slice(6)+'_'}
  else if(edit==='media')target=root.querySelector('#adminMediaSearch');
  else if(edit==='mentorship')target=root.querySelector('.admin-mentor-offers');
  else if(edit==='catalog')target=root.querySelector('#adminLessonEditor');
@@ -1445,7 +1451,8 @@ function focusStudioTarget(root){
  if(!target)return;
  const section=target.closest('.admin-studio-group');if(section)root._activateStudio(section.id.slice(7),{route:false});
  root._lastContextEdit=edit;
- if(selectValue&&[...target.options].some(o=>o.value===selectValue)){target.value=selectValue;target.dispatchEvent(new Event('change',{bubbles:true}))}
+ if(selectValue&&target.matches('select')&&[...target.options].some(o=>o.value===selectValue)){target.value=selectValue;target.dispatchEvent(new Event('change',{bubbles:true}))}
+ if(selectValue&&target.matches('input')){target.value=selectValue;target.dispatchEvent(new Event('input',{bubbles:true}))}
  const details=target.closest('details');if(details)details.open=true;
  if(target.matches('.admin-edit-lesson')&&target.hidden){for(const [id,val] of [['#adminLessonSearch',''],['#adminLessonStatus','all'],['#adminLessonCourse','all']]){const input=$(id);if(input)input.value=val}updateAdminLessonFilter()}
  if(!target.matches('button,input,select,textarea,a'))target.tabIndex=-1;
@@ -2200,7 +2207,7 @@ else if(form.id==='revokeSessionsForm'){const r=await api('/account/sessions/rev
 else if(form.id==='deletionRequestForm'){if(!askConfirmation('Send an account closure request for manual review? Your account will stay active until the school processes it.'))return;const result=await api('/account/deletion-request','POST',{password:data.password});await account();notice(result.message);return}
 else if(form.id==='profileForm'){const result=await api('/profile','PATCH',data);Object.assign(state.user,result.profile);notice('Profile saved');await account()}
 else if(form.id==='passwordForm'){if(data.new_password!==data.confirm_password){notice(t('Passwords do not match','Las contraseñas no coinciden'));return;}const result=await api('/account/change-password','POST',{current_password:data.current_password,new_password:data.new_password});clearAccountState();location.hash='#/login';await navigate();notice(result.message)}
-else if(form.dataset.editorPage){const page=form.dataset.editorPage,lang=form.dataset.editorLang,revision=Number(form.dataset.revision);await api('/admin/content/'+page+'/'+lang,'PUT',{values:data,expected_revision:revision});const fresh=await api('/content');state.content=fresh.pages;state.documents=fresh.documents||{};notice('Page text updated for '+lang.toUpperCase());await adminPanel();return}
+else if(form.dataset.editorPage){if(form.dataset.sending)return;const page=form.dataset.editorPage,lang=form.dataset.editorLang,revision=Number(form.dataset.revision),snapshot=editorSnapshot(form),owner=state.user,submit=form.querySelector('[type=submit]');form.dataset.sending='true';submit.disabled=true;try{await api('/admin/content/'+page+'/'+lang,'PUT',{values:data,expected_revision:revision});if(state.user!==owner)return;markEditorSaved(form,snapshot);const fresh=await api('/content');if(state.user!==owner)return;state.content=fresh.pages;state.documents=fresh.documents||{};notice('Page text updated for '+lang.toUpperCase());await adminPanel()}finally{delete form.dataset.sending;submit.disabled=false}return}
 else if(form.dataset.releaseSuppression){
  if(!askConfirmation('Release this local email suppression? First verify the address and check the Resend suppression dashboard.'))return;
  const response=await api('/admin/email-suppressions/release','POST',{email:form.dataset.releaseSuppression,password:data.password});
