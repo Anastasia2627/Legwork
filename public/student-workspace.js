@@ -1,9 +1,9 @@
 // Student workspace presentation; access and earned awards come from the server.
-import {workspaceGlyph} from './ui-icons.js?v=20261209-lucide';
+import {workspaceGlyph,icon} from './ui-icons.js?v=20261209-lucide';
 export const workspaceIcon=name=>workspaceGlyph(name);
-const symbols=['<path d="m32 15 4 11 12 1-9 8 3 12-10-7-10 7 3-12-9-8 12-1Z"/>','<path d="M20 41 32 18l12 23H20Zm6-5h12M32 25v8"/>','<path d="M32 16c-7 9-12 14-12 21a12 12 0 0 0 24 0c0-7-5-12-12-21Z"/><path d="M26 38c0 4 3 6 6 6"/>','<path d="M18 32h28M32 18v28M22 22l20 20M42 22 22 42"/><circle cx="32" cy="32" r="8"/>','<path d="M19 40c6-16 20-16 26 0M19 24c6 16 20 16 26 0M24 19l16 26M40 19 24 45"/>','<path d="M22 22h20v13a10 10 0 0 1-20 0Zm5 25h10m-5-2v-4M22 26h-6v6a6 6 0 0 0 6 6m20-12h6v6a6 6 0 0 1-6 6"/>'];
+const symbols=['star','award','flame','sparkles','heart','trophy'];
 export function medal(id,earned){
- const n=Math.abs(Number(id)||0),symbol=symbols[n%symbols.length];const signature=String(n).split('').map((digit,i)=>'<circle cx="'+(16+i*32/Math.max(5,String(n).length))+'" cy="51" r="'+(1+Number(digit)/8)+'" fill="currentColor" stroke="none"/>').join('');
+ const n=Math.abs(Number(id)||0),symbol=icon(symbols[n%symbols.length],24).replace('<svg ','<svg x="20" y="20" ');const signature=String(n).split('').map((digit,i)=>'<circle cx="'+(16+i*32/Math.max(5,String(n).length))+'" cy="51" r="'+(1+Number(digit)/8)+'" fill="currentColor" stroke="none"/>').join('');
  return '<svg class="legwork-medal '+(earned?'is-earned':'is-locked')+'" aria-hidden="true" viewBox="0 0 64 64" fill="none" stroke-linecap="round" stroke-linejoin="round"><path class="medal-face" d="M23 3h18l20 20v18L41 61H23L3 41V23Z"/><path class="medal-edge" d="M24 7h16l17 17v16L40 57H24L7 40V24Z"/><circle class="medal-ring" cx="32" cy="32" r="22"/><path class="medal-detail" d="M12 32h4m32 0h4M32 12v4m0 32v4"/><g class="medal-symbol">'+symbol+'</g><g class="medal-signature">'+signature+'</g></svg>';
 }
 export function metricStrip(items,esc){return '<div class="student-stat-strip">'+items.map(([label,value])=>'<div><span>'+esc(label)+'</span><strong>'+esc(value??'—')+'</strong></div>').join('')+'</div>'}
