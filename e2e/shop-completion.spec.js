@@ -147,7 +147,7 @@ test('A free lesson has no purchase requirement and related sections do not repe
  await expect(page.locator('.lesson-card h3').filter({hasText:'Warm-up for the test'})).toHaveCount(1);
  await expect(page.locator('.lesson-card h3').filter({hasText:'Floor Leg Wave'})).toHaveCount(1);
  await page.goto('/#/lesson/3');
- await expect(purchase.getByRole('button',{name:/Watch with my access/})).toBeVisible();
+ await expect(purchase.getByRole('button',{name:/Already purchased\? Sign in/})).toBeVisible();
  await expect(purchase.locator('[data-cart="3"]')).toBeVisible();
  await expect(purchase).toContainText('After purchase confirmation');
 });
@@ -364,7 +364,7 @@ test('Practice finder uses published metadata, free entry and a mobile purchase 
  await expect(page.locator('#catalogFinder [name="duration"]')).toHaveValue('15');
  await page.goto('/#/lesson/2');
  await page.locator('[data-jump-class-action]').click();
- await expect(page.locator('.lesson-detail-purchase [data-watch]')).toBeFocused();
+ await expect(page.locator('.lesson-detail-purchase [data-cart="2"]')).toBeFocused();
 });
 
 

@@ -39,3 +39,15 @@ test('Password recovery supports independent visibility and clears stale mismatc
  await confirm.fill('StrongPasswordOne-2026');
  await expect(form.locator('[role=alert]')).toBeHidden();
 });
+
+test('Course comparison shows the existing catalog prices and explicit plan choices',async({page})=>{
+ const course={id:1,slug:'legwork-lab',title:'Legwork Lab',price:16000,guru_price:48000,description:'Program'};
+ for(const [path,json] of Object.entries({'/api/me':{user:null},'/api/courses':{courses:[course]},'/api/lessons':{lessons:[]},'/api/bundles':{bundles:[]},'/api/media':{assets:{}}}))await page.route('**'+path,r=>r.fulfill({json}));
+ await page.goto('/#/course#prices');
+ const section=page.locator('#prices');
+ await expect(section.locator('[data-plan=self]')).toBeVisible();
+ await expect(section.locator('[data-plan=guru]')).toBeVisible();
+ await section.getByText('Compare prices and features',{exact:true}).click();
+ await expect(section.locator('table thead th').nth(1)).toContainText('160');
+ await expect(section.locator('table thead th').nth(2)).toContainText('480');
+});
