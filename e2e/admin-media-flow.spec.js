@@ -37,6 +37,7 @@ test('Admin filters structured lessons and saves one public media field without 
  await page.locator('#admin-lesson-detail-711 [name="title"]').fill('Unsaved working title');
  
  await page.locator('[data-studio-tab="website"]').click();
+ await page.locator('[data-website-tab="media"]').click();
  const form=page.locator('[data-media-slot="school_contact"]');
  await expect(form).toBeAttached();
  await form.locator('xpath=..').locator('summary').click();

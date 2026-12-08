@@ -218,3 +218,14 @@ body.is-admin-workspace{--studio-bg:var(--workspace-canvas);--studio-surface:var
 #studioHomeworkHeading .studio-mentor-feedback textarea{background:white;min-height:120px}
 @media(max-width:1000px){.studio-homework-review-materials{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:760px){.studio-approved-overview{grid-template-columns:1fr}.studio-approved-overview>[data-overview-orders]{grid-row:3}#studio-overview .studio-kpis{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:16px!important}#studio-overview .studio-kpis .studio-kpi:nth-child(3){border-left:0}}
+
+#studio-students .studio-student-toolbar{background:white;border:1px solid var(--studio-border);border-bottom:0;border-radius:9px 9px 0 0;padding:12px;margin-bottom:0}
+#studio-students .studio-student-toolbar form{display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:1;min-width:0}
+#studio-students .studio-student-toolbar form input[type=search]{flex:1;min-width:140px}
+.studio-student-filter-popover{position:relative;flex:none}.studio-student-filter-popover summary{border:1px solid var(--studio-border);background:white;border-radius:6px;padding:9px 12px;cursor:pointer;list-style:none}
+.studio-student-filter-popover>div{position:absolute;z-index:20;right:0;top:calc(100% + 5px);width:230px;padding:12px;background:white;border:1px solid var(--studio-border);border-radius:8px;box-shadow:0 8px 24px #0001;display:grid;gap:10px}
+.studio-student-filter-popover label{display:grid;gap:5px;font-size:12px}
+#adminMentorshipQueue.is-reviewing [hidden]{display:none!important}
+#adminMentorshipQueue.is-reviewing .studio-mentor-material{display:block;padding:0;background:none;border:0}
+#adminMentorshipQueue.is-reviewing .studio-review-video{width:100%;margin-bottom:10px}
+@media(max-width:760px){#studio-students .studio-student-toolbar form{width:100%}}

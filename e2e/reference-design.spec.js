@@ -49,6 +49,8 @@ test('Course program offers four cards per desktop row and a real carousel mode'
  await expect(page.locator('.legwork-signature-hero .legwork-lockup')).toHaveAttribute('aria-label','Legwork Lab');
  await page.locator('.course-plan-comparison summary').click();
  await expect(page.locator('.course-plan-comparison table')).toBeVisible();
+ await expect(page.locator('#courseProgramAccordion')).toBeVisible();
+ await page.locator('[data-program-mode="grid"]').click();
  const cards=page.locator('.course-program-card');
  expect(await cards.count()).toBeGreaterThan(0);
  const layout=await page.locator('#courseProgramGrid').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);
@@ -121,6 +123,7 @@ test('Program section filters work in grid and carousel without exposing private
  });
  await page.goto('/#/course');
  await expect(page.locator('[data-program-group="all"]')).toBeVisible();
+ await page.locator('[data-program-mode="grid"]').click();
  const total=await page.locator('.course-program-card').count();
  await page.locator('[data-program-group="prestart"]').click();
  await expect(page.locator('.course-program-card:visible')).toHaveCount(1);

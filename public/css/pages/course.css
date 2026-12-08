@@ -174,3 +174,21 @@ figure.course-preview-screen.media-slot figcaption{position:absolute;right:12px;
 /* Generic course hero: use a neutral school placeholder if no cover is assigned. */
 .course-dynamic-placeholder{min-height:clamp(240px,34vw,440px);display:grid;place-items:center;background:#252124;color:#fff;padding:32px;border-radius:var(--radius);text-align:center;overflow-wrap:anywhere}
 .course-dynamic-placeholder span{font:400 clamp(26px,4vw,52px)/1.15 var(--font-display);max-width:100%}
+
+/* Public course only: approved accordion and package layout, no home changes. */
+#courseProgramGrid[hidden],#courseProgramAccordion[hidden],.course-curriculum-group[hidden]{display:none!important}
+.course-curriculum{background:#fff;border:1px solid #E3E3E6;border-radius:10px;padding:20px}
+.course-curriculum-group>header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:18px 0 8px}
+.course-curriculum-group>header h3{font:650 22px/1.2 var(--font-body);margin:0}
+.course-curriculum-group>header span,.course-prestart-group summary small{color:#666;font-size:14px}
+.course-prestart-group>summary{display:flex;flex-direction:column;gap:6px;background:#F5F5F7;border-radius:8px;padding:16px;cursor:pointer;list-style:none}
+.course-prestart-group>summary strong{font-size:19px}.course-prestart-group>summary::-webkit-details-marker,.course-curriculum-lesson>summary::-webkit-details-marker{display:none}
+.course-curriculum-lesson{border-bottom:1px solid #E3E3E6}
+.course-curriculum-lesson>summary{display:flex;align-items:center;gap:12px;padding:18px 0;cursor:pointer;list-style:none}
+.course-curriculum-lesson>summary>span:first-child{color:#888}.course-curriculum-lesson>summary strong{font-weight:550;flex:1}.course-curriculum-lesson>summary small{color:#666}
+.course-curriculum-expand::before{content:'+';font-size:20px;color:#777}.course-curriculum-lesson[open] .course-curriculum-expand::before{content:'−'}
+.course-curriculum-body{display:grid;grid-template-columns:minmax(0,36%) minmax(0,1fr);gap:16px;padding:0 0 18px}.course-curriculum-body.no-preview{grid-template-columns:1fr}
+.course-curriculum-preview{aspect-ratio:16/9;border-radius:6px;overflow:hidden;background:#202124}.course-curriculum-preview img,.course-curriculum-preview video{width:100%;height:100%;object-fit:cover}
+.course-pricing-section{background:#F5F5F7}.course-pricing-section .price-card{border-color:#E3E3E6}.course-pricing-section .price-card.featured{border-color:#CF003C}.course-pricing-section .price-card.featured h3{color:#CF003C}
+.course-package-subtitle{color:#666;margin:12px 0 0}.course-pricing-section .price-card .price small{font-size:14px;font-weight:400;letter-spacing:0;color:#666}
+@media(max-width:700px){.course-curriculum{padding:14px}.course-curriculum-body{grid-template-columns:1fr}.course-curriculum-lesson>summary{gap:8px}}
