@@ -1,4 +1,4 @@
-import {translatePage,translateText} from './i18n.js?v=20261208-context';
+import {translatePage,translateText} from './i18n.js?v=20261208-foundation';
 import {practiceLibrary} from './practice-library.js?v=9';
 import {mountDailyPractice} from './daily-practice.js?v=2';
 import {mountPracticeActivity} from './practice-activity.js?v=1';
@@ -1193,8 +1193,8 @@ function mountCreationDrafts(root,user){
  }
 }
 // Live work queues, not persistent read/unread notifications. No financial action is performed here.
-const studioGroupKeys=['overview','school','students','business','website','system'];
-const studioRoute=hash=>{const m=/^#\/admin(?:\/(overview|school|students|business|website|system))?$/.exec(hash.split('?')[0]);return m?m[1]||'overview':null};
+const studioGroupKeys=['overview','courses','school','classes','students','feedback','business','payments','analytics','marketing','website','system'];
+const studioRoute=hash=>{const m=/^#\/admin(?:\/([a-z]+))?$/.exec(hash.split('?')[0]);const key=m&&(m[1]||'overview');return studioGroupKeys.includes(key)?key:null};
 const studioIcon=key=>'<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+({
  overview:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
  school:'<path d="M12 5v15M3 4h4a5 5 0 0 1 5 4 5 5 0 0 1 5-4h4v15h-4a5 5 0 0 0-5 2 5 5 0 0 0-5-2H3z"/>',
@@ -1321,7 +1321,7 @@ function mountStudioSearch(root,nav){
   }
   const target=document.getElementById('admin-'+(kind==='courses'?'course':'lesson')+'-detail-'+id);
   if(!target||!root.contains(target)){notice(t('Editor is still loading. Try again.','El editor aún se está cargando. Inténtalo de nuevo.'));return}
-  root._activateStudio('school');results.hidden=true;panel.open=false;
+  const targetGroup=target.closest('.admin-studio-group');root._activateStudio(targetGroup?targetGroup.id.slice(7):'school');results.hidden=true;panel.open=false;
   if(target.hidden){for(const [selector,value] of [['#adminLessonSearch',''],['#adminLessonStatus','all'],['#adminLessonCourse','all']]){const field=$(selector);if(field)field.value=value}updateAdminLessonFilter()}
   target.open=true;updateAdminLessonPreview(target.querySelector('[data-lesson-preview]'));const summary=target.querySelector('summary');summary?.scrollIntoView({block:'center',behavior:'auto'});summary?.focus({preventScroll:true});
  });
@@ -1330,19 +1330,31 @@ function organizeAdminStudio(root,defaultGroup='overview'){
  if(!root)return;
  const groups=[
   ['overview',t('Overview','Resumen')],
-  ['school',t('Courses & lessons','Cursos y clases')],
-  ['students',t('Students & feedback','Alumnas y comentarios')],
-  ['business',t('Sales & payments','Ventas y pagos')],
-  ['website',t('Edit website','Editar sitio')],
-  ['system',t('System & security','Sistema y seguridad')]
+  ['courses',t('Courses','Cursos')],
+  ['school',t('Lessons','Clases')],
+  ['classes',t('Classes & bundles','Clases y paquetes')],
+  ['students',t('Students','Alumnas')],
+  ['feedback',t('Feedback','Comentarios')],
+  ['business',t('Orders','Pedidos')],
+  ['payments',t('Payments','Pagos')],
+  ['analytics',t('Analytics','Análisis')],
+  ['marketing',t('Marketing','Marketing')],
+  ['website',t('Website','Sitio web')],
+  ['system',t('Settings','Configuración')]
  ];
  const category=heading=>{
   const h=heading.toLowerCase();
-  if(/student directory|directorio de alumnas|homework|mentorship review|mentorship queue|give a student|certificate|closure|privacy/.test(h))return 'students';
-  if(/newsletter campaigns|campañas de boletín|loyalty points|puntos de fidelidad|referral program|programa de referidos|3\+1|payment review cases|casos de revisión de pagos|business analytics|análisis del negocio|promo codes|códigos promocionales|purchase requests|payment|mentorship.*(?:package|offer)|waitlist|email delivery|mail health|bounced|complaint/.test(h))return 'business';
-  if(/faq and policies|preguntas y políticas|public media|page content|editorial|website|site copy/.test(h))return 'website';
-  if(/staff assignments|asignaciones del equipo|security|recovery|backup|operations|infrastructure|two.factor|authenticator/.test(h))return 'system';
-  if(/guru terms|condiciones guru|course|lesson|material|bundle|readiness/.test(h))return 'school';
+  if(/homework|mentorship review|mentorship queue/.test(h))return 'feedback';
+  if(/student directory|give a student|certificate|closure|privacy/.test(h))return 'students';
+  if(/purchase requests/.test(h))return 'business';
+  if(/payment|commercial launch|mail health/.test(h))return 'payments';
+  if(/newsletter|loyalty|referral|3\+1|promo codes|waitlist/.test(h))return 'marketing';
+  if(/analytics/.test(h))return 'analytics';
+  if(/faq and policies|public media|page content|editorial|website|site copy/.test(h))return 'website';
+  if(/staff assignments|security|recovery|backup|operations|infrastructure|two.factor|authenticator/.test(h))return 'system';
+  if(/add a course|edit courses|guru terms/.test(h))return 'courses';
+  if(/bundle|mentorship.*(?:package|offer)/.test(h))return 'classes';
+  if(/course|lesson|material|readiness/.test(h))return 'school';
   return 'overview';
  };
  const sections=new Map(groups.map(([key,label])=>{
@@ -1371,7 +1383,7 @@ function organizeAdminStudio(root,defaultGroup='overview'){
   root.dataset.activeGroup=key;
   for(const [id,section] of sections)section.hidden=key!==id;
   for(const control of nav.querySelectorAll('[data-studio-tab]')){
-   const selected=control.dataset.studioTab===key;control.setAttribute('aria-pressed',String(selected));if(selected)control.setAttribute('aria-current','page');else control.removeAttribute('aria-current');
+   const selected=control.dataset.studioTab===key;control.setAttribute('aria-pressed',String(selected));if(selected){control.setAttribute('aria-current','page');const family=control.closest('details');if(family)family.open=true}else control.removeAttribute('aria-current');
   }
   top.querySelector('.studio-current-section').textContent=groups.find(([id])=>id===key)[1];
   if(route&&location.hash!=='#/admin/'+key)history.pushState(history.state,'','/#/admin/'+key);
@@ -1382,31 +1394,29 @@ function organizeAdminStudio(root,defaultGroup='overview'){
  root._activateStudio=activate;
  const navItems=nav.querySelector('.studio-nav-items');
  if(!navItems.childElementCount){
-  const groupLabels={};
+  const education=new Set(['courses','school','classes']),sales=new Set(['business','payments','analytics']);
+  const createFamily=(label,key)=>{const details=document.createElement('details');details.className='studio-nav-family';details.innerHTML='<summary>'+studioIcon(key)+'<span>'+esc(label)+'</span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="studio-nav-children"></div>';details.open=root.dataset.activeGroup==='overview'||(key==='school'?education:sales).has(root.dataset.activeGroup);navItems.append(details);return details.querySelector('.studio-nav-children')};
+  let edu,commerce;
   for(const [key,label] of groups){
-   if(groupLabels[key]){const caption=document.createElement('p');caption.className='studio-nav-label';caption.textContent=groupLabels[key];navItems.append(caption)}
-   const control=document.createElement('button');control.type='button';control.innerHTML=studioIcon(key)+'<span>'+esc(label)+'</span>';control.dataset.studioTab=key;control.setAttribute('aria-controls','studio-'+key);
-   control.addEventListener('click',()=>root._activateStudio(key,{focus:true,scroll:true}));navItems.append(control);
+   if(key==='courses')edu=createFamily(t('Education','Educación'),'school');
+   if(key==='business')commerce=createFamily(t('Sales','Ventas'),'business');
+   const control=document.createElement('button');control.type='button';control.innerHTML=studioIcon(key==='courses'||key==='classes'?'school':key==='feedback'?'students':key==='payments'||key==='analytics'||key==='marketing'?'business':key)+'<span>'+esc(label)+'</span>';control.dataset.studioTab=key;control.setAttribute('aria-controls','studio-'+key);
+   control.addEventListener('click',()=>root._activateStudio(key,{focus:true,scroll:true}));(education.has(key)?edu:sales.has(key)?commerce:navItems).append(control);
   }
  }
  for(const [key] of groups){const section=sections.get(key);if(section.isConnected)continue;root.append(section)}
  activate(validGroups.has(root.dataset.activeGroup)?root.dataset.activeGroup:'overview',{route:false});
- const school=sections.get('school');
- if(!school.querySelector(':scope > .studio-school-actions')){
-  const bar=document.createElement('div');bar.className='studio-school-actions';bar.innerHTML='<button type="button" class="btn btn-red" data-studio-add-lesson>+ '+t('Add lesson','Añadir clase')+'</button><button type="button" class="btn btn-outline" data-studio-add-course>'+t('Create course','Crear curso')+'</button>';
-  school.firstElementChild.after(bar);
-  bar.querySelector('[data-studio-add-lesson]').onclick=()=>openQuickLesson();
-  bar.querySelector('[data-studio-add-course]').onclick=()=>{const form=root.querySelector('#courseForm');form?.scrollIntoView({block:'start'});form?.querySelector('input')?.focus({preventScroll:true})};
+ for(const key of ['school','courses']){
+  const section=sections.get(key);if(section.querySelector(':scope > .studio-school-actions'))continue;
+  const bar=document.createElement('div');bar.className='studio-school-actions';bar.innerHTML=key==='school'?'<button type="button" class="btn btn-red" data-studio-add-lesson>+ '+t('Add lesson','Añadir clase')+'</button>':'<button type="button" class="btn btn-red" data-studio-add-course>+ '+t('Create course','Crear curso')+'</button>';
+  section.firstElementChild.after(bar);
+  if(key==='school')bar.firstElementChild.onclick=()=>openQuickLesson();
+  else bar.firstElementChild.onclick=()=>{const form=root.querySelector('#courseForm');form?.scrollIntoView({block:'start'});form?.querySelector('input')?.focus({preventScroll:true})};
  }
  if(!root.querySelector('.studio-search'))mountStudioSearch(root,nav);
  mountEditorWarnings(root);
  for(const [key,section] of sections){const empty=section.children.length===1;const existing=section.querySelector(':scope > .studio-empty');if(!empty&&existing&&section.children.length>2)existing.remove();else if(empty){const message=document.createElement('p');message.className='studio-empty';message.setAttribute('role','status');message.textContent=t('Loading tools…','Cargando herramientas…');section.append(message)}
-  if(key==='overview')continue;
-  let tools=section.querySelector(':scope > .studio-section-links');if(!tools){tools=document.createElement('nav');tools.className='studio-section-links';tools.setAttribute('aria-label',t('In this section','En esta sección'));section.firstElementChild.after(tools)}
-  const headings=[...section.children].map(node=>node.matches('h3:not(.admin-studio-group-title)')?node:node.matches('section')?node.querySelector('h3'):null).filter(Boolean);
-  const signature=headings.map(h=>h.textContent).join('|');
-  if(tools.dataset.signature!==signature){tools.dataset.signature=signature;tools.replaceChildren();for(const h of headings){const b=document.createElement('button');b.type='button';b.textContent=h.textContent.trim();b.onclick=()=>{h.tabIndex=-1;h.scrollIntoView({block:'start'});h.focus({preventScroll:true})};tools.append(b)}}
-  tools.hidden=!headings.length;
+
  }
  focusStudioTarget(root);
 }
@@ -1420,12 +1430,12 @@ function mountPageEditing(){
  if(route===''||route==='shop'||route==='mentorship'||route==='course'||route==='course/legwork-lab')add(t('Images and media','Imágenes y medios'),'website','media-'+(page||'shop'));
  if(route===''||route==='courses')add(t('Website links','Enlaces del sitio'),'website','media-school');
  if(page||route==='shop')add(t('FAQ','Preguntas frecuentes'),'website','faq-'+(page||'shop'));
- if(route==='mentorship')add(t('Prices and packages','Precios y paquetes'),'business','mentorship');
+ if(route==='mentorship')add(t('Prices and packages','Precios y paquetes'),'classes','mentorship');
  if(route==='courses'||route==='shop')add(t('Courses and lessons','Cursos y clases'),'school','catalog');
  if(route==='shop')add(t('Add lesson','Añadir clase'),'school','new-lesson');
- if(route==='course'||route.startsWith('course/')){const c=courseByRoute(route);if(c)add(t('Edit course','Editar curso'),'school','course-'+Number(c.id))}
+ if(route==='course'||route.startsWith('course/')){const c=courseByRoute(route);if(c)add(t('Edit course','Editar curso'),'courses','course-'+Number(c.id))}
  if(/^lesson\/\d+$/.test(route)||/^study\/\d+$/.test(route))add(t('Edit lesson','Editar clase'),'school','lesson-'+Number(route.split('/')[1]));
- if(/^bundle\/\d+$/.test(route))add(t('Edit bundles','Editar paquetes'),'school','bundles');
+ if(/^bundle\/\d+$/.test(route))add(t('Edit bundles','Editar paquetes'),'classes','bundles');
  if(/^policy\/(privacy|terms|refunds)$/.test(route))add(t('Edit policy','Editar política'),'website',route.replace('policy/','policy-'));
  if(!links.length)return;
  const bar=document.createElement('div');bar.className='page-edit-bar';bar.innerHTML='<a class="page-edit-studio" href="#/admin/overview">LEGWORK Studio</a><span>'+t('Edit this page','Editar esta página')+'</span><div class="page-edit-actions">'+links.join('')+'</div>';
@@ -1446,7 +1456,7 @@ function focusStudioTarget(root){
  else if(edit==='media')target=root.querySelector('#adminMediaSearch');
  else if(edit==='mentorship')target=root.querySelector('.admin-mentor-offers');
  else if(edit==='catalog')target=root.querySelector('#adminLessonEditor');
- else if(edit==='bundles')target=[...root.querySelectorAll('#studio-school h3')].find(h=>/bundle/i.test(h.textContent));
+ else if(edit==='bundles')target=[...root.querySelectorAll('#studio-classes h3')].find(h=>/bundle/i.test(h.textContent));
  else if(edit==='new-lesson')target=root.querySelector('[data-studio-add-lesson]');
  if(!target)return;
  const section=target.closest('.admin-studio-group');if(section)root._activateStudio(section.id.slice(7),{route:false});
@@ -1479,7 +1489,7 @@ function mountStudioOverview(overview,root,user){
   overview.querySelector('.studio-create')?.removeAttribute('open');
   const kind=button.dataset.studioCreate;
   if(kind==='lesson'){openQuickLesson();return}
-  root._activateStudio(kind==='course'?'school':'website',{scroll:true});
+  root._activateStudio(kind==='course'?'courses':'website',{scroll:true});
   const target=kind==='course'?root.querySelector('#courseForm'):root.querySelector('#studio-website');
   target?.scrollIntoView({block:'start'});(target?.querySelector('input,button,textarea')||target)?.focus({preventScroll:true});
  });
@@ -1536,7 +1546,7 @@ async function renderAdminPanel(mount,user){try{const a=await api('/admin/overvi
   ['Operations',()=>adminOperationsPanel()],
   ['Two-factor authentication',()=>adminMfaPanel()]
  ];
- const panelGroupFor=name=>({'Student directory':'students','Business analytics':'business','Promo codes':'business','Referrals':'business','Loyalty points':'business','Staff assignments':'system','Newsletter campaigns':'business','Guru terms':'school','3+1 offers':'business','Payment cases':'business','Mentorship queue':'students','Mentorship offers':'business','Course and lesson editors':'school','Material readiness':'school','Catalog history':'school','Lesson content':'school','Private PDFs':'school','Bundles':'school','Commercial launch':'business','Payment status':'business','Mail health':'business','Certificates':'students','Page content':'website','FAQ and policies':'website','Public media':'website','Privacy':'students','Security':'system','Content protection':'system','Recovery':'system','Portable backup':'system','Operations':'system','Two-factor authentication':'system'})[name]||'overview';
+ const panelGroupFor=name=>({'Student directory':'students','Business analytics':'analytics','Promo codes':'marketing','Referrals':'marketing','Loyalty points':'marketing','Staff assignments':'system','Newsletter campaigns':'marketing','Guru terms':'courses','3+1 offers':'marketing','Payment cases':'payments','Mentorship queue':'feedback','Mentorship offers':'classes','Course and lesson editors':'school','Material readiness':'school','Catalog history':'school','Lesson content':'school','Private PDFs':'school','Bundles':'classes','Commercial launch':'payments','Payment status':'payments','Mail health':'system','Certificates':'students','Page content':'website','FAQ and policies':'website','Public media':'website','Privacy':'students','Security':'system','Content protection':'system','Recovery':'system','Portable backup':'system','Operations':'system','Two-factor authentication':'system'})[name]||'overview';
  const pending=panels.slice();
  while(pending.length){
   if(mount!==$('#adminMount')||state.user!==user||state.tab!=='admin')return false;
@@ -1552,7 +1562,12 @@ async function renderAdminPanel(mount,user){try{const a=await api('/admin/overvi
   if(mount!==$('#adminMount')||state.user!==user||state.tab!=='admin')return;
   const panelGroup=panelGroupFor(name);
   // Translate only newly appended panels; never detach an active editor while the rest loads.
-  for(const node of [...mount.children])if(!node.matches('.admin-studio-index,.admin-studio-group,.studio-topbar,.studio-initial,#studioRefreshDeferred')){if(name!=='Course and lesson editors')node.dataset.studioGroup=panelGroup;if(name==='Payment cases'&&node.matches('.admin-school-tools'))node.dataset.studioAttention='payment_cases';translatePage(node,state.lang)}
+  let editorGroup=panelGroup;
+  for(const node of [...mount.children])if(!node.matches('.admin-studio-index,.admin-studio-group,.studio-topbar,.studio-initial,#studioRefreshDeferred')){
+   if(name==='Course and lesson editors'){if(node.id==='adminCourseEditor')editorGroup='courses';if(node.id==='adminLessonEditor')editorGroup='school';if(node.id==='studioHomeworkHeading')editorGroup='feedback';if(node.matches('h3')&&/WAITLIST/i.test(node.textContent))editorGroup='marketing';node.dataset.studioGroup=editorGroup}
+   else node.dataset.studioGroup=panelGroup;
+   if(name==='Payment cases'&&node.matches('.admin-school-tools'))node.dataset.studioAttention='payment_cases';translatePage(node,state.lang)
+  }
   organizeAdminStudio(mount,panelGroup);
  }
  for(const el of mount.querySelectorAll('.studio-empty'))el.textContent=t('No tools in this section.','No hay herramientas en esta sección.');
@@ -2060,7 +2075,7 @@ async function loadOptionalPublic(key){
  return promise;
 }
 let navigationSequence=0;
-async function navigate(){const navigation=++navigationSequence,expectedHash=location.hash,expectedUser=state.user;const currentNavigation=()=>navigation===navigationSequence&&location.hash===expectedHash&&state.user===expectedUser;releaseAdminLessonPreviews();closeCart(false);closeShopFilters(false);setMobileMenu(false);window.scrollTo(0,0);const route=currentRoute().split('?')[0];if(!state.catalogReady&&(/^(?:shop|lesson\/\d+|bundle\/\d+)$/.test(route))){renderCatalogLoading();return}if(state.catalogFailed&&/^(?:shop|lesson\/\d+|bundle\/\d+)$/.test(route)){renderCatalogUnavailable();return}clearTimeout(catalogScrollTimer);const key=catalogKey();const saved=validCatalogView(pendingCatalogReturn?.hash===key?pendingCatalogReturn:history.state?.legworkCatalog);pendingCatalogReturn=null;const isDetail=/^(lesson|bundle)\/\d+$/.test(route);const previousOrigin=history.state?.legworkCatalogOrigin;catalogOrigin=isDetail?validCatalogView(pendingCatalogOrigin?.target===expectedHash?pendingCatalogOrigin.view:previousOrigin?.target===expectedHash?previousOrigin.view:null):null;pendingCatalogOrigin=null;if(catalogOrigin){try{history.replaceState({...history.state,legworkCatalogOrigin:{target:expectedHash,view:catalogOrigin}},'')}catch{}}try{if(route==='shop'||isDetail){await loadCatalogAccess(expectedUser,currentNavigation);if(!currentNavigation())return}else state.catalogAccess=null;if(route==='')home();else if(route==='course'||route.startsWith('course#')||route.split('#')[0]==='course/legwork-lab')course();else if(route==='courses')courseDirectory();else if(route.startsWith('course/'))dynamicCourse(route.split('#')[0]);else if(route==='shop'){shop();if(saved?.hash===key)window.scrollTo({top:saved.y,behavior:'instant'});saveCatalogPosition();if(returnToBag){returnToBag=false;showCart()}}else if(route.startsWith('lesson/'))lesson(route);else if(route.startsWith('bundle/'))bundlePage(route);else if(route.startsWith('policy/'))policyPage(route.split('/')[1]);else if(route.startsWith('verify-certificate/'))await verifyCertificateView(route.split('/')[1],{api,layout});else if(route.startsWith('payment/')){if(!state.user){loginDestination={hash:'#/payment/'+Number(route.split('/')[1])};authPage(false)}else await renderPaymentStatus(Number(route.split('/')[1]),{api,layout,notice,isCurrent:currentNavigation})}else if(route.startsWith('study/')){if(!state.user){loginDestination={hash:'#/study/'+Number(route.split('/')[1])};authPage(false)}else{layout('<div class="account-skeleton" role="status" aria-label="'+t('Loading lesson','Cargando clase')+'"><span></span><span></span><span></span></div>');await renderStudy(Number(route.split('/')[1]),{api,layout,notice,lang:state.lang,practice:practice(),isCurrent:currentNavigation})}}else if(route.startsWith('mentorship')){const hash=location.hash;await loadOptionalPublic('mentorship');if(location.hash===hash)mentorship();}else if(route==='forgot-password'){const hash=location.hash;await loadOptionalPublic('registration');if(location.hash===hash)forgotPasswordPage();}else if(route.startsWith('reset-password/'))resetPasswordPage(route.split('/')[1]);else if(route.startsWith('verify-email/'))await verifyEmailPage(route.split('/')[1]);else if(route.startsWith('unsubscribe/'))unsubscribePage(route.split('/')[1]);else if(route==='login')authPage();else if(route==='register'){const hash=location.hash;await loadOptionalPublic('registration');if(location.hash===hash)authPage(true);}else if(route==='admin'||/^admin\/(overview|school|students|business|website|system)$/.test(route))await openAdminWorkspace(route.split('/')[1]||'overview');else if(route==='account'){if(state.tab==='admin')state.tab='overview';await account()}else home();if(selectedCoursePlan&&route.startsWith('course')){
+async function navigate(){const navigation=++navigationSequence,expectedHash=location.hash,expectedUser=state.user;const currentNavigation=()=>navigation===navigationSequence&&location.hash===expectedHash&&state.user===expectedUser;releaseAdminLessonPreviews();closeCart(false);closeShopFilters(false);setMobileMenu(false);window.scrollTo(0,0);const route=currentRoute().split('?')[0];if(!state.catalogReady&&(/^(?:shop|lesson\/\d+|bundle\/\d+)$/.test(route))){renderCatalogLoading();return}if(state.catalogFailed&&/^(?:shop|lesson\/\d+|bundle\/\d+)$/.test(route)){renderCatalogUnavailable();return}clearTimeout(catalogScrollTimer);const key=catalogKey();const saved=validCatalogView(pendingCatalogReturn?.hash===key?pendingCatalogReturn:history.state?.legworkCatalog);pendingCatalogReturn=null;const isDetail=/^(lesson|bundle)\/\d+$/.test(route);const previousOrigin=history.state?.legworkCatalogOrigin;catalogOrigin=isDetail?validCatalogView(pendingCatalogOrigin?.target===expectedHash?pendingCatalogOrigin.view:previousOrigin?.target===expectedHash?previousOrigin.view:null):null;pendingCatalogOrigin=null;if(catalogOrigin){try{history.replaceState({...history.state,legworkCatalogOrigin:{target:expectedHash,view:catalogOrigin}},'')}catch{}}try{if(route==='shop'||isDetail){await loadCatalogAccess(expectedUser,currentNavigation);if(!currentNavigation())return}else state.catalogAccess=null;if(route==='')home();else if(route==='course'||route.startsWith('course#')||route.split('#')[0]==='course/legwork-lab')course();else if(route==='courses')courseDirectory();else if(route.startsWith('course/'))dynamicCourse(route.split('#')[0]);else if(route==='shop'){shop();if(saved?.hash===key)window.scrollTo({top:saved.y,behavior:'instant'});saveCatalogPosition();if(returnToBag){returnToBag=false;showCart()}}else if(route.startsWith('lesson/'))lesson(route);else if(route.startsWith('bundle/'))bundlePage(route);else if(route.startsWith('policy/'))policyPage(route.split('/')[1]);else if(route.startsWith('verify-certificate/'))await verifyCertificateView(route.split('/')[1],{api,layout});else if(route.startsWith('payment/')){if(!state.user){loginDestination={hash:'#/payment/'+Number(route.split('/')[1])};authPage(false)}else await renderPaymentStatus(Number(route.split('/')[1]),{api,layout,notice,isCurrent:currentNavigation})}else if(route.startsWith('study/')){if(!state.user){loginDestination={hash:'#/study/'+Number(route.split('/')[1])};authPage(false)}else{layout('<div class="account-skeleton" role="status" aria-label="'+t('Loading lesson','Cargando clase')+'"><span></span><span></span><span></span></div>');await renderStudy(Number(route.split('/')[1]),{api,layout,notice,lang:state.lang,practice:practice(),isCurrent:currentNavigation})}}else if(route.startsWith('mentorship')){const hash=location.hash;await loadOptionalPublic('mentorship');if(location.hash===hash)mentorship();}else if(route==='forgot-password'){const hash=location.hash;await loadOptionalPublic('registration');if(location.hash===hash)forgotPasswordPage();}else if(route.startsWith('reset-password/'))resetPasswordPage(route.split('/')[1]);else if(route.startsWith('verify-email/'))await verifyEmailPage(route.split('/')[1]);else if(route.startsWith('unsubscribe/'))unsubscribePage(route.split('/')[1]);else if(route==='login')authPage();else if(route==='register'){const hash=location.hash;await loadOptionalPublic('registration');if(location.hash===hash)authPage(true);}else if(studioRoute('#/'+route))await openAdminWorkspace(studioRoute('#/'+route));else if(route==='account'){if(state.tab==='admin')state.tab='overview';await account()}else home();if(selectedCoursePlan&&route.startsWith('course')){
  const selection=selectedCoursePlan;selectedCoursePlan=null;
  const chosen=app.querySelector('[data-order="course"][data-id="'+selection.id+'"][data-plan="'+selection.plan+'"]');
  if(chosen){chosen.closest('.price-card')?.classList.add('is-resumed-plan');chosen.focus({preventScroll:true});notice(t('Your selected plan is ready. Confirm it to send a purchase request.','Tu plan está seleccionado. Confírmalo para enviar una solicitud de compra.'))}

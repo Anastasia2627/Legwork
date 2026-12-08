@@ -1,4 +1,4 @@
-import {ukUI} from './uk-ui.js?v=2';
+import {ukUI} from './uk-ui.js?v=3';
 import {esPublic} from './es-public.js';
 import {esAdmin} from './es-admin.js';
 import {esErrors} from './es-errors.js';

@@ -324,3 +324,13 @@ Object.assign(ukUI,{
   "Back to students": "Назад до учениць",
   "No matching students": "Учениць не знайдено"
 });
+Object.assign(ukUI,{
+  "Education": "Навчання",
+  "Sales": "Продажі",
+  "Classes & bundles": "Уроки й набори",
+  "Marketing": "Маркетинг",
+  "Analytics": "Аналітика",
+  "Website": "Сайт",
+  "Feedback": "Відгуки",
+  "Settings": "Налаштування"
+});
