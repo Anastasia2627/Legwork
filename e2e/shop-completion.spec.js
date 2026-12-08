@@ -709,6 +709,6 @@ test('Product cards retain purchase labels, use accessible bookmarks and consist
  const ratio=await card.locator('.lesson-cover').evaluate(el=>{const r=el.getBoundingClientRect();return r.width/r.height});
  expect(ratio).toBeCloseTo(16/9,1);
  await page.route('**/api/lessons',r=>r.fulfill({json:{lessons:lessons.map(l=>l.id===1?{...l,duration:0}:l)}}));
- await page.goto('/#/bundle/10');
+ await page.goto('/#/bundle/10');await page.reload();
  await expect(page.locator('.bundle-detail-lesson').first()).toContainText('Duration not listed');
 });
