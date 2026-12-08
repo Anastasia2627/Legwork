@@ -8,17 +8,15 @@ test('Public navigation and catalog filters',async({page},info)=>{
  await expect(page.locator('#prices .price-card')).toHaveCount(2);
  await page.goto('/#/shop');
  await expect(page.locator('h1')).toContainText('CLASSES');
- await expect(page.locator('.shop-direction')).not.toHaveCount(0);
+ await expect(page.locator('.shop-results-grid .lesson-card')).not.toHaveCount(0);
  await expect(page.locator('.lesson-card').nth(1).locator('a').first()).toHaveAttribute('href',/#\/lesson\//);
- if(info.project.name==='mobile-chromium')await page.locator('#shopFiltersToggle').click();
- await page.locator('#filterCategory').selectOption('Legwork');
+ await page.locator('#shopFiltersToggle').click();
+ await page.locator('#shopFilterPanel [data-shop-filter="category"][data-shop-value="Legwork"]').click();
  await expect(page).toHaveURL(/category=Legwork/);
  await expect(page.locator('.lesson-card').first()).toBeVisible();
- if(info.project.name==='mobile-chromium'){
-  await expect(page.locator('#shopFilterPanel')).toHaveClass(/is-open/);
-  await page.locator('#shopFiltersClose').click();
-  await expect(page.locator('.shop-catalog')).not.toHaveAttribute('inert','');
- }
+ await expect(page.locator('#shopFilterPanel')).toHaveClass(/is-open/);
+ await page.locator('#shopFiltersClose').click();
+ await expect(page.locator('.shop-catalog')).not.toHaveAttribute('inert','');
  await page.locator('#shopSearch').fill('Knee Circle');
  await page.locator('#shopSearch').press('Enter');
  await expect(page.locator('.lesson-card')).toHaveCount(1);
@@ -178,13 +176,13 @@ test('Admin can edit mentorship copy in English without changing Spanish',async(
 
 test('English and Spanish interface is reversible in catalog, footer and cart',async({page})=>{
  await page.goto('/#/shop');
- await expect(page.locator('#filterLevel option').nth(1)).toHaveText('Beginner');
+ await expect(page.locator('#shopFilterPanel [data-shop-filter="level"][data-shop-value="Beginner"]')).toHaveText('Beginner');
  await expect(page.locator('footer')).toContainText('Online dance education');
  await page.locator('#langBtn').selectOption('es');
  await expect(page.locator('html')).toHaveAttribute('lang','es');
  await expect(page.locator('h1')).toContainText('CLASES');
- await expect(page.locator('#filterLevel option').nth(1)).toHaveText('Principiante');
- await expect(page.locator('#filterLevel option').nth(1)).toHaveAttribute('value','Beginner');
+ await expect(page.locator('#shopFilterPanel [data-shop-filter="level"][data-shop-value="Beginner"]')).toHaveText('Principiante');
+ await expect(page.locator('#shopFilterPanel [data-shop-filter="level"][data-shop-value="Beginner"]')).toHaveAttribute('data-shop-value','Beginner');
  await expect(page.locator('footer')).toContainText('Formación de danza online');
  await expect(page.locator('#nav [data-i18n="mentorship"]')).toHaveText('Mentoría');
  await page.locator('#cartBtn').click();
@@ -193,11 +191,11 @@ test('English and Spanish interface is reversible in catalog, footer and cart',a
  await page.locator('#langBtn').selectOption('uk');
  await expect(page.locator('html')).toHaveAttribute('lang','uk');
  await expect(page.locator('h1')).toContainText('УРОКИ');
- await expect(page.locator('#filterLevel option').nth(1)).toHaveText('Початковий');
- await expect(page.locator('#filterLevel option').nth(1)).toHaveAttribute('value','Beginner');
+ await expect(page.locator('#shopFilterPanel [data-shop-filter="level"][data-shop-value="Beginner"]')).toHaveText('Початковий');
+ await expect(page.locator('#shopFilterPanel [data-shop-filter="level"][data-shop-value="Beginner"]')).toHaveAttribute('data-shop-value','Beginner');
  await page.locator('#langBtn').selectOption('en');
  await expect(page.locator('html')).toHaveAttribute('lang','en');
- await expect(page.locator('#filterLevel option').nth(1)).toHaveText('Beginner');
+ await expect(page.locator('#shopFilterPanel [data-shop-filter="level"][data-shop-value="Beginner"]')).toHaveText('Beginner');
  await expect(page.locator('footer')).toContainText('Online dance education');
  await expect(page.locator('#nav [data-i18n="mentorship"]')).toHaveText('Mentorship');
 });

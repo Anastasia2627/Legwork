@@ -1,4 +1,4 @@
-import {translatePage,translateText} from './i18n.js?v=20261208-stage89';
+import {translatePage,translateText} from './i18n.js?v=20261208-commerce-release';
 import {practiceLibrary} from './practice-library.js?v=stage10';
 import {mountDailyPractice} from './daily-practice.js?v=2';
 import {mountPracticeActivity} from './practice-activity.js?v=1';
