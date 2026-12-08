@@ -221,7 +221,7 @@ body.is-study-workspace>header.header,body.is-study-workspace>footer{display:non
 .study-content .study-tabs{margin:8px 0 0;scrollbar-width:none}
 .study-tabs button{padding-inline:clamp(8px,2vw,15px)}
 .study-tabs button:focus-visible,.study-secondary-tools>summary:focus-visible{outline:2px solid var(--brand-primary);outline-offset:-3px}
-.study-tab-pane{background:transparent;border:0;border-bottom:1px solid var(--border);padding:14px 0 16px;border-radius:0}
+ .study-content .study-tab-pane{background:transparent;border:0;border-bottom:1px solid var(--border);padding:14px 0 16px;border-radius:0}
 .study-tab-pane .study-content-block:first-child{padding-top:0}
 .study-content .study-controls,.study-content.has-structured-content .study-controls{margin:14px 0 6px;gap:8px}
 .study-controls .study-pagination:not(:has(a)){display:none}

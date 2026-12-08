@@ -160,7 +160,7 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
  tabs.addEventListener('keydown',ev=>{const items=[...panes.keys()],i=items.findIndex(k=>panes.get(k).button===ev.target);if(i<0)return;const j=ev.key==='ArrowRight'?(i+1)%items.length:ev.key==='ArrowLeft'?(i+items.length-1)%items.length:ev.key==='Home'?0:ev.key==='End'?items.length-1:-1;if(j<0)return;ev.preventDefault();activate(items[j]);panes.get(items[j]).button.focus()});
  const screen=document.querySelector('.study-content');
  const toolkit=el('div',{className:'study-toolkit-mount'});
- const tools=el('details',{className:'study-secondary-tools'},[el('summary',{text:lang==='uk'?'Інструменти уроку':label('Lesson tools','Herramientas de clase')})]);
+ const tools=el('details',{className:'study-secondary-tools','data-no-action-icon':''},[el('summary',{text:lang==='uk'?'Інструменти уроку':label('Lesson tools','Herramientas de clase')})]);
  if(actions)tools.append(actions);
  tools.append(toolkit);if(playbackInfo)tools.append(playbackInfo);
  if(!freeLesson||prev||next)screen.append(controls);else controls?.remove();
@@ -204,7 +204,7 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
    if(disposed||controller.signal.aborted||document.hidden||!screen.isConnected||Date.now()-started.wall>=result.ttl_ms||performance.now()-started.mono>=result.ttl_ms){release(result.lease_id);return}
    reset(false); // The server atomically replaced the same-tab lease.
    const frame=el('iframe',{src:'https://www.youtube-nocookie.com/embed/'+result.video_id+'?rel=0&playsinline=1&autoplay=1',title:title+' · Legwork',loading:'eager',referrerpolicy:'strict-origin-when-cross-origin',allow:'accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen',allowfullscreen:'true'});
-   const marker=el('div',{className:'study-playback-marker'},[el('span',{className:'study-watermark',title:label('Private playback','Reproducción privada'),text:result.watermark}),el('button',{type:'button',className:'btn btn-small btn-outline',text:label('Stop video','Detener vídeo')}),el('button',{type:'button',className:'btn btn-small btn-outline',text:label('Reload video','Recargar vídeo')})]);
+   const marker=el('div',{className:'study-playback-marker','data-no-action-icon':''},[el('span',{className:'study-watermark',title:label('Private playback','Reproducción privada'),text:result.watermark}),el('button',{type:'button',className:'btn btn-small btn-outline',text:label('Stop video','Detener vídeo')}),el('button',{type:'button',className:'btn btn-small btn-outline',text:label('Reload video','Recargar vídeo')})]);
    marker.querySelector('button').addEventListener('click',()=>{reset();trigger.focus()});
    marker.querySelectorAll('button')[1].addEventListener('click',()=>{reset();start(host,clip,title,trigger)});
    const status=el('p',{className:'study-player-status',role:'status',text:label('Loading video player…','Cargando reproductor…')});
