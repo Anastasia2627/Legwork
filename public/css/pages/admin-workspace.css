@@ -292,3 +292,14 @@ body.is-admin-workspace{--studio-bg:var(--workspace-canvas);--studio-surface:var
  .studio-security-toolbar :is(input,select),.studio-marketing-filters :is(input,select),.studio-commerce-controls :is(input,select){min-width:0;max-width:100%;font-size:16px;min-height:44px}
  .studio-course-workspace-identity h2{font-size:24px;overflow-wrap:anywhere}
 }
+
+.studio-course-mobile-back{display:none}
+@media(max-width:850px){
+ [data-course-workspace] .studio-course-content-tools{display:none}
+ [data-course-workspace] .studio-course-lesson-nav{max-height:none;overflow:visible}
+ [data-course-workspace][data-mobile-lesson-open] .studio-course-lesson-nav{display:none}
+ [data-course-workspace][data-mobile-lesson-open] .studio-course-mobile-back:not([hidden]){display:block;scroll-margin-top:80px}
+ [data-course-workspace] .studio-course-lesson-nav .studio-course-lesson-row{min-height:56px}
+ [data-course-workspace] .studio-course-content{min-width:0}
+ .admin-workspace #adminMount .studio-owner-settings{width:44px!important;min-width:44px}
+}

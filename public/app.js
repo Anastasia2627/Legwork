@@ -1405,18 +1405,22 @@ function mountCourseWorkspace(root){
  const tr=(en,es,uk)=>esc(state.lang==='uk'?uk:t(en,es));
  const workspace=document.createElement('section');workspace.dataset.courseWorkspace='true';workspace.hidden=true;section.append(workspace);
  const actionbar=section.querySelector('.studio-school-actions'),title=section.querySelector('.admin-studio-group-title');
- let course=null,card=null,cardAnchor=null,lesson=null,lessonAnchor=null,tab='content',view='split';
+ const compactCourse=()=>matchMedia('(max-width:850px)').matches;
+ let course=null,card=null,cardAnchor=null,lesson=null,lessonAnchor=null,tab='content',view=compactCourse()?'structure':'split',listScroll=0;
  const canLeave=(scope)=>!scope||(!scope.querySelector('form[data-sending="true"]')&&(!dirtyAdminEditors(root).some(el=>scope.contains(el))||askConfirmation(t('Leave unsaved changes?','¿Salir sin guardar los cambios?'))));
- function restoreLesson(){if(lesson){lessonAnchor.before(lesson);lessonAnchor.remove();lesson.classList.remove('studio-course-active-lesson');lesson=null;lessonAnchor=null}}
+ function restoreLesson(){if(lesson){lessonAnchor.before(lesson);lessonAnchor.remove();lesson.classList.remove('studio-course-active-lesson');lesson=null;lessonAnchor=null}workspace.removeAttribute('data-mobile-lesson-open');}
  function restoreCard(){if(card){cardAnchor.before(card);cardAnchor.remove();card.open=false;card.classList.remove('studio-course-active-details');for(const el of card.querySelectorAll('label[hidden]'))el.hidden=false;for(const el of card.children)el.hidden=false;card=null;cardAnchor=null}}
  function close(force=false){if(!course)return true;if(!force&&!canLeave(workspace))return false;restoreLesson();restoreCard();workspace.hidden=true;workspace.replaceChildren();catalog.hidden=false;head.hidden=false;if(actionbar)actionbar.hidden=false;if(title)title.hidden=false;course=null;return true}
  function chooseLesson(id){
-  if(!canLeave(workspace.querySelector('[data-course-lesson-editor]')))return;
+  if(!canLeave(workspace.querySelector('[data-course-lesson-editor]')))return false;
   restoreLesson();
   const row=root.querySelector('#admin-lesson-detail-'+Number(id)),host=workspace.querySelector('[data-course-lesson-editor]');
-  if(!row||!host)return;lesson=row;lessonAnchor=document.createComment('lesson editor anchor');row.before(lessonAnchor);host.replaceChildren(row);row.hidden=false;row.open=true;row.classList.add('studio-course-active-lesson');
+  if(!row||!host)return false;lesson=row;lessonAnchor=document.createComment('lesson editor anchor');row.before(lessonAnchor);host.replaceChildren(row);row.hidden=false;row.open=true;row.classList.add('studio-course-active-lesson');
   for(const b of workspace.querySelectorAll('[data-course-lesson]'))b.setAttribute('aria-current',String(Number(b.dataset.courseLesson)===Number(id)));
   updateAdminLessonPreview(row.querySelector('form[data-lesson-preview]'));
+  host.hidden=false;
+  if(compactCourse())workspace.setAttribute('data-mobile-lesson-open','');
+  return true;
  }
  function showTab(next,force=false){
   if(!course||(!force&&!canLeave(workspace)))return;restoreLesson();tab=next;
@@ -1435,26 +1439,27 @@ function mountCourseWorkspace(root){
   }
   const lessons=state.admin.lessons.filter(l=>Number(l.course_id)===Number(course.id)).sort((a,b)=>Number(a.sort_order)-Number(b.sort_order)||Number(a.id)-Number(b.id));
   const row=(l,i)=>'<button type="button" class="studio-mentor-nav-row studio-course-lesson-row" data-course-lesson="'+Number(l.id)+'"><span class="studio-course-index">'+String(i+1).padStart(2,'0')+'</span>'+(l.cover_url?'<img src="'+esc(l.cover_url)+'" alt="" loading="lazy">':'<span class="studio-course-video-icon">'+studioIcon('video')+'</span>')+'<span><strong>'+esc(l.title)+'</strong><small>'+Number(l.duration||0)+' min · '+(l.published===1?tr('Published','Publicado','Опубліковано'):tr('Draft','Borrador','Чернетка'))+'</small></span></button>';
-  body.innerHTML='<div class="studio-course-content-tools"><div class="studio-commerce-tabs"><button type="button" data-course-content-view="split" aria-pressed="'+(view==='split')+'">'+tr('Split view','Vista dividida','Розділений вигляд')+'</button><button type="button" data-course-content-view="structure" aria-pressed="'+(view==='structure')+'">'+tr('Structure','Estructura','Структура')+'</button></div></div><div class="studio-course-content '+(view==='split'?'is-split':'')+'"><aside class="studio-course-panel studio-course-lesson-nav"><header><strong>'+tr('Course content','Contenido del curso','Зміст курсу')+'</strong><span>'+lessons.length+'</span></header><div>'+lessons.map(row).join('')+'</div><button type="button" class="studio-course-add" data-course-add-lesson>+ '+tr('Add lesson','Añadir clase','Додати урок')+'</button></aside><div class="studio-course-panel" data-course-lesson-editor hidden></div></div>';
-  if(view==='split'&&lessons.length){body.querySelector('[data-course-lesson-editor]').hidden=false;chooseLesson(lessons[0].id)}
+  body.innerHTML='<div class="studio-course-content-tools"><div class="studio-commerce-tabs"><button type="button" data-course-content-view="split" aria-pressed="'+(view==='split')+'">'+tr('Split view','Vista dividida','Розділений вигляд')+'</button><button type="button" data-course-content-view="structure" aria-pressed="'+(view==='structure')+'">'+tr('Structure','Estructura','Структура')+'</button></div></div><div class="studio-course-content '+(view==='split'?'is-split':'')+'"><aside class="studio-course-panel studio-course-lesson-nav"><header><strong>'+tr('Course content','Contenido del curso','Зміст курсу')+'</strong><span>'+lessons.length+'</span></header><div>'+lessons.map(row).join('')+'</div><button type="button" class="studio-course-add" data-course-add-lesson>+ '+tr('Add lesson','Añadir clase','Додати урок')+'</button></aside><div class="studio-course-mobile-back" hidden><button type="button" class="btn btn-outline" data-course-lesson-back>'+tr('Back to course content','Volver al contenido','До змісту курсу')+'</button></div><div class="studio-course-panel" data-course-lesson-editor hidden></div></div>';
+  if(view==='split'&&!compactCourse()&&lessons.length){body.querySelector('[data-course-lesson-editor]').hidden=false;chooseLesson(lessons[0].id)}
  }
  function open(id,next='content',lessonId=null){
   const c=state.admin?.courses.find(x=>Number(x.id)===Number(id));if(!c)return;
   if(course&&!close())return;
   const selected=catalog.querySelector('#admin-course-detail-'+Number(id));if(!selected)return;
-  course=c;card=selected;cardAnchor=document.createComment('course card anchor');card.before(cardAnchor);
+  course=c;view=compactCourse()?'structure':'split';listScroll=0;card=selected;cardAnchor=document.createComment('course card anchor');card.before(cardAnchor);
   const count=state.admin.lessons.filter(l=>Number(l.course_id)===Number(id)).length,status=c.active===1?tr('Published','Publicado','Опубліковано'):c.active===2?tr('Archived','Archivado','Архів'):tr('Draft','Borrador','Чернетка');
   workspace.innerHTML='<button type="button" class="studio-course-back" data-course-back>'+tr('All courses','Todos los cursos','Усі курси')+'</button><header class="studio-course-workspace-head"><div class="studio-course-workspace-identity">'+(card.querySelector('.studio-course-cover')?.outerHTML||'')+'<div><h2>'+esc(c.title)+'</h2><span class="studio-status '+(c.active===1?'is-success':'is-neutral')+'">'+status+'</span> <small>'+count+' '+tr('lessons','clases','уроків')+'</small></div></div><button type="button" class="btn btn-red" data-course-add-lesson '+(c.active===2?'disabled':'')+'>+ '+tr('Add lesson','Añadir clase','Додати урок')+'</button></header><nav class="studio-commerce-tabs">'+[['content','Content','Contenido','Зміст'],['details','Course details','Detalles','Деталі курсу'],['students','Students','Alumnas','Учениці'],['pricing','Pricing','Precios','Ціни']].map(([key,en,es,uk])=>'<button type="button" data-course-tab="'+key+'">'+tr(en,es,uk)+'</button>').join('')+'</nav><div data-course-body></div><div data-course-form-storage hidden></div>';
   workspace.querySelector('[data-course-form-storage]').append(card);
   catalog.hidden=true;head.hidden=true;if(actionbar)actionbar.hidden=true;if(title)title.hidden=true;workspace.hidden=false;showTab(next,true);
-  if(lessonId&&next==='content'){const host=workspace.querySelector('[data-course-lesson-editor]');if(host)host.hidden=false;chooseLesson(lessonId)}
+  if(lessonId&&next==='content'){const host=workspace.querySelector('[data-course-lesson-editor]');if(host)host.hidden=false;if(chooseLesson(lessonId)&&compactCourse())workspace.querySelector('.studio-course-mobile-back').hidden=false}
  }
  catalog.addEventListener('click',ev=>{const summary=ev.target.closest('.studio-course-card>summary');if(!summary)return;ev.preventDefault();open(Number(summary.parentElement.id.replace('admin-course-detail-','')))});
  workspace.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;
   if(b.hasAttribute('data-course-back')){close();return}
   if(b.dataset.courseTab){showTab(b.dataset.courseTab);return}
   if(b.dataset.courseContentView){if(!canLeave(workspace))return;view=b.dataset.courseContentView;showTab('content',true);return}
-  if(b.dataset.courseLesson){if(view==='structure'){view='split';showTab('content',true)}const host=workspace.querySelector('[data-course-lesson-editor]');if(host)host.hidden=false;chooseLesson(b.dataset.courseLesson);return}
+  if(b.hasAttribute('data-course-lesson-back')){if(!canLeave(workspace.querySelector('[data-course-lesson-editor]')))return;const id=lesson?.id.replace('admin-lesson-detail-','');restoreLesson();const host=workspace.querySelector('[data-course-lesson-editor]');if(host)host.hidden=true;workspace.querySelector('.studio-course-mobile-back').hidden=true;window.scrollTo({top:listScroll,behavior:'auto'});workspace.querySelector('[data-course-lesson="'+Number(id)+'"]')?.focus({preventScroll:true});return}
+  if(b.dataset.courseLesson){if(compactCourse()){listScroll=window.scrollY;if(chooseLesson(b.dataset.courseLesson)){workspace.querySelector('.studio-course-mobile-back').hidden=false;workspace.querySelector('.studio-course-mobile-back').scrollIntoView({block:'start'});}return}if(view==='structure'){view='split';showTab('content',true)}const host=workspace.querySelector('[data-course-lesson-editor]');if(host)host.hidden=false;chooseLesson(b.dataset.courseLesson);return}
   if(b.hasAttribute('data-course-add-lesson')){openQuickLesson(course.id);return}
   if(b.hasAttribute('data-open-course-students')){const id=course.id;if(!close())return;root._activateStudio('students');const f=root.querySelector('[data-student-filter]');if(f&&[...f.elements.course.options].some(o=>o.value===String(id))){f.elements.course.value=String(id);f.requestSubmit()}return}
  });
@@ -1510,7 +1515,7 @@ function organizeAdminStudio(root,defaultGroup='overview'){
  }
  const nav=root.querySelector(':scope > .admin-studio-index')||document.createElement('nav');nav.className='admin-studio-index';nav.setAttribute('aria-label',t('Admin sections','Secciones de administración'));
  if(!nav.isConnected){
-  nav.innerHTML='<a class="studio-brand" href="#/admin/overview">LEGWORK<span> '+t('Studio','Studio')+'</span></a><div class="studio-nav-items"></div><div class="studio-owner"><span class="studio-owner-avatar">'+esc(String(state.user.name||'?').slice(0,1).toUpperCase())+'</span><div><strong>'+esc(state.user.name||'')+'</strong><small>'+t('School owner','Propietaria')+'</small></div><button type="button" data-tab="profile" class="studio-owner-settings" aria-label="'+t('Settings','Configuración')+'" title="'+t('Settings','Configuración')+'">'+icon('external-link')+'</button></div>';
+  nav.innerHTML='<a class="studio-brand" href="#/admin/overview">LEGWORK<span> '+t('Studio','Studio')+'</span></a><div class="studio-nav-items"></div><div class="studio-owner"><span class="studio-owner-avatar">'+esc(String(state.user.name||'?').slice(0,1).toUpperCase())+'</span><div><strong>'+esc(state.user.name||'')+'</strong><small>'+t('School owner','Propietaria')+'</small></div><button type="button" data-studio-owner-settings class="studio-owner-settings" aria-label="'+t('Settings','Configuración')+'" title="'+t('Settings','Configuración')+'">'+icon('settings')+'</button></div>';
   root.prepend(nav);
  }
  let top=root.querySelector(':scope > .studio-topbar');
@@ -1531,7 +1536,8 @@ function organizeAdminStudio(root,defaultGroup='overview'){
   navToggle.innerHTML=expanded?icon('x',20):'<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';
  };
  navToggle.onclick=()=>setStudioMenu(!root.hasAttribute('data-mobile-nav-open'));
- root.onkeydown=ev=>{if(ev.key==='Escape'&&root.hasAttribute('data-mobile-nav-open')){ev.preventDefault();setStudioMenu(false);navToggle.focus()}};
+ nav.querySelector('[data-studio-owner-settings]').onclick=()=>{root._activateStudio?.('system',{focus:true,scroll:true});};
+ root.onkeydown=ev=>{if(ev.key==='Escape'&&root.hasAttribute('data-mobile-nav-open')&&!document.querySelector('dialog[open]')){ev.preventDefault();setStudioMenu(false);navToggle.focus()}};
  setStudioMenu(root.hasAttribute('data-mobile-nav-open'));
  const validGroups=new Set(groups.map(([key])=>key));
  const activate=(key,{focus=false,scroll=false,route=true}={})=>{
@@ -1569,7 +1575,7 @@ function organizeAdminStudio(root,defaultGroup='overview'){
    if(key==='marketing')market=createFamily(t('Marketing','Marketing'),'marketing');
    if(key==='system'){
     const children=createFamily(label,'system'),family=children.parentElement,summary=family.querySelector('summary');family.classList.add('studio-settings-family');family.open=root.dataset.activeGroup==='system';summary.dataset.studioTab='system';summary.setAttribute('aria-controls','studio-system');summary.addEventListener('click',event=>{if(root.dataset.activeGroup!=='system'){event.preventDefault();root._activateStudio('system',{focus:true,scroll:!mobileNav.matches});family.open=root.dataset.activeGroup==='system'}});
-    for(const [id,title,glyph] of settingsCategories()){const b=document.createElement('button');b.type='button';b.dataset.settingsTab=id;b.setAttribute('aria-controls','settings-panel-'+id);b.innerHTML=icon(glyph,17)+'<span>'+esc(title)+'</span>';children.append(b);b.addEventListener('click',()=>{root._changeSettingsTab?.(id);if(b.getAttribute('aria-current')==='page')setStudioMenu(false)})}
+    for(const [id,title,glyph] of settingsCategories()){const b=document.createElement('button');b.type='button';b.dataset.settingsTab=id;b.setAttribute('aria-controls','settings-panel-'+id);b.innerHTML=icon(glyph,17)+'<span>'+esc(title)+'</span>';children.append(b);b.addEventListener('click',async()=>{await root._changeSettingsTab?.(id);if(b.getAttribute('aria-current')==='page'){setStudioMenu(false);if(mobileNav.matches)window.scrollTo({top:0,behavior:'auto'})}})}
     continue;
    }
    const control=document.createElement('button');control.type='button';control.innerHTML=studioIcon(key==='courses'?'school':key==='school'?'video':key==='payments'||key==='analytics'?'business':marketing.has(key)?'marketing':key)+'<span>'+esc(label)+'</span>';control.dataset.studioTab=key;control.setAttribute('aria-controls','studio-'+key);

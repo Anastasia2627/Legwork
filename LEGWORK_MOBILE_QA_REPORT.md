@@ -23,3 +23,6 @@ Extended public route viewport matrix (320–1440px), short screen and landscape
 - Verify actual 320/360/375/390/393/412/430/480/768/820/1024/1280/1440 sizes, WebKit and Chromium, real iOS Safari/Android/Instagram WebView, keyboard/rotation, slow/offline and role matrix.
 - Finish course editing sequential navigation, media player fullscreen, contextual back, overlay history, file upload and payment return, detailed localization and accessibility checks, performance profiling. Verify production secrets issue separately with authorized deployment access; generic error does not restore service.
 - No real payments, emails, or production account creation used. No changes to business logic, prices, access or home composition intended.
+
+## Follow-up batch
+Course editing now opens the structure first at mobile width, with a separate editor and Back to content control. Existing leave guard is reused; list scroll/focus restored. Owner Settings routes into Studio instead of the learner profile. Settings selection awaits confirmation before closing mobile navigation. Added a dedicated Studio mobile-menu fixture. Automated results remain pending; real-device and performance testing remain outstanding.

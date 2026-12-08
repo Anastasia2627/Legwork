@@ -308,3 +308,11 @@ form[aria-busy="true"] button:disabled,button[aria-busy="true"]{cursor:progress}
 @media(prefers-reduced-motion:reduce){
  .drawer,.shop-sidebar,.header nav{transition:none;scroll-behavior:auto}
 }
+
+@media(max-width:760px){
+ .auth-otp-disclosure summary{list-style:none}
+ .auth-otp-disclosure summary::-webkit-details-marker{display:none}
+ .auth-otp-disclosure[open] summary{margin-bottom:6px}
+ .study-content #studyComplete{max-width:100%}
+ .study-tab-pane input[type=file]{max-width:100%;min-width:0}
+}
