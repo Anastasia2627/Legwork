@@ -6,14 +6,16 @@ test('Classes follow reference structure without a grid of promotional panels',a
  await expect(page.locator('.shop-heading h1')).toHaveText('CLASSES');
  await expect(page.locator('.shop-category-links')).toBeVisible();
  expect(await page.locator('.shop-promo').count()).toBe(0);
- await expect(page.locator('.shop-sidebar')).toBeVisible();
+ await expect(page.locator('.shop-sidebar')).toBeHidden();
+ await expect(page.locator('#shopFiltersToggle')).toBeVisible();
  await expect(page.locator('.shop-catalog #shopSearch')).toBeVisible();
- await expect(page.locator('.shop-direction').first()).toBeVisible();
- await expect(page.locator('.shop-lesson-rail').first()).toBeVisible();
+ await expect(page.locator('.shop-results-grid .lesson-card').first()).toBeVisible();
+ await page.locator('[data-shop-view="list"]').click();
+ await expect(page.locator('.shop-results-grid')).toHaveClass(/is-list/);
+ await page.locator('[data-shop-view="grid"]').click();
  await expect(page.locator('.shop-course-link')).toBeAttached();
  await expect(page.locator('.shop-faq')).toBeAttached();
- const columns=await page.locator('.shop-layout').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);
- expect(columns).toBe(2);
+ await expect(page.locator('.shop-results-grid')).not.toHaveClass(/is-list/);
 });
 
 test('Mobile Classes drawer, filter selection, and Escape work',async({page})=>{
@@ -26,11 +28,11 @@ test('Mobile Classes drawer, filter selection, and Escape work',async({page})=>{
  await page.keyboard.press('Escape');
  await expect(page.locator('#shopFilterPanel')).not.toHaveClass(/is-open/);
  await page.locator('#shopFiltersToggle').click();
- await page.locator('#filterCategory').selectOption('Legwork');
+ await page.locator('#shopFilterPanel [data-shop-filter="category"][data-shop-value="Legwork"]').click();
  await expect(page).toHaveURL(/category=Legwork/);
  await expect(page.locator('.shop-results-grid .lesson-card').first()).toBeVisible();
  await expect(page.locator('#shopFilterShade')).not.toBeHidden();
- await expect(page.locator('#filterCategory')).toBeFocused();
+ await expect(page.locator('#shopFilterPanel [data-shop-filter="category"][data-shop-value="Legwork"]')).toBeFocused();
  await page.locator('#shopFilterPanel [data-shop-filter="kind"][data-shop-value="Element"]').click();
  await expect(page).toHaveURL(/kind=Element/);
  await expect(page.locator('#shopFilterPanel')).toHaveClass(/is-open/);
