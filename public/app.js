@@ -1,4 +1,4 @@
-import {icon,iconButton,studioGlyph} from './ui-icons.js?v=2';
+import {icon,iconButton,studioGlyph} from './ui-icons.js?v=3';
 import {workspaceIcon,metricStrip,activityMap,achievementMarkup,bindStudentWorkspace} from './student-workspace.js?v=20261208-polish-24d';
 import {translatePage,translateText} from './i18n.js?v=20261208-stage16';
 import {practiceLibrary} from './practice-library.js?v=stage10';
@@ -1191,7 +1191,7 @@ async function marketingTool(name){const root=$('#adminMount'),user=state.user;c
 const schoolToolsModule=()=>import('./admin-school-tools.js?v=20261208-polish-24d');
 async function schoolTool(name){const root=$('#adminMount'),user=state.user;const {schoolTools}=await schoolToolsModule();if(!root||root!==$('#adminMount')||user!==state.user||state.tab!=='admin')return;return schoolTools({api,esc,t,money,notice,state,askConfirmation,root})[name]();}
 // Existing course/lesson edits and excluded creation fields are never written to browser storage.
-const guardedEditorSelector='form[data-course-edit],form[data-lesson-full],#lessonForm,form[data-homework-review],form[data-editor-page]';
+const guardedEditorSelector='form[data-course-edit],form[data-lesson-full],#lessonForm,form[data-homework-review],form[data-editor-page],#studioGeneralForm';
 const editorBaselines=new WeakMap();
 function editorSnapshot(form,defaults=false){
  const controls=[...form.elements].filter(f=>f.name&&!['submit','button','hidden','reset'].includes(f.type)&&(form.id!=='lessonForm'||['video_url','cover_url','upload_image'].includes(f.name)));
@@ -1517,6 +1517,7 @@ function organizeAdminStudio(root,defaultGroup='overview'){
  const activate=(key,{focus=false,scroll=false,route=true}={})=>{
   if(!validGroups.has(key))return;
   if(key!=='courses'&&!root._closeCourseWorkspace?.()&&root._closeCourseWorkspace)return;
+  if(key!=='system'&&root.dataset.activeGroup==='system'){const general=root.querySelector('#studioGeneralForm');if(general?.getAttribute('aria-busy')==='true'||(general&&editorDirty(general)&&!askConfirmation(t('Leave without saving settings?','¿Salir sin guardar la configuración?'))))return;}
   if(key!=='website'&&root.dataset.activeGroup==='website'&&dirtyAdminEditors(root).some(el=>el.closest('#studio-website'))&&!askConfirmation(t('Leave unsaved website content?','¿Salir sin guardar el contenido?')))return;
   if(key!=='homework'&&root.querySelector('#studioHomeworkHeading')?._hasUnsavedHomework?.()&&!askConfirmation(t('Leave unsaved homework feedback?','¿Salir sin guardar los comentarios?')))return;
   if(key!=='mentorship'&&root.querySelector('#adminMentorshipQueue')?._hasUnsavedMentorship?.()&&!askConfirmation(t('Leave unsaved feedback?','¿Salir sin guardar los comentarios?')))return;
@@ -1569,14 +1570,58 @@ function organizeAdminStudio(root,defaultGroup='overview'){
 }
 function mountSettingsTabs(root){
  const section=root.querySelector('#studio-system');if(!section)return;
- const categories=[['general',t('General','General')],['security',t('Security','Seguridad')],['payments',t('Payments','Pagos')],['email',t('Email','Correo')],['privacy',t('Privacy','Privacidad')],['backups',t('Backups','Copias de seguridad')],['system',t('System','Sistema')]];
+ const categories=[['general',t('General','General'),'sliders-horizontal'],['security',t('Security','Seguridad'),'shield-check'],['payments',t('Payments','Pagos'),'credit-card'],['email',t('Email','Correo'),'mail'],['privacy',t('Privacy','Privacidad'),'lock-keyhole'],['backups',t('Backups','Copias de seguridad'),'database'],['system',t('System','Sistema'),'activity']];
  let shell=section.querySelector(':scope > .studio-settings-shell');
- if(!shell){shell=document.createElement('div');shell.className='studio-settings-shell';shell.innerHTML='<nav class="studio-settings-nav" aria-label="'+esc(t('Settings categories','Categorías de configuración'))+'">'+categories.map(([key,label])=>'<button type="button" data-settings-tab="'+key+'">'+esc(label)+'</button>').join('')+'</nav><div class="studio-settings-content">'+categories.map(([key,label])=>'<section data-settings-panel="'+key+'" hidden><h3>'+esc(label)+'</h3><div class="studio-settings-items"></div></section>').join('')+'</div>';section.append(shell);
- const general=shell.querySelector('[data-settings-panel="general"] .studio-settings-items');general.innerHTML='<div class="studio-settings-card"><div class="studio-setting-row"><span>'+t('School','Escuela')+'</span><strong>LEGWORK</strong></div><div class="studio-setting-row"><span>'+t('School owner','Propietaria')+'</span><strong>'+esc(state.user?.name||'—')+'</strong></div><div class="studio-setting-row"><span>'+t('Interface language','Idioma de interfaz')+'</span><strong>'+esc(({en:'English',es:'Español',uk:'Українська'})[state.lang]||'—')+'</strong></div><div class="studio-setting-row"><span>'+t('Public contact details','Datos de contacto públicos')+'</span><a class="btn btn-outline btn-small" href="#/admin/website?edit=media-school">'+t('Edit website','Editar sitio')+'</a></div></div>';
+ const user=state.user;
+ if(!shell){
+  shell=document.createElement('div');shell.className='studio-settings-shell';
+  shell.innerHTML='<nav class="studio-settings-nav" aria-label="'+esc(t('Settings categories','Categorías de configuración'))+'">'+categories.map(([key,label,glyph])=>'<button type="button" data-settings-tab="'+key+'" aria-controls="settings-panel-'+key+'">'+icon(glyph,18)+'<span>'+esc(label)+'</span></button>').join('')+'</nav><div class="studio-settings-content">'+categories.map(([key,label])=>'<section id="settings-panel-'+key+'" data-settings-panel="'+key+'" aria-labelledby="settings-title-'+key+'" hidden><h3 id="settings-title-'+key+'">'+esc(label)+'</h3><div class="studio-settings-items"></div></section>').join('')+'</div>';section.append(shell);
+  const general=shell.querySelector('[data-settings-panel="general"] .studio-settings-items'),contact=publicLink('school_contact');
+  const opt=(code,label)=>'<option value="'+code+'" '+(state.lang===code?'selected':'')+'>'+label+'</option>';
+  general.innerHTML='<form id="studioGeneralForm" class="studio-settings-card studio-general-form"><h4>'+t('School information','Información de la escuela')+'</h4><div class="studio-settings-fields"><label>'+t('School name','Nombre de la escuela')+'<input class="field" value="LEGWORK" readonly aria-readonly="true"></label><label>'+t('Owner name','Nombre de la propietaria')+'<input class="field" name="name" maxlength="80" required value="'+esc(user?.name||'')+'" autocomplete="name"></label><div class="studio-setting-field"><label for="studioContact">'+t('Public contact link','Enlace público de contacto')+'</label><div class="studio-setting-input-action"><input id="studioContact" class="field" readonly aria-readonly="true" value="'+esc(contact||'')+'" placeholder="'+esc(t('Not configured','Sin configurar'))+'"><a class="studio-icon-button" href="#/admin/website?edit=media-school" title="'+esc(t('Edit website','Editar sitio'))+'" aria-label="'+esc(t('Edit website','Editar sitio'))+'">'+icon('pencil')+'</a></div></div></div><div class="studio-settings-divider"></div><label>'+t('Interface language','Idioma de interfaz')+'<select class="field" name="language">'+opt('en','English')+opt('es','Español')+opt('uk','Українська')+'</select></label><p class="studio-setting-help">'+t('Language preference applies to this browser.','La preferencia de idioma se aplica a este navegador.')+'</p><p data-general-error class="studio-setting-error" role="alert" hidden></p><footer class="studio-settings-footer"><button type="submit" class="btn btn-red" disabled>'+t('Save changes','Guardar cambios')+'</button></footer></form>';
+  const form=general.querySelector('form'),submit=form.querySelector('[type="submit"]'),error=form.querySelector('[data-general-error]');
+  let busy=false;const sync=()=>{submit.disabled=busy||!editorDirty(form)||!form.elements.name.value.trim();};
+  markEditorSaved(form);form.addEventListener('input',sync);form.addEventListener('change',sync);
+  form.addEventListener('submit',async event=>{
+   event.preventDefault();event.stopPropagation();if(busy||!editorDirty(form))return;
+   const name=form.elements.name.value.trim(),next=form.elements.language.value;
+   if(!name||name.length>80||!['en','es','uk'].includes(next))return;
+   busy=true;error.hidden=true;form.setAttribute('aria-busy','true');for(const field of [form.elements.name,form.elements.language])field.disabled=true;sync();
+   try{
+    if(name!==user.name){const result=await api('/profile','PATCH',{name});if(state.user!==user||!form.isConnected)return;Object.assign(user,result.profile);form.elements.name.value=user.name;const owner=root.querySelector('.studio-owner strong'),avatar=root.querySelector('.studio-owner-avatar');if(owner)owner.textContent=user.name;if(avatar)avatar.textContent=String(user.name||'?').slice(0,1).toUpperCase();}
+    if(state.user!==user||!form.isConnected)return;
+    markEditorSaved(form);notice(t('Settings saved','Configuración guardada'),'success');if(next!==state.lang)selectLanguage(next);
+   }catch(err){if(form.isConnected&&state.user===user){error.textContent=translateText(err.message,state.lang);error.hidden=false}}
+   finally{busy=false;form.removeAttribute('aria-busy');for(const field of [form.elements.name,form.elements.language])field.disabled=false;sync()}
+  });sync();
+  const security=shell.querySelector('[data-settings-panel="security"] .studio-settings-items');
+  security.innerHTML='<section class="studio-settings-card"><h4>'+t('Account security','Seguridad de la cuenta')+'</h4><div class="studio-setting-row"><span>'+t('Password and active sessions','Contraseña y sesiones activas')+'</span><button type="button" data-tab="profile" class="btn btn-outline btn-small">'+t('Manage account','Gestionar cuenta')+'</button></div></section>';
  }
- for(const node of [...section.children]){if(node===shell||node.classList.contains('admin-studio-group-title')||node.classList.contains('studio-empty'))continue;const key=node.dataset.settingsCategory||'system';shell.querySelector('[data-settings-panel="'+key+'"] .studio-settings-items')?.append(node)}
- const select=key=>{if(!categories.some(([id])=>id===key))key='general';state.settingsTab=key;for(const b of shell.querySelectorAll('[data-settings-tab]')){const selected=b.dataset.settingsTab===key;b.setAttribute('aria-pressed',String(selected));if(selected)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}for(const panel of shell.querySelectorAll('[data-settings-panel]'))panel.hidden=panel.dataset.settingsPanel!==key};
- root._selectSettingsTab=select;shell.querySelector('.studio-settings-nav').onclick=ev=>{const b=ev.target.closest('[data-settings-tab]');if(b)select(b.dataset.settingsTab)};select(state.settingsTab||'general');
+ for(const node of [...section.children]){
+  if(node===shell||node.classList.contains('admin-studio-group-title')||node.classList.contains('studio-empty'))continue;
+  const key=node.dataset.settingsCategory||'system',items=shell.querySelector('[data-settings-panel="'+key+'"] .studio-settings-items');if(!items)continue;
+  // Old tools sometimes emit a heading, paragraph and list as siblings. Keep them on one surface.
+  if(node.tagName==='H3'){
+   const card=document.createElement('section');card.className='studio-settings-card';card.dataset.settingsLegacy=key;items.append(card);card.append(node);
+  }else if(node.tagName==='SECTION'){items.append(node)}
+  else{const previous=items.lastElementChild;if(previous?.dataset.settingsLegacy===key)previous.append(node);else{const card=document.createElement('section');card.className='studio-settings-card';card.dataset.settingsLegacy=key;card.append(node);items.append(card)}}
+ }
+ const select=(key,{scroll=false}={})=>{
+  if(!categories.some(([id])=>id===key))key='general';state.settingsTab=key;
+  for(const b of shell.querySelectorAll('[data-settings-tab]')){const selected=b.dataset.settingsTab===key;b.setAttribute('aria-pressed',String(selected));if(selected)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}
+  for(const panel of shell.querySelectorAll('[data-settings-panel]'))panel.hidden=panel.dataset.settingsPanel!==key;
+  if(scroll)window.scrollTo({top:0,behavior:'auto'});
+ };
+ root._selectSettingsTab=select;shell.querySelector('.studio-settings-nav').onclick=async ev=>{
+  const b=ev.target.closest('[data-settings-tab]');if(!b||b.dataset.settingsTab===state.settingsTab)return;
+  const form=shell.querySelector('#studioGeneralForm');if(form?.getAttribute('aria-busy')==='true')return;
+  if(state.settingsTab==='general'&&editorDirty(form)){
+   if(!await confirmAction(t('Leave without saving settings?','¿Salir sin guardar la configuración?')))return;
+   form.reset();const name=form.elements.name,lang=form.elements.language;name.value=state.user.name;lang.value=state.lang;markEditorSaved(form);form.dispatchEvent(new Event('input'));
+  }
+  select(b.dataset.settingsTab,{scroll:true});
+ };select(state.settingsTab||'general');
+ mountEditorWarnings(root);
 }
 async function adminPaymentSettingsPanel(){
  const root=$('#adminMount'),user=state.user;const [config,readiness]=await Promise.allSettled([api('/payments/config'),api('/admin/payments/readiness')]);if(root!==$('#adminMount')||user!==state.user||!root)return;
@@ -1900,7 +1945,7 @@ async function adminPlaybackPanel(){
  const active=result.active||[],recent=result.recent||[];
  const rows=active.map(p=>'<div class="item-row"><strong>'+esc(p.student)+' · '+esc(p.lesson)+'</strong><p class="meta">'+esc(p.watermark)+' · '+t('Account','Cuenta')+' #'+Number(p.user_id)+'</p></div>').join('');
  const history=recent.map(p=>'<div class="item-row"><strong>'+esc(p.action==='playback.concurrent_denied'?t('Concurrent playback blocked','Reproducción simultánea bloqueada'):t('Playback authorized','Reproducción autorizada'))+'</strong><p class="meta">'+esc(new Date(p.occurred_at).toLocaleString())+' · '+t('Account','Cuenta')+' #'+Number(p.actor_user_id)+' · '+t('Lesson','Clase')+' #'+esc(p.target_id)+(p.watermark?' · '+esc(p.watermark):'')+'</p></div>').join('');
- root.insertAdjacentHTML('beforeend','<section><h3>'+t('CONTENT PROTECTION','PROTECCIÓN DEL CONTENIDO')+'</h3><p class="description">'+t('One active site playback per account. YouTube links remain transferable; screen capture is not blocked. The session code is shown beside the player, not embedded in the video.','Una reproducción activa por cuenta. Los enlaces de YouTube pueden compartirse; la captura de pantalla no está bloqueada. El código se muestra junto al reproductor, no dentro del vídeo.')+'</p><h4>'+t('Active playback sessions','Sesiones activas')+' · '+active.length+'</h4><div class="stack">'+(rows||'<p>'+t('No active playback sessions','No hay sesiones activas')+'</p>')+'</div><h4>'+t('Recent playback events','Eventos recientes')+'</h4><div class="stack">'+(history||'<p>'+t('No events yet','Aún no hay eventos')+'</p>')+'</div></section>');
+ root.insertAdjacentHTML('beforeend','<section><h3>'+t('Content protection','Protección del contenido')+'</h3><p class="description">'+t('One active site playback per account. YouTube links remain transferable; screen capture is not blocked. The session code is shown beside the player, not embedded in the video.','Una reproducción activa por cuenta. Los enlaces de YouTube pueden compartirse; la captura de pantalla no está bloqueada. El código se muestra junto al reproductor, no dentro del vídeo.')+'</p><h4>'+t('Active playback sessions','Sesiones activas')+' · '+active.length+'</h4><div class="stack">'+(rows||'<p>'+t('No active playback sessions','No hay sesiones activas')+'</p>')+'</div><h4>'+t('Recent playback events','Eventos recientes')+'</h4><div class="stack">'+(history||'<p>'+t('No events yet','Aún no hay eventos')+'</p>')+'</div></section>');
 }
 async function adminSecurityPanel(){
  const response=await api('/admin/security-audit?limit=35'),root=$('#adminMount');
@@ -2061,7 +2106,7 @@ async function adminMailPanel(){
  const webhook=response.provider!=='resend'?'No Resend webhook is needed for this transport.':
   response.webhook_configured?'Webhook signature verification configured. Delivery metrics depend on real Resend callbacks.':
    'Missing RESEND_WEBHOOK_SECRET: accepted messages cannot be independently tracked as delivered, bounced or complained.';
- root.insertAdjacentHTML('beforeend','<section class="admin-mail-health"><h3>EMAIL DELIVERY HEALTH</h3><div class="grid grid-3">'+
+ root.insertAdjacentHTML('beforeend','<section class="admin-mail-health"><h3>'+t('Email delivery','Envío de correo')+'</h3><div class="studio-mail-summary">'+
   card(response.registration_open?'OPEN':'CLOSED',response.registration_open?'New students may register. Continue monitoring sender delivery and password resets.':'New account creation is paused. Existing students can still sign in.','STUDENT REGISTRATION')+
   card(response.enabled?'CONFIGURED':'NOT CONFIGURED',configured,'SENDING PROVIDER')+
   card(String(counts.sent||0)+' ACCEPTED','The email provider accepted the request. This is not evidence of actual inbox placement.','OUTBOX')+
