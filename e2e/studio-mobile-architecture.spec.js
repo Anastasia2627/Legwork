@@ -18,8 +18,8 @@ test('Studio mobile headers and route shell geometry at supported widths',async(
    const top=page.locator('.studio-topbar');await expect(top).toBeVisible();
    const measure=await page.evaluate(()=>({body:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth,height:document.querySelector('.studio-topbar').getBoundingClientRect().height}));
    expect(measure.body,route+' at '+width).toBeLessThanOrEqual(measure.viewport+2);
-   if(width<=768){expect(measure.height).toBeGreaterThanOrEqual(52);expect(measure.height).toBeLessThanOrEqual(56);await expect(page.locator('.studio-breadcrumb')).toBeHidden()}
-   if(width===390)await page.screenshot({path:info.outputPath('studio-'+route+'-390.png'),fullPage:true,animations:'disabled'});
+   if(width<=768){expect(measure.height).toBeCloseTo(56,0);await expect(page.locator('.studio-breadcrumb')).toBeHidden()}
+   if([320,360,390,430].includes(width))await page.screenshot({path:info.outputPath('studio-'+route+'-'+width+'.png'),fullPage:true,animations:'disabled'});
   }
  }
 });
@@ -97,4 +97,24 @@ test('Waitlist uses one compact filter sheet with date ranges and no unnecessary
  await sheet.locator('.studio-filter-done').click();await expect(sheet).toBeHidden();
  await view.locator('.studio-filter-trigger').click();
  await expect(sheet.locator('[name="from"]')).toHaveValue('2026-01-01');await expect(sheet.locator('[name="to"]')).toHaveValue('2026-12-01');
+});
+
+test('Mobile First filter changes require Apply and can be reset or dismissed',async({page},info)=>{
+ await fixture(page);await page.setViewportSize({width:390,height:844});await page.goto('/#/admin/payments');
+ const view=page.locator('#studioPaymentHeading'),trigger=view.locator('.studio-filter-trigger'),sheet=view.locator('.studio-filter-sheet');
+ await trigger.click();await sheet.locator('[name="sort"]').selectOption('oldest');
+ await sheet.locator('.studio-filter-close').click();await expect(sheet).toBeHidden();
+ await trigger.click();await expect(sheet.locator('[name="sort"]')).toHaveValue('newest');
+ await sheet.locator('[name="sort"]').selectOption('oldest');await sheet.locator('.studio-filter-done').click();
+ await trigger.click();await expect(sheet.locator('[name="sort"]')).toHaveValue('oldest');
+ await sheet.locator('.studio-filter-reset').click();await expect(sheet.locator('[name="sort"]')).toHaveValue('newest');
+ await page.screenshot({path:info.outputPath('445-2353-filter-sheet-390.png'),animations:'disabled'});
+ await sheet.locator('.studio-filter-done').click();
+ for(const width of [320,360,390,430]){
+  await page.setViewportSize({width,height:844});
+  await expect(page.locator('.studio-topbar')).toBeVisible();
+  const geom=await page.evaluate(()=>({header:document.querySelector('.studio-topbar').getBoundingClientRect().height,width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));
+  expect(geom.header).toBeCloseTo(56,0);expect(geom.scroll).toBeLessThanOrEqual(geom.width+1);
+  await page.screenshot({path:info.outputPath('445-1290-payments-'+width+'.png'),fullPage:true,animations:'disabled'});
+ }
 });
