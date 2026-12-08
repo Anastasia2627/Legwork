@@ -36,7 +36,9 @@ test('Account tabs fetch only their required data and recover from failure',asyn
  await page.locator('.student-library-filter-popover summary').click();
  await page.locator('[data-library-filter="done"]').click();
  expect(calls).toEqual([]);
- await page.locator('.cabinet-nav [data-tab="orders"]').click();
+ await page.locator('.cabinet-nav [data-tab="profile"]').click();
+ await expect(page.locator('.student-profile-surface')).toBeVisible();calls.length=0;
+ await page.locator('.student-profile-surface [data-tab="orders"]').click();
  await expect(page.locator('.cabinet-main h2')).toContainText('Purchases');
  expect(calls.sort()).toEqual(['/api/dashboard','/api/payments/config','/api/payments/mine']);
  calls.length=0;

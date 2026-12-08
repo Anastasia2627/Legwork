@@ -3,7 +3,7 @@ import {test,expect} from '@playwright/test';
 test('Classes follow reference structure without a grid of promotional panels',async({page})=>{
  await page.setViewportSize({width:1280,height:900});
  await page.goto('/#/shop');
- await expect(page.locator('.shop-heading h1')).toHaveText('CLASSES');
+ await expect(page.locator('.shop-heading h1')).toHaveText('Video lessons');
  await expect(page.locator('.shop-category-links')).toBeVisible();
  expect(await page.locator('.shop-promo').count()).toBe(0);
  await expect(page.locator('.shop-sidebar')).toBeHidden();

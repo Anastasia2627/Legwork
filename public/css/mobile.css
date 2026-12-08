@@ -285,7 +285,7 @@ form[aria-busy="true"] button:disabled,button[aria-busy="true"]{cursor:progress}
  body.is-student-workspace #toast{bottom:calc(var(--mobile-bottom-nav) + 10px + env(safe-area-inset-bottom,0px))}
  #toast{max-height:40dvh;overflow-y:auto;overscroll-behavior:contain}
  #toast .studio-icon-button{min-width:44px;min-height:44px}
- html.is-mobile-keyboard-open .course-sticky,html.is-mobile-keyboard-open .cabinet-primary-nav{visibility:hidden;pointer-events:none}
+ html.is-mobile-keyboard-open .cabinet-primary-nav{visibility:hidden;pointer-events:none}
  html.is-mobile-keyboard-open body.is-student-workspace #toast{bottom:calc(8px + env(safe-area-inset-bottom,0px));top:auto}
 }
 @media(max-width:380px){
@@ -301,7 +301,7 @@ form[aria-busy="true"] button:disabled,button[aria-busy="true"]{cursor:progress}
  .header,.study-header,.studio-topbar{position:relative}
  .cabinet-primary-nav{position:static}
  .cabinet-main{padding-bottom:24px}
- .course-sticky{position:static}
+ 
  .study-video-host{min-height:0;max-width:min(100%,calc((100dvh - 36px)*16/9))}
 }
 @media(prefers-reduced-motion:reduce){

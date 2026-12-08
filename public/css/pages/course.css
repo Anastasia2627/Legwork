@@ -137,7 +137,7 @@
  .course-free-section .ref-wrap{grid-template-columns:minmax(0,1fr);gap:30px}
  .course-preview-screen{min-height:230px}
  .course-final .ref-wrap{align-items:flex-start;flex-direction:column}
- body:has(.ref-course-bar) #app{padding-bottom:64px}
+ 
  #prices{scroll-margin-top:72px}
 }
 @media(max-width:480px){
@@ -150,7 +150,7 @@
  .course-preview-screen{min-height:0;width:100%}
 }
 
-@media(max-width:700px){.course-free-section .course-preview-screen{min-height:0}.ref-course-bar .ref-wrap{min-width:0}.course-sticky-title{min-width:0;overflow-wrap:anywhere}}
+@media(max-width:700px){.course-free-section .course-preview-screen{min-height:0}.course-sticky-title{min-width:0;overflow-wrap:anywhere}}
 
 /* Optional public preview image; never uses a private lesson video. */
 figure.course-preview-screen.media-slot{position:relative;display:block;margin:0;overflow:hidden;aspect-ratio:16/9;min-height:0}

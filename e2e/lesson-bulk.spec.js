@@ -10,6 +10,8 @@ test('Bulk editor submits only selected visible lessons and nonblank fields',asy
  await page.locator('[data-tab="admin"]').click();
  await selectStudioNav(page,'[data-studio-tab="school"]');
  const form=page.locator('#adminLessonBulkForm'),checks=page.locator('.admin-edit-lesson:not([hidden]) .admin-bulk-lesson-check');
+ await expect(form).toBeHidden();
+ await page.locator('.studio-bulk-disclosure > summary').click();
  await expect(form).toBeVisible();
  await expect(form.locator('button[type="submit"]')).toBeDisabled();
  await page.locator('#adminBulkSelect').click();
