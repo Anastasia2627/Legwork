@@ -3026,7 +3026,7 @@ const pendingSimpleForms=new WeakSet();
 const simpleFormIds=new Set(['forgotPasswordForm','resetPasswordForm','subscribeForm','footerSubscribeForm','bookSubscribeForm','unsubscribeForm','revokeSessionsForm','deletionRequestForm','profileForm','passwordForm','progressForm']);
 document.addEventListener('submit',async e=>{
  const form=e.target;
- if(e.defaultPrevented)return;
+ if(e.defaultPrevented||form.method==='dialog')return;
  if(!simpleFormIds.has(form.id)){await action(e);return}
  e.preventDefault();if(pendingSimpleForms.has(form))return;
  const submit=e.submitter||form.querySelector('button[type="submit"],button:not([type])');
