@@ -1194,7 +1194,7 @@ async function marketingTool(name){const root=$('#adminMount'),user=state.user;c
 const schoolToolsModule=()=>import('./admin-school-tools.js?v=20261208-profile-ux');
 async function schoolTool(name){const root=$('#adminMount'),user=state.user;const {schoolTools}=await schoolToolsModule();if(!root||root!==$('#adminMount')||user!==state.user||state.tab!=='admin')return;return schoolTools({api,esc,t,money,notice,state,askConfirmation,root})[name]();}
 // Existing course/lesson edits and excluded creation fields are never written to browser storage.
-const guardedEditorSelector='form[data-course-edit],form[data-lesson-full],#lessonForm,form[data-homework-review],form[data-editor-page],#studioGeneralForm';
+const guardedEditorSelector='form[data-course-edit],form[data-lesson-full],form[data-lesson-material],#lessonForm,form[data-homework-review],form[data-editor-page],#studioGeneralForm';
 const editorBaselines=new WeakMap();
 function editorSnapshot(form,defaults=false){
  const controls=[...form.elements].filter(f=>f.name&&!['submit','button','hidden','reset'].includes(f.type)&&(form.id!=='lessonForm'||['video_url','cover_url','upload_image'].includes(f.name)));
@@ -1323,7 +1323,7 @@ function mountStudioAttention(root,user){
 }
 async function reviewPublication(kind,id,button){
  const form=button.closest('details')?.querySelector('form[data-course-edit],form[data-lesson-full]');
- if(form&&editorDirty(form)){notice(t('Save your changes before reviewing publication.','Guarda los cambios antes de revisar la publicación.'));return null}
+ if((form&&editorDirty(form))||(kind==='lesson'&&dirtyAdminEditors(button.closest('.admin-edit-lesson')).length)){notice(t('Save your changes before reviewing publication.','Guarda los cambios antes de revisar la publicación.'));return null}
  const admin=state.admin,user=state.user;const review=await api('/admin/publication-review/'+kind+'/'+id);if(!button.isConnected||state.admin!==admin||state.user!==user)return null;
  const labels={course_not_draft:t('Course is not a draft','El curso no es un borrador'),description:t('Description missing','Falta descripción'),price:t('Invalid price','Precio no válido'),approved_lesson:t('Approve at least one lesson','Aprueba al menos una clase'),lesson_materials:t('Approved lessons need valid video and cover','Las clases aprobadas necesitan vídeo y portada válidos'),lesson_already_published:t('Lesson already approved','Clase ya aprobada'),course_archived:t('Restore course sales first','Restaura las ventas del curso primero'),title:t('Title missing','Falta título'),duration:t('Invalid duration','Duración no válida'),video:t('Valid main video or structured tutorial required','Se requiere vídeo principal o tutorial válido'),cover:t('Valid saved cover required','Se requiere portada válida')};
  const old=button.parentElement.querySelector('.studio-publication-review');old?.remove();
@@ -1814,14 +1814,6 @@ async function renderAdminPanel(mount,user){try{const a=await api('/admin/overvi
   ['Course and lesson editors',()=>adminExtras(a)],
   ['Material readiness',()=>renderAdminContentReadiness(a)],
   ['Catalog history',()=>mountCatalogHistory(mount)],
-  ['Lesson content',async()=>{
-   const root=$('#adminMount');if(!root)return;
-   const panel=document.createElement('section');panel.className='admin-lesson-content';
-   const {mountLessonContentEditor}=await import('./admin-lesson-content.js?v=20261207-editor-guard');
-   if(root!==$('#adminMount'))return;
-   root.append(panel);mountLessonContentEditor(panel,a.lessons||[],{api,notice,lang:state.lang,courses:a.courses||[],onSaved:updates=>updateStructuredReadiness(a,root,updates)});
-  }],
-  ['Private PDFs',()=>adminMaterialsPanel(a)],
   ['Bundles',()=>marketingTool('bundles')],
   ['Waitlist',()=>marketingTool('waitlist')],
   ['Commercial launch',()=>adminLaunchPanel()],
@@ -2128,6 +2120,26 @@ async function adminExtras(a){
   collapseEditorFields(form,['category','kind','level','teacher','equipment','focus','tags'],loc('Lesson settings','Ajustes de la clase','Налаштування уроку'));
   const preview=form.querySelector('[data-preview-root]'),options=form.querySelector('.studio-editor-options');if(options&&preview)preview.before(options);if(preview){const details=document.createElement('details');details.className='studio-editor-options';const summary=document.createElement('summary');summary.textContent=loc('Preview','Vista previa','Попередній перегляд');preview.before(details);details.append(summary,preview)}
  }
+ for(const row of root.querySelectorAll('.admin-edit-lesson')){
+  const id=Number(row.id.replace('admin-lesson-detail-',''));
+  const form=row.querySelector('form[data-lesson-full]');if(!form||!id)continue;
+  const sections=document.createElement('div');sections.className='studio-lesson-sections';
+  sections.innerHTML='<details class="studio-editor-options" data-lesson-section="content"><summary>'+esc(loc('Videos & homework','Vídeos y tareas','Відео та домашні завдання'))+'</summary><div class="admin-lesson-content"></div></details><details class="studio-editor-options" data-lesson-section="materials"><summary>'+esc(loc('PDF materials','Materiales PDF','PDF-матеріали'))+'</summary><div class="admin-study-files" data-lesson-id="'+id+'"></div></details>';
+  form.after(sections);
+  const content=sections.querySelector('[data-lesson-section="content"]'),materials=sections.querySelector('[data-lesson-section="materials"]');
+  const loadContent=async()=>{
+   if(!content.open||content.dataset.loaded||!content.isConnected)return;
+   content.dataset.loaded='loading';const panel=content.querySelector('.admin-lesson-content');panel.textContent=loc('Loading lesson…','Cargando clase…','Завантаження уроку…');
+   try{
+    const {mountLessonContentEditor}=await import('./admin-lesson-content.js?v=20261209-lesson-editor');
+    if(!panel.isConnected||root!==$('#adminMount')||state.admin!==a)return;
+    panel.replaceChildren();mountLessonContentEditor(panel,a.lessons||[],{api,notice,lang:state.lang,courses:a.courses||[],lessonId:id,onSaved:updates=>updateStructuredReadiness(a,root,updates)});
+    content.dataset.loaded='true';
+   }catch(error){delete content.dataset.loaded;panel.textContent=loc('Unable to load. Close and reopen to retry.','No se pudo cargar. Cierra y vuelve a abrir.','Не вдалося завантажити. Закрийте та відкрийте повторно.');}
+  };
+  content.addEventListener('toggle',loadContent);
+  materials.addEventListener('toggle',()=>{if(!materials.open||materials.dataset.loaded)return;materials.dataset.loaded='true';mountLessonMaterials(materials.querySelector('.admin-study-files'),id)});
+ }
  const bulk=root.querySelector('#adminLessonBulkForm');if(bulk){displayUsdPrices(bulk,['price']);bulk.elements.price.closest('label').firstChild.textContent=loc('Price (USD)','Precio (USD)','Ціна (USD)');}
  updateAdminBulkSelection();
  const {mountHomeworkWorkspace}=await import('./admin-homework-workspace.js?v=20261208-review-ux');
@@ -2170,34 +2182,23 @@ function adminMaterialRows(materials){
  return (materials||[]).map(m=>'<div class="item-row row"><span><strong>'+esc(m.title)+'</strong> · '+Math.ceil(m.bytes/1024)+' KB</span><span class="row"><a class="btn btn-outline btn-small" href="/api/learning/materials/'+Number(m.id)+'/download" download>PDF ↓</a><button type="button" class="btn btn-outline btn-small" data-remove-material="'+Number(m.id)+'">REMOVE</button></span></div>').join('')||'<p class="description">No PDF notes published for this lesson.</p>';
 }
 async function refreshAdminMaterials(panel,id){
- const select=panel.querySelector('#adminMaterialLesson'),list=panel.querySelector('[data-material-list]'),submit=panel.querySelector('button[type="submit"]');
- if(!select||!list||!submit||!panel.isConnected)return;
+ const list=panel.querySelector('[data-material-list]'),submit=panel.querySelector('button[type="submit"]');
+ if(!list||!submit||!panel.isConnected||Number(panel.dataset.lessonId)!==id)return;
  const sequence=(panel._materialSequence||0)+1;panel._materialSequence=sequence;
  submit.disabled=true;list.textContent=t('Loading PDF notes…','Cargando apuntes PDF…');
  try{
   const result=await api('/learning/'+id+'/materials');
-  if(!panel.isConnected||panel._materialSequence!==sequence||Number(select.value)!==id)return;
+  if(!panel.isConnected||panel._materialSequence!==sequence||Number(panel.dataset.lessonId)!==id)return;
   list.innerHTML=adminMaterialRows(result.materials);translatePage(list,state.lang);
  }catch(error){
   if(!panel.isConnected||panel._materialSequence!==sequence)return;
-  list.textContent=t('PDF notes could not be loaded. Change lesson to retry.','No se pudieron cargar los apuntes. Cambia de clase para reintentar.');notice(error.message,'error');
+  list.textContent=t('PDF notes could not be loaded.','No se pudieron cargar los apuntes.');const retry=document.createElement('button');retry.type='button';retry.className='btn btn-outline btn-small';retry.textContent=t('Retry','Reintentar');retry.onclick=()=>refreshAdminMaterials(panel,id);list.append(retry);notice(error.message,'error');
  }finally{if(panel.isConnected&&panel._materialSequence===sequence)submit.disabled=false}
 }
-async function adminMaterialsPanel(a){
- const root=$('#adminMount'),lessons=a.lessons||[];if(!root)return;
- if(!lessons.length){root.insertAdjacentHTML('beforeend','<p>Add lessons to publish PDF materials.</p>');return}
- const selected=lessons.some(l=>l.id===state.adminMaterialLessonId)?state.adminMaterialLessonId:lessons[0].id;
- state.adminMaterialLessonId=selected;
- const result=await api('/learning/'+selected+'/materials');
- const rows=adminMaterialRows(result.materials);
- const options=lessons.map(l=>'<option value="'+l.id+'"'+(l.id===selected?' selected':'')+'>'+esc(l.title)+'</option>').join('');
- root.insertAdjacentHTML('beforeend','<section class="admin-study-files"><h3>PRIVATE LESSON PDF MATERIALS</h3>'+
-  '<p class="description">PDFs are downloadable only by students who have access to this lesson. Max 1 MiB per PDF, ten per lesson. Never upload student recordings here.</p>'+
-  '<label>Select lesson<select id="adminMaterialLesson" class="field">'+options+'</select></label>'+
-  '<div class="stack" data-material-list>'+rows+'</div>'+
-  '<form id="adminLessonMaterialForm" class="form"><label>Material title<input class="field" type="text" name="title" maxlength="100" required placeholder="Technique checklist"></label>'+
-  '<label>Course PDF (max 1 MiB)<input class="field" type="file" name="pdf" accept="application/pdf" required></label>'+
-  '<button type="submit" class="btn btn-dark">PUBLISH PRIVATE PDF</button></form></section>');
+function mountLessonMaterials(panel,id){
+ if(!panel||!panel.isConnected||Number(panel.dataset.lessonId)!==id)return;
+ panel.innerHTML='<p class="description">'+esc(t('Private PDFs · up to 1 MiB each, 10 per lesson. Only authorized students can download them.','PDF privados · hasta 1 MiB por archivo, 10 por clase. Solo alumnos autorizados pueden descargarlos.'))+'</p><div class="stack" data-material-list></div><form data-lesson-material class="form"><label>'+t('Material title','Título del material')+'<input class="field" type="text" name="title" maxlength="100" required></label><label>PDF<input class="field" type="file" name="pdf" accept="application/pdf" required></label><button type="submit" class="btn btn-dark">'+t('Add private PDF','Añadir PDF privado')+'</button></form>';
+ mountEditorWarnings(panel);translatePage(panel,state.lang);refreshAdminMaterials(panel,id);
 }
 
 async function adminMailPanel(){
@@ -2590,21 +2591,21 @@ else if(form.dataset.mentorOffer){
  delete publicOptionalLoads.mentorship;await loadOptionalPublic('mentorship');
  notice('Mentorship terms saved');await adminPanel();return;
 }
-else if(form.id==='adminLessonMaterialForm'){
+else if(form.hasAttribute('data-lesson-material')){
  const file=form.querySelector('[name="pdf"]')?.files?.[0];
  if(!file||file.type!=='application/pdf'||file.size>1024*1024){notice('Choose a PDF up to 1 MiB');return}
- const panel=form.closest('.admin-study-files'),select=panel?.querySelector('#adminMaterialLesson'),submit=form.querySelector('button[type="submit"]');
- const title=String(data.title||'').trim(),id=Number(select?.value);
- if(!title||!id||!submit||submit.disabled)return;
- submit.disabled=true;select.disabled=true;
+ const panel=form.closest('.admin-study-files'),submit=form.querySelector('button[type="submit"]');
+ const title=String(data.title||'').trim(),id=Number(panel?.dataset.lessonId);
+ if(!title||!Number.isSafeInteger(id)||id<1||!submit||submit.disabled||panel.dataset.materialBusy)return;
+ submit.disabled=true;panel.dataset.materialBusy='true';
  try{
   const res=await fetch('/api/admin/lessons/'+id+'/materials?title='+encodeURIComponent(title),{
    method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/pdf'},body:file
   });
   const result=await res.json().catch(()=>({}));
   if(!res.ok)throw Error(result.error||'PDF upload failed');
-  form.reset();await refreshAdminMaterials(panel,id);notice('Private lesson PDF published');
- }catch(error){submit.disabled=false;throw error}finally{select.disabled=false}
+  form.reset();markEditorSaved(form);await refreshAdminMaterials(panel,id);notice('Private lesson PDF published');
+ }catch(error){submit.disabled=false;throw error}finally{delete panel.dataset.materialBusy}
  return;
 }
 else if(form.id==='adminLessonBulkForm'){
@@ -2718,11 +2719,11 @@ if(target.id==='shopFilterShade'){e.preventDefault();document.querySelector('#sh
  if(button.dataset.removeMaterial){
   e.preventDefault();
   if(!await confirmAction('Remove this private PDF from the lesson?'))return;
-  const panel=button.closest('.admin-study-files'),select=panel?.querySelector('#adminMaterialLesson'),submit=panel?.querySelector('button[type="submit"]');
-  if(!select||select.disabled||button.disabled)return;
-  const id=Number(select.value);button.disabled=true;select.disabled=true;if(submit)submit.disabled=true;
+  const panel=button.closest('.admin-study-files'),submit=panel?.querySelector('button[type="submit"]');
+  const id=Number(panel?.dataset.lessonId);if(!Number.isSafeInteger(id)||id<1||panel.dataset.materialBusy||button.disabled||submit?.disabled)return;
+  button.disabled=true;panel.dataset.materialBusy='true';if(submit)submit.disabled=true;
   try{await api('/admin/materials/'+button.dataset.removeMaterial,'DELETE');await refreshAdminMaterials(panel,id);notice('Private lesson PDF removed')}
-  finally{button.disabled=false;select.disabled=false;if(submit)submit.disabled=false}return;
+  finally{button.disabled=false;delete panel.dataset.materialBusy;if(submit)submit.disabled=false}return;
  }
  if(button.dataset.adminReorder){
   e.preventDefault();
@@ -2966,11 +2967,7 @@ document.addEventListener('change',e=>{
  if(e.target?.matches?.('[data-pay-order]'))updatePaymentSelection();
  const previewForm=e.target?.closest?.('form[data-lesson-preview]');
  if(previewForm)updateAdminLessonPreview(previewForm);
- if(e.target?.id==='adminMaterialLesson'){
-  const id=Number(e.target.value),panel=e.target.closest('.admin-study-files');
-  state.adminMaterialLessonId=id;
-  if(panel)refreshAdminMaterials(panel,id);
- }
+ 
 });
 document.addEventListener('toggle',e=>{if(e.target?.matches?.('details.admin-edit-lesson')&&e.target.open)updateAdminLessonPreview(e.target.querySelector('form[data-lesson-preview]'))},true);
 document.addEventListener('click',action);
