@@ -819,6 +819,11 @@ function shop(){
  if(comparators[sort])entries.sort(comparators[sort]);
  else if(entries.some(({type,item})=>type==='lesson'&&item.playback_ready===false))entries.sort((a,b)=>Number(b.type==='lesson'&&isFeaturedDemo(b.item)&&b.item.playback_ready!==false)-Number(a.type==='lesson'&&isFeaturedDemo(a.item)&&a.item.playback_ready!==false));
  const results=entries.map(({type,item})=>type==='lesson'?lessonCard(item):bundleCard(item)).join('');
+ const noResults=query.search
+  ?'<div class="shop-empty"><h3>'+t('No matching classes for this search','No hay clases que coincidan con tu búsqueda')+'</h3><p>'+t('Try a shorter search, or clear the search to keep browsing with your current filters.','Prueba una búsqueda más corta o bórrala para seguir explorando con los filtros actuales.')+'</p><button type="button" class="btn btn-outline" data-shop-search-clear="1">'+t('Clear search','Borrar búsqueda')+'</button></div>'
+  :active
+   ?'<div class="shop-empty"><h3>'+t('No matching classes','No hay clases coincidentes')+'</h3><button type="button" class="btn btn-outline" data-shop-clear="1">'+t('Clear all filters','Borrar filtros')+'</button></div>'
+   :'<div class="shop-empty"><h3>'+t('No video lessons to show','No hay videoclases para mostrar')+'</h3></div>';
  const freeCount=state.lessons.filter(l=>(l.free===1||l.free===true)&&l.playback_ready!==false).length;
  const freeStart=freeCount?'<span class="catalog-free-start"><a href="#/shop?free=1" aria-label="'+esc(t('Explore free classes','Explorar clases gratuitas'))+'">'+t('Free classes','Clases gratuitas')+' <small>'+freeCount+'</small></a></span>':'';
  const sortControl='<label class="shop-sort-label"><span class="sr-only">'+t('Sort by','Ordenar por')+'</span><select id="shopSort" class="field">'+Object.entries(sortOptions).map(([key,label])=>'<option value="'+key+'"'+(sort===key?' selected':'')+'>'+esc(label)+'</option>').join('')+'</select></label>';
@@ -829,7 +834,7 @@ function shop(){
   '<div class="shop-catalog">'+singleProgramOffer(q)+'<div class="shop-search-row"><div class="catalog-search-field"><label class="sr-only" for="shopSearch">Search classes by name or hashtag</label><input class="field" id="shopSearch" type="search" placeholder="'+esc(t('Search classes','Buscar clases'))+'" value="'+esc(query.search)+'"><button type="button" id="shopSearchApply" aria-label="'+esc(t('Search','Buscar'))+'">'+icon('search',18)+'</button></div><button type="button" id="shopFiltersToggle" aria-controls="shopFilterPanel" aria-expanded="false" aria-label="'+esc(t('Filters','Filtros'))+'" title="'+esc(t('Filters','Filtros'))+'">' + icon('filter',20) + '</button></div>'+
   '<nav class="shop-category-links" aria-label="Class directions"><a href="#/shop" '+(!query.category?'aria-current="page"':'')+'>All</a>'+(query.free?'':freeStart)+categoryLinks+'</nav><div class="shop-catalog-tools"><span class="shop-catalog-count" role="status">'+entries.length+' '+t('classes & bundles','clases y paquetes')+'</span>'+sortControl+'</div>'+
   (active?'<div class="shop-active-filters">'+activeChips+'<button type="button" class="shop-clear" data-shop-clear="1">'+t('Clear all','Borrar todo')+'</button></div>':'')+
-  '<div class="shop-results-grid ">'+(results||'<div class="shop-empty"><h3>'+t('No matching classes','No hay clases coincidentes')+'</h3><button type="button" class="btn btn-outline" data-shop-clear="1">'+t('Clear all filters','Borrar filtros')+'</button></div>')+'</div>'+
+  '<div class="shop-results-grid ">'+(results||noResults)+'</div>'+
   '<section class="shop-faq"> <h2>Good to know</h2>'+editableFaq('shop',[
    ['How do I access a class?','Purchased lessons appear in your account after payment has been verified.'],
    ['Do I need a pole?','Each lesson lists its equipment. Some can be done on the floor or with another stable support.'],
@@ -2983,7 +2988,7 @@ if(target.id==='shopFilterShade'){e.preventDefault();document.querySelector('#sh
   const input=$('#shopSearch');applyShopSearch(input?.value||'',true,input?.selectionStart??null);return;
  }
  if(button.dataset.shopSearchClear){
-  e.preventDefault();clearTimeout(shopSearchTimer);applyShopSearch('',false);return;
+  e.preventDefault();clearTimeout(shopSearchTimer);applyShopSearch('',e.detail===0);return;
  }
  if(button.dataset.shopFilter){
   const key=button.dataset.shopFilter,value=button.dataset.shopValue||'',params=new URLSearchParams(location.hash.split('?')[1]||'');
