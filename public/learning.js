@@ -41,6 +41,7 @@ function mountLessonControls(host,frame,label,lang){
  const seek=el('input',{className:'lgw-player-seek',type:'range',min:'0',max:'100',step:'0.1',value:'0','aria-label':local('Seek','Posición de reproducción','Позиція відео')});
  const speed=el('select',{className:'lgw-player-speed','data-unstyled-field':'','aria-label':local('Playback speed','Velocidad de reproducción','Швидкість відтворення')});
  for(const rate of [.5,.75,1,1.25,1.5,2]){const o=el('option',{value:String(rate),text:rate+'×'});speed.append(o)}speed.value='1';
+ const preferredRate=()=>{try{return Number(localStorage.getItem('legwork_playback_rate'))||1}catch{return 1}};
  const clock=el('span',{text:'0:00 / 0:00',className:'lgw-player-clock'});
  const volume=el('input',{className:'lgw-player-volume',type:'range',min:'0',max:'100',value:'100','aria-label':local('Volume','Volumen','Гучність')});
  let player=null,dragging=false,disposed=false,inFlight=false,expanded=false;
@@ -50,6 +51,7 @@ function mountLessonControls(host,frame,label,lang){
   const d=player.getDuration()||0,t=player.getCurrentTime()||0;
   if(!dragging){seek.max=String(d||100);seek.value=String(t);seek.setAttribute('aria-valuetext',stamp(t)+' / '+stamp(d))}
   clock.textContent=stamp(t)+' / '+stamp(d);
+  const actualRate=String(player.getPlaybackRate());if([...speed.options].some(o=>o.value===actualRate&&!o.disabled))speed.value=actualRate;
   const playing=player.getPlayerState()===1,muted=player.isMuted();
   paint(play,playing?'pause':'play',playing?local('Pause','Pausa','Пауза'):local('Play','Reproducir','Відтворити'));
   paint(mute,muted?'volume-x':'volume-2',muted?local('Unmute','Activar sonido','Увімкнути звук'):local('Mute','Silenciar','Вимкнути звук'));
@@ -63,7 +65,9 @@ function mountLessonControls(host,frame,label,lang){
  seek.onchange=()=>{if(player)player.seekTo(Number(seek.value),true);dragging=false};
  seek.onblur=()=>{dragging=false};
  volume.oninput=()=>{if(player){player.setVolume(Number(volume.value));if(Number(volume.value)>0)player.unMute();sync()}};
- speed.onchange=()=>{if(player)player.setPlaybackRate(Number(speed.value))};
+ speed.onchange=()=>{if(player){const rate=Number(speed.value);player.setPlaybackRate(rate);try{localStorage.setItem('legwork_playback_rate',String(rate))}catch{}}};
+ const skipBack=button('lgw-player-skip'),skipForward=button('lgw-player-skip');
+ for(const [control,delta] of [[skipBack,-10],[skipForward,10]]){control.textContent=(delta<0?'−':'+')+'10';describe(control,delta<0?local('Back 10 seconds','Retroceder 10 segundos','Назад на 10 секунд'):local('Forward 10 seconds','Avanzar 10 segundos','Вперед на 10 секунд'));control.disabled=true;control.onclick=()=>{if(player){player.seekTo(Math.max(0,Math.min(player.getDuration()||0,player.getCurrentTime()+delta)),true);sync()}}}
  const nativeActive=()=>(document.fullscreenElement||document.webkitFullscreenElement)===shell;
  const exitNative=()=>Promise.resolve((document.exitFullscreen||document.webkitExitFullscreen)?.call(document));
  const updateFull=()=>{
@@ -117,10 +121,10 @@ function mountLessonControls(host,frame,label,lang){
  document.addEventListener('webkitfullscreenchange',updateFull);
  shell.addEventListener('keydown',onKey);
  frame.tabIndex=-1;
- viewport.append(frame);bar.append(seek,play,mute,volume,clock,speed,full);shell.append(viewport,bar);host.replaceChildren(shell);host.classList.add('lgw-custom-player');
+ viewport.append(frame);bar.append(seek,skipBack,play,skipForward,mute,volume,clock,speed,full);shell.append(viewport,bar);host.replaceChildren(shell);host.classList.add('lgw-custom-player');
  const interval=setInterval(sync,300);
  return {
-  ready(p){player=p;enable(true);try{const rates=p.getAvailablePlaybackRates();for(const option of speed.options)option.disabled=!rates.includes(Number(option.value));volume.value=String(p.getVolume())}catch{}sync()},
+  ready(p){player=p;enable(true);try{const rates=p.getAvailablePlaybackRates();for(const option of speed.options)option.disabled=!rates.includes(Number(option.value));volume.value=String(p.getVolume());const rate=preferredRate();if(rates.includes(rate)){p.setPlaybackRate(rate);speed.value=String(rate)}skipBack.disabled=false;skipForward.disabled=false}catch{}sync()},
   destroy(){
    disposed=true;clearInterval(interval);if(expanded)setExpanded(false);
    document.removeEventListener('fullscreenchange',updateFull);document.removeEventListener('webkitfullscreenchange',updateFull);
@@ -209,7 +213,7 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
  (course.tier==='guru'&&!feedbackExpired?'<form id="studyFileUploadForm" class="study-file-form"><label for="studyUploadFile">'+label('Or upload a private PDF/image (max 1 MiB)','Adjuntar PDF o imagen (máx 1 MB)')+'</label><input type="file" class="field" id="studyUploadFile" name="practice_file" accept="application/pdf,image/jpeg,image/png,image/webp" required><button type="submit" class="btn btn-outline">'+label('Submit private attachment','Enviar archivo')+'</button><small>'+label('Large practice videos must be shared using a private HTTPS link.','Los videos grandes se envían por enlace HTTPS.')+'</small></form>':
  '<p class="description">'+(feedbackExpired?label('New uploads are closed.','Las nuevas entregas están cerradas.'):label('Private file uploads are available with the Guru plan.','La subida de archivos está disponible en el plan Guru.'))+'</p>')+
  (l.teacher_feedback?'<div class="study-feedback"><div class="study-feedback-head">'+(teacherPortrait?'<img src="'+htmlEscape(teacherPortrait)+'" alt="" loading="lazy">':'<span class="study-teacher-avatar" aria-hidden="true">SY</span>')+'<div><strong>Svitlana Yurchak</strong>'+(l.reviewed_at?'<small>'+htmlEscape(String(l.reviewed_at).slice(0,10))+'</small>':'')+'</div><span class="account-state '+(l.approved?'positive':'neutral')+'">'+(l.approved?label('Approved','Aprobada'):label('Feedback received','Comentarios recibidos'))+'</span></div><p>'+htmlEscape(l.teacher_feedback)+'</p></div>':'')+'</section>'+finish+
- '<div class="study-controls"><div class="study-pagination">'+(prev?'<a class="btn btn-outline" href="#/study/'+prev.id+'">'+icon('arrow-left',16)+label('Previous','Anterior')+'</a>':'<span></span>')+(next?'<a class="btn btn-outline" href="#/study/'+next.id+'">'+label('Next','Siguiente')+icon('arrow-right',16)+'</a>':'<span></span>')+'</div>'+
+ '<div class="study-controls"><div class="study-pagination">'+(prev?'<a class="btn btn-outline" href="#/study/'+prev.id+'" aria-label="'+htmlEscape(label('Previous lesson','Clase anterior'))+'" title="'+htmlEscape(label('Previous lesson','Clase anterior'))+'">'+icon('arrow-left',20)+'</a>':'<span></span>')+(next?'<a class="btn btn-outline" href="#/study/'+next.id+'" aria-label="'+htmlEscape(label('Next lesson','Clase siguiente'))+'" title="'+htmlEscape(label('Next lesson','Clase siguiente'))+'">'+icon('arrow-right',20)+'</a>':'<span></span>')+'</div>'+
  (freeLesson?'':'<button type="button" id="studyComplete" class="btn '+(l.completed?'btn-outline':'btn-red')+'">'+(l.completed?label('Completed · Undo','Completada · Desmarcar'):label('Mark as completed','Marcar como completada'))+'</button>')+'</div>'+
  '<details class="study-note"><summary>'+label('Playback information','Información de reproducción')+'</summary><p>'+label('Course access on this website is tied to your account. YouTube links cannot be fully protected from sharing or screen recording.','El acceso a esta página se comprueba con tu cuenta. Los enlaces de YouTube no pueden protegerse completamente contra compartirlos o grabar la pantalla.')+'</p></details>'+
  '</article></div>';
