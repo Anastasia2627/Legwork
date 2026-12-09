@@ -1,4 +1,4 @@
-import {loadYouTubeApi,youtubeEmbedUrl,youtubeErrorKind,YOUTUBE_FRAME_SANDBOX} from './youtube-player.js?v=2';
+import {loadYouTubeApi,youtubeEmbedUrl,youtubeErrorKind,YOUTUBE_FRAME_SANDBOX} from './youtube-player.js?v=3';
 import {apiErrorMessage} from './error-messages.js?v=20261209-playback';
 import {headerMarkup,headerIcon,schoolBrand} from './workspace-header.js?v=20261209-lucide';
 import {icon,iconElement} from './ui-icons.js?v=20261209-lucide';
@@ -23,6 +23,39 @@ const el=(tag,attrs,children)=>{
  if(children)for(const child of children)element.append(child);
  return element;
 };
+
+// Local controls use the official API; the iframe is not a direct interaction surface.
+// YouTube attribution may still be rendered by the provider. This is not DRM.
+function mountLessonControls(host,frame,label){
+ const shell=el('div',{className:'lgw-player-shell'});
+ const viewport=el('div',{className:'lgw-player-viewport'});
+ const bar=el('div',{className:'lgw-player-controls'});
+ const button=(name,es)=>el('button',{type:'button',text:label(name,es),'aria-label':label(name,es)});
+ const play=button('Play','Reproducir'),mute=button('Mute','Silenciar'),full=button('Fullscreen','Pantalla completa');
+ const seek=el('input',{type:'range',min:'0',max:'100',step:'0.1',value:'0','aria-label':label('Seek','Posición de reproducción')});
+ const speed=el('select',{'aria-label':label('Playback speed','Velocidad de reproducción')});
+ for(const rate of [.5,.75,1,1.25,1.5,2]){const o=el('option',{value:String(rate),text:rate+'×'});speed.append(o)}speed.value='1';
+ const clock=el('span',{text:'0:00 / 0:00',className:'lgw-player-clock'});
+ const volume=el('input',{type:'range',min:'0',max:'100',value:'100','aria-label':label('Volume','Volumen')});
+ let player=null,dragging=false;
+ const stamp=n=>Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0');
+ const sync=()=>{if(!player)return;try{const d=player.getDuration()||0,t=player.getCurrentTime()||0;if(!dragging){seek.max=String(d||100);seek.value=String(t)}clock.textContent=stamp(t)+' / '+stamp(d);const playing=player.getPlayerState()===1;play.textContent=label(playing?'Pause':'Play',playing?'Pausa':'Reproducir');play.setAttribute('aria-label',play.textContent);mute.textContent=player.isMuted()?label('Unmute','Activar sonido'):label('Mute','Silenciar');mute.setAttribute('aria-label',mute.textContent)}catch{}};
+ const enable=ready=>{for(const control of [play,mute,seek,speed,volume])control.disabled=!ready};
+ enable(false);
+ play.onclick=()=>{if(player)player.getPlayerState()===1?player.pauseVideo():player.playVideo()};
+ mute.onclick=()=>{if(player){player.isMuted()?player.unMute():player.mute();sync()}};
+ seek.oninput=()=>{dragging=true};seek.onchange=()=>{if(player)player.seekTo(Number(seek.value),true);dragging=false};
+ seek.onblur=()=>{dragging=false};
+ volume.oninput=()=>{if(player){player.setVolume(Number(volume.value));if(Number(volume.value)>0)player.unMute();sync()}};
+ speed.onchange=()=>{if(player)player.setPlaybackRate(Number(speed.value))};
+ full.onclick=async()=>{try{if(document.fullscreenElement===shell)await document.exitFullscreen();else if(shell.requestFullscreen)await shell.requestFullscreen()}catch{}};
+ full.hidden=!shell.requestFullscreen;
+ frame.tabIndex=-1;
+ viewport.append(frame);bar.append(seek,play,mute,volume,clock,speed,full);shell.append(viewport,bar);host.replaceChildren(shell);host.classList.add('lgw-custom-player');
+ const interval=setInterval(sync,300);
+ return {ready(p){player=p;enable(true);try{const rates=p.getAvailablePlaybackRates();for(const option of speed.options)option.disabled=!rates.includes(Number(option.value));volume.value=String(p.getVolume())}catch{}sync()},destroy(){clearInterval(interval);host.classList.remove('lgw-custom-player');if(document.fullscreenElement===shell)document.exitFullscreen().catch(()=>{})}};
+}
+
 let studyRenderSequence=0;
 // One in-memory client identity per document, not per lesson render. A new
 // tab still gets a distinct ID; no identity is persisted or shared.
@@ -189,7 +222,7 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
  const reset=(send=true)=>{
   clearTimeout(timer);timer=null;clearInterval(watchdog);watchdog=null;
   const old=current;current=null;
-  if(old){clearTimeout(old.loadTimer);old.controller?.abort();try{old.player?.destroy()}catch{}old.host.replaceChildren(old.trigger);old.status?.remove();old.connection?.remove();if(send)release(old.lease)}
+  if(old){clearTimeout(old.loadTimer);old.controller?.abort();old.controls?.destroy();try{old.player?.destroy()}catch{}old.host.replaceChildren(old.trigger);old.status?.remove();old.connection?.remove();if(send)release(old.lease)}
  };
  const expire=()=>{if(current&&isExpired(current)){reset();notice(label('Playback expired. Start the video again.','La reproducción ha caducado. Inicia el vídeo de nuevo.'))}};
  const onVisibility=()=>{if(document.hidden){pendingStart?.abort();reset()}else expire()};
@@ -206,12 +239,12 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
    if(!validTtl(result.ttl_ms)){release(result.lease_id);throw Error(label('The video session could not be started. Press Play to try again.','No se pudo iniciar la sesión de vídeo. Pulsa Reproducir para intentarlo de nuevo.'))}
    if(disposed||controller.signal.aborted||document.hidden||!screen.isConnected||Date.now()-started.wall>=result.ttl_ms||performance.now()-started.mono>=result.ttl_ms){release(result.lease_id);return}
    reset(false); // The server atomically replaced the same-tab lease.
-   const frame=el('iframe',{src:youtubeEmbedUrl(result.video_id,location.origin),sandbox:YOUTUBE_FRAME_SANDBOX,title:title+' · Legwork',loading:'eager',referrerpolicy:'strict-origin-when-cross-origin',allow:'accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen',allowfullscreen:'true'});
+   const frame=el('iframe',{src:youtubeEmbedUrl(result.video_id,location.origin,true),sandbox:YOUTUBE_FRAME_SANDBOX,title:title+' · Legwork',loading:'eager',referrerpolicy:'strict-origin-when-cross-origin',allow:'accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen',allowfullscreen:'true'});
    // The playback ID and lease remain internal; the native player handles normal controls.
    const status=el('div',{className:'study-player-status',role:'status',text:label('Loading video player…','Cargando reproductor…')});
    const connection=el('p',{className:'study-player-status study-connection-status',role:'status',hidden:''});
    const entry={host,trigger,status,connection,lease:result.lease_id,controller:null,loadTimer:null,player:null};
-   const loaded=()=>{if(current!==entry)return;clearTimeout(entry.loadTimer);status.hidden=true};
+   const loaded=()=>{/* API readiness, not iframe load, enables the controls. */};
    const showLoadRetry=message=>{
     if(current!==entry)return;
     clearTimeout(entry.loadTimer);status.hidden=false;
@@ -222,23 +255,23 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
    frame.addEventListener('load',loaded,{once:true});
    frame.addEventListener('error',()=>showLoadRetry(label('The player could not load.','No se pudo cargar el reproductor.')),{once:true});
    current=entry;setDeadline(entry,started,result.ttl_ms);
-   host.replaceChildren(frame);host.after(status,connection);
+   entry.controls=mountLessonControls(host,frame,label);host.after(status,connection);
    entry.loadTimer=setTimeout(()=>showLoadRetry(label('The player is taking longer than expected.','El reproductor tarda más de lo esperado.')),15000);
    // A failed or completed video must not leave a playback lease or an abandoned iframe.
-   // The native YouTube controls, attribution and links remain available.
+   // Local controls are driven by the official IFrame API.
    void loadYouTubeApi().then(YT=>{
     if(current!==entry||disposed||!frame.isConnected)return;
     entry.player=new YT.Player(frame,{events:{
-     onReady:()=>{if(current===entry){clearTimeout(entry.loadTimer);status.hidden=true}},
+     onReady:event=>{if(current===entry){entry.controls.ready(event.target);clearTimeout(entry.loadTimer);status.hidden=true}},
      onStateChange:event=>{if(current!==entry||event.data!==0)return;reset();trigger.focus({preventScroll:true});notice(label('Video finished. Replay or continue with the lesson.','Vídeo terminado. Repite o continúa con la clase.'))},
      onError:event=>{if(current!==entry)return;const kind=youtubeErrorKind(event.data);
       const message=kind==='missing'?label('This video is private or has been removed. Contact the school.','Este vídeo es privado o se ha eliminado. Contacta con la escuela.'):kind==='embedding'?label('The video owner has disabled playback on this website. Contact the school.','La propietaria del vídeo ha desactivado la reproducción en este sitio. Contacta con la escuela.'):kind==='configuration'?label('The player configuration could not be verified. Reload the lesson.','No se pudo verificar la configuración del reproductor. Recarga la clase.'):label('Video could not play. Try again.','No se pudo reproducir el vídeo. Inténtalo de nuevo.');
       reset();host.after(el('p',{'data-playback-error':'',className:'study-player-status',role:'alert',text:message}));notice(message,'error');
      }
     }});
-   }).catch(()=>{/* Keep the standard embed usable if the optional API is blocked. */});
+   }).catch(()=>{if(current===entry)showLoadRetry(label('The player could not load.','No se pudo cargar el reproductor.'))});
    watchdog=setInterval(expire,1000);
-   frame.focus({preventScroll:true});
+   host.querySelector('.lgw-player-controls button:not([disabled])')?.focus({preventScroll:true});
    // Renew the same lease only. Transient failures never extend its local deadline.
    const stopDenied=()=>{reset();notice(label('Playback stopped. Start the video again.','Reproducción detenida. Inicia el vídeo de nuevo.'))};
    const scheduleHeartbeat=delay=>{
