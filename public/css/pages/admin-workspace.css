@@ -527,7 +527,31 @@ body.is-admin-workspace{--studio-bg:var(--workspace-canvas);--studio-surface:var
 .website-studio-tabs{margin-bottom:16px}
 
 /* Owner settings: a single page, no nested navigation. */
-.studio-settings-shell{display:grid;gap:20px;width:min(100%,760px);min-width:0}
+.studio-settings-shell{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,330px);grid-template-areas:"profile summary" "notifications summary" "security summary" "more summary";align-items:start;gap:18px 24px;width:min(100%,1100px);min-width:0}
+.studio-owner-profile{grid-area:profile}.studio-owner-notifications{grid-area:notifications}.studio-owner-security{grid-area:security}.studio-owner-summary{grid-area:summary}.studio-owner-settings-more{grid-area:more}
+.studio-owner-profile .studio-owner-hero{display:flex;align-items:center;gap:16px;margin:-20px -24px 18px;padding:20px 24px;border-radius:12px 12px 0 0;background:#e8eff9;min-width:0}
+.studio-owner-hero>div{min-width:0}.studio-owner-hero>div>*{display:block;margin:0;overflow-wrap:anywhere}
+.studio-owner-hero h4,.studio-owner-hero>div>span{color:#47596f;font:500 13px/1.45 var(--font-body);text-transform:none;letter-spacing:0}.studio-owner-hero strong{font:650 clamp(22px,3vw,34px)/1.18 var(--font-body);letter-spacing:-.025em;color:var(--studio-text);margin:3px 0}
+.studio-owner-hero>.studio-owner-avatar{flex:none;width:62px;height:62px;display:grid;place-items:center;background:#fff;color:#294771;border-radius:50%;font:650 24px/1 var(--font-body)}
+.studio-owner-summary{background:#edf3f9}
+.studio-owner-section-note{color:#4c5c70;font-size:13px;line-height:1.5;margin:0 0 6px;overflow-wrap:anywhere}
+#studioAttentionPreferences fieldset{margin:0;padding:0;border:0;min-width:0}
+.studio-owner-preference{display:grid;grid-template-columns:34px minmax(0,1fr) 42px;gap:10px;align-items:center;min-height:62px;padding:8px 0;cursor:pointer}
+.studio-owner-preference+.studio-owner-preference{border-top:1px solid #dce5f0}
+.studio-owner-preference-icon{width:34px;height:34px;display:grid;place-items:center;border-radius:9px;background:#e5edf8;color:#315681}
+.studio-owner-preference strong,.studio-owner-preference small{display:block;overflow-wrap:anywhere}
+.studio-owner-preference strong{color:var(--studio-text);font:600 14px/1.4 var(--font-body)}
+.studio-owner-preference small{color:#4c5c70;font:400 12px/1.4 var(--font-body);margin-top:2px}
+.studio-owner-switch{appearance:none;display:grid;align-items:center;width:42px;height:24px;min-height:24px;min-width:42px;margin:0;padding:3px;border:0;border-radius:30px;background:#627084;cursor:pointer}
+.studio-owner-switch::before{content:"";width:18px;height:18px;border-radius:50%;background:white}
+.studio-owner-switch:checked{background:#315d91}.studio-owner-switch:checked::before{justify-self:end}
+.studio-owner-switch:focus-visible{outline:2px solid #315d91;outline-offset:3px}.studio-owner-switch:disabled{opacity:.55;cursor:default}
+#studioAttentionPreferences [data-preference-status]:empty{display:none}
+#studioAttentionPreferences .studio-settings-footer{padding-top:8px;gap:8px;flex-wrap:wrap}
+#studioAttentionPreferences .studio-settings-footer [hidden]{display:none!important}
+@media(forced-colors:active){.studio-owner-switch{appearance:auto;width:24px;min-width:24px}.studio-owner-switch::before{display:none}}
+@media(max-width:950px){.studio-settings-shell{grid-template-columns:minmax(0,1fr);grid-template-areas:"profile" "notifications" "security" "summary" "more";max-width:760px}}
+
 .studio-owner-settings-block,.studio-owner-settings-more{background:#f7f9fc;border-radius:12px;padding:20px 24px;min-width:0}
 .studio-owner-settings-block>h4{margin:0 0 12px;color:var(--studio-text);font:650 18px/1.35 var(--font-body);text-transform:none;letter-spacing:-.015em}
 .studio-owner-settings-block .studio-settings-fields{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
@@ -550,6 +574,10 @@ body.is-admin-workspace{--studio-bg:var(--workspace-canvas);--studio-surface:var
  .studio-settings-shell{gap:12px}
  .studio-owner-settings-block,.studio-owner-settings-more{padding-inline:16px}
  .studio-owner-settings-block{padding-block:14px}
+ .studio-owner-profile .studio-owner-hero{margin:-14px -16px 14px;padding:14px 16px;gap:12px}
+ .studio-owner-hero>.studio-owner-avatar{width:46px;height:46px;font-size:20px}
+ .studio-owner-preference{grid-template-columns:30px minmax(0,1fr) 42px;gap:8px}
+ .studio-owner-preference-icon{width:30px;height:30px}
  .studio-owner-settings-block .studio-settings-fields{grid-template-columns:minmax(0,1fr);gap:10px}
  .studio-owner-settings-block .studio-setting-row{flex-wrap:nowrap}
 }
