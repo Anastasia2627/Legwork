@@ -236,3 +236,20 @@ body.is-study-workspace>header.header,body.is-study-workspace>footer{display:non
  .study-content .study-lesson-heading .study-title{font-size:clamp(20px,5.8vw,25px)}
  .study-content .study-tabs button{flex:0 0 auto;white-space:nowrap;padding:9px clamp(7px,2.3vw,12px);min-height:44px}
 }
+
+/* Local lesson controls; keep the full video picture visible. */
+.study-video-host.lgw-custom-player{aspect-ratio:auto;min-height:0;max-width:none;display:block;background:#171717;overflow:hidden}
+.study-primary-video .study-video-host.lgw-custom-player{aspect-ratio:auto;min-height:0}
+.lgw-player-shell{width:100%;background:#171717;color:#fff;display:flex;flex-direction:column}
+.lgw-player-viewport{position:relative;width:100%;aspect-ratio:16/9;background:#000}
+.study-video-host .lgw-player-viewport iframe{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.lgw-player-controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;font-size:12px;background:#171717;color:#fff}
+.lgw-player-controls button,.lgw-player-controls select{color:#fff;background:#292929;border:0;border-radius:5px;padding:7px 9px;font:inherit;cursor:pointer}
+.lgw-player-controls button:disabled,.lgw-player-controls input:disabled,.lgw-player-controls select:disabled{opacity:.5;cursor:default}
+.lgw-player-controls input[type=range]{accent-color:#CF003C;min-width:0;width:64px;cursor:pointer}
+.lgw-player-controls input[type=range]:first-child{width:100%;flex-basis:100%;margin:0}
+.lgw-player-clock{margin-left:auto;white-space:nowrap;font-variant-numeric:tabular-nums}
+.lgw-player-shell:fullscreen{height:100%;justify-content:center}
+.lgw-player-shell:fullscreen .lgw-player-viewport{flex:1;min-height:0;aspect-ratio:auto}
+.lgw-player-controls [hidden]{display:none}
+@media(max-width:480px){.lgw-player-controls{gap:6px;padding:8px}.lgw-player-controls input[type=range]:not(:first-child){width:45px}.lgw-player-clock{margin-left:0}.lgw-player-controls button,.lgw-player-controls select{padding:6px}}
