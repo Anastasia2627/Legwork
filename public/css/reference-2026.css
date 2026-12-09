@@ -205,9 +205,9 @@ body:has(.ref-mentor-hero) .ref-prices .price-card.featured{border:2px solid var
 .mentor-example{background:#f4f4f4;padding:24px;border-radius:6px}
 .ref-mentor-form{max-width:760px;background:#fff}
 .mentor-request-stages{display:flex;justify-content:center;gap:7px;flex-wrap:wrap;margin:0 auto 23px}
-.mentor-request-stages span{border:1px solid #d8d8d8;border-radius:20px;background:#fff;padding:8px 16px;font:600 12px var(--font-body)}
-.mentor-request-stages:not(.is-wizard) span:first-child,.mentor-request-stages span[aria-current='step']{background:#202022;border-color:#202022;color:#fff}
-.mentor-request-stages .is-complete{border-color:#b9b9bc;color:#444}
+.mentor-request-stages span{border:0;border-radius:6px;background:#f0f3f7;padding:8px 12px;color:#485363;font:600 12px var(--font-body)}
+.mentor-request-stages:not(.is-wizard) span:first-child,.mentor-request-stages span[aria-current='step']{background:#202022;color:#fff}
+.mentor-request-stages .is-complete{background:#e4ebf4;color:#37485e}
 .mentor-upload-note{border:1px dashed #b8b8b8;border-radius:5px;padding:14px;color:#666;font-size:13px}
 .mentor-input-group{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .mentor-step-title{font:700 13px var(--font-body);letter-spacing:.07em;color:#555;margin:18px 0 6px}
@@ -444,7 +444,7 @@ body:has(.ref-mentor-hero) .ref-prices .price-card.featured{border:2px solid var
 .course-final-action .eyebrow{color:#d7d7d9;margin-bottom:8px}
 .mentor-wizard-panel{display:grid;gap:14px;min-width:0}
 .mentor-wizard-panel[hidden],.mentor-wizard-nav [hidden]{display:none!important}
-.mentor-wizard-panel .mentor-step-title{margin:0 0 8px}
+.mentor-wizard-panel .mentor-step-title{margin:0 0 8px;scroll-margin-top:110px}
 .mentor-wizard-nav{display:flex;align-items:center;gap:10px;border-top:1px solid var(--border);padding-top:18px}
 .mentor-wizard-status{margin:0 auto;color:var(--muted);font-size:12px;white-space:nowrap}
 .mentor-wizard-nav .btn{min-height:44px}
@@ -456,7 +456,8 @@ body:has(.ref-mentor-hero) .ref-prices .price-card.featured{border:2px solid var
 @media(max-width:420px){
  .course-plan-comparison th,.course-plan-comparison td{padding:10px 6px;font-size:12px}
  .mentor-wizard-nav{gap:6px}
- .mentor-wizard-nav .btn{padding-inline:12px}
+ .ref-mentor-form .mentor-wizard-nav .btn{width:auto;min-width:0;padding-inline:12px;white-space:normal}
+ .mentor-wizard-panel .mentor-step-title{scroll-margin-top:78px}
 }
 
 /* Accessible scroll rails: native swipe/scroll remains available alongside arrow buttons. */
