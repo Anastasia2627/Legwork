@@ -24,5 +24,5 @@ export function mediaFigure(key, className='photo-frame'){
  const firstScreen=/(?:^|\s)(?:hero-portrait|home-hero-photo|course-photo)(?:\s|$)/.test(safeClass);
  const mode=firstScreen?' loading="eager" fetchpriority="high"':' loading="lazy"';
  const dimensions=key==='portrait'?' width="683" height="1024"':' width="1200" height="630"';
- return '<figure class="'+safeClass+'"><img class="media-photo"'+mode+dimensions+' decoding="async" src="'+asset.src+'" alt="'+asset.alt+'"><figcaption class="photo-credit">Image: <a href="'+asset.source+'" target="_blank" rel="noopener noreferrer">'+asset.credit+'</a></figcaption></figure>';
+ return '<figure class="'+safeClass+'"><img class="media-photo"'+mode+dimensions+' decoding="async" src="'+asset.src+'" alt="'+asset.alt+'"><figcaption class="photo-credit">Image: '+asset.credit+'</figcaption></figure>';
 }

@@ -10,7 +10,7 @@ import {mountPracticeActivity} from './practice-activity.js?v=1';
 import {mountCollections} from './practice-collections.js?v=2';
 import {mountReviewMap} from './review-map.js?v=1';
 import {catalogSearch,exactCatalogFacet,bundlePriceComparison,recommendBundle,matchesPracticeBudget} from './catalog-search.js?v=3';
-import {MEDIA,mediaFigure} from './media.js';
+import {MEDIA,mediaFigure} from './media.js?v=20261209-credit-text';
 import {EDITORIAL_DEFAULTS} from './editorial-fallback.js';
 import {accessibleLessons,learningProgress,courseLearningProgress,studentLearningModel} from './account-progress.js?v=20261126-student-workspace';
 import {updateAdminLessonPreview,releaseAdminLessonPreviews} from './admin-lesson-preview.js?v=20261208-usd';
@@ -186,7 +186,7 @@ const approvedMedia=(prefix,i,className)=>{
 const mediaPicture=(slot,className,fallback)=>{
  const item=state.media?.[slot];
  if(item?.type!=='image'||!item.url)return fallback;
- const credit=item.credit?'<figcaption class="photo-credit">'+(item.source_url?'<a href="'+esc(item.source_url)+'" target="_blank" rel="noopener noreferrer">'+esc(item.credit)+'</a>':esc(item.credit))+'</figcaption>':'';
+ const credit=item.credit?'<figcaption class="photo-credit">'+esc(item.credit)+'</figcaption>':'';
  return '<figure class="'+esc(className)+' media-slot">'+mediaInline(slot,'media-photo','',['home_hero_poster','course_hero'].includes(slot))+credit+'</figure>';
 };
 
@@ -1342,9 +1342,9 @@ function mountStudioAttention(root,user){
   mentorship_new:[state.lang==='uk'?'Заявки на розбір, що очікують оплати':t('Mentorship requests awaiting payment','Solicitudes de mentoría pendientes de pago'),'mentorship','#adminMentorshipQueue'],
   mentorship_paid:[t('Paid mentorship requests awaiting review','Mentorías pagadas pendientes de revisión'),'mentorship','#adminMentorshipQueue'],
   payment_cases:[t('Open payment review cases','Casos de pago abiertos'),'payments','[data-studio-attention="payment_cases"]'],
-  privacy_requests:[t('Account closure requests','Solicitudes de cierre de cuenta'),'system','#studioPrivacyHeading'],
-  mail_failed:[t('Failed email deliveries','Envíos de correo fallidos'),'system','.admin-mail-health'],
-  playback_risk:[t('Unusual video activity','Actividad de vídeo inusual'),'system','#studioPlaybackProtection']
+  privacy_requests:[loc('Account closure requests','Solicitudes de cierre de cuenta','Запити на закриття акаунтів'),'students','#studioPrivacyHeading'],
+  mail_failed:[loc('Failed email deliveries','Envíos de correo fallidos','Не надіслані листи')],
+  playback_risk:[loc('Unusual video activity','Actividad de vídeo inusual','Незвична активність із відео')]
  };
  let seq=0;
  const current=()=>root.isConnected&&panel.isConnected&&state.user===user&&state.tab==='admin';
@@ -1372,7 +1372,10 @@ function mountStudioAttention(root,user){
    if(!Array.isArray(d.items)||d.items.some(x=>!Number.isSafeInteger(x.count)||x.count<0)||Object.keys(labels).filter(code=>!['playback_risk','mentorship_new'].includes(code)).some(code=>!d.items.some(x=>x.code===code)))throw Error(t('Unable to verify all queues.','No se pudieron comprobar todas las tareas.'));
    const items=d.items.filter(x=>labels[x.code]&&x.count>0&&x.enabled!==false);
    control.innerHTML=icon('bell',20)+(items.length?'<span class="studio-attention-count">'+items.length+'</span>':'');control.setAttribute('aria-label',heading+(items.length?' · '+items.length:''));control.title=control.getAttribute('aria-label');control.classList.toggle('has-attention',items.length>0);
-   list.innerHTML=items.length?items.map(x=>'<button type="button" class="studio-attention-row" data-attention-code="'+x.code+'"><strong>'+esc(labels[x.code][0])+'</strong><span>'+x.count+'</span></button>').join(''):'<p class="studio-attention-empty">'+loc('No notifications right now.','No hay notificaciones por ahora.','Поки що немає сповіщень.')+'</p>';
+   list.innerHTML=items.length?items.map(x=>{
+    const tag=labels[x.code][1]?'button':'div';
+    return '<'+tag+(tag==='button'?' type="button"':'')+' class="studio-attention-row" data-attention-code="'+x.code+'"><strong>'+esc(labels[x.code][0])+'</strong><span>'+x.count+'</span></'+tag+'>';
+   }).join(''):'<p class="studio-attention-empty">'+loc('No notifications right now.','No hay notificaciones por ahora.','Поки що немає сповіщень.')+'</p>';
    time.textContent=loc('Last checked: ','Última comprobación: ','Остання перевірка: ')+new Date(d.checked_at).toLocaleTimeString();
   }catch(error){if(current()&&version===seq){list.textContent=loc('Could not load notifications. Try refreshing.','No se pudieron cargar las notificaciones. Intenta actualizar.','Не вдалося завантажити сповіщення. Спробуйте оновити.');time.textContent='';control.innerHTML=icon('bell',20);control.title=heading;control.setAttribute('aria-label',control.title);control.classList.remove('has-attention')}}
   finally{if(current()&&version===seq){refresh.disabled=false;list.removeAttribute('aria-busy')}}
@@ -1380,7 +1383,7 @@ function mountStudioAttention(root,user){
  root._reloadStudioAttention=load;
  refresh.addEventListener('click',load);
  list.addEventListener('click',async e=>{
-  const button=e.target.closest('[data-attention-code]');if(!button)return;const code=button.dataset.attentionCode,entry=labels[code];if(!entry)return;
+  const button=e.target.closest('[data-attention-code]');if(!button)return;const code=button.dataset.attentionCode,entry=labels[code];if(!entry?.[1])return;
   panel.close();
   await root._activateStudio(entry[1]);
   if(!root.isConnected||root.dataset.activeGroup!==entry[1])return;
@@ -1811,9 +1814,7 @@ function mountOwnerSettings(root){
   shell.innerHTML=
    '<section class="studio-owner-settings-block studio-owner-profile" aria-labelledby="owner-settings-profile"><div class="studio-owner-hero"><span class="studio-owner-avatar" aria-hidden="true">'+esc(String(user?.name||'?').trim().slice(0,1).toUpperCase())+'</span><div><h4 id="owner-settings-profile">'+esc(loc('Profile','Perfil','Профіль'))+'</h4><strong data-owner-display-name>'+esc(user?.name||'')+'</strong><span>'+esc(loc('School owner','Propietaria de la escuela','Власниця школи'))+'</span></div></div><div data-owner-settings="profile"></div></section>'+
    '<section class="studio-owner-settings-block studio-owner-notifications" aria-labelledby="owner-settings-notifications">'+headline('owner-settings-notifications','Notifications','Avisos','Сповіщення')+'<div data-owner-settings="notifications"></div></section>'+
-   '<section class="studio-owner-settings-block studio-owner-security" aria-labelledby="owner-settings-security">'+headline('owner-settings-security','Account security','Seguridad de la cuenta','Безпека акаунта')+'<div data-owner-settings="password"></div>'+disclosure('mfa','Two-factor authentication','Autenticación en dos pasos','Двофакторна автентифікація')+'</section>'+
-   '<section class="studio-owner-settings-block studio-owner-summary" aria-labelledby="owner-settings-school">'+headline('owner-settings-school','School status','Estado de la escuela','Стан школи')+'<div class="studio-settings-items" data-owner-settings="services"></div></section>'+
-   '<div class="studio-owner-settings-more">'+disclosure('privacy','Account closure requests','Solicitudes de cierre de cuenta','Запити на закриття акаунтів')+disclosure('technical','Technical tools','Herramientas técnicas','Технічні інструменти')+'</div>';
+   '<section class="studio-owner-settings-block studio-owner-security" aria-labelledby="owner-settings-security">'+headline('owner-settings-security','Account security','Seguridad de la cuenta','Безпека акаунта')+'<div data-owner-settings="password"></div>'+disclosure('mfa','Two-factor authentication','Autenticación en dos pasos','Двофакторна автентифікація')+'</section>';
   section.append(shell);
   mountOwnerNotifications(shell.querySelector('[data-owner-settings="notifications"]'),root,user,loc);
   const general=shell.querySelector('[data-owner-settings="profile"]');
@@ -1841,15 +1842,7 @@ function mountOwnerSettings(root){
  }
  for(const node of [...section.children]){
   if(node===shell||node.classList.contains('admin-studio-group-title')||node.classList.contains('studio-empty')||node.classList.contains('studio-group-skeleton'))continue;
-  const key=node.dataset.settingsCategory||'technical';
-  const dest=shell.querySelector('[data-owner-settings="'+key+'"]');
-  const items=dest?.matches('details')?dest.lastElementChild:dest;
-  if(!items)continue;
-  if(key==='privacy'&&node.tagName!=='SECTION'){
-   let wrapper=items.querySelector('.studio-owner-privacy');
-   if(!wrapper){wrapper=document.createElement('div');wrapper.className='studio-owner-privacy';items.append(wrapper)}
-   wrapper.append(node);
-  }else items.append(node);
+  if(node.dataset.settingsCategory==='mfa')shell.querySelector('[data-owner-settings="mfa"] .studio-settings-items').append(node);
  }
  if(root.dataset.activeGroup==='system')shell.querySelector('[data-owner-settings="notifications"]')?._loadPreferences?.();
  mountEditorWarnings(root);
@@ -1938,24 +1931,16 @@ async function renderAdminPanel(mount,user){try{await mount._studioPanelQueue?.c
   ['Catalog history',()=>mountCatalogHistory(mount)],
   ['Bundles',()=>marketingTool('bundles')],
   ['Waitlist',()=>marketingTool('waitlist')],
-  ['Commercial launch',()=>adminLaunchPanel()],
-  ['Payment configuration',()=>adminPaymentSettingsPanel()],
   ['Payment status',()=>commerceTool('payments')],
-  ['Mail health',()=>adminMailPanel()],
   ['Certificates',()=>adminCertificatePanel()],
   ['Page content',()=>adminEditorialPanel()],
   ['FAQ and policies',()=>schoolTool('faq')],
   ['Legal documents',()=>schoolTool('legal')],
   ['Public media',()=>adminMediaPanel()],
   ['Privacy',()=>adminPrivacyPanel()],
-  ['Security',()=>adminSecurityPanel()],
-  ['Content protection',()=>adminPlaybackPanel()],
-  ['Recovery',()=>adminRecoveryPanel()],
-  ['Portable backup',()=>adminBackupPanel()],
-  ['Operations',()=>adminOperationsPanel()],
   ['Two-factor authentication',()=>adminMfaPanel()]
  ];
- const panelGroupFor=name=>({'Student directory':'students','Orders':'business','Overview revenue':'overview','Business analytics':'analytics','Promo codes':'marketing','Guru terms':'courses','Payment cases':'payments','Payment configuration':'system','Mentorship queue':'mentorship','Course and lesson editors':'school','Material readiness':'school','Catalog history':'school','Lesson content':'school','Private PDFs':'school','Bundles':'bundles','Waitlist':'waitlist','Commercial launch':'system','Payment status':'payments','Mail health':'system','Certificates':'certificates','Page content':'website','FAQ and policies':'website','Legal documents':'website','Public media':'website','Privacy':'system','Security':'system','Content protection':'system','Recovery':'system','Portable backup':'system','Operations':'system','Two-factor authentication':'system'})[name]||'overview';
+ const panelGroupFor=name=>({'Student directory':'students','Orders':'business','Overview revenue':'overview','Business analytics':'analytics','Promo codes':'marketing','Guru terms':'courses','Payment cases':'payments','Mentorship queue':'mentorship','Course and lesson editors':'school','Material readiness':'school','Catalog history':'school','Lesson content':'school','Private PDFs':'school','Bundles':'bundles','Waitlist':'waitlist','Payment status':'payments','Certificates':'certificates','Page content':'website','FAQ and policies':'website','Legal documents':'website','Public media':'website','Privacy':'students','Two-factor authentication':'system'})[name]||'overview';
  const pending=panels.slice(),loads=new Map();
  const belongs=(name,key)=>name==='Homework'?key==='homework':name==='Course and lesson editors'?['school','courses'].includes(key):panelGroupFor(name)===key;
  const alive=()=>mount===$('#adminMount')&&state.user===user&&state.tab==='admin';
@@ -1986,7 +1971,7 @@ async function renderAdminPanel(mount,user){try{await mount._studioPanelQueue?.c
   for(const node of [...mount.children])if(!node.matches('.admin-studio-index,.admin-studio-group,.studio-topbar,.studio-initial,.studio-nav-backdrop,#studioRefreshDeferred')){
    if(name==='Course and lesson editors'){if(node.id==='adminCourseEditor')editorGroup='courses';if(node.id==='adminLessonEditor')editorGroup='school';if(node.id==='studioHomeworkHeading')editorGroup='homework';if(node.matches('h3')&&/WAITLIST/i.test(node.textContent))editorGroup='waitlist';node.dataset.studioGroup=editorGroup}
    else node.dataset.studioGroup=panelGroup;
-   if(panelGroup==='system')node.dataset.settingsCategory=({'Privacy':'privacy','Two-factor authentication':'mfa','Payment configuration':'services','Mail health':node.matches('.admin-suppressions')?'technical':'services'})[name]||'technical';
+   if(name==='Two-factor authentication')node.dataset.settingsCategory='mfa';
    if(['Material readiness','Catalog history','Lesson content','Private PDFs'].includes(name)){
     const optionalLabels={'Material readiness':t('Content readiness','Preparación del contenido'),'Catalog history':t('Change history','Historial de cambios'),'Lesson content':t('Structured lesson content','Contenido estructurado'),'Private PDFs':t('Lesson PDFs','PDF de clases')};
     const details=document.createElement('details');details.className='studio-catalog-optional';details.dataset.studioGroup=panelGroup;details.innerHTML='<summary>'+esc(optionalLabels[name])+'</summary>';node.replaceWith(details);details.append(node);
@@ -2214,8 +2199,9 @@ async function adminSecurityPanel(){
 async function adminPrivacyPanel(){
  const response=await api('/admin/deletion-requests');
  const root=$('#adminMount');if(!root)return;
- const list=response.requests.map(item=>'<div class="item-row account-privacy-request"><div><strong>'+esc(item.email)+'</strong><p class="meta">Request #'+item.id+' · '+esc(item.status)+' · '+esc(item.created_at)+'</p></div>'+(item.status==='pending'?'<button class="btn btn-outline btn-small" type="button" data-review-closure="'+item.id+'">Mark for review</button>':'<span class="badge-label">Under review</span>')+'</div>').join('')||'<p class="description">No account closure requests.</p>';
- root.insertAdjacentHTML('beforeend','<h3 id="studioPrivacyHeading">ACCOUNT CLOSURE REQUESTS</h3><p class="description">A closure request is not deletion. Review purchases, retention requirements, backups and pending payments before acting. This panel does not erase user data.</p><div class="stack">'+list+'</div>');
+ const loc=(en,es,uk)=>esc(state.lang==='uk'?uk:t(en,es));
+ const list=response.requests.map(item=>'<div class="item-row account-privacy-request"><div><strong>'+esc(item.email)+'</strong><p class="meta">#'+Number(item.id)+' · '+esc(item.created_at)+'</p></div>'+(item.status==='pending'?'<button class="btn btn-outline btn-small" type="button" data-review-closure="'+Number(item.id)+'">'+loc('Mark for review','Marcar para revisión','Позначити для розгляду')+'</button>':'<span class="badge-label">'+loc('Under review','En revisión','На розгляді')+'</span>')+'</div>').join('')||'<p class="description">'+loc('No account closure requests.','No hay solicitudes de cierre de cuenta.','Немає запитів на закриття акаунта.')+'</p>';
+ root.insertAdjacentHTML('beforeend','<details class="studio-editor-options studio-student-privacy"><summary id="studioPrivacyHeading">'+loc('Account closure requests','Solicitudes de cierre de cuenta','Запити на закриття акаунтів')+'</summary><div class="studio-student-privacy-body"><p class="description">'+loc('Marking a request for review does not delete the account.','Marcar una solicitud para revisión no elimina la cuenta.','Позначення запиту для розгляду не видаляє акаунт.')+'</p><div class="stack">'+list+'</div></div></details>');
 }
 async function adminMediaPanel(){
  const root=$('#adminMount'),data=await api('/admin/media');

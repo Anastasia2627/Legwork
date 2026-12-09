@@ -67,7 +67,7 @@ test('Six primary workspaces retain old deep links and contextual views',async({
  const settings=page.locator('#studio-system');
  await expect(settings.locator('.studio-settings-tabs')).toHaveCount(0);
  await expect(settings.locator('#studioGeneralForm')).toBeVisible();
- await expect(settings.locator('[data-owner-settings="services"]')).toBeVisible();
+ await expect(settings.locator('[data-owner-settings="services"]')).toHaveCount(0);
  await expect(settings.locator('[data-owner-settings="mfa"] summary')).toBeVisible();
  await page.setViewportSize({width:390,height:844});await page.locator('.studio-mobile-nav-toggle').click();
  await expect(nav).toBeVisible();await expect(nav.locator(':scope > button[data-studio-tab]')).toHaveCount(6);

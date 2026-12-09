@@ -2,8 +2,9 @@ import {test,expect} from '@playwright/test';
 
 test('Owner settings stay on one page and save only supported account preferences',async({page},info)=>{
  let savedName='Owner',writes=0;
+ const reads=[];
  await page.route('**/api/**',async route=>{
-  const request=route.request(),path=new URL(request.url()).pathname;
+  const request=route.request(),path=new URL(request.url()).pathname;reads.push(path);
   if(path==='/api/profile'&&request.method()==='PATCH'){
    writes++;savedName=request.postDataJSON().name;
    return route.fulfill({json:{ok:true,profile:{name:savedName,instagram:''}}});
@@ -17,7 +18,8 @@ test('Owner settings stay on one page and save only supported account preference
    '/api/admin/payments/readiness':{checks:{}},
    '/api/admin/email-outbox':{enabled:true,provider:'gmail',registration_open:true,stats:[{status:'failed',n:2}]},
    '/api/admin/mfa/status':{enabled:false},
-   '/api/admin/deletion-requests':{requests:[]}
+   '/api/admin/deletion-requests':{requests:[]},
+   '/api/admin/attention':{checked_at:new Date().toISOString(),items:['orders_pending','homework_pending','homework_reviewed','mentorship_paid','payment_review','payment_cases','privacy_requests','mail_failed'].map(code=>({code,count:code==='privacy_requests'?1:0}))}
   };
   return Object.hasOwn(data,path)?route.fulfill({json:data[path]}):route.fulfill({status:503,json:{error:'Unavailable in isolated UI fixture'}});
  });
@@ -26,13 +28,10 @@ test('Owner settings stay on one page and save only supported account preference
  await expect(shell).toBeVisible();
  await expect(shell.getByRole('heading',{name:'Profile',exact:true})).toBeVisible();
  await expect(shell.getByRole('heading',{name:'Account security',exact:true})).toBeVisible();
- await expect(shell.getByRole('heading',{name:'School status',exact:true})).toBeVisible();
+ await expect(shell.getByRole('heading',{name:'Notifications',exact:true})).toBeVisible();
  await expect(page.locator('[data-settings-tab]')).toHaveCount(0);
- await expect(shell.locator('[data-owner-payments]')).toContainText('Not enabled');
- await expect(shell.locator('.admin-mail-health')).toContainText('Failed emails: 2');
- await expect(shell.locator('.admin-mail-health')).not.toContainText('Gmail');
- await expect(shell.locator('#retryEmailDelivery')).toBeEnabled();
- for(const key of ['mfa','privacy','technical'])await expect(shell.locator('[data-owner-settings='+key+'] > .studio-settings-items')).toBeHidden();
+ for(const key of ['services','privacy','technical'])await expect(shell.locator('[data-owner-settings='+key+']')).toHaveCount(0);
+ await expect(shell.locator('[data-owner-settings=mfa] > .studio-settings-items')).toBeHidden();
  await expect(form).toBeVisible();
  const save=form.locator('[type=submit]');
  await expect(save).toBeDisabled();
@@ -51,9 +50,6 @@ test('Owner settings stay on one page and save only supported account preference
  await expect(form.locator('[name=name]')).toHaveValue('Still editing');
  await expect(page).toHaveURL(/#\/admin\/system$/);
  await mfa.locator('summary').click();
- await shell.locator('[data-owner-settings=privacy] summary').click();
- await expect(shell.locator('[data-owner-settings=privacy] .description').last()).toContainText('No account closure requests');
- await shell.locator('[data-owner-settings=privacy] summary').click();
  await shell.locator('[data-owner-security]').click();
  await expect(shell.locator('#ownerSecurityDialog')).toBeVisible();
  await expect(shell.locator('#passwordForm')).toBeVisible();
@@ -71,6 +67,17 @@ test('Owner settings stay on one page and save only supported account preference
  await page.screenshot({path:info.outputPath('student-visual-settings-desktop.png'),fullPage:true});
  await page.setViewportSize({width:390,height:844});
  await page.screenshot({path:info.outputPath('student-visual-settings-mobile.png'),fullPage:true});
+ expect(reads).not.toContain('/api/admin/deletion-requests');
+ expect(reads).not.toContain('/api/admin/email-outbox');
+ expect(reads).not.toContain('/api/admin/recovery');
+ await page.locator('.studio-attention-toggle').click();
+ await page.getByRole('button',{name:'Account closure requests'}).click();
+ await expect(page).toHaveURL(/#\/admin\/students$/);
+ const requests=page.locator('#studio-students .studio-student-privacy');
+ await expect(requests).toHaveAttribute('open','');
+ await expect(requests.getByText('No account closure requests.')).toBeVisible();
+ expect(reads).toContain('/api/admin/deletion-requests');
+
 });
 
 test('Mobile Studio menu is a disclosure and closes on successful navigation',async({page})=>{

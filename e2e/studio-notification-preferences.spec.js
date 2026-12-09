@@ -34,11 +34,11 @@ test('Owner notifications persist and filter the Studio bell without silencing o
  for(const width of [320,390,768,1440]){
   await page.setViewportSize({width,height:900});
   const positions=await shell.evaluate(el=>{
-   const profile=el.querySelector('.studio-owner-profile').getBoundingClientRect(),summary=el.querySelector('.studio-owner-summary').getBoundingClientRect(),security=el.querySelector('.studio-owner-security').getBoundingClientRect();
-   return {overflow:el.scrollWidth>el.clientWidth+1,right:summary.x>=profile.right,below:summary.y>=security.bottom};
+   const profile=el.querySelector('.studio-owner-profile').getBoundingClientRect(),notifications=el.querySelector('.studio-owner-notifications').getBoundingClientRect(),security=el.querySelector('.studio-owner-security').getBoundingClientRect();
+   return {overflow:el.scrollWidth>el.clientWidth+1,right:security.x>=notifications.right&&notifications.y>=profile.bottom,below:security.y>=notifications.bottom&&notifications.y>=profile.bottom};
   });
   expect(positions.overflow).toBe(false);
-  expect(width===1440?positions.right:positions.below).toBe(true);
+  expect(width>760?positions.right:positions.below).toBe(true);
   if(width===390||width===1440)await shell.screenshot({path:info.outputPath('owner-settings-'+width+'.png'),animations:'disabled'});
  }
  await page.setViewportSize({width:info.project.name.startsWith("mobile")?390:1440,height:900});

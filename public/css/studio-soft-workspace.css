@@ -282,3 +282,14 @@ html:has(.studio-notification-dialog[open]){overflow:hidden}
 .admin-workspace #adminMount #studio-courses .studio-single-program form[data-course-edit]{margin:0}
 .admin-workspace #adminMount #studio-courses .studio-program-guru{max-width:790px;margin-top:12px}
 .admin-workspace #adminMount #studio-courses .studio-program-guru>.admin-school-tools{margin:0;padding:12px}
+
+/* Owner settings are for everyday preferences, not infrastructure. */
+.admin-workspace #adminMount #studio-system .studio-settings-shell{
+ max-width:950px;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"profile profile" "notifications security"
+}
+.admin-workspace #adminMount #studio-students .studio-student-privacy{margin-top:16px}
+.admin-workspace #adminMount .studio-student-privacy-body{padding:4px 12px 12px}
+@media(max-width:760px){
+ .admin-workspace #adminMount #studio-system .studio-settings-shell{grid-template-columns:minmax(0,1fr);grid-template-areas:"profile" "notifications" "security"}
+}
+.admin-workspace #adminMount .studio-notification-dialog div.studio-attention-row{cursor:default}
