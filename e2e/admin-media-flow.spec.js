@@ -82,8 +82,9 @@ test('Owner tool finder and promo search retain draft forms and suppress duplica
  await expect(promo.locator('[data-results]')).toContainText('Private account #123');
  await expect(page.locator('.studio-kpi').filter({hasText:'Registered profiles'})).toContainText('1234');
  await expect(page.locator('#studio-overview')).toBeVisible();
- await expect(page.locator('#studioAttention')).toContainText('101');
- await expect(page.locator('.studio-attention-toggle')).toHaveAttribute('aria-label','Attention · 1');
+ await expect(page.locator('.studio-attention-toggle')).toHaveAttribute('aria-label','Notifications · 1');
+ await page.locator('.studio-attention-toggle').click();
+ await expect(page.getByRole('dialog',{name:'Notifications'})).toContainText('101');
  await page.locator('[data-attention-code="orders_pending"]').click();
  await expect(page.locator('#studioPurchaseHeading')).toBeFocused();
  await expect(page.locator('#studio-business')).toBeVisible();

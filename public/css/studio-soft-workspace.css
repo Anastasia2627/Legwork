@@ -131,9 +131,8 @@ body.is-admin-workspace :is(dialog.studio-student-modal,dialog.ui-confirm-dialog
 
 /* First Studio pass: keep workflows, cut excess spacing and duplicate styling. */
 .admin-workspace #adminMount .studio-approved-overview>[data-overview-revenue]{grid-area:1/1}
-.admin-workspace #adminMount .studio-approved-overview>[data-overview-attention]{grid-area:1/2}
 .admin-workspace #adminMount .studio-approved-overview>[data-overview-orders]{grid-area:2/1}
-.admin-workspace #adminMount .studio-approved-overview>[data-overview-products]{grid-area:2/2}
+.admin-workspace #adminMount .studio-approved-overview>[data-overview-products]{grid-area:1/2}
 .admin-workspace #adminMount .studio-overview-revenue>header{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .admin-workspace #adminMount .studio-overview-revenue>header .field{width:auto;min-width:100px;max-width:100%;flex:none}
 .admin-workspace #adminMount .studio-attention{background:#fff;border-radius:10px}
@@ -154,10 +153,9 @@ body.is-admin-workspace #adminMount .studio-general-form>.studio-settings-footer
 body.is-admin-workspace #adminMount .studio-general-form>[data-general-error][hidden]{display:none!important}
 @media(max-width:760px){
  .admin-workspace #adminMount .studio-approved-overview{grid-template-columns:minmax(0,1fr)}
- .admin-workspace #adminMount .studio-approved-overview>[data-overview-attention]{grid-area:1/1}
- .admin-workspace #adminMount .studio-approved-overview>[data-overview-revenue]{grid-area:2/1}
- .admin-workspace #adminMount .studio-approved-overview>[data-overview-orders]{grid-area:3/1}
- .admin-workspace #adminMount .studio-approved-overview>[data-overview-products]{grid-area:4/1}
+ .admin-workspace #adminMount .studio-approved-overview>[data-overview-revenue]{grid-area:1/1}
+ .admin-workspace #adminMount .studio-approved-overview>[data-overview-orders]{grid-area:2/1}
+ .admin-workspace #adminMount .studio-approved-overview>[data-overview-products]{grid-area:3/1}
  .admin-workspace #adminMount .website-studio-tabs>button{min-height:44px}
 }
 @media(max-width:420px){.admin-workspace #adminMount .studio-single-program-tools{grid-template-columns:minmax(0,1fr)}}
@@ -212,3 +210,21 @@ body.is-admin-workspace #adminMount .studio-general-form>[data-general-error][hi
  .admin-workspace #adminMount #studio-website .website-page-actions{display:flex;flex-wrap:nowrap;gap:0}
  .admin-workspace #adminMount #studio-website .website-page-actions .studio-icon-button{display:grid;place-items:center;width:44px;min-width:44px;height:44px;min-height:44px}
 }
+
+/* Incoming Studio notifications, opened by the bell without changing views. */
+.admin-workspace #adminMount dialog.studio-notification-dialog{position:fixed;inset:var(--notification-top,16px) var(--notification-right,12px) auto auto;margin:0;width:min(390px,calc(100vw - var(--notification-right,12px) - 12px));max-width:calc(100vw - 24px);max-height:calc(100dvh - var(--notification-top,16px) - 12px);overflow:hidden;box-sizing:border-box;padding:0;border:0;border-radius:14px;background:#fff;color:#253246;box-shadow:0 14px 48px #25324633}
+.studio-notification-dialog[open]{display:flex;flex-direction:column}
+.studio-notification-dialog::backdrop{background:#20283822}
+html:has(.studio-notification-dialog[open]){overflow:hidden}
+.studio-notification-dialog .studio-attention-heading{flex:none;padding:8px 10px 7px 16px}
+.studio-notification-dialog .studio-attention-heading h3{margin:0}
+.studio-notification-actions{display:flex;gap:3px}
+.studio-notification-dialog .studio-notification-actions button{border:0;background:transparent;box-shadow:none;border-radius:8px;color:inherit;width:44px;height:44px;padding:0;display:grid;place-items:center;cursor:pointer}
+.studio-notification-dialog .studio-notification-actions button:disabled{opacity:.5;cursor:default}
+.studio-notification-dialog .studio-attention-list{padding:0 10px 8px;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.studio-notification-dialog .studio-attention-row{grid-template-columns:minmax(0,1fr) auto;width:100%;padding:9px 12px;border:0;border-radius:8px;background:#eef4fa;min-height:46px}
+.studio-notification-dialog :is(.studio-notification-actions button,.studio-attention-row):hover{background:#e1edf8}
+.studio-notification-dialog :is(.studio-notification-actions button,.studio-attention-row):focus-visible{outline:2px solid #37618c;outline-offset:-2px}
+.studio-notification-dialog .studio-attention-row span:nth-child(2){background:#fff;color:#374b63}
+.studio-notification-dialog :is(.studio-attention-empty,.studio-attention-time){padding-inline:12px;margin:3px 0 7px}
+.studio-notification-dialog .studio-attention-time:not(:empty){padding:0 16px 7px}

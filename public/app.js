@@ -1326,11 +1326,13 @@ async function openAdminWorkspace(group='overview'){
  await adminPanel();
 }
 function mountStudioAttention(root,user){
- const overview=root.querySelector('#studio-overview');if(!overview)return;
- const panel=document.createElement('section');panel.className='studio-attention';panel.id='studioAttention';panel.tabIndex=-1;
- panel.innerHTML='<div class="studio-attention-heading"><div><h3>'+t('Needs attention','Requiere atención')+'</h3></div>'+iconButton('refresh-cw',t('Refresh','Actualizar'),'data-attention-refresh')+'</div><div class="studio-attention-list" role="status"></div><p class="studio-attention-time meta"></p>';
- const host=overview.querySelector('[data-overview-attention]');if(host)host.append(panel);else overview.append(panel);
- const nav=root.querySelector('.studio-top-actions'),control=document.createElement('button');control.type='button';control.className='studio-attention-toggle';control.setAttribute('aria-controls',panel.id);control.setAttribute('aria-label',t('Attention','Atención'));control.title=t('Attention','Atención');control.innerHTML=icon('bell',20);nav.insertBefore(control,nav.querySelector('.studio-profile-menu'));
+ const nav=root.querySelector('.studio-top-actions');if(!nav)return;
+ const loc=(en,es,uk)=>state.lang==='uk'?uk:t(en,es);
+ const heading=loc('Notifications','Notificaciones','Сповіщення');
+ const panel=document.createElement('dialog');panel.className='studio-attention studio-notification-dialog';panel.id='studioAttention';panel.setAttribute('aria-labelledby','studioAttentionHeading');
+ panel.innerHTML='<div class="studio-attention-heading"><h3 id="studioAttentionHeading">'+heading+'</h3><div class="studio-notification-actions">'+iconButton('refresh-cw',loc('Refresh','Actualizar','Оновити'),'data-attention-refresh')+'<button type="button" data-attention-close data-no-action-icon autofocus aria-label="'+loc('Close','Cerrar','Закрити')+'">'+icon('x',18)+'</button></div></div><div class="studio-attention-list" aria-live="polite"></div><p class="studio-attention-time meta"></p>';
+ nav.append(panel);
+ const control=document.createElement('button');control.type='button';control.className='studio-attention-toggle';control.setAttribute('aria-controls',panel.id);control.setAttribute('aria-haspopup','dialog');control.setAttribute('aria-expanded','false');control.setAttribute('aria-label',heading);control.title=heading;control.innerHTML=icon('bell',20);nav.insertBefore(control,nav.querySelector('.studio-profile-menu'));
  const list=panel.querySelector('.studio-attention-list'),time=panel.querySelector('.studio-attention-time'),refresh=panel.querySelector('[data-attention-refresh]');
  const labels={
   payment_review:[t('Payments requiring reconciliation','Pagos que requieren conciliación'),'payments','#studioPaymentHeading'],
@@ -1346,24 +1348,40 @@ function mountStudioAttention(root,user){
  };
  let seq=0;
  const current=()=>root.isConnected&&panel.isConnected&&state.user===user&&state.tab==='admin';
- const open=async()=>{await root._activateStudio('overview');if(!panel.isConnected)return;panel.scrollIntoView({block:'start',behavior:'auto'});panel.focus({preventScroll:true})};
+ const open=()=>{
+  if(panel.open)return;
+  const rect=control.getBoundingClientRect();
+  const top=Math.max(12,Math.min(rect.bottom+8,document.documentElement.clientHeight-260));
+  panel.style.setProperty('--notification-top',top+'px');
+  panel.style.setProperty('--notification-right',Math.max(12,document.documentElement.clientWidth-rect.right)+'px');
+  panel.showModal();control.setAttribute('aria-expanded','true');
+  if(!refresh.disabled)void load();
+ };
  control.addEventListener('click',open);
+ panel.querySelector('[data-attention-close]').onclick=()=>panel.close();
+ panel.addEventListener('close',()=>control.setAttribute('aria-expanded','false'));
+ panel.addEventListener('click',e=>{
+  if(e.target!==panel)return;
+  const r=panel.getBoundingClientRect();
+  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)panel.close();
+ });
  const load=async()=>{
-  const version=++seq;refresh.disabled=true;list.setAttribute('aria-busy','true');list.textContent=t('Checking work queues…','Comprobando tareas…');time.textContent='';
+  const version=++seq;refresh.disabled=true;list.setAttribute('aria-busy','true');if(!list.querySelector('[data-attention-code]'))list.textContent=loc('Loading notifications…','Cargando notificaciones…','Завантажуємо сповіщення…');
   try{
    const d=await api('/admin/attention');if(!current()||version!==seq)return;
    if(!Array.isArray(d.items)||d.items.some(x=>!Number.isSafeInteger(x.count)||x.count<0)||Object.keys(labels).filter(code=>!['playback_risk','mentorship_new'].includes(code)).some(code=>!d.items.some(x=>x.code===code)))throw Error(t('Unable to verify all queues.','No se pudieron comprobar todas las tareas.'));
    const items=d.items.filter(x=>labels[x.code]&&x.count>0&&x.enabled!==false);
-   control.innerHTML=icon('bell',20)+(items.length?'<span class="studio-attention-count">'+items.length+'</span>':'');control.setAttribute('aria-label',t('Attention','Atención')+(items.length?' · '+items.length:''));control.title=control.getAttribute('aria-label');control.classList.toggle('has-attention',items.length>0);
-   list.innerHTML=items.length?items.map(x=>'<button type="button" class="studio-attention-row" data-attention-code="'+x.code+'"><strong>'+esc(labels[x.code][0])+'</strong><span>'+x.count+'</span></button>').join(''):'<p class="studio-attention-empty">'+t('No pending work in these queues.','No hay tareas pendientes en estas colas.')+'</p>';
-   time.textContent=t('Last checked: ','Última comprobación: ')+new Date(d.checked_at).toLocaleTimeString();
-  }catch(error){if(current()&&version===seq){list.textContent=t('Unable to check work queues. Refresh to try again.','No se pudieron comprobar las tareas. Actualiza para reintentar.');control.innerHTML=icon('bell',20);control.title=t('Attention · unavailable','Atención · no disponible');control.setAttribute('aria-label',control.title);control.classList.remove('has-attention')}}
+   control.innerHTML=icon('bell',20)+(items.length?'<span class="studio-attention-count">'+items.length+'</span>':'');control.setAttribute('aria-label',heading+(items.length?' · '+items.length:''));control.title=control.getAttribute('aria-label');control.classList.toggle('has-attention',items.length>0);
+   list.innerHTML=items.length?items.map(x=>'<button type="button" class="studio-attention-row" data-attention-code="'+x.code+'"><strong>'+esc(labels[x.code][0])+'</strong><span>'+x.count+'</span></button>').join(''):'<p class="studio-attention-empty">'+loc('No notifications right now.','No hay notificaciones por ahora.','Поки що немає сповіщень.')+'</p>';
+   time.textContent=loc('Last checked: ','Última comprobación: ','Остання перевірка: ')+new Date(d.checked_at).toLocaleTimeString();
+  }catch(error){if(current()&&version===seq){list.textContent=loc('Could not load notifications. Try refreshing.','No se pudieron cargar las notificaciones. Intenta actualizar.','Не вдалося завантажити сповіщення. Спробуйте оновити.');time.textContent='';control.innerHTML=icon('bell',20);control.title=heading;control.setAttribute('aria-label',control.title);control.classList.remove('has-attention')}}
   finally{if(current()&&version===seq){refresh.disabled=false;list.removeAttribute('aria-busy')}}
  };
  root._reloadStudioAttention=load;
  refresh.addEventListener('click',load);
  list.addEventListener('click',async e=>{
   const button=e.target.closest('[data-attention-code]');if(!button)return;const code=button.dataset.attentionCode,entry=labels[code];if(!entry)return;
+  panel.close();
   await root._activateStudio(entry[1]);
   if(!root.isConnected||root.dataset.activeGroup!==entry[1])return;
   const target=root.querySelector(entry[2]);if(target){for(let d=target.closest('details');d;d=d.parentElement?.closest('details'))d.open=true}
@@ -1896,7 +1914,7 @@ function studioOverviewMarkup(a,user){
  return '<div class="studio-overview-intro"><h1>'+t('Overview','Resumen')+'</h1><label class="studio-overview-period"><span class="sr-only">'+t('Reporting period','Período')+'</span><select class="field" data-overview-period><option value="7">7 '+t('days','días')+'</option><option value="30" selected>30 '+t('days','días')+'</option><option value="90">90 '+t('days','días')+'</option><option value="365">365 '+t('days','días')+'</option></select></label></div><div class="studio-kpis">'+[[t('Revenue','Ingresos'),'—','revenue'],[Number.isSafeInteger(students)?t('Students','Alumnas'):t('Registered profiles','Perfiles registrados'),Number.isSafeInteger(students)?students:registered,'students'],[t('Orders','Pedidos'),'—','orders'],[t('Completion','Finalización'),'—','completion']].map(([label,value,key])=>'<div class="studio-kpi" data-overview-metric="'+key+'"><span>'+esc(label)+'</span><strong>'+esc(value)+'</strong></div>').join('')+'</div>';
 }
 function mountStudioOverview(overview,root,user){
- const work=document.createElement('div');work.className='studio-overview-work studio-approved-overview';work.innerHTML='<div data-overview-attention></div><div data-overview-revenue></div><div data-overview-orders></div><div data-overview-products></div>';overview.append(work);
+ const work=document.createElement('div');work.className='studio-overview-work studio-approved-overview';work.innerHTML='<div data-overview-revenue></div><div data-overview-orders></div><div data-overview-products></div>';overview.append(work);
 }
 async function adminPanel(){const mount=$('#adminMount'),user=state.user;if(!mount||!user)return false;const prior=mount._adminRender||Promise.resolve();const run=prior.catch(()=>{}).then(()=>mount===$('#adminMount')&&state.user===user&&state.tab==='admin'?renderAdminPanel(mount,user):false);mount._adminRender=run;try{return await run}finally{if(mount._adminRender===run)delete mount._adminRender}}
 async function renderAdminPanel(mount,user){try{await mount._studioPanelQueue?.catch(()=>{});const a=await api('/admin/overview');if(!mount||mount!==$('#adminMount')||state.user!==user||state.tab!=='admin')return false;if(!confirmEditorLeave(mount)){let banner=mount.querySelector('#studioRefreshDeferred');if(!banner){banner=document.createElement('p');banner.id='studioRefreshDeferred';banner.className='notice';banner.setAttribute('role','status');mount.querySelector('.studio-topbar')?.after(banner)}banner.textContent=t('Refresh postponed to keep your edits. Some saved data may be out of date; save your edits and reopen the workspace to refresh.','Actualización aplazada para conservar tus cambios. Algunos datos pueden estar desactualizados; guarda tus cambios y vuelve a abrir el área.');return false}state.admin=a;releaseAdminLessonPreviews();delete mount._loadStudioGroup;delete mount._studioPanelQueue;delete mount._openCourseWorkspace;delete mount._closeCourseWorkspace;delete mount._courseWorkspaceContext;delete mount._selectWebsiteTab;mount.innerHTML=studioOverviewMarkup(a,user)+'<h3>Add a course</h3><form id="courseForm" class="form"><label>Course title<input class="field" name="title" placeholder="Course title" required></label><label>URL slug<input class="field" name="slug" placeholder="course-url-slug" required minlength="2" maxlength="80" pattern="[a-z0-9-]+"></label><label>Description<textarea class="field" name="description" placeholder="What students will learn"></textarea></label><label>Self-study price · USD cents<input class="field" type="number" min="0" max="100000000" step="1" name="price" value="16000" required></label><label>Guru package price · USD cents<input class="field" type="number" min="0" max="100000000" step="1" name="guru_price" value="36000" required></label><p class="description">'+t('New courses are saved privately as drafts. Publish after adding the description, prices, lesson videos and covers.','Los cursos nuevos se guardan como borradores privados. Publícalos después de añadir descripción, precios, vídeos y portadas.')+'</p><button class="btn btn-dark">'+t('CREATE DRAFT COURSE','CREAR BORRADOR')+'</button></form><h3>Add a lesson</h3><form id="lessonForm" class="form" data-lesson-preview="1"><select name="course_id">'+a.courses.map(c=>'<option value="'+c.id+'">'+esc(c.title)+'</option>').join('')+'</select><input class="field" name="title" placeholder="Lesson title" required><input class="field" name="category" placeholder="Category" value="Legwork"><input class="field" name="level" placeholder="Level" value="Beginner"><label>Lesson duration · minutes<input class="field" name="duration" type="number" min="1" max="600" step="1" value="12" required></label><input class="field" name="video_url" type="url" placeholder="Private YouTube lesson video URL"><input class="field" name="cover_url" type="text" placeholder="Public cover URL (https:// or /media/...)"><label>Or upload cover (JPEG / PNG / WebP, max 6 MB)<input class="field" type="file" name="upload_image" accept="image/jpeg,image/png,image/webp"></label><label>Lesson price · USD cents<input class="field" name="price" type="number" min="0" max="100000000" step="1" value="1500" required></label><label><input name="free" type="checkbox"> Free lesson (still requires an account)</label>'+lessonPreviewMarkup+'<p class="description">'+t('New lessons are saved as drafts and hidden from students until published.','Las clases nuevas son borradores y no aparecen a los estudiantes hasta publicarlas.')+'</p><button class="btn btn-dark">'+t('CREATE DRAFT LESSON','CREAR BORRADOR')+'</button></form><h3>MENTORSHIP REVIEW QUEUE</h3><div id="adminMentorshipQueue"><p>Loading requests…</p></div>';// A broken auxiliary admin API must not erase course editing or private queues.
