@@ -122,12 +122,13 @@ footer a:hover{text-decoration:underline;text-underline-offset:4px}
 .site-footer .footer-signup{display:block}
 .site-footer .footer-signup h3{font:400 clamp(20px,2vw,28px)/1.2 var(--font-display);letter-spacing:-.04em;margin:0 0 15px}
 .site-footer .footer-signup form{display:block}
+.site-footer .footer-signup-intro{margin:0 0 14px;color:var(--muted);font:400 14px/1.45 var(--font-body)}
 .site-footer .footer-signup form>label:not(.footer-consent){display:block;font:500 13px var(--font-body);margin:0 0 8px}
 .site-footer .footer-signup-line{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}
-.site-footer .footer-signup-line .field{min-height:44px;min-width:0;padding:10px 12px;font-size:14px}
+.site-footer .footer-signup-line .field{grid-column:1/-1;min-height:44px;min-width:0;padding:10px 12px;font-size:14px}
 .site-footer .footer-signup-line .btn{min-height:44px;font-size:13px}
-.site-footer .footer-consent{display:flex;flex-direction:row;align-items:start;gap:8px;margin-top:11px;font:400 12px/1.5 var(--font-body);color:var(--muted)}
-.site-footer .footer-consent input{flex:none;width:16px;height:16px;margin:2px 0 0}
+.site-footer .footer-consent{display:flex;flex-direction:row;align-items:center;gap:8px;min-height:44px;margin:0;cursor:pointer;font:400 12px/1.5 var(--font-body);color:var(--muted)}
+.site-footer .footer-consent input{flex:none;width:18px;height:18px;margin:0;accent-color:var(--brand-primary,#CF003C)}
 .site-footer .footer-bottom{max-width:var(--container);margin:44px auto 0;padding-top:16px;border-top:1px solid #dbd5d6;display:flex;align-items:start;justify-content:space-between;gap:18px}
 .site-footer .footer-bottom span{font:500 11px/1.5 var(--font-body);color:#70686b}
 @media(max-width:940px){.site-footer .footer-layout{grid-template-columns:1fr 1fr}.site-footer .footer-signup{grid-column:1/-1;max-width:560px}}
