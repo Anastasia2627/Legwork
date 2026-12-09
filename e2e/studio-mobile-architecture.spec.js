@@ -3,7 +3,7 @@ const routes=['overview','courses','school','homework','certificates','students'
 async function fixture(page,{courses=[],lessons=[],extra={}}={}){
  await page.route('**/api/**',async route=>{
   const url=new URL(route.request().url()),path=url.pathname;
-  const data={'/api/me':{user:{id:900,role:'admin',name:'Owner'},features:{}},'/api/courses':{courses},'/api/lessons':{lessons},'/api/bundles':{bundles:[]},'/api/content':{},'/api/media':{assets:{}},'/api/admin/overview':{counts:{users:0,pending_orders:0,paid_mentorships:0},users:[],orders:[],mentorships:[],courses,lessons},'/api/payments/config':{enabled:false,currency:'USD'},'/api/admin/sales/payments':{total:1,has_more:false,metrics:[{received_usd:1500,pending_usd:0}],rows:[{id:1,reference:'TEST-1',name:'Test learner',email:'fixture@example.invalid',usd_cents:1500,provider:'wayforpay',status:'approved',created_at:'2026-01-01'}]},'/api/admin/sales/orders':{total:0,has_more:false,metrics:{total:0,paid:0,pending:0,cancelled:0},rows:[]},'/api/admin/promos':{total:0,has_more:false,metrics:{total:0,active:0,redemptions:0,generated_sales:0},promos:[]},'/api/admin/studio/waitlist':{total:1,has_more:false,metrics:{total:1,active:1,withdrawn:0},rows:[{name:'Test learner',email:'fixture@example.invalid',purpose:'newsletter',consent_at:'2026-01-01',status:'active'}]},'/api/admin/mentorship-queue':{count:0,has_more:false,totals:{awaiting_payment:0,paid:0,answered:0},requests:[]},...extra};
+  const data={'/api/me':{user:{id:900,role:'admin',name:'Owner'},features:{}},'/api/courses':{courses},'/api/lessons':{lessons},'/api/bundles':{bundles:[]},'/api/content':{},'/api/media':{assets:{}},'/api/admin/overview':{counts:{users:0,pending_orders:0,paid_mentorships:0},users:[],orders:[],mentorships:[],courses,lessons},'/api/payments/config':{enabled:false,currency:'USD'},'/api/admin/guru-terms':{courses:courses.map(c=>({...c,guru_students:0,days:180,revision:0}))},'/api/admin/sales/payments':{total:1,has_more:false,metrics:[{received_usd:1500,pending_usd:0}],rows:[{id:1,reference:'TEST-1',name:'Test learner',email:'fixture@example.invalid',usd_cents:1500,provider:'wayforpay',status:'approved',created_at:'2026-01-01'}]},'/api/admin/sales/orders':{total:0,has_more:false,metrics:{total:0,paid:0,pending:0,cancelled:0},rows:[]},'/api/admin/promos':{total:0,has_more:false,metrics:{total:0,active:0,redemptions:0,generated_sales:0},promos:[]},'/api/admin/studio/waitlist':{total:1,has_more:false,metrics:{total:1,active:1,withdrawn:0},rows:[{name:'Test learner',email:'fixture@example.invalid',purpose:'newsletter',consent_at:'2026-01-01',status:'active'}]},'/api/admin/mentorship-queue':{count:0,has_more:false,totals:{awaiting_payment:0,paid:0,answered:0},requests:[]},...extra};
   return Object.hasOwn(data,path)?route.fulfill({json:data[path]}):route.fulfill({status:503,json:{error:'Unavailable in isolated shell fixture'}});
  });
 }
@@ -152,7 +152,7 @@ test('Lesson editor loads videos, homework and private PDFs only for the selecte
  await page.setViewportSize({width:390,height:844});await page.goto('/#/admin/content');
  const school=page.locator('#studio-school'),row=school.locator('#admin-lesson-detail-22');
  await expect(row).toBeVisible();
- await expect(school.locator('.admin-lesson-content')).toHaveCount(2);
+ await expect(school.locator('.admin-edit-lesson [data-lesson-section="content"] .admin-lesson-content')).toHaveCount(2);
  expect(calls.filter(p=>/\/api\/admin\/lessons\/\d+\/content$|\/api\/learning\/\d+\/materials$/.test(p))).toEqual([]);
  await row.locator(':scope > summary .admin-lesson-summary-title').click();
  await expect(row.locator('form[data-lesson-full]')).toBeVisible();
@@ -166,6 +166,53 @@ test('Lesson editor loads videos, homework and private PDFs only for the selecte
  expect(calls).toContain('/api/learning/22/materials');
  expect(calls).not.toContain('/api/admin/lessons/11/content');
  expect(calls).not.toContain('/api/learning/11/materials');
- await expect(school.locator(':scope > .studio-catalog-optional .admin-lesson-content')).toHaveCount(0);
+ await expect(school.locator(':scope > .studio-catalog-optional [data-lesson-section] .admin-lesson-content')).toHaveCount(0);
  await page.screenshot({path:info.outputPath('unified-lesson-editor-390.png'),fullPage:true,animations:'disabled'});
+});
+
+test('Lesson tools fit on mobile, preserve edit access and only show selection in bulk mode',async({page})=>{
+ await page.addInitScript(()=>localStorage.setItem('legwork_lang','uk'));
+ const courses=[{id:1,slug:'legwork-lab',title:'Legwork Lab',description:'Course',active:1,price:16000,guru_price:36000}];
+ const base={course_id:1,category:'Legwork',kind:'Tutorial',level:'Beginner',duration:12,price:1500,published:1,free:0,video_url:'',cover_url:'',teacher:'Teacher'};
+ await fixture(page,{courses,lessons:[{...base,id:11,title:'Long lesson title without losing the status',video_ready:true},{...base,id:22,title:'Warm-up',video_ready:false}]});
+ await page.setViewportSize({width:320,height:800});await page.goto('/#/admin/content');
+ const section=page.locator('#studio-school'),search=section.getByRole('searchbox',{name:'Пошук уроків'}),filter=section.getByRole('combobox',{name:'Фільтр'}),row=section.locator('#admin-lesson-detail-11'),bulk=section.locator('.studio-bulk-tools'),check=row.locator('.admin-bulk-lesson-check');
+ await expect(search).toBeVisible();await expect(check).toBeHidden();
+ expect((await search.boundingBox()).y).toBeCloseTo((await filter.boundingBox()).y,0);
+ for(const width of [320,390,1440]){
+  await page.setViewportSize({width,height:800});
+  expect(await section.evaluate(el=>Math.max(el.scrollWidth-el.clientWidth,document.documentElement.scrollWidth-document.documentElement.clientWidth))).toBeLessThanOrEqual(1);
+  const tabs=section.locator('.studio-space-tabs');expect(await tabs.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
+ }
+ await filter.selectOption('missing-video');await expect(row).toBeHidden();
+ await search.fill('xyz');await expect(section.locator('#adminLessonNoResults')).toBeVisible();
+ await section.getByRole('button',{name:'Очистити пошук і фільтри'}).click();await expect(search).toBeFocused();
+ await expect(filter).toHaveValue('all');await expect(row).toBeVisible();
+ await bulk.locator('summary').first().click();await expect(check).toBeVisible();await check.check();
+ await bulk.locator('summary').first().click();await expect(check).toBeHidden();await expect(check).not.toBeChecked();
+ await row.locator('summary .admin-lesson-summary-title').click();await expect(row.locator('form[data-lesson-full]')).toBeVisible();
+});
+
+test('Program form groups USD prices, hides secondary controls and saves exact cents',async({page})=>{
+ await page.addInitScript(()=>localStorage.setItem('legwork_lang','uk'));
+ const courses=[{id:1,slug:'legwork-lab',title:'Legwork Lab',description:'Course',active:1,price:16000,guru_price:36000}];
+ await fixture(page,{courses});
+ let saved;await page.route('**/api/admin/courses/1',async route=>{
+  if(route.request().method()!=='PATCH')return route.fallback();
+  saved=route.request().postDataJSON();Object.assign(courses[0],saved);await route.fulfill({json:{ok:true}});
+ });
+ await page.setViewportSize({width:320,height:800});await page.goto('/#/admin/courses');
+ const section=page.locator('#studio-courses'),card=section.locator('#admin-course-detail-1'),form=card.locator('form[data-course-edit]');
+ await expect(form.getByRole('heading',{name:'Про курс'})).toBeVisible();
+ await expect(form.getByRole('link',{name:'Відкрити публічну сторінку'}).locator('svg')).toBeVisible();
+ const guru=section.locator('.studio-program-guru');await expect(guru.locator('[name=days]')).toBeHidden();
+ await guru.getByText('Умови Guru',{exact:true}).click();await expect(guru.locator('[name=days]')).toHaveValue('180');
+ await expect(form.locator('input[name=slug]')).toBeHidden();await expect(card.locator('[data-archive-course]')).toBeHidden();
+ await expect(form.getByLabel('Independent')).toHaveValue('160');await expect(form.getByLabel('Guru')).toHaveValue('360');
+ await form.locator('summary').filter({hasText:'Адреса сторінки'}).click();await expect(form.locator('input[name=slug]')).toHaveValue('legwork-lab');
+ await card.getByText('Керування доступністю',{exact:true}).click();await expect(card.locator('[data-archive-course]')).toBeVisible();
+ await form.getByLabel('Independent').fill('159.99');await form.getByRole('button',{name:'Зберегти зміни'}).click();
+ await expect.poll(()=>saved?.price).toBe(15999);expect(saved.guru_price).toBe(36000);expect(saved.slug).toBe('legwork-lab');
+ await expect(form.getByLabel('Independent')).toHaveValue('159.99');
+ expect(await section.evaluate(el=>Math.max(el.scrollWidth-el.clientWidth,document.documentElement.scrollWidth-document.documentElement.clientWidth))).toBeLessThanOrEqual(1);
 });
