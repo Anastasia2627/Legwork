@@ -1,6 +1,6 @@
 import {test,expect} from '@playwright/test';
 
-test('Settings follows the reference and saves only supported account preferences',async({page},info)=>{
+test('Owner settings stay on one page and save only supported account preferences',async({page},info)=>{
  let savedName='Owner',writes=0;
  await page.route('**/api/**',async route=>{
   const request=route.request(),path=new URL(request.url()).pathname;
@@ -14,22 +14,25 @@ test('Settings follows the reference and saves only supported account preference
    '/api/content':{},'/api/media':{assets:{}},
    '/api/admin/overview':{counts:{users:0,pending_orders:0,paid_mentorships:0},users:[],orders:[],mentorships:[],courses:[],lessons:[]},
    '/api/payments/config':{enabled:false,currency:'UAH'},
-   '/api/admin/payments/readiness':{checks:{}}
+   '/api/admin/payments/readiness':{checks:{}},
+   '/api/admin/email-outbox':{enabled:true,provider:'gmail',registration_open:true,stats:[{status:'failed',n:2}]},
+   '/api/admin/mfa/status':{enabled:false},
+   '/api/admin/deletion-requests':{requests:[]}
   };
   return Object.hasOwn(data,path)?route.fulfill({json:data[path]}):route.fulfill({status:503,json:{error:'Unavailable in isolated UI fixture'}});
  });
  await page.goto('/#/admin/system');
- const chooseSettings=async key=>{
-  const toggle=page.locator('.studio-mobile-nav-toggle');
-  if(await toggle.isVisible()&&await toggle.getAttribute('aria-expanded')!=='true')await toggle.click();
-  const family=page.locator('.studio-settings-family');
-  if(!await family.getAttribute('open')&&await family.getAttribute('open')!== '')await family.locator('summary').click();
-  await page.locator('[data-settings-tab='+key+']').click();
- };
  const shell=page.locator('.studio-settings-shell'),form=shell.locator('#studioGeneralForm');
  await expect(shell).toBeVisible();
- await expect(page.locator('.studio-settings-family [data-settings-tab]')).toHaveCount(6);
- await expect(page.locator('.studio-settings-family [data-settings-tab] svg')).toHaveCount(6);
+ await expect(shell.getByRole('heading',{name:'Profile',exact:true})).toBeVisible();
+ await expect(shell.getByRole('heading',{name:'Account security',exact:true})).toBeVisible();
+ await expect(shell.getByRole('heading',{name:'School status',exact:true})).toBeVisible();
+ await expect(page.locator('[data-settings-tab]')).toHaveCount(0);
+ await expect(shell.locator('[data-owner-payments]')).toContainText('Not enabled');
+ await expect(shell.locator('.admin-mail-health')).toContainText('Failed emails: 2');
+ await expect(shell.locator('.admin-mail-health')).not.toContainText('Gmail');
+ await expect(shell.locator('#retryEmailDelivery')).toBeEnabled();
+ for(const key of ['mfa','privacy','technical'])await expect(shell.locator('[data-owner-settings='+key+'] > .studio-settings-items')).toBeHidden();
  await expect(form).toBeVisible();
  const save=form.locator('[type=submit]');
  await expect(save).toBeDisabled();
@@ -39,24 +42,27 @@ test('Settings follows the reference and saves only supported account preference
  await expect.poll(()=>writes).toBe(1);
  await expect(form.locator('[name=name]')).toHaveValue('Updated owner');
  await expect(save).toBeDisabled();
- await expect(page.locator('.studio-owner strong')).toHaveText('Updated owner');
- await form.locator('[name=name]').fill('Discard me');
- await chooseSettings('security');
- await expect(page.locator('.ui-confirm-dialog')).toBeVisible();
- await page.locator('.ui-confirm-dialog button[value=cancel]').click();
- await expect(form).toBeVisible();
- await expect(form.locator('[name=name]')).toHaveValue('Discard me');
- await chooseSettings('security');
- await page.locator('.ui-confirm-dialog button[value=confirm]').click();
- await expect(shell.locator('[data-settings-panel=security]')).toBeVisible();
- await chooseSettings('general');
- await expect(form.locator('[name=name]')).toHaveValue('Updated owner');
+ await expect(page.locator('.studio-account-identity strong')).toHaveText('Updated owner');
+ await form.locator('[name=name]').fill('Still editing');
+ const mfa=shell.locator('[data-owner-settings=mfa]');
+ await mfa.locator('summary').focus();
+ await page.keyboard.press('Enter');
+ await expect(mfa.locator('#adminMfaSetup')).toBeVisible();
+ await expect(form.locator('[name=name]')).toHaveValue('Still editing');
+ await expect(page).toHaveURL(/#\/admin\/system$/);
+ await mfa.locator('summary').click();
+ await shell.locator('[data-owner-settings=privacy] summary').click();
+ await expect(shell.locator('[data-owner-settings=privacy] .description').last()).toContainText('No account closure requests');
+ await shell.locator('[data-owner-settings=privacy] summary').click();
+ await shell.locator('[data-owner-security]').click();
+ await expect(shell.locator('#ownerSecurityDialog')).toBeVisible();
+ await expect(shell.locator('#passwordForm')).toBeVisible();
+ await expect(shell.locator('#revokeSessionsForm')).toBeVisible();
+ await page.keyboard.press('Escape');
+ await expect(shell.locator('#ownerSecurityDialog')).toBeHidden();
+ await expect(shell.locator('[data-owner-security]')).toBeFocused();
+ await form.locator('[name=name]').fill('Updated owner');
  expect(writes).toBe(1);
- await chooseSettings('payments');
- await expect(shell.locator('[data-settings-panel=payments]')).toContainText('USD');
- await expect(shell.locator('[data-settings-panel=payments]')).not.toContainText('UAH');
- await expect(shell.locator('[data-settings-panel=general]')).toBeHidden();
- await chooseSettings('general');
  for(const width of [320,375,390,430,768,1024,1440]){
   await page.setViewportSize({width,height:900});
   const dimensions=await shell.evaluate(el=>({width:el.clientWidth,scroll:el.scrollWidth}));

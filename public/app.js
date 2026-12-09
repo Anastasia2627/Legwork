@@ -1131,7 +1131,7 @@ function refreshStudentLibrary(focusFilter){
 let accountRenderSequence=0;
 async function account(){
  if(!state.user)return authPage(false);
- if(state.user.role==='admin'){const group=state.tab==='profile'?'system':'overview';if(group==='system')state.settingsTab='general';history.replaceState(history.state,'','/#/admin/'+group);return openAdminWorkspace(group)}
+ if(state.user.role==='admin'){const group=state.tab==='profile'?'system':'overview';history.replaceState(history.state,'','/#/admin/'+group);return openAdminWorkspace(group)}
  const renderSequence=++accountRenderSequence,expectedHash=location.hash,expectedUser=state.user,tab=state.tab;
  const current=()=>renderSequence===accountRenderSequence&&location.hash===expectedHash&&state.user===expectedUser&&state.tab===tab;
  const nav=['overview','lessons','homework','reviews','achievements','orders','profile',...(state.user.role==='admin'?['admin']:[]),...(state.features?.staff&&(state.user.staff||state.user.staff_mfa)?['staff']:[])];
@@ -1286,8 +1286,6 @@ const studioSpaces=()=>[
 const studioSpaceFor=key=>studioSpaces().find(([, ,views])=>views.includes(key));
 const studioRoute=hash=>{const m=/^#\/admin(?:\/([a-z]+))?$/.exec(hash.split('?')[0]);const key=m&&(m[1]||'overview');return (key==='classes'?'school':key==='feedback'?'homework':key==='catalog'||key==='content'?'school':key==='education'?'students':key==='sales'?'business':key==='settings'?'system':studioGroupKeys.includes(key)?key:key==='loyalty'||key==='referrals'||key==='campaigns'?'overview':null)};
 const studioIcon=key=>studioGlyph(key);
-const settingsCategories=()=>[['general',t('Account','Cuenta'),'user-round'],['services',state.lang==='uk'?'Оплата й пошта':t('Payments & email','Pagos y correo'),'credit-card'],['security',t('Security','Seguridad'),'shield-check'],['privacy',t('Privacy','Privacidad'),'lock-keyhole']];
-const settingsCategoryFor=key=>({payments:'services',email:'services',maintenance:'security'})[key]||key;
 async function openAdminWorkspace(group='overview'){
  if(!state.user){loginDestination={hash:'#/admin/'+group};authPage(false);return}
  if(state.user.role!=='admin'){state.tab='overview';layout(section(t('Access denied','Acceso denegado'),'<p>'+t('Only the school administrator can open this workspace.','Solo la administración puede acceder a este espacio.')+'</p><a class="btn btn-outline" href="#/account">'+t('My account','Mi cuenta')+'</a>'));return}
@@ -1333,7 +1331,7 @@ function mountStudioAttention(root,user){
  list.addEventListener('click',e=>{
   const button=e.target.closest('[data-attention-code]');if(!button)return;const code=button.dataset.attentionCode,entry=labels[code];if(!entry)return;
   root._activateStudio(entry[1]);
-  const target=root.querySelector(entry[2]);const settingsPanel=target?.closest('[data-settings-panel]');if(settingsPanel)root._selectSettingsTab?.(settingsPanel.dataset.settingsPanel);if(target){for(let d=target.closest('details');d;d=d.parentElement?.closest('details'))d.open=true}
+  const target=root.querySelector(entry[2]);if(target){for(let d=target.closest('details');d;d=d.parentElement?.closest('details'))d.open=true}
   if(target&&['payment_review','orders_pending'].includes(code)){target.querySelector('[data-status="'+(code==='payment_review'?'review_required':'pending')+'"]')?.click()}
   if(!target){notice(t('This tool is still loading.','Esta herramienta aún se está cargando.'));return}
   if(code==='homework_pending'||code==='homework_reviewed'){
@@ -1623,7 +1621,7 @@ function organizeAdminStudio(root,defaultGroup='overview'){
  const dismiss=()=>{setStudioMenu(false,{restoreFocus:true});if(history.state?.studioDrawer)history.back()};
  navToggle.onclick=()=>root.hasAttribute('data-mobile-nav-open')?dismiss():setStudioMenu(true,{historyEntry:true});
  closeNav.onclick=backdrop.onclick=dismiss;
- top.querySelector('[data-studio-profile-settings]').onclick=()=>{root._activateStudio?.('system',{focus:true,scroll:true});if(root.dataset.activeGroup==='system')root._selectSettingsTab?.('general');top.querySelector('.studio-profile-menu').open=false};
+ top.querySelector('[data-studio-profile-settings]').onclick=()=>{root._activateStudio?.('system',{focus:true,scroll:true});top.querySelector('.studio-profile-menu').open=false};
  const accountMenu=top.querySelector('.studio-profile-menu');
  if(!accountMenu.dataset.bound){accountMenu.dataset.bound='true';const summary=accountMenu.querySelector('summary');accountMenu.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&accountMenu.open){ev.preventDefault();ev.stopPropagation();accountMenu.open=false;summary.focus()}});accountMenu.addEventListener('focusout',ev=>{if(ev.relatedTarget&&!accountMenu.contains(ev.relatedTarget))accountMenu.open=false});accountMenu.addEventListener('click',ev=>{if(ev.target.closest('a'))accountMenu.open=false});root.addEventListener('click',ev=>{if(!accountMenu.contains(ev.target))accountMenu.open=false});if(!window._studioAccountOutside){window._studioAccountOutside=true;document.addEventListener('pointerdown',ev=>{const menu=document.querySelector('.studio-profile-menu[open]');if(menu&&!menu.contains(ev.target))menu.open=false})}}
  root._syncStudioDrawer=()=>setStudioMenu(Boolean(history.state?.studioDrawer&&mobileNav.matches));
@@ -1641,7 +1639,14 @@ function organizeAdminStudio(root,defaultGroup='overview'){
    if(currentSection&&dirtyAdminEditors(currentSection).length&&!askConfirmation(t('Leave unsaved content edits?','¿Salir sin guardar los cambios?')))return;
   }
   if(key!=='courses'&&!root._closeCourseWorkspace?.()&&root._closeCourseWorkspace)return;
-  if(key!=='system'&&root.dataset.activeGroup==='system'){const general=root.querySelector('#studioGeneralForm');if(general?.getAttribute('aria-busy')==='true'||(general&&editorDirty(general)&&!askConfirmation(t('Leave without saving settings?','¿Salir sin guardar la configuración?'))))return;}
+  if(key!=='system'&&previous==='system'){
+   const form=root.querySelector('#studioGeneralForm');
+   if(form?.getAttribute('aria-busy')==='true')return;
+   if(form&&editorDirty(form)){
+    if(!askConfirmation(t('Leave without saving settings?','¿Salir sin guardar la configuración?')))return;
+    form.elements.name.value=state.user.name;form.elements.language.value=state.lang;markEditorSaved(form);form.dispatchEvent(new Event('input'));
+   }
+  }
   if(key!=='website'&&root.dataset.activeGroup==='website'&&dirtyAdminEditors(root).some(el=>el.closest('#studio-website'))&&!askConfirmation(t('Leave unsaved website content?','¿Salir sin guardar el contenido?')))return;
   if(key!=='homework'&&root.querySelector('#studioHomeworkHeading')?._hasUnsavedHomework?.()&&!askConfirmation(t('Leave unsaved homework feedback?','¿Salir sin guardar los comentarios?')))return;
   if(key!=='mentorship'&&root.querySelector('#adminMentorshipQueue')?._hasUnsavedMentorship?.()&&!askConfirmation(t('Leave unsaved feedback?','¿Salir sin guardar los comentarios?')))return;
@@ -1654,7 +1659,6 @@ function organizeAdminStudio(root,defaultGroup='overview'){
    const selected=control.dataset.studioTab===studioSpaceFor(key)?.[0];control.setAttribute('aria-pressed',String(selected));if(selected)control.setAttribute('aria-current','page');else control.removeAttribute('aria-current');
   }
   top.querySelector('.studio-current-section').textContent=studioSpaceFor(key)?.[1]||groups.find(([id])=>id===key)[1];
-  if(key==='system')root._selectSettingsTab?.(state.settingsTab||'general');else for(const b of nav.querySelectorAll('[data-settings-tab]')){b.removeAttribute('aria-current');b.setAttribute('aria-pressed','false')}
   if(route&&location.hash!=='#/admin/'+key){if(history.state?.studioDrawer){const {studioDrawer,...rest}=history.state;history.replaceState(rest,'','/#/admin/'+key)}else history.pushState(history.state,'','/#/admin/'+key)}
   const destination=sections.get(key);
   if(mobileNav.matches&&scroll){if(history.state?.studioDrawer)dismiss();else setStudioMenu(false)}
@@ -1696,20 +1700,27 @@ function organizeAdminStudio(root,defaultGroup='overview'){
  }
  mountCourseWorkspace(root);
  mountWebsiteTabs(root);
- mountSettingsTabs(root);
+ mountOwnerSettings(root);
  focusStudioTarget(root);
 }
-function mountSettingsTabs(root){
+function mountOwnerSettings(root){
+ const loc=(en,es,uk)=>state.lang==="uk"?uk:t(en,es);
  const section=root.querySelector('#studio-system');if(!section)return;
- const categories=settingsCategories();
  let shell=section.querySelector(':scope > .studio-settings-shell');
  const user=state.user;
  if(!shell){
   shell=document.createElement('div');shell.className='studio-settings-shell';
-  shell.innerHTML='<nav class="studio-space-tabs studio-settings-tabs" aria-label="'+esc(t('Settings','Configuración'))+'">'+categories.map(([key,label,glyph])=>'<button type="button" data-settings-tab="'+key+'" aria-controls="settings-panel-'+key+'">'+icon(glyph,16)+esc(label)+'</button>').join('')+'</nav><div class="studio-settings-content">'+categories.map(([key,label])=>'<section id="settings-panel-'+key+'" data-settings-panel="'+key+'" aria-labelledby="settings-title-'+key+'" hidden><h3 id="settings-title-'+key+'">'+esc(label)+'</h3><div class="studio-settings-items"></div></section>').join('')+'</div>';section.append(shell);
-  const general=shell.querySelector('[data-settings-panel="general"] .studio-settings-items');
+  const headline=(id,en,es,uk)=>'<h4 id="'+id+'">'+esc(loc(en,es,uk))+'</h4>';
+  const disclosure=(key,en,es,uk)=>'<details class="studio-owner-settings-disclosure" data-owner-settings="'+key+'"><summary>'+esc(loc(en,es,uk))+'</summary><div class="studio-settings-items"></div></details>';
+  shell.innerHTML=
+   '<section class="studio-owner-settings-block" aria-labelledby="owner-settings-profile">'+headline('owner-settings-profile','Profile','Perfil','Профіль')+'<div data-owner-settings="profile"></div></section>'+
+   '<section class="studio-owner-settings-block" aria-labelledby="owner-settings-security">'+headline('owner-settings-security','Account security','Seguridad de la cuenta','Безпека акаунта')+'<div data-owner-settings="password"></div>'+disclosure('mfa','Two-factor authentication','Autenticación en dos pasos','Двофакторна автентифікація')+'</section>'+
+   '<section class="studio-owner-settings-block" aria-labelledby="owner-settings-school">'+headline('owner-settings-school','School status','Estado de la escuela','Стан школи')+'<div class="studio-settings-items" data-owner-settings="services"></div></section>'+
+   '<div class="studio-owner-settings-more">'+disclosure('privacy','Account closure requests','Solicitudes de cierre de cuenta','Запити на закриття акаунтів')+disclosure('technical','Technical tools','Herramientas técnicas','Технічні інструменти')+'</div>';
+  section.append(shell);
+  const general=shell.querySelector('[data-owner-settings="profile"]');
   const opt=(code,label)=>'<option value="'+code+'" '+(state.lang===code?'selected':'')+'>'+label+'</option>';
-  general.innerHTML='<form id="studioGeneralForm" class="studio-settings-card studio-general-form"><h4>'+t('Account preferences','Preferencias de cuenta')+'</h4><div class="studio-settings-fields"><label>'+t('Owner name','Nombre de la propietaria')+'<input class="field" name="name" maxlength="80" required value="'+esc(user?.name||'')+'" autocomplete="name"></label></div><div class="studio-settings-divider"></div><label>'+t('Interface language','Idioma de interfaz')+'<select class="field" name="language">'+opt('en','English')+opt('es','Español')+opt('uk','Українська')+'</select></label><p class="studio-setting-help">'+t('Language preference applies to this browser.','La preferencia de idioma se aplica a este navegador.')+'</p><p data-general-error class="studio-setting-error" role="alert" hidden></p><footer class="studio-settings-footer"><button type="submit" class="btn btn-red" disabled>'+t('Save changes','Guardar cambios')+'</button></footer></form>';
+  general.innerHTML='<form id="studioGeneralForm" class="studio-general-form"><div class="studio-settings-fields"><label>'+t('Owner name','Nombre de la propietaria')+'<input class="field" name="name" maxlength="80" required value="'+esc(user?.name||'')+'" autocomplete="name"></label><label>'+t('Interface language','Idioma de interfaz')+'<select class="field" name="language">'+opt('en','English')+opt('es','Español')+opt('uk','Українська')+'</select></label></div><p data-general-error class="studio-setting-error" role="alert" hidden></p><footer class="studio-settings-footer"><button type="submit" class="btn btn-red" disabled>'+t('Save changes','Guardar cambios')+'</button></footer></form>';
   const form=general.querySelector('form'),submit=form.querySelector('[type="submit"]'),error=form.querySelector('[data-general-error]');
   let busy=false;const sync=()=>{submit.disabled=busy||!editorDirty(form)||!form.elements.name.value.trim();};
   markEditorSaved(form);form.addEventListener('input',sync);form.addEventListener('change',sync);
@@ -1725,45 +1736,30 @@ function mountSettingsTabs(root){
    }catch(err){if(form.isConnected&&state.user===user){error.textContent=translateText(err.message,state.lang);error.hidden=false}}
    finally{busy=false;form.removeAttribute('aria-busy');for(const field of [form.elements.name,form.elements.language])field.disabled=false;sync()}
   });sync();
-  const security=shell.querySelector('[data-settings-panel="security"] .studio-settings-items');
-  security.innerHTML='<section class="studio-settings-card"><h4>'+t('Account security','Seguridad de la cuenta')+'</h4><div class="studio-setting-row"><span>'+t('Password and active sessions','Contraseña y sesiones activas')+'</span><button type="button" data-owner-security class="btn btn-outline btn-small">'+t('Manage account','Gestionar cuenta')+'</button></div></section><dialog id="ownerSecurityDialog" class="studio-student-modal" aria-label="'+esc(t('Account security','Seguridad de la cuenta'))+'"><div class="student-profile-modal-content"><header><h3>'+t('Account security','Seguridad de la cuenta')+'</h3><button type="button" data-owner-security-close class="studio-icon-button" aria-label="'+esc(t('Close','Cerrar'))+'">'+icon('x',20)+'</button></header><form id="passwordForm" class="form"><label>'+t('Current password','Contraseña actual')+'<input class="field" type="password" name="current_password" autocomplete="current-password" required maxlength="128"></label><label>'+t('New password (12+ characters)','Nueva contraseña (12+ caracteres)')+'<input class="field" type="password" name="new_password" autocomplete="new-password" required minlength="12" maxlength="128"></label><label>'+t('Confirm new password','Confirmar contraseña nueva')+'<input class="field" type="password" name="confirm_password" autocomplete="new-password" required minlength="12" maxlength="128"></label><button class="btn btn-red" type="submit">'+t('Change password','Cambiar contraseña')+'</button></form><form id="revokeSessionsForm" class="form"><label>'+t('Current password','Contraseña actual')+'<input class="field" type="password" name="password" autocomplete="current-password" required maxlength="128"></label><button type="submit" class="btn btn-outline">'+t('Sign out other devices','Cerrar sesión en otros dispositivos')+'</button></form></div></dialog>';
+  const security=shell.querySelector('[data-owner-settings="password"]');
+  security.innerHTML='<div class="studio-setting-row"><span>'+esc(loc('Password and devices','Contraseña y dispositivos','Пароль і пристрої'))+'</span><button type="button" data-no-action-icon data-owner-security class="btn btn-outline btn-small">'+esc(loc('Manage','Gestionar','Керувати'))+'</button></div><dialog id="ownerSecurityDialog" class="studio-student-modal" aria-label="'+esc(t('Account security','Seguridad de la cuenta'))+'"><div class="student-profile-modal-content"><header><h3>'+t('Account security','Seguridad de la cuenta')+'</h3><button type="button" data-owner-security-close class="studio-icon-button" aria-label="'+esc(t('Close','Cerrar'))+'">'+icon('x',20)+'</button></header><form id="passwordForm" class="form"><label>'+t('Current password','Contraseña actual')+'<input class="field" type="password" name="current_password" autocomplete="current-password" required maxlength="128"></label><label>'+t('New password (12+ characters)','Nueva contraseña (12+ caracteres)')+'<input class="field" type="password" name="new_password" autocomplete="new-password" required minlength="12" maxlength="128"></label><label>'+t('Confirm new password','Confirmar contraseña nueva')+'<input class="field" type="password" name="confirm_password" autocomplete="new-password" required minlength="12" maxlength="128"></label><button class="btn btn-red" type="submit">'+t('Change password','Cambiar contraseña')+'</button></form><form id="revokeSessionsForm" class="form"><label>'+t('Current password','Contraseña actual')+'<input class="field" type="password" name="password" autocomplete="current-password" required maxlength="128"></label><button type="submit" class="btn btn-outline">'+t('Sign out other devices','Cerrar sesión en otros dispositivos')+'</button></form></div></dialog>';
   const ownerDialog=security.querySelector('#ownerSecurityDialog');security.querySelector('[data-owner-security]').onclick=()=>ownerDialog.showModal();security.querySelector('[data-owner-security-close]').onclick=()=>ownerDialog.close();ownerDialog.addEventListener('close',()=>ownerDialog.querySelectorAll('form').forEach(form=>form.reset()));
  }
  for(const node of [...section.children]){
   if(node===shell||node.classList.contains('admin-studio-group-title')||node.classList.contains('studio-empty'))continue;
-  const originalKey=node.dataset.settingsCategory||'maintenance',key=settingsCategoryFor(originalKey),items=shell.querySelector('[data-settings-panel="'+key+'"] .studio-settings-items');if(!items)continue;
-  if(originalKey==='maintenance'){let maintenance=items.querySelector(':scope > details[data-technical-maintenance]');if(!maintenance){maintenance=document.createElement('details');maintenance.dataset.technicalMaintenance='true';maintenance.className='studio-settings-advanced';maintenance.innerHTML='<summary>'+icon('database',16)+esc(state.lang==='uk'?'Резервні копії та обслуговування':t('Backups & technical maintenance','Copias y mantenimiento técnico'))+'</summary><div class="studio-settings-items"></div>';items.append(maintenance)}maintenance.lastElementChild.append(node);continue;}
-  if(node.dataset.settingsAdvanced){let advanced=items.querySelector(':scope > details.studio-settings-advanced:not([data-technical-maintenance])');if(!advanced){advanced=document.createElement('details');advanced.className='studio-settings-advanced';advanced.innerHTML='<summary>'+icon('shield-check',16)+esc(t('Security activity & video protection','Actividad de seguridad y protección de vídeo'))+'</summary><div class="studio-settings-items"></div>';items.append(advanced)}advanced.lastElementChild.append(node);continue;}
-  // Old tools sometimes emit a heading, paragraph and list as siblings. Keep them on one surface.
-  if(node.tagName==='H3'){
-   const card=document.createElement('section');card.className='studio-settings-card';card.dataset.settingsLegacy=key;items.append(card);card.append(node);
-  }else if(node.tagName==='SECTION'){items.append(node)}
-  else{const previous=items.lastElementChild;if(previous?.dataset.settingsLegacy===key)previous.append(node);else{const card=document.createElement('section');card.className='studio-settings-card';card.dataset.settingsLegacy=key;card.append(node);items.append(card)}}
+  const key=node.dataset.settingsCategory||'technical';
+  const dest=shell.querySelector('[data-owner-settings="'+key+'"]');
+  const items=dest?.matches('details')?dest.lastElementChild:dest;
+  if(!items)continue;
+  if(key==='privacy'&&node.tagName!=='SECTION'){
+   let wrapper=items.querySelector('.studio-owner-privacy');
+   if(!wrapper){wrapper=document.createElement('div');wrapper.className='studio-owner-privacy';items.append(wrapper)}
+   wrapper.append(node);
+  }else items.append(node);
  }
- const select=(key,{scroll=false}={})=>{
-  key=settingsCategoryFor(key);if(!categories.some(([id])=>id===key))key='general';state.settingsTab=key;
-  const active=root.dataset.activeGroup==='system';
-  for(const b of root.querySelectorAll('[data-settings-tab]')){const selected=active&&b.dataset.settingsTab===key;b.setAttribute('aria-pressed',String(selected));if(selected)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}
-  for(const panel of shell.querySelectorAll('[data-settings-panel]'))panel.hidden=panel.dataset.settingsPanel!==key;
-  if(active){root.querySelector('.studio-current-section').textContent=categories.find(([id])=>id===key)[1];}
-  if(scroll)section.scrollIntoView({block:'start',behavior:'auto'});
- };
- root._selectSettingsTab=select;root._changeSettingsTab=async key=>{
-  key=settingsCategoryFor(key);if(key===state.settingsTab&&root.dataset.activeGroup==='system')return;
-  const form=shell.querySelector('#studioGeneralForm');if(form?.getAttribute('aria-busy')==='true')return;
-  if(state.settingsTab==='general'&&editorDirty(form)){
-   if(!await confirmAction(t('Leave without saving settings?','¿Salir sin guardar la configuración?')))return;
-   form.reset();const name=form.elements.name,lang=form.elements.language;name.value=state.user.name;lang.value=state.lang;markEditorSaved(form);form.dispatchEvent(new Event('input'));
-  }
-  if(root.dataset.activeGroup!=='system')root._activateStudio('system',{route:true});if(root.dataset.activeGroup==='system')select(key,{scroll:true});
- };for(const b of shell.querySelectorAll('[data-settings-tab]'))b.onclick=()=>root._changeSettingsTab(b.dataset.settingsTab);select(state.settingsTab||'general');
  mountEditorWarnings(root);
 }
 async function adminPaymentSettingsPanel(){
+ const loc=(en,es,uk)=>state.lang==="uk"?uk:t(en,es);
  const root=$('#adminMount'),user=state.user;const [config]=await Promise.allSettled([api('/payments/config')]);if(root!==$('#adminMount')||user!==state.user||!root)return;
  const p=config.status==='fulfilled'?config.value:null;
- const rows=[[t('Payment provider','Proveedor de pagos'),'WayForPay'],[t('Online checkout','Pago en línea'),p?(p.enabled?t('Enabled','Activado'):t('Not enabled','No activado')):t('Unable to check','No se pudo verificar')]];
- root.insertAdjacentHTML('beforeend','<section class="studio-settings-card"><h4>'+t('Online payments','Pagos en línea')+'</h4>'+rows.map(([label,value])=>'<div class="studio-setting-row"><span>'+esc(label)+'</span><strong>'+esc(value)+'</strong></div>').join('')+ (p&&!p.enabled?'<p class="studio-setting-help">'+t('Online payments are not available yet.','Los pagos en línea aún no están disponibles.')+'</p>':'')+'</section>');
+ const value=p?(p.enabled?loc('Enabled','Activado','Увімкнено'):loc('Not enabled','No activado','Не увімкнено')):loc('Could not check','No se pudo verificar','Не вдалося перевірити');
+ root.insertAdjacentHTML('beforeend','<div class="studio-setting-row" data-owner-payments><span>'+esc(loc('Online payments','Pagos en línea','Онлайн-оплата'))+'</span><strong>'+esc(value)+'</strong></div>');
 }
 function mountWebsiteTabs(root){
  const section=root.querySelector('#studio-website');if(!section)return;
@@ -1821,7 +1817,7 @@ function mountStudioOverview(overview,root,user){
  const work=document.createElement('div');work.className='studio-overview-work studio-approved-overview';work.innerHTML='<div data-overview-attention></div><div data-overview-revenue></div><div data-overview-orders></div><div data-overview-products></div>';overview.append(work);
 }
 async function adminPanel(){const mount=$('#adminMount'),user=state.user;if(!mount||!user)return false;const prior=mount._adminRender||Promise.resolve();const run=prior.catch(()=>{}).then(()=>mount===$('#adminMount')&&state.user===user&&state.tab==='admin'?renderAdminPanel(mount,user):false);mount._adminRender=run;try{return await run}finally{if(mount._adminRender===run)delete mount._adminRender}}
-async function renderAdminPanel(mount,user){try{const a=await api('/admin/overview');if(!mount||mount!==$('#adminMount')||state.user!==user||state.tab!=='admin')return false;if(!confirmEditorLeave(mount)){let banner=mount.querySelector('#studioRefreshDeferred');if(!banner){banner=document.createElement('p');banner.id='studioRefreshDeferred';banner.className='notice';banner.setAttribute('role','status');mount.querySelector('.studio-topbar')?.after(banner)}banner.textContent=t('Refresh postponed to keep your edits. Some saved data may be out of date; save your edits and reopen the workspace to refresh.','Actualización aplazada para conservar tus cambios. Algunos datos pueden estar desactualizados; guarda tus cambios y vuelve a abrir el área.');return false}state.admin=a;releaseAdminLessonPreviews();delete mount._openCourseWorkspace;delete mount._closeCourseWorkspace;delete mount._courseWorkspaceContext;delete mount._selectWebsiteTab;delete mount._selectSettingsTab;delete mount._changeSettingsTab;mount.innerHTML=studioOverviewMarkup(a,user)+'<h3>Add a course</h3><form id="courseForm" class="form"><label>Course title<input class="field" name="title" placeholder="Course title" required></label><label>URL slug<input class="field" name="slug" placeholder="course-url-slug" required minlength="2" maxlength="80" pattern="[a-z0-9-]+"></label><label>Description<textarea class="field" name="description" placeholder="What students will learn"></textarea></label><label>Self-study price · USD cents<input class="field" type="number" min="0" max="100000000" step="1" name="price" value="16000" required></label><label>Guru package price · USD cents<input class="field" type="number" min="0" max="100000000" step="1" name="guru_price" value="36000" required></label><p class="description">'+t('New courses are saved privately as drafts. Publish after adding the description, prices, lesson videos and covers.','Los cursos nuevos se guardan como borradores privados. Publícalos después de añadir descripción, precios, vídeos y portadas.')+'</p><button class="btn btn-dark">'+t('CREATE DRAFT COURSE','CREAR BORRADOR')+'</button></form><h3>Add a lesson</h3><form id="lessonForm" class="form" data-lesson-preview="1"><select name="course_id">'+a.courses.map(c=>'<option value="'+c.id+'">'+esc(c.title)+'</option>').join('')+'</select><input class="field" name="title" placeholder="Lesson title" required><input class="field" name="category" placeholder="Category" value="Legwork"><input class="field" name="level" placeholder="Level" value="Beginner"><label>Lesson duration · minutes<input class="field" name="duration" type="number" min="1" max="600" step="1" value="12" required></label><input class="field" name="video_url" type="url" placeholder="Private YouTube lesson video URL"><input class="field" name="cover_url" type="text" placeholder="Public cover URL (https:// or /media/...)"><label>Or upload cover (JPEG / PNG / WebP, max 6 MB)<input class="field" type="file" name="upload_image" accept="image/jpeg,image/png,image/webp"></label><label>Lesson price · USD cents<input class="field" name="price" type="number" min="0" max="100000000" step="1" value="1500" required></label><label><input name="free" type="checkbox"> Free lesson (still requires an account)</label>'+lessonPreviewMarkup+'<p class="description">'+t('New lessons are saved as drafts and hidden from students until published.','Las clases nuevas son borradores y no aparecen a los estudiantes hasta publicarlas.')+'</p><button class="btn btn-dark">'+t('CREATE DRAFT LESSON','CREAR BORRADOR')+'</button></form><h3>MENTORSHIP REVIEW QUEUE</h3><div id="adminMentorshipQueue"><p>Loading requests…</p></div>';// A broken auxiliary admin API must not erase course editing or private queues.
+async function renderAdminPanel(mount,user){try{const a=await api('/admin/overview');if(!mount||mount!==$('#adminMount')||state.user!==user||state.tab!=='admin')return false;if(!confirmEditorLeave(mount)){let banner=mount.querySelector('#studioRefreshDeferred');if(!banner){banner=document.createElement('p');banner.id='studioRefreshDeferred';banner.className='notice';banner.setAttribute('role','status');mount.querySelector('.studio-topbar')?.after(banner)}banner.textContent=t('Refresh postponed to keep your edits. Some saved data may be out of date; save your edits and reopen the workspace to refresh.','Actualización aplazada para conservar tus cambios. Algunos datos pueden estar desactualizados; guarda tus cambios y vuelve a abrir el área.');return false}state.admin=a;releaseAdminLessonPreviews();delete mount._openCourseWorkspace;delete mount._closeCourseWorkspace;delete mount._courseWorkspaceContext;delete mount._selectWebsiteTab;mount.innerHTML=studioOverviewMarkup(a,user)+'<h3>Add a course</h3><form id="courseForm" class="form"><label>Course title<input class="field" name="title" placeholder="Course title" required></label><label>URL slug<input class="field" name="slug" placeholder="course-url-slug" required minlength="2" maxlength="80" pattern="[a-z0-9-]+"></label><label>Description<textarea class="field" name="description" placeholder="What students will learn"></textarea></label><label>Self-study price · USD cents<input class="field" type="number" min="0" max="100000000" step="1" name="price" value="16000" required></label><label>Guru package price · USD cents<input class="field" type="number" min="0" max="100000000" step="1" name="guru_price" value="36000" required></label><p class="description">'+t('New courses are saved privately as drafts. Publish after adding the description, prices, lesson videos and covers.','Los cursos nuevos se guardan como borradores privados. Publícalos después de añadir descripción, precios, vídeos y portadas.')+'</p><button class="btn btn-dark">'+t('CREATE DRAFT COURSE','CREAR BORRADOR')+'</button></form><h3>Add a lesson</h3><form id="lessonForm" class="form" data-lesson-preview="1"><select name="course_id">'+a.courses.map(c=>'<option value="'+c.id+'">'+esc(c.title)+'</option>').join('')+'</select><input class="field" name="title" placeholder="Lesson title" required><input class="field" name="category" placeholder="Category" value="Legwork"><input class="field" name="level" placeholder="Level" value="Beginner"><label>Lesson duration · minutes<input class="field" name="duration" type="number" min="1" max="600" step="1" value="12" required></label><input class="field" name="video_url" type="url" placeholder="Private YouTube lesson video URL"><input class="field" name="cover_url" type="text" placeholder="Public cover URL (https:// or /media/...)"><label>Or upload cover (JPEG / PNG / WebP, max 6 MB)<input class="field" type="file" name="upload_image" accept="image/jpeg,image/png,image/webp"></label><label>Lesson price · USD cents<input class="field" name="price" type="number" min="0" max="100000000" step="1" value="1500" required></label><label><input name="free" type="checkbox"> Free lesson (still requires an account)</label>'+lessonPreviewMarkup+'<p class="description">'+t('New lessons are saved as drafts and hidden from students until published.','Las clases nuevas son borradores y no aparecen a los estudiantes hasta publicarlas.')+'</p><button class="btn btn-dark">'+t('CREATE DRAFT LESSON','CREAR BORRADOR')+'</button></form><h3>MENTORSHIP REVIEW QUEUE</h3><div id="adminMentorshipQueue"><p>Loading requests…</p></div>';// A broken auxiliary admin API must not erase course editing or private queues.
  mountCourseCreationDialog(mount);mountLessonCreationDialog(mount);
  organizeAdminStudio(mount);translatePage(mount,state.lang);
  const overview=mount.querySelector('#studio-overview');if(overview)mountStudioOverview(overview,mount,user);
@@ -1877,8 +1873,7 @@ async function renderAdminPanel(mount,user){try{const a=await api('/admin/overvi
   for(const node of [...mount.children])if(!node.matches('.admin-studio-index,.admin-studio-group,.studio-topbar,.studio-initial,.studio-nav-backdrop,#studioRefreshDeferred')){
    if(name==='Course and lesson editors'){if(node.id==='adminCourseEditor')editorGroup='courses';if(node.id==='adminLessonEditor')editorGroup='school';if(node.id==='studioHomeworkHeading')editorGroup='homework';if(node.matches('h3')&&/WAITLIST/i.test(node.textContent))editorGroup='waitlist';node.dataset.studioGroup=editorGroup}
    else node.dataset.studioGroup=panelGroup;
-   if(panelGroup==='system')node.dataset.settingsCategory=({'Privacy':'privacy','Security':'security','Two-factor authentication':'security','Content protection':'security','Payment cases':'payments','Payment configuration':'payments','Mail health':'email','Recovery':'maintenance','Portable backup':'maintenance','Operations':'maintenance','Commercial launch':'maintenance'})[name]||'maintenance';
-   if(panelGroup==='system'&&['Security','Content protection','Portable backup','Operations','Commercial launch'].includes(name))node.dataset.settingsAdvanced='true';
+   if(panelGroup==='system')node.dataset.settingsCategory=({'Privacy':'privacy','Two-factor authentication':'mfa','Payment configuration':'services','Mail health':node.matches('.admin-suppressions')?'technical':'services'})[name]||'technical';
    if(['Material readiness','Catalog history','Lesson content','Private PDFs'].includes(name)){
     const optionalLabels={'Material readiness':t('Content readiness','Preparación del contenido'),'Catalog history':t('Change history','Historial de cambios'),'Lesson content':t('Structured lesson content','Contenido estructurado'),'Private PDFs':t('Lesson PDFs','PDF de clases')};
     const details=document.createElement('details');details.className='studio-catalog-optional';details.dataset.studioGroup=panelGroup;details.innerHTML='<summary>'+esc(optionalLabels[name])+'</summary>';node.replaceWith(details);details.append(node);
@@ -2260,14 +2255,13 @@ function mountLessonMaterials(panel,id){
 }
 
 async function adminMailPanel(){
+ const loc=(en,es,uk)=>state.lang==="uk"?uk:t(en,es);
  const response=await api('/admin/email-outbox'),root=$('#adminMount');if(!root)return;
  const counts=Object.fromEntries((response.stats||[]).map(row=>[row.status,row.n]));
- const method=String(response.provider||'').trim().toLowerCase();
- const names={resend:'Resend',brevo:'Brevo',smtp:'SMTP',gmail:'Gmail',mailjet:'Mailjet',test:t('Test transport','Transporte de prueba')};
- const configured=response.enabled?(names[method]||t('Configured','Configurado')):t('Not configured','Sin configurar');
- const pending=Number(counts.pending||0),failed=Number(counts.failed||0);
- const rows=[[t('Student registration','Registro de alumnas'),response.registration_open?t('Open','Abierto'):t('Closed','Cerrado')],[t('Sending provider','Proveedor de envío'),configured],[t('Failed emails','Correos fallidos'),failed]];
- root.insertAdjacentHTML('beforeend','<section class="admin-mail-health studio-settings-card"><h4>'+t('Email delivery','Envío de correo')+'</h4>'+rows.map(([label,value],i)=>'<div class="studio-setting-row"><span>'+esc(label)+'</span><strong class="'+(i===2&&failed?'studio-setting-error':'')+'">'+esc(value)+'</strong></div>').join('')+'<details class="studio-editor-options studio-mail-details"><summary>'+esc(t('Delivery statistics','Estadísticas de envío'))+'</summary><div class="studio-setting-row"><span>'+esc(t('Processed emails','Correos procesados'))+'</span><strong>'+Number(counts.sent||0)+'</strong></div><div class="studio-setting-row"><span>'+esc(t('Pending emails','Correos pendientes'))+'</span><strong>'+pending+'</strong></div><p class="studio-setting-help">'+t('Processed emails are not proof of inbox delivery.','El procesamiento no confirma la entrega a la bandeja de entrada.')+'</p></details>'+(failed?'<div class="studio-settings-footer"><button class="btn btn-outline btn-small" id="retryEmailDelivery" type="button" '+(response.enabled?'':'disabled')+'>'+t('Retry failed emails','Reintentar correos fallidos')+'</button></div>':'')+'</section>');
+ const failed=Number(counts.failed||0);
+ const mailStatus=response.enabled?(failed?loc('Failed emails: ','Correos fallidos: ','Не надіслано листів: ')+failed:loc('Configured','Configurado','Налаштовано')):loc('Not configured','Sin configurar','Не налаштовано');
+ const rows=[[loc('Student registration','Registro de alumnas','Реєстрація учениць'),response.registration_open?loc('Open','Abierto','Відкрита'):loc('Closed','Cerrado','Закрита')],[loc('Email delivery','Envío de correo','Надсилання листів'),mailStatus]];
+ root.insertAdjacentHTML('beforeend','<div class="admin-mail-health">'+rows.map(([label,value],i)=>'<div class="studio-setting-row"><span>'+esc(label)+'</span><strong class="'+(i===1&&failed?'studio-setting-error':'')+'">'+esc(value)+'</strong></div>').join('')+(failed?'<div class="studio-settings-footer"><button class="btn btn-outline btn-small" id="retryEmailDelivery" type="button" data-no-action-icon '+(response.enabled?'':'disabled')+'>'+esc(loc('Retry failed emails','Reintentar correos fallidos','Повторити надсилання'))+'</button></div>':'')+'</div>');
  if(Number(response.suppressed||0)>0){
   const data=await api('/admin/email-suppressions');
   const rows=(data.suppressed||[]).map(item=>

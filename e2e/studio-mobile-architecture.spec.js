@@ -64,13 +64,11 @@ test('Six primary workspaces retain old deep links and contextual views',async({
  await page.goto('/#/admin/payments');await expect(page.locator('#studio-payments')).toBeVisible();
  await expect(nav.locator('[data-studio-tab="business"]')).toHaveAttribute('aria-current','page');
  await nav.locator('[data-studio-tab="system"]').click();
- await expect(page.locator('#studio-system .studio-settings-tabs')).toBeVisible();
- await expect(page.locator('#studio-system .studio-settings-tabs > button')).toHaveCount(4);
- await page.locator('#studio-system [data-settings-tab="services"]').click();
- await expect(page.locator('#settings-panel-services')).toBeVisible();
- await expect(page.locator('#settings-panel-general')).toBeHidden();
- await page.locator('#studio-system [data-settings-tab="security"]').click();
- await expect(page.locator('#settings-panel-security')).toBeVisible();
+ const settings=page.locator('#studio-system');
+ await expect(settings.locator('.studio-settings-tabs')).toHaveCount(0);
+ await expect(settings.locator('#studioGeneralForm')).toBeVisible();
+ await expect(settings.locator('[data-owner-settings="services"]')).toBeVisible();
+ await expect(settings.locator('[data-owner-settings="mfa"] summary')).toBeVisible();
  await page.setViewportSize({width:390,height:844});await page.locator('.studio-mobile-nav-toggle').click();
  await expect(nav).toBeVisible();await expect(nav.locator(':scope > button[data-studio-tab]')).toHaveCount(6);
  await page.screenshot({path:info.outputPath('studio-six-workspaces-390.png'),animations:'disabled'});
@@ -87,7 +85,7 @@ test('Catalog keeps secondary lesson tools collapsed until needed',async({page})
  await expect(bulk).toHaveCount(1);
  await expect(bulk).not.toHaveAttribute('open','');
  await expect(bulk.locator('#adminLessonBulkForm')).toBeHidden();
- await bulk.locator('summary').click();
+ await bulk.locator(':scope > summary').click();
  await expect(bulk.locator('#adminLessonBulkForm')).toBeVisible();
  await page.goto('/#/admin/courses');
  await expect(page.locator('#studio-courses #adminCourseEditor')).toHaveCount(1);
