@@ -416,3 +416,11 @@ body.is-student-workspace #app{max-width:none;width:100%;padding:0;margin:0}
 .student-library-tools .student-library-search:has(>svg) input.field{padding-left:36px}
 .student-profile-modal-content header [data-profile-close]{display:grid;place-items:center;min-width:40px;min-height:40px;padding:0}
 @media(max-width:760px){.student-continue.is-empty{grid-template-columns:1fr}.student-continue.is-empty .student-continue-actions{grid-column:auto}}
+
+/* Login: keep recovery next to the password without mixing either control into its accessible label. */
+.auth-password-field{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,max-content);gap:6px 10px;align-items:center;min-width:0}
+.auth-password-field .auth-password-label{grid-column:1;grid-row:1}
+.auth-password-field .auth-password-wrap{grid-column:1/-1;grid-row:2}
+.auth-password-recovery{grid-column:2;grid-row:1;justify-self:end;display:inline-flex;align-items:center;min-height:24px;color:var(--form-focus,#37618c);font-size:13px;text-decoration:underline;text-underline-offset:3px}
+.auth-password-recovery:focus-visible{outline:2px solid var(--form-focus,#37618c);outline-offset:3px;border-radius:2px}
+.auth-password-field .auth-password-toggle{min-height:44px}
