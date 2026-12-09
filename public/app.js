@@ -446,13 +446,13 @@ function captureWebsitePreview(page,lang,values){
  const css=[...document.querySelectorAll('link[rel="stylesheet"]')].map(el=>'<link rel="stylesheet" href="'+esc(el.href)+'">').join('');
  return '<!doctype html><html lang="'+esc(lang)+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">'+css+'</head><body><main id="app">'+tree.innerHTML+'</main></body></html>';
 }
-function layout(markup){if(websitePreviewCapture){websitePreviewCapture(markup);return}document.body.classList.toggle('is-admin-workspace',markup.includes('class="admin-workspace"'));document.body.classList.toggle('is-study-workspace',markup.includes('class="study-shell'));document.body.classList.toggle('is-student-workspace',markup.includes('class="cabinet"'));backgroundVideoObserver?.disconnect();for(const video of visibleBackgroundVideos)video.pause();visibleBackgroundVideos.clear();closeQuickPreview();stopHoverPreviews();document.querySelector('.study-content')?._releasePlayback?.();closeShopFilters(false);const offline=state.serviceIssue?'<div class="site-service-notice" role="status">'+t('Some school services are temporarily unavailable. You can still explore the school; account and purchase features may need attention.','Algunos servicios no están disponibles temporalmente. Puedes explorar la escuela; el acceso y las compras pueden verse afectados.')+'</div>':'';app.innerHTML=offline+markup;syncHeader();syncFooterLinks();translatePage(app,state.lang);syncBagButtons();translatePage(document.querySelector('footer'),state.lang);refreshMeta();setupRailControls();setupPublicPreviews();setupPromoRecovery();setupBackgroundVideos()}
+function layout(markup){if(websitePreviewCapture){websitePreviewCapture(markup);return}document.body.classList.toggle('is-admin-workspace',markup.includes('class="admin-workspace"'));document.body.classList.toggle('is-study-workspace',markup.includes('class="study-shell'));document.body.classList.toggle('is-student-workspace',markup.includes('class="cabinet"'));backgroundVideoObserver?.disconnect();for(const video of visibleBackgroundVideos)video.pause();visibleBackgroundVideos.clear();closeQuickPreview();stopHoverPreviews();document.querySelector('.study-content')?._releasePlayback?.();closeShopFilters(false);const offline=state.serviceIssue?'<div class="site-service-notice" role="status">'+t('Some school services are temporarily unavailable. You can still explore the school; account and purchase features may need attention.','Algunos servicios no están disponibles temporalmente. Puedes explorar la escuela; el acceso y las compras pueden verse afectados.')+'</div>':'';app.innerHTML=offline+markup;syncHeader();if(markup.startsWith('<section class="route-skeleton')||markup.includes('data-route-loading'))return;syncFooterLinks();translatePage(app,state.lang);syncBagButtons();translatePage(document.querySelector('footer'),state.lang);refreshMeta();setupRailControls();setupPublicPreviews();setupPromoRecovery();setupBackgroundVideos()}
 function renderPageLoading(route=currentRoute()){
  const tab=new URLSearchParams(location.hash.split('?')[1]||'').get('tab')||state.tab;
  const kind=skeletonKind(route,tab);
  if(app.querySelector('[data-skeleton="'+kind+'"]')&&app.firstElementChild?.matches('.route-skeleton,.study-loading'))return;
  const skeleton=skeletonMarkup(kind,kind==='catalog'?t('Loading classes','Cargando clases'):t('Loading page','Cargando página'));
- if(kind==='study'&&state.user)layout('<div class="study-shell is-single study-loading" data-route-loading>'+headerMarkup('study-header',{leading:headerIcon('#/account?tab=lessons','chevron-left',t('My library','Mi biblioteca')),brand:schoolBrand})+'<article class="study-content">'+skeleton+'</article></div>');
+ if(kind==='study')layout('<div class="study-shell is-single study-loading" data-route-loading>'+headerMarkup('study-header',{leading:headerIcon('#/account?tab=lessons','chevron-left',t('My library','Mi biblioteca')),brand:schoolBrand})+'<article class="study-content">'+skeleton+'</article></div>');
  else layout(skeleton);
 }
 function renderCatalogLoading(){renderPageLoading()}
@@ -2563,7 +2563,7 @@ function captureAdminEditorContext(form){
 }
 async function refreshAdminEditor(context){
  if(await adminPanel()===false)return;
- if(context.workspace){const root=$('#adminMount');root?._activateStudio('courses');root?._openCourseWorkspace?.(context.workspace.id,context.workspace.tab,context.workspace.lessonId);return}
+ if(context.workspace){const root=$('#adminMount');await root?._activateStudio('courses');root?._openCourseWorkspace?.(context.workspace.id,context.workspace.tab,context.workspace.lessonId);return}
  if(context.isLesson){
   const search=$('#adminLessonSearch'),status=$('#adminLessonStatus');
   if(search)search.value=context.search;
