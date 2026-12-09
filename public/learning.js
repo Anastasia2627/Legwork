@@ -26,34 +26,108 @@ const el=(tag,attrs,children)=>{
 
 // Local controls use the official API; the iframe is not a direct interaction surface.
 // YouTube attribution may still be rendered by the provider. This is not DRM.
-function mountLessonControls(host,frame,label){
+function mountLessonControls(host,frame,label,lang){
  const shell=el('div',{className:'lgw-player-shell'});
  const viewport=el('div',{className:'lgw-player-viewport'});
  const bar=el('div',{className:'lgw-player-controls'});
- const button=(name,es)=>el('button',{type:'button',text:label(name,es),'aria-label':label(name,es)});
- const play=button('Play','Reproducir'),mute=button('Mute','Silenciar'),full=button('Fullscreen','Pantalla completa');
- const seek=el('input',{type:'range',min:'0',max:'100',step:'0.1',value:'0','aria-label':label('Seek','Posición de reproducción')});
- const speed=el('select',{'aria-label':label('Playback speed','Velocidad de reproducción')});
+ const local=(en,es,uk)=>lang==='uk'?uk:label(en,es);
+ const describe=(node,text)=>{node.setAttribute('aria-label',text);node.title=text};
+ const paint=(node,name,text)=>{
+  if(node.dataset.playerIcon!==name){node.replaceChildren(iconElement(name,18));node.dataset.playerIcon=name}
+  if(node.getAttribute('aria-label')!==text)describe(node,text);
+ };
+ const button=className=>el('button',{type:'button',className,'data-no-action-icon':''});
+ const play=button('lgw-player-play'),mute=button('lgw-player-mute'),full=button('lgw-player-expand');
+ const seek=el('input',{className:'lgw-player-seek',type:'range',min:'0',max:'100',step:'0.1',value:'0','aria-label':local('Seek','Posición de reproducción','Позиція відео')});
+ const speed=el('select',{className:'lgw-player-speed','data-unstyled-field':'','aria-label':local('Playback speed','Velocidad de reproducción','Швидкість відтворення')});
  for(const rate of [.5,.75,1,1.25,1.5,2]){const o=el('option',{value:String(rate),text:rate+'×'});speed.append(o)}speed.value='1';
  const clock=el('span',{text:'0:00 / 0:00',className:'lgw-player-clock'});
- const volume=el('input',{type:'range',min:'0',max:'100',value:'100','aria-label':label('Volume','Volumen')});
- let player=null,dragging=false;
+ const volume=el('input',{className:'lgw-player-volume',type:'range',min:'0',max:'100',value:'100','aria-label':local('Volume','Volumen','Гучність')});
+ let player=null,dragging=false,disposed=false,inFlight=false,expanded=false;
+ const madeInert=[];
  const stamp=n=>Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0');
- const sync=()=>{if(!player)return;try{const d=player.getDuration()||0,t=player.getCurrentTime()||0;if(!dragging){seek.max=String(d||100);seek.value=String(t)}clock.textContent=stamp(t)+' / '+stamp(d);const playing=player.getPlayerState()===1;play.textContent=label(playing?'Pause':'Play',playing?'Pausa':'Reproducir');play.setAttribute('aria-label',play.textContent);mute.textContent=player.isMuted()?label('Unmute','Activar sonido'):label('Mute','Silenciar');mute.setAttribute('aria-label',mute.textContent)}catch{}};
+ const sync=()=>{if(!player)return;try{
+  const d=player.getDuration()||0,t=player.getCurrentTime()||0;
+  if(!dragging){seek.max=String(d||100);seek.value=String(t);seek.setAttribute('aria-valuetext',stamp(t)+' / '+stamp(d))}
+  clock.textContent=stamp(t)+' / '+stamp(d);
+  const playing=player.getPlayerState()===1,muted=player.isMuted();
+  paint(play,playing?'pause':'play',playing?local('Pause','Pausa','Пауза'):local('Play','Reproducir','Відтворити'));
+  paint(mute,muted?'volume-x':'volume-2',muted?local('Unmute','Activar sonido','Увімкнути звук'):local('Mute','Silenciar','Вимкнути звук'));
+ }catch{}};
  const enable=ready=>{for(const control of [play,mute,seek,speed,volume])control.disabled=!ready};
+ paint(play,'play',local('Play','Reproducir','Відтворити'));paint(mute,'volume-2',local('Mute','Silenciar','Вимкнути звук'));
  enable(false);
  play.onclick=()=>{if(player)player.getPlayerState()===1?player.pauseVideo():player.playVideo()};
  mute.onclick=()=>{if(player){player.isMuted()?player.unMute():player.mute();sync()}};
- seek.oninput=()=>{dragging=true};seek.onchange=()=>{if(player)player.seekTo(Number(seek.value),true);dragging=false};
+ seek.oninput=()=>{dragging=true;seek.setAttribute('aria-valuetext',stamp(Number(seek.value))+' / '+stamp(Number(seek.max)))};
+ seek.onchange=()=>{if(player)player.seekTo(Number(seek.value),true);dragging=false};
  seek.onblur=()=>{dragging=false};
  volume.oninput=()=>{if(player){player.setVolume(Number(volume.value));if(Number(volume.value)>0)player.unMute();sync()}};
  speed.onchange=()=>{if(player)player.setPlaybackRate(Number(speed.value))};
- full.onclick=async()=>{try{if(document.fullscreenElement===shell)await document.exitFullscreen();else if(shell.requestFullscreen)await shell.requestFullscreen()}catch{}};
- full.hidden=!shell.requestFullscreen;
+ const nativeActive=()=>(document.fullscreenElement||document.webkitFullscreenElement)===shell;
+ const exitNative=()=>Promise.resolve((document.exitFullscreen||document.webkitExitFullscreen)?.call(document));
+ const updateFull=()=>{
+  const active=nativeActive()||expanded;
+  paint(full,active?'x':'maximize',active?local('Exit fullscreen','Salir de pantalla completa','Вийти з повноекранного режиму'):local('Fullscreen','Pantalla completa','На весь екран'));
+ };
+ const setExpanded=on=>{
+  expanded=on;
+  shell.classList.toggle('is-expanded',on);
+  document.documentElement.classList.toggle('lgw-player-scroll-lock',on);
+  if(on){
+   shell.setAttribute('role','dialog');shell.setAttribute('aria-modal','true');
+   shell.setAttribute('aria-label',local('Video player','Reproductor','Відеоплеєр'));
+   for(let node=shell;node.parentElement&&node!==document.body;node=node.parentElement){
+    for(const sibling of node.parentElement.children){
+     if(sibling!==node&&sibling instanceof HTMLElement&&!sibling.inert&&!['SCRIPT','STYLE','LINK'].includes(sibling.tagName)){sibling.inert=true;madeInert.push(sibling)}
+    }
+   }
+  }else{
+   for(const sibling of madeInert.splice(0))sibling.inert=false;
+   for(const attr of ['role','aria-modal','aria-label'])shell.removeAttribute(attr);
+  }
+  updateFull();
+  if(!disposed)full.focus({preventScroll:true});
+ };
+ const onKey=e=>{
+  if(!expanded)return;
+  if(e.key==='Escape'){e.preventDefault();setExpanded(false)}
+  if(e.key==='Tab'){
+   const stops=Array.from(bar.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled)')).filter(node=>node.getClientRects().length);
+   const end=e.shiftKey?stops[0]:stops.at(-1);
+   if(e.target===end){e.preventDefault();(e.shiftKey?stops.at(-1):stops[0])?.focus()}
+  }
+ };
+ full.onclick=async()=>{
+  if(inFlight||disposed)return;
+  if(expanded){setExpanded(false);return}
+  inFlight=true;
+  try{
+   if(nativeActive()){await exitNative();return}
+   const request=shell.requestFullscreen||shell.webkitRequestFullscreen;
+   if(request&&(document.fullscreenEnabled??document.webkitFullscreenEnabled)!==false){
+    try{await request.call(shell)}catch{/* Embedded browsers can deny native fullscreen. */}
+   }
+   if(disposed){if(nativeActive())await exitNative();return}
+   if(!nativeActive())setExpanded(true);
+  }catch{}finally{inFlight=false;updateFull()}
+ };
+ updateFull();
+ document.addEventListener('fullscreenchange',updateFull);
+ document.addEventListener('webkitfullscreenchange',updateFull);
+ shell.addEventListener('keydown',onKey);
  frame.tabIndex=-1;
  viewport.append(frame);bar.append(seek,play,mute,volume,clock,speed,full);shell.append(viewport,bar);host.replaceChildren(shell);host.classList.add('lgw-custom-player');
  const interval=setInterval(sync,300);
- return {ready(p){player=p;enable(true);try{const rates=p.getAvailablePlaybackRates();for(const option of speed.options)option.disabled=!rates.includes(Number(option.value));volume.value=String(p.getVolume())}catch{}sync()},destroy(){clearInterval(interval);host.classList.remove('lgw-custom-player');if(document.fullscreenElement===shell)document.exitFullscreen().catch(()=>{})}};
+ return {
+  ready(p){player=p;enable(true);try{const rates=p.getAvailablePlaybackRates();for(const option of speed.options)option.disabled=!rates.includes(Number(option.value));volume.value=String(p.getVolume())}catch{}sync()},
+  destroy(){
+   disposed=true;clearInterval(interval);if(expanded)setExpanded(false);
+   document.removeEventListener('fullscreenchange',updateFull);document.removeEventListener('webkitfullscreenchange',updateFull);
+   if(nativeActive())exitNative().catch(()=>{});
+   host.classList.remove('lgw-custom-player');
+  }
+ };
 }
 
 let studyRenderSequence=0;
@@ -255,7 +329,7 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
    frame.addEventListener('load',loaded,{once:true});
    frame.addEventListener('error',()=>showLoadRetry(label('The player could not load.','No se pudo cargar el reproductor.')),{once:true});
    current=entry;setDeadline(entry,started,result.ttl_ms);
-   entry.controls=mountLessonControls(host,frame,label);host.after(status,connection);
+   entry.controls=mountLessonControls(host,frame,label,lang);host.after(status,connection);
    entry.loadTimer=setTimeout(()=>showLoadRetry(label('The player is taking longer than expected.','El reproductor tarda más de lo esperado.')),15000);
    // A failed or completed video must not leave a playback lease or an abandoned iframe.
    // Local controls are driven by the official IFrame API.
