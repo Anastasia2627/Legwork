@@ -3144,7 +3144,13 @@ document.addEventListener('submit',async e=>{
  finally{pendingSimpleForms.delete(form);form.removeAttribute('aria-busy');if(submit)submit.disabled=false}
 });
 $('#menuBtn').onclick=()=>setMobileMenu(!$('#nav').classList.contains('open'));
-$('#nav').addEventListener('click',e=>{if(e.target.closest('a'))setMobileMenu(false)});
+$('#nav').addEventListener('click',e=>{
+ const link=e.target.closest('a');
+ if(!link)return;
+ const mobileOpen=$('#nav').classList.contains('open');
+ setMobileMenu(false);
+ if(mobileOpen&&!e.defaultPrevented&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey)$('#app').focus({preventScroll:true});
+});
 document.addEventListener('click',e=>{if($('#nav').classList.contains('open')&&!e.target.closest('.header'))setMobileMenu(false);if(!e.target.closest('.header-course-menu')){$('.header-course-menu')?.classList.remove('is-open');$('#courseMenuToggle')?.setAttribute('aria-expanded','false')}});
 $('#cartBtn').onclick=showCart;$('#closeCart').onclick=()=>closeCart();$('#shade').onclick=()=>closeCart();
 document.addEventListener('keydown',e=>{
@@ -3167,7 +3173,21 @@ document.addEventListener('keydown',e=>{
 const mobileFiltersQuery=matchMedia('(max-width:820px)');
 mobileFiltersQuery.addEventListener('change',e=>{if(!e.matches)closeShopFilters(false)});
 const mobileNavQuery=matchMedia('(max-width:1080px)');
-mobileNavQuery.addEventListener('change',e=>{if(!e.matches)setMobileMenu(false)});
+function syncMobileNavOrder(){
+ const nav=$('#nav'),toggle=$('#menuBtn'),actions=toggle.parentElement.querySelector('.actions');
+ if(mobileNavQuery.matches){
+  if(toggle.nextElementSibling!==nav)toggle.after(nav);
+ }else{
+  setMobileMenu(false);
+  if(actions&&nav.nextElementSibling!==actions)actions.before(nav);
+ }
+}
+syncMobileNavOrder();
+mobileNavQuery.addEventListener('change',syncMobileNavOrder);
+document.addEventListener('focusin',e=>{
+ const nav=$('#nav');
+ if(nav.classList.contains('open')&&e.target!==$('#menuBtn')&&!nav.contains(e.target))setMobileMenu(false);
+});
 function selectLanguage(next){
  if(!['en','es','uk'].includes(next)||next===state.lang)return;
  if(!confirmEditorLeave()){const select=$('#studentLanguage');if(select)select.value=state.lang;return}

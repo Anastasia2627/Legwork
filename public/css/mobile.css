@@ -417,6 +417,7 @@ form[aria-busy="true"] button:disabled,button[aria-busy="true"]{cursor:progress}
  .header #menuBtn svg,.header #cartBtn svg,.header #accountLink svg{width:22px;height:22px;flex:none}
  .header #cartCount{position:absolute;top:4px;right:2px;min-width:14px;min-height:14px;border-radius:10px;padding:1px 3px;font:700 10px/12px var(--font-body);color:var(--surface);background:var(--brand-primary);text-align:center}
  .header #accountLabel{position:absolute!important;width:1px!important;height:1px!important;margin:-1px!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap!important}
+ .header #menuBtn[aria-expanded="true"]{background:#edf3fa;color:#294760}
  .header #nav.open{top:100%;padding:8px 16px 16px;box-shadow:0 8px 16px #2021240c}
  .shop-heading{padding:18px var(--mobile-gutter) 10px;background:var(--surface)}
  .shop-heading .shop-title-row h1{font-size:32px;margin:0}
