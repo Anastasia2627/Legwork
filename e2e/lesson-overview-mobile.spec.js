@@ -13,40 +13,52 @@ async function fixture(page,{user=null,owned=false,lessons=[lesson]}={}){
  });
  return calls;
 }
-test('Owned lesson starts on the first mobile screen with a single entry to the classroom',async({page},info)=>{
+test('An owned lesson opens directly and still requires pressing Play',async({page})=>{
  await page.addInitScript(()=>localStorage.setItem('legwork_lang','uk'));
  const calls=await fixture(page,{user:{id:11,role:'student',name:'Fixture'},owned:true});
- await page.setViewportSize({width:320,height:610});await page.goto('/#/lesson/26');
- const section=page.locator('.single-lesson-detail'),heading=section.getByRole('heading',{name:lesson.title}),start=section.getByRole('button',{name:'Почати урок'});
- await expect(heading).toBeInViewport({ratio:1});await expect(start).toBeInViewport({ratio:1});
- await expect(section.locator('.lesson-detail-media')).toHaveCount(0);await expect(section.locator('nav a')).toHaveCount(1);
- await expect(section.locator('.lesson-access-summary')).toContainText('У вашій бібліотеці');
- await expect(section.locator('.price')).toHaveText('$15');await expect(section).not.toContainText('Duration not listed');
- await expect(section.locator('[data-watch]')).toHaveCount(1);await expect(section.locator('[data-unlock-lesson]')).toHaveCount(0);
- await expect(section.locator('iframe,video')).toHaveCount(0);
+ await page.setViewportSize({width:320,height:610});await page.goto('/#/shop');
+ const card=page.locator('.shop-results-grid .lesson-card').filter({hasText:lesson.title});
+ await expect(card.locator('[data-catalog-owned]')).toBeVisible();
+ await expect(card.locator('.lesson-catalog-price')).toHaveText('$15');
  expect(calls.filter(path=>path.startsWith('/api/learning/'))).toEqual([]);
+ await card.locator('h3 a').click();await expect(page).toHaveURL(/#\/study\/26$/);
+ await expect(page.getByRole('button',{name:'Play '+lesson.title})).toBeVisible();
+ await expect(page.locator('#studyVideoHost iframe')).toHaveCount(0);
+ expect(calls.filter(path=>path.endsWith('/playback'))).toEqual([]);
+});
+
+test('Locked lesson opens over the catalog; close and sign-in preserve context',async({page},info)=>{
+ await page.addInitScript(()=>localStorage.setItem('legwork_lang','uk'));
+ const calls=await fixture(page);await page.setViewportSize({width:320,height:610});
+ await page.goto('/#/shop?q=Parterre');
+ const trigger=page.locator('.shop-results-grid .lesson-card h3 a');
+ await trigger.click();
+ const dialog=page.getByRole('dialog',{name:lesson.title});
+ await expect(dialog).toContainText('Урок закритий');
+ await expect(dialog.locator('.lesson-access-single')).toContainText('$15');
+ await expect(dialog.getByRole('button',{name:'Додати урок у кошик'})).toBeInViewport({ratio:1});
+ await expect(dialog.locator('iframe,video')).toHaveCount(0);
+ await expect(page).toHaveURL(/#\/shop\?q=Parterre$/);
  for(const width of [320,390,1440]){
   await page.setViewportSize({width,height:610});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
-  if(width===390)await page.screenshot({path:info.outputPath('lesson-overview-390.png')});
+  if(width===390)await page.screenshot({path:info.outputPath('lesson-access-390.png')});
  }
- await start.click();await expect(page).toHaveURL(/#\/study\/26$/);
- await expect(page.getByRole('button',{name:'Play '+lesson.title})).toBeVisible();
- await expect(page.locator('#studyVideoHost iframe')).toHaveCount(0);
-});
-test('Locked lesson shows the real price, intact plan picker and direct sign-in for existing purchases',async({page})=>{
- await fixture(page);await page.setViewportSize({width:320,height:610});await page.goto('/#/lesson/26');
- const section=page.locator('.single-lesson-detail'),trigger=section.getByRole('button',{name:'Choose access'});
- await expect(trigger).toBeInViewport({ratio:1});await expect(section.locator('.price')).toHaveText('$15');
- await trigger.click();const dialog=page.getByRole('dialog',{name:'Choose your access'});
- await expect(dialog.locator('.lesson-access-single')).toContainText('$15');
  await page.keyboard.press('Escape');await expect(trigger).toBeFocused();
- await section.getByRole('button',{name:'Already purchased? Sign in'}).click();
- await expect(page.locator('#authForm')).toBeVisible();expect(await page.evaluate(()=>sessionStorage.getItem('legwork_login_return'))).toBe('#/study/26');
+ await trigger.click();
+ await dialog.getByRole('link',{name:'Уже купили? Увійдіть'}).click();
+ await expect(page.locator('#authForm')).toBeVisible();
+ expect(await page.evaluate(()=>sessionStorage.getItem('legwork_login_return'))).toBe('#/study/26');
+ expect(calls.filter(path=>path.startsWith('/api/learning/'))).toEqual([]);
 });
-test('A broken cover collapses without hiding the lesson action',async({page})=>{
- await fixture(page,{lessons:[{...lesson,thumbnail_available:true}]});await page.goto('/#/lesson/26');
- await expect(page.locator('.lesson-detail-media')).toHaveClass(/artwork-unavailable/);
- await expect(page.locator('.lesson-detail-media')).toBeHidden();
- await expect(page.getByRole('button',{name:'Choose access'})).toBeVisible();
+
+test('The old lesson link opens the same popup and its button adds exactly one item',async({page})=>{
+ await fixture(page);await page.goto('/#/lesson/26');
+ const dialog=page.getByRole('dialog',{name:lesson.title});
+ await expect(dialog).toBeVisible();
+ await expect(page).toHaveURL(/#\/shop$/);
+ await dialog.getByRole('button',{name:'Add lesson to bag'}).click();
+ await expect(dialog).toHaveCount(0);
+ await expect(page.locator('#cartDrawer .cart-item')).toHaveCount(1);
+ await expect(page.locator('#cartDrawer .cart-item')).toContainText(lesson.title);
 });

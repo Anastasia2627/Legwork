@@ -235,7 +235,12 @@
 .lesson-access-options{display:grid;gap:12px}
 .lesson-access-plan{border:0;background:#f5f6f8;border-radius:8px;padding:14px;display:grid;gap:8px}
 .lesson-access-single{background:#edf3fa}
-.lesson-access-dialog .lesson-access-program-label{margin:6px 0 0;color:var(--text-muted,#666);font-size:13px}
+.lesson-access-dialog .lesson-access-lock{display:flex;align-items:center;gap:6px;margin:0 0 7px}
+.lesson-access-programs{display:grid;gap:8px}
+.lesson-access-programs summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:0 4px;list-style:none;cursor:pointer;font-size:14px}
+.lesson-access-programs summary::-webkit-details-marker{display:none}
+.lesson-access-programs[open] summary .ui-icon{transform:rotate(180deg)}
+.lesson-access-programs .lesson-access-plan+.lesson-access-plan{margin-top:8px}
 .lesson-access-plan>div{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .lesson-access-plan h3{font:700 16px/1.3 var(--font-body,sans-serif);margin:0}
 .lesson-access-plan .btn{width:100%;min-height:44px}

@@ -26,7 +26,7 @@ test('Catalog sorts actual prices, matches multiple words, and shows accurate em
 test('Bundle detail shows its true contents and savings; bag prevents duplicate classes',async({page})=>{
  await setup(page);
  await page.goto('/#/lesson/1');
- await page.locator('.lesson-detail-purchase [data-cart="1"]').click();
+ await page.locator('#lessonAccessDialog [data-cart="1"]').click();
  await page.goto('/#/bundle/10');
  await expect(page.locator('.bundle-detail-lesson')).toHaveCount(2);
  await expect(page.locator('.bundle-detail-price')).toContainText('$4.99');
@@ -52,21 +52,15 @@ test('Unavailable bag items are explicit and can be removed without a purchase r
  await expect(page.locator('.cart-item-price')).toHaveText('$15.99');
 });
 
-test('Approved public clip is visible on the class page without loading paid video',async({page})=>{
- await setup(page);
- const publicUrl='https://media.example.org/approved-teaser.mp4';
- await page.route('**/api/lessons',r=>r.fulfill({json:{lessons:lessons.map(l=>l.id===1?{...l,public_preview_url:publicUrl}:l)}}));
- await page.route('https://media.example.org/**',r=>r.abort());
- await page.emulateMedia({reducedMotion:'reduce'});
- await page.goto('/#/lesson/1');
- const player=page.locator('.lesson-teaser-player video');
- await expect(player).toHaveAttribute('src',publicUrl);
- await expect(player).toHaveAttribute('preload','metadata');
- await expect(page.locator('.lesson-detail-purchase [data-watch="1"]')).toBeVisible();
- await page.goto('/#/lesson/2');
- await expect(page.locator('.lesson-teaser-player')).toHaveCount(0);
- await expect(page.locator('.lesson-detail-media')).toHaveCount(0);
-});
+test('The purchase popup has no video or hidden source link',async({page})=>{
+  await setup(page);
+  const publicUrl='https://media.example.org/approved-teaser.mp4';
+  await page.route('**/api/lessons',r=>r.fulfill({json:{lessons:lessons.map(l=>l.id===1?{...l,public_preview_url:publicUrl}:l)}}));
+  await page.goto('/#/lesson/1');
+  const dialog=page.getByRole('dialog',{name:'Leg Wave Flow'});
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator('video,iframe,a[href^="https:"]')).toHaveCount(0);
+ });
 
 test('Guest course purchase returns to the selected plan after login without creating an order',async({page})=>{
  await setup(page);
@@ -91,7 +85,6 @@ test('Guest free lesson opens entitled classroom after login',async({page})=>{
  await page.route('**/api/learning/1/materials',r=>r.fulfill({json:{materials:[]}}));
  await page.route('**/api/account/activity',r=>r.fulfill({json:{ok:true}}));
  await page.goto('/#/lesson/1');
- await page.locator('[data-watch="1"]').click();
  await page.locator('#authForm [name="email"]').fill('test@example.org');
  await page.locator('#authForm [name="password"]').fill('fixture-password');
  await page.locator('#authForm button[type="submit"]').click();
@@ -109,7 +102,8 @@ test('Changed cart price needs a second confirmation and owned classes can be re
  await page.route('**/api/account/email-status',r=>r.fulfill({json:{verified:true,verification_required:false,delivery_enabled:false}}));
  await page.route('**/api/orders/batch',r=>{orders++;confirmedPrices=r.request().postDataJSON().expected_prices;return r.fulfill({json:{message:'Request saved'}})});
  await page.goto('/#/shop');
- await page.locator('[data-cart="1"]').first().click();
+ await page.locator('.shop-results-grid h3 a[href="#/lesson/1"]').click();
+ await page.locator('#lessonAccessDialog [data-cart="1"]').click();
  await page.locator('#cartBtn').click();
  await expect(page.locator('.cart-item-price')).toHaveText('$15.99');
  price=1999;
@@ -130,7 +124,8 @@ test('Changed cart price needs a second confirmation and owned classes can be re
  await expect(page.locator('.cart-empty')).toBeVisible();
  await page.locator('#closeCart').click();
  await page.goto('/#/shop');
- await page.locator('[data-cart="3"]').first().click();
+ await page.locator('.shop-results-grid h3 a[href="#/lesson/3"]').click();
+ await page.locator('#lessonAccessDialog [data-cart="3"]').click();
  await page.locator('#cartBtn').click();
  await page.locator('#requestCart').click();
  await expect(page.locator('#continueCheckout')).toBeEnabled();
@@ -139,70 +134,49 @@ test('Changed cart price needs a second confirmation and owned classes can be re
  expect(confirmedPrices).toEqual([{kind:'lesson',id:3,amount:1299}]);
 });
 
-test('A free lesson has no purchase requirement and related sections do not repeat warm-ups',async({page})=>{
- await setup(page);
- const warmup=lesson(4,'Warm-up for the test',0,8,'Warm-up');
- await page.route('**/api/lessons',r=>r.fulfill({json:{lessons:lessons.map(l=>l.id===1?{...l,free:1,price:0}:l).concat(warmup)}}));
- await page.route('**/api/bundles',r=>r.fulfill({json:{bundles:[]}}));
- await page.goto('/#/lesson/1');
- const purchase=page.locator('.lesson-detail-purchase');
- await expect(purchase.getByRole('button',{name:/Watch free lesson/})).toBeVisible();
- await expect(purchase).toContainText('No purchase required.');
- await expect(purchase).toContainText('Sign in to watch.');
- await expect(purchase.locator('[data-cart]')).toHaveCount(0);
- await expect(page.locator('.lesson-card h3').filter({hasText:'Warm-up for the test'})).toHaveCount(1);
- await expect(page.locator('.lesson-card h3').filter({hasText:'Floor Leg Wave'})).toHaveCount(1);
- await page.goto('/#/lesson/3');
- await expect(purchase.getByRole('button',{name:/Already purchased\? Sign in/})).toBeVisible();
- await expect(purchase.locator('[data-unlock-lesson="3"]')).toBeVisible();
-});
+test('A free lesson goes straight to sign-in without a purchase gate',async({page})=>{
+  await setup(page);
+  await page.route('**/api/lessons',r=>r.fulfill({json:{lessons:lessons.map(l=>l.id===1?{...l,free:1,price:0}:l)}}));
+  await page.goto('/#/lesson/1');
+  await expect(page).toHaveURL(/#\/study\/1$/);
+  await expect(page.locator('.auth-continuation')).toContainText('No payment required');
+  await expect(page.locator('#lessonAccessDialog')).toHaveCount(0);
+ });
 
-test('Free lesson copy is Spanish and long class names fit at 320 pixels',async({page})=>{
- await page.setViewportSize({width:320,height:780});
- await page.addInitScript(()=>localStorage.setItem('legwork_lang','es'));
- await setup(page);
- const title='MovimientoSinEspacios'.repeat(7);
- await page.route('**/api/lessons',r=>r.fulfill({json:{lessons:lessons.map(l=>l.id===1?{...l,title,free:1,price:0}:l)}}));
- await page.goto('/#/lesson/1');
- await expect(page.locator('.lesson-detail-purchase h1')).toHaveText(title);
- await expect(page.getByRole('button',{name:/Ver clase gratuita/})).toBeVisible();
- await expect(page.locator('.lesson-detail-purchase')).toContainText('Inicia sesión para verla.');
- await expect(page.locator('.lesson-detail-purchase')).toContainText('No necesitas comprarla.');
- await expect(page.locator('.lesson-detail-meta')).toContainText('Principiante');
- await expect(page.locator('.lesson-detail-meta')).toContainText('Barra');
- await expect(page.locator('.lesson-detail-meta')).toContainText('20');
- const width=await page.evaluate(()=>({page:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));
- expect(width.scroll).toBeLessThanOrEqual(width.page+1);
- await expect(page.locator('.lesson-detail-purchase [data-cart]')).toHaveCount(0);
-});
+test('The Spanish purchase popup wraps long lesson names at 320 pixels',async({page})=>{
+  await page.setViewportSize({width:320,height:620});
+  await page.addInitScript(()=>localStorage.setItem('legwork_lang','es'));
+  await setup(page);
+  const title='MovimientoSinEspacios'.repeat(7);
+  await page.route('**/api/lessons',r=>r.fulfill({json:{lessons:lessons.map(l=>l.id===1?{...l,title}:l)}}));
+  await page.goto('/#/lesson/1');
+  const dialog=page.getByRole('dialog',{name:title});
+  await expect(dialog).toContainText('Esta clase está bloqueada');
+  await expect(dialog.getByRole('button',{name:'Añadir clase a la cesta'})).toBeInViewport();
+  expect(await dialog.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
+ });
 
-
-test('Bag labels follow direct and bundled items across pages and preserve focus',async({page})=>{
+test('Closing the bag restores focus and a bundled lesson is not added twice',async({page})=>{
  await setup(page);
  await page.goto('/#/shop');
- const button=page.locator('[data-cart="1"]').first();
- await button.click();
- await expect(button).toHaveText('In bag · View bag');
- await expect(button).toBeFocused();
- await button.click();
+ const trigger=page.locator('.shop-results-grid h3 a[href="#/lesson/1"]');
+ const action=page.locator('#lessonAccessDialog [data-cart="1"]');
+ await trigger.click();await action.click();
  await expect(page.locator('.cart-item')).toHaveCount(1);
- await page.locator('[data-remove="1"]').click();
- await expect(page.locator('.cart-empty')).toBeVisible();
  await page.locator('#closeCart').click();
- await expect(button).toHaveText('Add to bag');
+ await expect(trigger).toBeFocused();
+ await trigger.click();await expect(action).toHaveText('In bag · View bag');
+ await page.keyboard.press('Escape');
  await page.goto('/#/bundle/10');
  await page.locator('.lesson-detail-purchase [data-cart-bundle="10"]').click();
- await expect(page.locator('.lesson-detail-purchase [data-cart-bundle="10"]')).toHaveText('In bag · View bag');
  await page.goto('/#/lesson/1');
- await expect(page.locator('.lesson-detail-purchase [data-cart="1"]')).toHaveText('In bundle · View bag');
- await page.reload();
- await page.locator('.lesson-detail-purchase [data-cart="1"]').click();
+ await expect(action).toHaveText('In bundle · View bag');
+ await action.click();
  await expect(page.locator('.cart-item')).toHaveCount(1);
  await expect(page.locator('.cart-item-price')).toHaveText('$20');
 });
 
-
-test('Filtered catalog restores exact search, sort and scroll after lesson, reload and breadcrumb return',async({page})=>{
+test('Filtered catalog restores exact search, sort and scroll when the lesson popup closes',async({page})=>{
  await setup(page);
  await page.setViewportSize({width:390,height:844});
  const many=Array.from({length:24},(_,i)=>lesson(i+20,'Flow practice '+(i+1),1000+i*100,15));
@@ -213,19 +187,12 @@ test('Filtered catalog restores exact search, sort and scroll after lesson, relo
  const y=await page.evaluate(()=>scrollY);
  expect(y).toBeGreaterThan(400);
  await target.click();
- await expect(page).toHaveURL(/#\/lesson\/28$/);
- await page.goBack();
+ await expect(page).toHaveURL(/#\/shop\?q=Flow&sort=price_low$/);
+ await expect(page.locator('#lessonAccessDialog')).toBeVisible();
+ await page.keyboard.press('Escape');
+ await expect(target).toBeFocused();
  await expect(page.locator('#shopSearch')).toHaveValue('Flow');
  await expect(page.locator('#shopSort')).toHaveValue('price_low');
- await expect.poll(async()=>Math.abs((await page.evaluate(()=>scrollY))-y)).toBeLessThan(100);
- await page.reload();
- await expect(page.locator('#shopSort')).toHaveValue('price_low');
- await expect.poll(async()=>Math.abs((await page.evaluate(()=>scrollY))-y)).toBeLessThan(100);
- await target.click();
- const back=page.locator('.lesson-breadcrumbs [data-catalog-return]');
- await expect(back).toHaveAttribute('href','#/shop?q=Flow&sort=price_low');
- await back.click();
- await expect(page.locator('#shopSearch')).toHaveValue('Flow');
  await expect.poll(async()=>Math.abs((await page.evaluate(()=>scrollY))-y)).toBeLessThan(100);
 });
 
@@ -235,7 +202,7 @@ test('Undo the last removal restores the original item and promo without orderin
  let requests=0;
  await page.route('**/api/orders/batch',r=>{requests++;return r.fulfill({json:{ok:true}})});
  await page.goto('/#/lesson/1');
- await page.locator('.lesson-detail-purchase [data-cart="1"]').click();
+ await page.locator('#lessonAccessDialog [data-cart="1"]').click();
  await page.locator('#cartBtn').click();
  await page.locator('#bagPromoCode').fill('TEST-CODE');
  await page.locator('[data-remove="1"]').click();
@@ -280,39 +247,22 @@ test('Catalog shows only server-confirmed lesson ownership, including direct and
  await expect(page.locator('.shop-results-grid [data-catalog-owned]')).toHaveCount(2);
  await expect(page.locator('.shop-results-grid [data-cart="1"]')).toHaveCount(0);
  await expect(page.locator('.shop-results-grid [data-cart="2"]')).toHaveCount(0);
- await expect(page.locator('.shop-results-grid [data-cart="3"]')).toBeVisible();
- await page.goto('/#/lesson/1');
- await expect(page.locator('.lesson-detail-purchase [data-catalog-owned]')).toBeVisible();
- await expect(page.locator('.lesson-detail-purchase [data-cart]')).toHaveCount(0);
- await expect(page.locator('.lesson-detail-purchase [data-watch="1"]')).toHaveText(/Study now/);
+ await expect(page.locator('.shop-results-grid h3 a[href="#/study/1"]')).toBeVisible();
+ await expect(page.locator('.shop-results-grid h3 a[href="#/study/2"]')).toBeVisible();
+ await expect(page.locator('.shop-results-grid h3 a[href="#/lesson/3"]')).toBeVisible();
  available=false;
  await page.reload();
- await expect(page.locator('.lesson-detail-purchase [data-cart="1"]')).toBeVisible();
- await expect(page.locator('.lesson-detail-purchase [data-catalog-owned]')).toHaveCount(0);
+ await expect(page.locator('.shop-results-grid [data-catalog-owned]')).toHaveCount(0);
 });
 
 
-test('Related bundle shows current savings and excludes overlap or confirmed ownership',async({page})=>{
- await setup(page);
- await page.route('**/api/bundles',r=>r.fulfill({json:{bundles:[{...bundles[0],original_price:99999}]}}));
- await page.goto('/#/lesson/1');
- const offer=page.locator('[data-bundle-recommendation]');
- await expect(offer).toContainText('Save $4.99');
- await expect(offer).not.toContainText('$999');
- await expect(page.locator('#cartCount')).toHaveText('0');
- await page.goto('/#/bundle/10');
- await expect(page.locator('.bundle-detail-price')).toContainText('$24.99');
- await expect(page.locator('.bundle-detail-price')).not.toContainText('$999');
- await page.locator('.lesson-detail-purchase [data-cart-bundle="10"]').click();
- await page.goto('/#/lesson/1');
- await expect(offer).toHaveCount(0);
- await page.route('**/api/me',r=>r.fulfill({json:{user:{id:99,name:'Student',role:'student'}}}));
- await page.route('**/api/dashboard',r=>r.fulfill({json:{enrollments:[],lessonAccess:[2]}}));
- await page.evaluate(()=>localStorage.removeItem('legwork_bundle_cart'));
- await page.reload();
- await expect(offer).toHaveCount(0);
-});
-
+test('The bundle detail still calculates real savings from current lesson prices',async({page})=>{
+  await setup(page);
+  await page.route('**/api/bundles',r=>r.fulfill({json:{bundles:[{...bundles[0],original_price:99999}]}}));
+  await page.goto('/#/bundle/10');
+  await expect(page.locator('.bundle-detail-price')).toContainText('$24.99');
+  await expect(page.locator('.bundle-detail-price')).not.toContainText('$999');
+ });
 
 test('Mobile quick preview is explicit, public-only, closable and leaves catalog filters intact',async({page})=>{
  await setup(page);
@@ -358,8 +308,8 @@ test('Mobile catalog keeps the free entry and opens a lesson with price and acce
  await expect(page.locator('.shop-results-grid .lesson-card')).toHaveCount(1);
  await expect(page.locator('.shop-results-grid .bundle-card')).toHaveCount(0);
  await page.goto('/#/lesson/2');
- await expect(page.locator('.lesson-detail-purchase .price')).toBeInViewport({ratio:1});
- await expect(page.locator('.lesson-detail-purchase [data-unlock-lesson="2"]')).toBeInViewport({ratio:1});
+ await expect(page.locator('#lessonAccessDialog .lesson-access-single strong')).toHaveText('$9');
+ await expect(page.locator('#lessonAccessDialog [data-cart="2"]')).toBeInViewport({ratio:1});
 });
 
 
@@ -379,8 +329,6 @@ test('Catalog waits for lesson data instead of showing an empty library',async({
 test('Missing lesson duration is not rendered as zero or guessed',async({page})=>{
  await setup(page);
  await page.route('**/api/lessons',r=>r.fulfill({json:{lessons:lessons.map(l=>l.id===1?{...l,duration:0}:l)}}));
- await page.goto('/#/lesson/1');
- await expect(page.locator('.lesson-detail-meta')).not.toContainText(/Duration not listed|0 min/);
  await page.goto('/#/shop');
  await expect(page.locator('.lesson-card').filter({hasText:'Leg Wave Flow'}).first()).toContainText('Duration not listed');
 });
@@ -393,25 +341,22 @@ test('Server denial of a classroom has a clear route back and does not request p
  let playbackRequests=0;
  await page.route('**/api/learning/1/playback',r=>{playbackRequests++;return r.abort()});
  await page.goto('/#/study/1');
- await expect(page.getByRole('heading',{name:'This lesson is not included in your access'})).toBeVisible();
- await expect(page.getByRole('link',{name:'Back to class'})).toHaveAttribute('href','#/lesson/1');
+ await expect(page.getByRole('dialog',{name:'Leg Wave Flow'})).toBeVisible();
+ await expect(page).toHaveURL(/#\/shop$/);
  expect(playbackRequests).toBe(0);
 });
 
-test('Failed public preview exposes a retry without requesting protected media',async({page})=>{
- await setup(page);
- await page.route('**/api/lessons',r=>r.fulfill({json:{lessons:lessons.map(l=>l.id===1?{...l,public_preview_url:'https://media.example.org/approved-teaser.mp4'}:l)}}));
- await page.route('https://media.example.org/**',r=>r.abort());
- let playbackRequests=0;
- await page.route('**/api/learning/**',r=>{playbackRequests++;return r.abort()});
- await page.goto('/#/lesson/1');
- const retry=page.getByRole('button',{name:'Retry preview'});
- await expect(retry).toBeVisible();
- await retry.click();
- await expect(retry).toBeVisible();
- expect(playbackRequests).toBe(0);
-});
-
+test('Opening the purchase popup does not fetch the lesson or its public preview',async({page})=>{
+  await setup(page);
+  await page.route('**/api/lessons',r=>r.fulfill({json:{lessons:lessons.map(l=>l.id===1?{...l,public_preview_url:'https://media.example.org/approved-teaser.mp4'}:l)}}));
+  let mediaRequests=0;
+  await page.route('https://media.example.org/**',r=>{mediaRequests++;return r.abort()});
+  await page.route('**/api/learning/**',r=>{mediaRequests++;return r.abort()});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto('/#/lesson/1');
+  await expect(page.getByRole('dialog',{name:'Leg Wave Flow'})).toBeVisible();
+  expect(mediaRequests).toBe(0);
+ });
 
 test('Password recovery blocks duplicate requests and keeps a visible neutral confirmation',async({page})=>{
  await setup(page);
@@ -476,7 +421,6 @@ test('Mobile new student can register from a demo, confirm email, and return to 
  await page.route('**/api/learning/24/playback',r=>{plays++;return r.fulfill({json:{lease_id:'a'.repeat(32),watermark:'LGW-'+'A'.repeat(20),provider:'youtube',video_id:'abcdefghijk',ttl_ms:90000}})});
  await page.route('https://www.youtube-nocookie.com/**',r=>r.fulfill({contentType:'text/html',body:'<html>Test player</html>'}));
  await page.goto('/course#/lesson/24');
- await page.locator('[data-watch="24"]').click();
  await page.locator('#authForm a[href="#/register"]').click();
  await page.locator('#authForm [name=name]').fill('Demo student');
  await page.locator('#authForm [name=email]').fill('demo@example.org');

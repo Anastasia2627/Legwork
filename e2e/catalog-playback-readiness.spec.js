@@ -18,23 +18,19 @@ test('Catalog highlights the playable demo and does not send empty lessons to th
  const paid=results.locator('article').filter({hasText:'Published technique'});
  await expect(paid.locator('.lesson-catalog-price')).toHaveText('$15');
  await paid.getByRole('link',{name:'View lesson'}).click();
- await expect(page).toHaveURL(/#\/lesson\/3$/);
- const details=page.locator('.lesson-detail-purchase');
- await expect(details.locator('.price')).toHaveText('$15');
- await expect(page.locator('.study-video-host,iframe')).toHaveCount(0);
- await details.getByRole('button',{name:'Choose access'}).click();
- const plans=page.getByRole('dialog',{name:'Choose your access'});
- await expect(plans).toContainText('Published technique');
+ const plans=page.getByRole('dialog',{name:'Published technique'});
+ await expect(page).toHaveURL(/#\/shop$/);
+ await expect(page.locator('iframe')).toHaveCount(0);
+ await expect(plans).toContainText('This lesson is locked');
  await expect(plans).toContainText('$15');
  await page.goto('/#/shop?free=1');
  await expect(results.locator('article')).toHaveCount(1);
  await results.locator('h3 a').click();
- await expect(page).toHaveURL(/#\/lesson\/24$/);
- await page.locator('[data-watch="24"]').click();
+ await expect(page).toHaveURL(/#\/study\/24$/);
  await expect(page.locator('.auth-continuation')).toContainText(demo.title);
 });
 
-test('An entitled learner sees the price before explicitly opening the classroom',async({page})=>{
+test('An entitled learner enters the classroom directly without loading video',async({page})=>{
  const lesson={id:27,course_id:1,title:'Parterre Opening Leg Waves',description:'A class in three parts.',free:false,playback_ready:true,price:1500,kind:'Element',category:'Legwork',duration:18};
  const course={id:1,slug:'legwork-lab',title:'Legwork Lab',tier:'none',price:16000,guru_price:48000};
  const calls=[];
@@ -50,13 +46,6 @@ test('An entitled learner sees the price before explicitly opening the classroom
  await expect(card.locator('.lesson-catalog-price')).toHaveText('$15');
  await expect(card.locator('[data-catalog-owned]')).toBeVisible();
  await card.locator('h3 a').click();
- await expect(page).toHaveURL(/#\/lesson\/27$/);
- const details=page.locator('.lesson-detail-purchase');
- await expect(details.locator('.price')).toHaveText('$15');
- await expect(details.getByText(lesson.description)).toBeVisible();
- await expect(details.getByRole('button',{name:'Choose access'})).toHaveCount(0);
- expect(calls).toEqual([]);
- await details.getByRole('button',{name:'Study now'}).click();
  await expect(page).toHaveURL(/#\/study\/27$/);
  const play=page.getByRole('button',{name:'Play '+lesson.title});
  await expect(play).toBeVisible();

@@ -33,8 +33,6 @@ test('Student can register and complete introductory lesson in classroom',async(
  await expect(page).toHaveURL(/#\/account/);
  await expect(page.locator('.cabinet-main h2').first()).toContainText(/test student/i);
  await page.goto('/#/lesson/1');
- await expect(page.locator('[data-watch="1"]')).toBeVisible();
- await page.locator('[data-watch="1"]').click();
  await expect(page).toHaveURL(/#\/study\/1/);
  await expect(page.locator('.study-title')).toContainText('Prestart');
  await expect(page.locator('.study-shell')).toHaveClass(/is-single/);

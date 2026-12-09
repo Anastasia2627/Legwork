@@ -9,7 +9,7 @@ import {mountDailyPractice} from './daily-practice.js?v=2';
 import {mountPracticeActivity} from './practice-activity.js?v=1';
 import {mountCollections} from './practice-collections.js?v=2';
 import {mountReviewMap} from './review-map.js?v=1';
-import {catalogSearch,exactCatalogFacet,bundlePriceComparison,recommendBundle,matchesPracticeBudget} from './catalog-search.js?v=3';
+import {catalogSearch,exactCatalogFacet,bundlePriceComparison,matchesPracticeBudget} from './catalog-search.js?v=3';
 import {MEDIA,mediaFigure} from './media.js?v=20261209-credit-text';
 import {EDITORIAL_DEFAULTS} from './editorial-fallback.js';
 import {accessibleLessons,learningProgress,courseLearningProgress,studentLearningModel} from './account-progress.js?v=20261126-student-workspace';
@@ -669,9 +669,11 @@ function lessonCard(l,studyMode=false){
   return '<article class="card lesson-card is-public-product" data-catalog-unavailable><div class="lesson-cover '+(cover?'has-image':'')+'">'+(cover||'<span class="lesson-cover-top">'+esc(l.category||'LEGWORK')+'</span>')+'</div><div class="card-body"><h3>'+esc(l.title)+'</h3><p class="meta">'+esc(durationLabel(l.duration))+'</p><div class="row"><span class="meta">'+esc(unavailable)+'</span></div></div></article>';
  }
  if(!studyMode){
-  const href='#/lesson/'+Number(l.id),label=t('View lesson','Ver clase');
+  const direct=l.free||owned||state.user?.role==='admin';
+  const href='#/'+(direct?'study':'lesson')+'/'+Number(l.id),label=t('View lesson','Ver clase');
+  const popup=!direct&&(!state.user||state.catalogAccess?.user===state.user)?' aria-haspopup="dialog"':'';
   const status=owned?'<span class="lesson-library-status" data-catalog-owned="1">'+t('IN YOUR LIBRARY','EN TU BIBLIOTECA')+'</span>':'';
-  return '<article class="card lesson-card is-public-product"><a class="lesson-cover '+(cover?'has-image':'')+'" href="'+href+'" aria-label="'+esc(l.title)+'">'+(cover||'<span class="lesson-cover-top">'+esc(l.category||'LEGWORK')+'</span>')+'</a><div class="card-body"><h3><a href="'+href+'">'+esc(l.title)+'</a></h3><p class="meta">'+esc(durationLabel(l.duration))+'</p><div class="row"><b class="lesson-catalog-price">'+(l.free?t('FREE','GRATIS'):money(l.price))+'</b><a class="btn btn-small btn-outline" href="'+href+'" aria-label="'+esc(label)+'">'+icon('arrow-right',17)+'</a></div>'+status+'</div></article>';
+  return '<article class="card lesson-card is-public-product"><a class="lesson-cover '+(cover?'has-image':'')+'" href="'+href+'"'+popup+' aria-label="'+esc(l.title)+'">'+(cover||'<span class="lesson-cover-top">'+esc(l.category||'LEGWORK')+'</span>')+'</a><div class="card-body"><h3><a href="'+href+'"'+popup+'>'+esc(l.title)+'</a></h3><p class="meta">'+esc(durationLabel(l.duration))+'</p><div class="row"><b class="lesson-catalog-price">'+(l.free?t('FREE','GRATIS'):money(l.price))+'</b><a class="btn btn-small btn-outline" href="'+href+'"'+popup+' aria-label="'+esc(label)+'">'+icon('arrow-right',17)+'</a></div>'+status+'</div></article>';
  }
  const action=studyMode
   ?'<a class="btn btn-small btn-outline" href="#/study/'+l.id+'">'+(done?'Revisit':'Study')+'</a>'
@@ -726,6 +728,15 @@ app.addEventListener('click',event=>{
  const anchor=event.target.closest?.('a[href]');
  if(!anchor||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||anchor.target==='_blank')return;
  const href=anchor.getAttribute('href');
+ const lessonMatch=href.match(/^#\/lesson\/(\d+)$/);
+ const item=lessonMatch&&state.lessons.find(l=>Number(l.id)===Number(lessonMatch[1]));
+ if(item&&item.playback_ready!==false){
+  event.preventDefault();
+  saveCatalogPosition();
+  if(shouldOpenClassroom(item))location.hash='#/study/'+Number(item.id);
+  else showLessonAccess(item.id,anchor);
+  return;
+ }
  if(event.detail===0&&anchor.hasAttribute('data-home-program-entry'))pendingHomeProgramDestination=href;
  if(catalogKey()){
   const view=saveCatalogPosition();
@@ -888,77 +899,44 @@ function openQuickLesson(preselectedCourse=null){
  });
  dialog.showModal();
 }
-function setupLessonPreview(){
- const video=app.querySelector('.lesson-teaser-player video');if(!video)return;
- const status=document.createElement('p');status.className='description';status.setAttribute('role','status');status.hidden=true;
- const retry=document.createElement('button');retry.type='button';retry.className='btn btn-outline btn-small';retry.textContent=t('Retry preview','Reintentar vista previa');retry.hidden=true;
- video.parentElement.after(status,retry);
- let timer=null,attempted=false;
- const clear=()=>{clearTimeout(timer);timer=null};
- const message=(value,canRetry=false)=>{if(!video.isConnected)return;status.textContent=value;status.hidden=!value;retry.hidden=!canRetry};
- const timeout=()=>{if(timer!==null)return;timer=setTimeout(()=>{timer=null;if(video.isConnected&&attempted&&!video.ended)message(t('The video is taking longer than expected. Check your connection or retry.','El vídeo tarda más de lo esperado. Comprueba tu conexión o reinténtalo.'),true)},12000)};
- const failed=()=>{clear();message(t('The preview could not be played. Please try again.','No se pudo reproducir la vista previa. Inténtalo de nuevo.'),true)};
- video.addEventListener('play',()=>{attempted=true;message(t('Loading video…','Cargando vídeo…'));timeout()});
- for(const event of ['waiting','stalled'])video.addEventListener(event,()=>{if(attempted&&!video.paused&&retry.hidden){message(t('Loading video…','Cargando vídeo…'));timeout()}});
- video.addEventListener('playing',()=>{clear();message('')});
- video.addEventListener('timeupdate',()=>{if(!video.paused&&video.currentTime>0&&!video.seeking&&video.readyState>=3){clear();message('')}});
- video.addEventListener('pause',()=>{clear();if(!video.error&&retry.hidden)message('')});
- video.addEventListener('error',failed);
- retry.addEventListener('click',()=>{clear();attempted=true;message(t('Loading video…','Cargando vídeo…'));video.load();timeout();video.play().catch(failed)});
- if(video.error)failed();
+function shouldOpenClassroom(item){
+ return item.free||state.user?.role==='admin'||catalogOwned(item)||!!(state.user&&state.catalogAccess?.user!==state.user);
 }
-function showLessonAccess(id){
- const item=state.lessons.find(l=>Number(l.id)===Number(id));if(!item||item.free)return;
+function showLessonAccess(id,trigger){
+ const item=state.lessons.find(l=>Number(l.id)===Number(id));
+ if(!item||item.free||item.playback_ready===false)return;
  const course=state.courses.find(c=>Number(c.id)===Number(item.course_id));
- app.querySelector('#lessonAccessDialog')?.remove();
- const dialog=document.createElement('dialog');dialog.id='lessonAccessDialog';dialog.className='lesson-access-dialog';dialog.setAttribute('aria-labelledby','lessonAccessTitle');
- const plan=(key,name,price,copy)=>'<div class="lesson-access-plan"><div><h3>'+name+'</h3><strong>'+money(price)+'</strong></div><p>'+esc(copy)+'</p><button type="button" class="btn btn-outline" data-order="course" data-id="'+Number(course.id)+'" data-plan="'+key+'">'+t('Choose','Elegir')+' '+name+'</button></div>';
- const single='<div class="lesson-access-plan lesson-access-single"><div><h3>'+t('Single lesson','Clase individual')+'</h3><strong>'+money(item.price)+'</strong></div><button type="button" class="btn '+(item.playback_ready===false?'btn-outline':'btn-red')+'" data-cart="'+Number(item.id)+'">'+t('Add lesson to bag','Añadir clase a la cesta')+'</button></div>';
- const programs=course?'<h3 class="lesson-access-program-label">'+t('Full program options','Opciones del programa completo')+'</h3>'+plan('self','Independent',course.price,t('Full program · learn at your own pace','Programa completo · aprende a tu ritmo'))+plan('guru','Guru',course.guru_price,t('Full program · homework, personal feedback and certificate pathway','Programa completo · tareas, comentarios personales y certificado')):'';
- dialog.innerHTML='<header><div><h2 id="lessonAccessTitle">'+t('Choose your access','Elige tu acceso')+'</h2><p>'+esc(item.title)+'</p></div><button type="button" autofocus class="btn btn-outline btn-small" data-close-lesson-access aria-label="'+esc(t('Close','Cerrar'))+'">'+icon('x',20)+'</button></header><div class="lesson-access-body"><div class="lesson-access-options">'+single+programs+'</div>'+(!state.user?'<a class="lesson-access-signin" href="#/login">'+t('Already purchased? Sign in','¿Ya compraste? Inicia sesión')+'</a>':'')+'</div>';
- app.append(dialog);dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.querySelector('[data-close-lesson-access]').onclick=()=>dialog.close();dialog.addEventListener('click',event=>{if(event.target===dialog)dialog.close()});dialog.querySelector('[data-cart]')?.addEventListener('click',()=>dialog.close());dialog.querySelector('.lesson-access-signin')?.addEventListener('click',event=>{event.preventDefault();dialog.close();beginLogin({hash:'#/study/'+Number(id)})});dialog.showModal();
-}
-function lesson(route){
- const l=state.lessons.find(item=>item.id===getId(route));
- if(!l)return layout(publicState(t('Lesson not found','Clase no encontrada'),t('This class is no longer available.','Esta clase ya no está disponible.'),btn(t('Back to classes','Volver a clases'),'shop','btn-dark')));
- practice().visit('recent',Number(l.id));
- const parentCourse=state.courses.find(c=>Number(c.id)===Number(l.course_id));
- const bundle=state.bundles.filter(item=>item.lesson_ids.includes(l.id)).sort((a,b)=>a.price-b.price)[0];
- const recommended=(!state.user||state.catalogAccess?.user===state.user)?recommendBundle(l.id,state.bundles,state.lessons,{owns:catalogOwned,cart:state.cart,bundleCart:state.bundleCart}):null;
- const relatedPreparation=item=>item.id!==l.id&&['Preparation','Warm-up'].includes(item.kind);
- const bundlePrep=bundle?bundle.lesson_ids.map(id=>state.lessons.find(item=>item.id===id)).filter(item=>item&&relatedPreparation(item)):[];
- const preparations=(bundlePrep.length?bundlePrep:state.lessons.filter(item=>relatedPreparation(item)&&item.category===l.category)).slice(0,3);
- const displayedPreparation=new Set(preparations.map(item=>item.id));
- const suggested=state.lessons.filter(item=>item.id!==l.id&&!displayedPreparation.has(item.id)&&item.category===l.category&&item.kind!=='Preparation').slice(0,3);
- const owned=catalogOwned(l);
- const hasKnownAccess=owned||state.user?.role==='admin';
- const knownUnowned=!!state.user&&state.user.role==='student'&&state.catalogAccess?.user===state.user&&!owned&&!l.free;
  const loc=(en,es,uk)=>esc(state.lang==='uk'?uk:t(en,es));
- const label=value=>esc(translateText(value,state.lang));
- const canWatch=l.free||hasKnownAccess;
- const watchAction='<button type="button" class="'+(canWatch?'btn btn-red':'lesson-secondary-action')+'" data-watch="'+l.id+'"'+(!canWatch&&!state.user?' data-lesson-sign-in':'')+'>'+(l.free?loc('Watch free lesson','Ver clase gratuita','Дивитися безкоштовний урок'):hasKnownAccess?loc('Study now','Estudiar ahora','Почати урок'):state.user?loc('Check my access','Comprobar mi acceso','Перевірити доступ'):loc('Already purchased? Sign in','¿Ya la compraste? Inicia sesión','Уже купили? Увійдіть'))+(canWatch?icon('play',16):'')+'</button>';
- const purchaseAction='<button type="button" class="btn btn-red" data-unlock-lesson="'+l.id+'">'+loc('Choose access','Elegir acceso','Обрати доступ')+'</button>';
- const action=l.playback_ready===false?'<p class="lesson-unavailable" role="status">'+loc('Video not available yet','Vídeo aún no disponible','Відео поки недоступне')+'</p>':
-  (canWatch?watchAction:purchaseAction+(knownUnowned?'':watchAction));
- const facts=[label(l.level||'All levels'),Number(l.duration)>0?durationLabel(l.duration):'',l.equipment?label(l.equipment):''].filter(Boolean);
- const teaser=publicClip(l),artwork=lessonArtwork(l);
- const media=teaser?'<div class="lesson-teaser-player"><video class="lesson-detail-art" controls playsinline preload="metadata" aria-label="'+loc('Public lesson preview','Vista previa pública de la clase','Відкритий фрагмент уроку')+'"'+(artwork?' poster="'+esc(artwork)+'"':'')+' src="'+esc(teaser)+'"></video><span class="lesson-teaser-label">'+loc('Public preview','Vista previa pública','Фрагмент уроку')+'</span></div>':artwork?'<img data-lesson-artwork class="lesson-detail-art" src="'+esc(artwork)+'" alt="" loading="lazy" decoding="async">':'';
- const price='<span class="price">'+(l.free?loc('Free','Gratis','Безкоштовно'):money(l.price))+'</span>';
- const status=hasKnownAccess&&!l.free?'<span class="lesson-library-status" data-catalog-owned="1">'+loc('In your library','En tu biblioteca','У вашій бібліотеці')+'</span>':'';
- const freeNotice=l.free?'<p class="description lesson-free-note">'+(state.user?loc('No purchase required.','No necesitas comprarla.','Покупка не потрібна.'):loc('Sign in to watch. No purchase required.','Inicia sesión para verla. No necesitas comprarla.','Увійдіть, щоб дивитися. Покупка не потрібна.'))+'</p>':'';
- layout(
-  '<section class="section lesson-detail single-lesson-detail"><div class="section-inner"><nav class="lesson-breadcrumbs" aria-label="'+loc('Class navigation','Navegación de clases','Навігація уроками')+'">'+catalogBackLink(state.lang==='uk'?'До уроків':t('Back to classes','Volver a clases'),true)+'</nav>'+
-  '<div class="lesson-detail-layout'+(media?' has-lesson-media':'')+'"><div class="lesson-detail-purchase"><div class="lesson-detail-heading"><h1>'+esc(l.title)+'</h1>'+savedButton(l.id,true)+'</div><p class="lesson-detail-meta">'+facts.join(' · ')+'</p>'+
-  '<div class="lesson-access-summary">'+price+status+'</div><div class="lesson-primary-actions">'+action+'</div>'+freeNotice+
-  (l.description?.trim()?'<p class="description lesson-overview-copy">'+esc(l.description.trim())+'</p>':'')+
-  '</div>'+
-  (media?'<div class="lesson-detail-media">'+media+'</div>':'')+'</div></div></section>'+
-  (preparations.length?section(t('Prepare for this element','Prepárate para este elemento'),'<p class="description">'+(bundlePrep.length?t('Preparation included in the related bundle.','Preparación incluida en el paquete relacionado.'):t('Preparation exercises from the same direction.','Ejercicios de preparación de la misma disciplina.'))+'</p><div class="grid grid-3">'+preparations.map(item=>lessonCard(item)).join('')+'</div>',t('BUILD UP TO THE MOVE','PREPÁRATE PARA EL MOVIMIENTO')):'')+
-  (recommended?section(t('Explore the related bundle','Explora el paquete relacionado'),'<div class="lesson-bundle-cta" data-bundle-recommendation><div><strong>'+esc(recommended.bundle.title)+'</strong><p>'+recommended.bundle.lesson_ids.length+' '+t('included classes','clases incluidas')+' · '+t('Save ','Ahorra ')+money(recommended.savings)+' '+t('compared with buying separately','frente a la compra por separado')+'</p></div><a class="btn btn-red" href="#/bundle/'+recommended.bundle.id+'">'+t('See bundle','Ver paquete')+' · '+money(recommended.bundle.price)+'</a></div>','','muted-section'):'')+
-  (parentCourse&&state.courses.length>1?section(t('Part of a bigger practice','Parte de una práctica más amplia'),'<div class="lesson-related-course"><div><h3>'+esc(parentCourse.title)+'</h3><p>'+esc(parentCourse.description||'')+'</p></div><a class="btn btn-outline" href="#/'+courseRoute(parentCourse)+'">'+t('Explore course','Ver curso')+' →</a></div>',t('THE FULL COURSE','EL CURSO COMPLETO'),'muted-section'):'')+
-  (suggested.length?section(t('More moves to explore','Más movimientos para explorar'),'<div class="grid grid-3">'+suggested.map(item=>lessonCard(item)).join('')+'</div>',t('RELATED CLASSES','CLASES RELACIONADAS')):'')
- );
- setupLessonPreview();
+ closeQuickPreview();stopHoverPreviews();
+ app.querySelector('#lessonAccessDialog')?.remove();
+ const dialog=document.createElement('dialog');dialog.id='lessonAccessDialog';dialog.className='lesson-access-dialog';dialog.setAttribute('aria-labelledby','lessonAccessTitle');dialog.setAttribute('aria-describedby','lessonAccessHint');
+ const plan=(key,name,price,copy)=>'<div class="lesson-access-plan"><div><h3>'+name+'</h3><strong>'+money(price)+'</strong></div><p>'+esc(copy)+'</p><button type="button" class="btn btn-outline" data-order="course" data-id="'+Number(course.id)+'" data-plan="'+key+'">'+loc('Choose','Elegir','Обрати')+' '+name+'</button></div>';
+ const single='<div class="lesson-access-plan lesson-access-single"><div><h3>'+loc('Single lesson','Clase individual','Окремий урок')+'</h3><strong>'+money(item.price)+'</strong></div><button type="button" class="btn btn-red" data-cart="'+Number(item.id)+'">'+loc('Add lesson to bag','Añadir clase a la cesta','Додати урок у кошик')+'</button></div>';
+ const programs=course?'<details class="lesson-access-programs"><summary>'+loc('See full program options','Ver opciones del programa completo','Тарифи повної програми')+' '+icon('chevron-down',18)+'</summary>'+plan('self','Independent',course.price,t('Full program · learn at your own pace','Programa completo · aprende a tu ritmo'))+plan('guru','Guru',course.guru_price,t('Full program · homework, personal feedback and certificate pathway','Programa completo · tareas, comentarios personales y certificado'))+'</details>':'';
+ dialog.innerHTML='<header><div><p id="lessonAccessHint" class="lesson-access-lock">'+icon('lock',16)+loc('This lesson is locked','Esta clase está bloqueada','Урок закритий')+'</p><h2 id="lessonAccessTitle">'+esc(item.title)+'</h2></div><button type="button" autofocus class="btn btn-outline btn-small" data-close-lesson-access aria-label="'+loc('Close','Cerrar','Закрити')+'">'+icon('x',20)+'</button></header><div class="lesson-access-body"><div class="lesson-access-options">'+single+programs+'</div>'+(!state.user?'<a class="lesson-access-signin" href="#/login">'+loc('Already purchased? Sign in','¿Ya compraste? Inicia sesión','Уже купили? Увійдіть')+'</a>':'')+'</div>';
+ app.append(dialog);translatePage(dialog,state.lang);syncBagButtons();
+ const restore=trigger||app.querySelector('.shop-results-grid [href="#/lesson/'+Number(id)+'"]')||$('#shopSearch');
+ dialog.addEventListener('close',()=>{
+  dialog.remove();
+  if(restore?.isConnected&&!$('#cartDrawer').classList.contains('open')&&!app.querySelector('dialog[open]')&&(document.activeElement===document.body||document.activeElement===app||document.activeElement===trigger||document.activeElement?.closest('.shop-results-grid')))restore.focus({preventScroll:true});
+ },{once:true});
+ dialog.querySelector('[data-close-lesson-access]').onclick=()=>dialog.close();
+ dialog.addEventListener('click',event=>{if(event.target===dialog){const bounds=dialog.getBoundingClientRect();if(event.clientX<bounds.left||event.clientX>bounds.right||event.clientY<bounds.top||event.clientY>bounds.bottom)dialog.close()}});
+ dialog.querySelector('[data-cart]').addEventListener('click',()=>{dialog.close();if(restore?.isConnected)restore.focus({preventScroll:true})});
+ dialog.querySelector('.lesson-access-signin')?.addEventListener('click',event=>{event.preventDefault();dialog.close();beginLogin({hash:'#/study/'+Number(id)})});
+ dialog.showModal();
+}
+function redirectLockedLesson(id){
+ location.replace('#/shop?lesson='+Number(id));
+}
+function legacyLesson(route){
+ const item=state.lessons.find(l=>Number(l.id)===getId(route));
+ if(!item||item.playback_ready===false){
+  const title=!item?t('Lesson not found','Clase no encontrada'):t('Video not available yet','Vídeo aún no disponible');
+  return layout(publicState(title,item?.title||t('This class is no longer available.','Esta clase ya no está disponible.'),btn(t('Back to classes','Volver a clases'),'shop','btn-dark')));
+ }
+ if(shouldOpenClassroom(item))location.replace('#/study/'+Number(item.id));
+ else redirectLockedLesson(item.id);
 }
 // Keep a guest's draft only in memory during the sign-in flow, not in browser storage.
 let mentorshipDraft=null;
@@ -2673,13 +2651,13 @@ async function ensurePublicData(){
  })().finally(()=>{publicDataLoad=null});
  return publicDataLoad;
 }
-async function navigate(){const navigation=++navigationSequence,expectedHash=location.hash,expectedUser=state.user;if(pendingHomeProgramDestination!==expectedHash)pendingHomeProgramDestination=null;const currentNavigation=()=>navigation===navigationSequence&&location.hash===expectedHash&&state.user===expectedUser;releaseAdminLessonPreviews();closeCart(false);closeShopFilters(false);setMobileMenu(false);window.scrollTo({top:0,left:0,behavior:'instant'});const route=currentRoute().split('?')[0];if(route!=='shop')pendingCartCatalogFocus=false;if(!state.catalogReady){renderPageLoading(route);return}if(!publicDataReady&&!(expectedUser&&route.startsWith('study/'))){renderPageLoading(route);await ensurePublicData();if(!currentNavigation())return}if(state.courses.length===1&&/^(?:courses|course(?:\/[^#]+)?)(?:#.*)?$/.test(route)&&(!route.startsWith('course/')||courseByRoute(route.split('#')[0]))){location.replace('#/shop?program=1');return}if(state.catalogFailed&&/^(?:shop|lesson\/\d+|bundle\/\d+)$/.test(route)){renderCatalogUnavailable();if(route==='shop')focusCatalogFromBag();return}clearTimeout(catalogScrollTimer);const key=catalogKey();const saved=validCatalogView(pendingCatalogReturn?.hash===key?pendingCatalogReturn:history.state?.legworkCatalog);pendingCatalogReturn=null;const isDetail=/^(lesson|bundle)\/\d+$/.test(route);const previousOrigin=history.state?.legworkCatalogOrigin;catalogOrigin=isDetail?validCatalogView(pendingCatalogOrigin?.target===expectedHash?pendingCatalogOrigin.view:previousOrigin?.target===expectedHash?previousOrigin.view:null):null;pendingCatalogOrigin=null;if(catalogOrigin){try{history.replaceState({...history.state,legworkCatalogOrigin:{target:expectedHash,view:catalogOrigin}},'')}catch{}}try{if(route==='shop'||isDetail){if(expectedUser&&expectedUser.role!=='admin')renderPageLoading(route);await loadCatalogAccess(expectedUser,currentNavigation);if(!currentNavigation())return}else state.catalogAccess=null;if(route==='')home();else if(route==='course'||route.startsWith('course#')||route.split('#')[0]==='course/legwork-lab')course();else if(route==='courses'){if(state.courses.length===1){location.replace('#/'+courseEntryRoute());return}courseDirectory();}else if(route.startsWith('course/'))dynamicCourse(route.split('#')[0]);else if(route==='shop'){shop();if(saved?.hash===key)window.scrollTo({top:saved.y,behavior:'instant'});saveCatalogPosition();if(returnToBag){returnToBag=false;showCart()}else focusCatalogFromBag()}else if(route.startsWith('lesson/'))lesson(route);else if(route.startsWith('bundle/'))bundlePage(route);else if(route.startsWith('policy/'))policyPage(route.split('/')[1]);else if(route.startsWith('verify-certificate/')){renderPageLoading(route);await verifyCertificateView(route.split('/')[1],{api,layout,isCurrent:currentNavigation})}else if(route==='checkout'){await checkoutPage(currentNavigation)}else if(route.startsWith('payment/')){if(!state.user){loginDestination={hash:'#/payment/'+Number(route.split('/')[1])};authPage(false)}else{renderPageLoading(route);await renderPaymentStatus(Number(route.split('/')[1]),{api,layout,notice,t,isCurrent:currentNavigation})}}else if(route.startsWith('study/')){const studyId=Number(route.split('/')[1]),studyItem=state.lessons.find(l=>Number(l.id)===studyId);if(!state.user&&studyItem&&!studyItem.free){lesson('lesson/'+studyId);showLessonAccess(studyId)}else if(!state.user){loginDestination={hash:'#/study/'+studyId};rememberLoginReturn(loginDestination.hash);authPage(false)}else{renderPageLoading(route);await renderStudy(Number(route.split('/')[1]),{api,layout,notice,lang:state.lang,practice:practice(),teacherPortrait:state.media?.mentorship_portrait?.url||'',isCurrent:currentNavigation})}}else if(route.startsWith('mentorship')){const hash=location.hash;renderPageLoading(route);await loadOptionalPublic('mentorship');if(location.hash===hash)mentorship();}else if(route==='forgot-password'){const hash=location.hash;renderPageLoading(route);await loadOptionalPublic('registration');if(location.hash===hash)forgotPasswordPage();}else if(route.startsWith('reset-password/'))resetPasswordPage(route.split('/')[1]);else if(route.startsWith('verify-email/'))await verifyEmailPage(route.split('/')[1]);else if(route.startsWith('unsubscribe/'))unsubscribePage(route.split('/')[1]);else if(route==='login')authPage();else if(route==='register'){const hash=location.hash;renderPageLoading(route);await loadOptionalPublic('registration');if(location.hash===hash)authPage(true);}else if(studioRoute('#/'+route))await openAdminWorkspace(studioRoute('#/'+route));else if(route==='account'){const tab=new URLSearchParams(location.hash.split('?')[1]||'').get('tab');if(['overview','lessons','homework','reviews','achievements','orders','profile'].includes(tab))state.tab=tab;else if(state.tab==='admin')state.tab='overview';await account()}else home();if(selectedCoursePlan&&(route.startsWith('course')||route==='shop')){
+async function navigate(){const navigation=++navigationSequence,expectedHash=location.hash,expectedUser=state.user;if(pendingHomeProgramDestination!==expectedHash)pendingHomeProgramDestination=null;const currentNavigation=()=>navigation===navigationSequence&&location.hash===expectedHash&&state.user===expectedUser;releaseAdminLessonPreviews();closeCart(false);closeShopFilters(false);setMobileMenu(false);window.scrollTo({top:0,left:0,behavior:'instant'});const route=currentRoute().split('?')[0];if(route!=='shop')pendingCartCatalogFocus=false;if(!state.catalogReady){renderPageLoading(route);return}if(!publicDataReady&&!(expectedUser&&route.startsWith('study/'))){renderPageLoading(route);await ensurePublicData();if(!currentNavigation())return}if(state.courses.length===1&&/^(?:courses|course(?:\/[^#]+)?)(?:#.*)?$/.test(route)&&(!route.startsWith('course/')||courseByRoute(route.split('#')[0]))){location.replace('#/shop?program=1');return}if(state.catalogFailed&&/^(?:shop|lesson\/\d+|bundle\/\d+)$/.test(route)){renderCatalogUnavailable();if(route==='shop')focusCatalogFromBag();return}clearTimeout(catalogScrollTimer);const key=catalogKey();const saved=validCatalogView(pendingCatalogReturn?.hash===key?pendingCatalogReturn:history.state?.legworkCatalog);pendingCatalogReturn=null;const isDetail=/^(lesson|bundle)\/\d+$/.test(route);const previousOrigin=history.state?.legworkCatalogOrigin;catalogOrigin=isDetail?validCatalogView(pendingCatalogOrigin?.target===expectedHash?pendingCatalogOrigin.view:previousOrigin?.target===expectedHash?previousOrigin.view:null):null;pendingCatalogOrigin=null;if(catalogOrigin){try{history.replaceState({...history.state,legworkCatalogOrigin:{target:expectedHash,view:catalogOrigin}},'')}catch{}}try{if(route==='shop'||isDetail){if(expectedUser&&expectedUser.role!=='admin')renderPageLoading(route);await loadCatalogAccess(expectedUser,currentNavigation);if(!currentNavigation())return}else state.catalogAccess=null;if(route==='')home();else if(route==='course'||route.startsWith('course#')||route.split('#')[0]==='course/legwork-lab')course();else if(route==='courses'){if(state.courses.length===1){location.replace('#/'+courseEntryRoute());return}courseDirectory();}else if(route.startsWith('course/'))dynamicCourse(route.split('#')[0]);else if(route==='shop'){const url=new URLSearchParams(expectedHash.split('?')[1]||''),lockedId=Number(url.get('lesson'));if(url.has('lesson')){url.delete('lesson');history.replaceState(history.state,'','#/shop'+(url.size?'?'+url:''))}shop();if(lockedId)showLessonAccess(lockedId);if(saved?.hash===key)window.scrollTo({top:saved.y,behavior:'instant'});saveCatalogPosition();if(returnToBag){returnToBag=false;showCart()}else focusCatalogFromBag()}else if(route.startsWith('lesson/'))legacyLesson(route);else if(route.startsWith('bundle/'))bundlePage(route);else if(route.startsWith('policy/'))policyPage(route.split('/')[1]);else if(route.startsWith('verify-certificate/')){renderPageLoading(route);await verifyCertificateView(route.split('/')[1],{api,layout,isCurrent:currentNavigation})}else if(route==='checkout'){await checkoutPage(currentNavigation)}else if(route.startsWith('payment/')){if(!state.user){loginDestination={hash:'#/payment/'+Number(route.split('/')[1])};authPage(false)}else{renderPageLoading(route);await renderPaymentStatus(Number(route.split('/')[1]),{api,layout,notice,t,isCurrent:currentNavigation})}}else if(route.startsWith('study/')){const studyId=Number(route.split('/')[1]),studyItem=state.lessons.find(l=>Number(l.id)===studyId);if(!state.user&&studyItem&&!studyItem.free){redirectLockedLesson(studyId)}else if(!state.user){loginDestination={hash:'#/study/'+studyId};rememberLoginReturn(loginDestination.hash);authPage(false)}else{renderPageLoading(route);await renderStudy(Number(route.split('/')[1]),{api,layout,notice,lang:state.lang,practice:practice(),teacherPortrait:state.media?.mentorship_portrait?.url||'',isCurrent:currentNavigation})}}else if(route.startsWith('mentorship')){const hash=location.hash;renderPageLoading(route);await loadOptionalPublic('mentorship');if(location.hash===hash)mentorship();}else if(route==='forgot-password'){const hash=location.hash;renderPageLoading(route);await loadOptionalPublic('registration');if(location.hash===hash)forgotPasswordPage();}else if(route.startsWith('reset-password/'))resetPasswordPage(route.split('/')[1]);else if(route.startsWith('verify-email/'))await verifyEmailPage(route.split('/')[1]);else if(route.startsWith('unsubscribe/'))unsubscribePage(route.split('/')[1]);else if(route==='login')authPage();else if(route==='register'){const hash=location.hash;renderPageLoading(route);await loadOptionalPublic('registration');if(location.hash===hash)authPage(true);}else if(studioRoute('#/'+route))await openAdminWorkspace(studioRoute('#/'+route));else if(route==='account'){const tab=new URLSearchParams(location.hash.split('?')[1]||'').get('tab');if(['overview','lessons','homework','reviews','achievements','orders','profile'].includes(tab))state.tab=tab;else if(state.tab==='admin')state.tab='overview';await account()}else home();if(selectedCoursePlan&&(route.startsWith('course')||route==='shop')){
  const selection=selectedCoursePlan;selectedCoursePlan=null;
  const chosen=app.querySelector('[data-order="course"][data-id="'+selection.id+'"][data-plan="'+selection.plan+'"]');
  if(chosen){chosen.closest('.price-card,.single-program-plan')?.classList.add('is-resumed-plan');chosen.scrollIntoView({block:'nearest',behavior:'auto'});chosen.focus({preventScroll:true});notice(t('Your selected plan is ready. Confirm it to send a purchase request.','Tu plan está seleccionado. Confírmalo para enviar una solicitud de compra.'))}
  }
  if(currentNavigation())focusHomeProgramDestination();
- if(location.hash.includes('#prices')||location.hash.includes('#request'))setTimeout(()=>document.getElementById(location.hash.split('#').pop())?.scrollIntoView({behavior:'smooth'}),50)}catch(e){if(currentNavigation()){if(route.startsWith('study/')&&e.status===403&&!publicDataReady){await ensurePublicData();if(!currentNavigation())return}if(route.startsWith('study/')&&e.status===403&&state.lessons.some(l=>Number(l.id)===Number(route.split('/')[1])&&!l.free)){const id=Number(route.split('/')[1]);lesson('lesson/'+id);showLessonAccess(id);}else layout(publicState(t('Unable to load','No se pudo cargar'),e.status>=400&&e.status<500?e.message:t('The service is temporarily unavailable. Try again.','El servicio no está disponible temporalmente. Inténtalo de nuevo.'),'<button type="button" class="btn btn-outline" data-route-retry>'+t('Try again','Reintentar')+'</button> '+btn(t('View website','Ver sitio web'),'','btn-outline'),true));}}}
+ if(location.hash.includes('#prices')||location.hash.includes('#request'))setTimeout(()=>document.getElementById(location.hash.split('#').pop())?.scrollIntoView({behavior:'smooth'}),50)}catch(e){if(currentNavigation()){if(route.startsWith('study/')&&e.status===403&&!publicDataReady){await ensurePublicData();if(!currentNavigation())return}if(route.startsWith('study/')&&e.status===403&&state.lessons.some(l=>Number(l.id)===Number(route.split('/')[1])&&!l.free)){const id=Number(route.split('/')[1]);redirectLockedLesson(id);}else layout(publicState(t('Unable to load','No se pudo cargar'),e.status>=400&&e.status<500?e.message:t('The service is temporarily unavailable. Try again.','El servicio no está disponible temporalmente. Inténtalo de nuevo.'),'<button type="button" class="btn btn-outline" data-route-retry>'+t('Try again','Reintentar')+'</button> '+btn(t('View website','Ver sitio web'),'','btn-outline'),true));}}}
 async function init(){
  state.catalogReady=false;state.catalogFailed=false;publicDataReady=false;state.serviceIssue=false;
  if(!location.hash.startsWith('#/'))state.lang=/^\/es(?:\/|$)/.test(location.pathname)?'es':state.lang==='uk'?'uk':'en';
@@ -3183,7 +3161,6 @@ if(button.id==='cartUndo'){
  const restored=$('#cartDrawer').querySelector('['+(bundle?'data-remove-bundle':'data-remove')+'="'+id+'"]');
  restored?.focus({preventScroll:true});return
 }
-if(button.dataset.unlockLesson){showLessonAccess(Number(button.dataset.unlockLesson));return}
 if(button.dataset.watch){
  const id=Number(button.dataset.watch),item=state.lessons.find(l=>Number(l.id)===id);
  if(!state.user&&item&&!item.free&&!button.hasAttribute('data-lesson-sign-in')){showLessonAccess(id);return}

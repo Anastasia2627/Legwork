@@ -93,13 +93,11 @@ test('Mentorship follows the four-step reference, shows Deep questionnaire, does
  await expect(page.locator('#mentorshipForm')).toContainText('does not charge you');
 });
 
-test('Shop individual class has an actual detail template without leaking private video URLs',async({page})=>{
+test('Legacy link to a free class retains sign-in context without exposing video URLs',async({page})=>{
  await page.goto('/#/lesson/1');
- await expect(page.locator('.lesson-breadcrumbs')).toContainText('Classes');
- await expect(page.locator('.lesson-detail-purchase h1')).toBeVisible();
- await expect(page.locator('[data-watch="1"]')).toHaveCount(1);
- await expect(page.locator('.lesson-details-list>div')).toHaveCount(4);
- expect(await page.locator('.lesson-detail').textContent()).not.toContain('youtube.com/watch');
+ await expect(page.locator('.auth-continuation')).toBeVisible();
+ await expect(page.locator('#lessonAccessDialog, iframe')).toHaveCount(0);
+ expect(await page.locator('#app').textContent()).not.toContain('youtube.com/watch');
 });
 
 test('Reference pages are responsive without horizontal scrolling',async({page})=>{
