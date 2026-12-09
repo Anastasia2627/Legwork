@@ -56,3 +56,11 @@
 .sk-library-desktop{display:grid;gap:20px}
 .sk-library-mobile{display:none}
 @media(max-width:850px){.sk-library-mobile{display:grid;gap:16px}.sk-library-desktop{display:none}}
+
+/* Do not paint intermediate editor panels as independent requests finish. */
+.admin-studio-group[aria-busy="true"] > :not(.admin-studio-group-title):not(.studio-space-tabs):not(.studio-group-skeleton){display:none!important}
+.studio-group-skeleton{min-width:0;width:100%}
+.studio-group-skeleton>.route-skeleton{padding:12px 0 28px;min-height:240px}
+.sk-study-tabs{min-height:48px;justify-content:flex-start;gap:18px}
+.sk-study-tabs>.sk-line{width:76px;max-width:30%}
+@media(max-width:760px){.sk-layout-study{padding:12px var(--mobile-gutter,16px) 24px}.sk-study>.sk-media,.sk-study>div>.sk-media{border-radius:10px}.sk-study>div>.sk-title{height:38px;width:85%}}
