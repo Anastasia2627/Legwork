@@ -263,3 +263,57 @@
  #prices .single-program-content>p{margin-bottom:5px}
  #prices .single-program-demo{min-height:44px;display:inline-flex;align-items:center}
 }
+
+/* A lesson page starts with the decision, not a placeholder or a jump link. */
+.section.single-lesson-detail{padding-block:clamp(18px,4vw,44px)}
+.single-lesson-detail .lesson-breadcrumbs{margin-bottom:clamp(12px,2.6vw,24px)}
+.single-lesson-detail .lesson-breadcrumbs>a{
+ display:inline-flex;align-items:center;gap:8px;min-height:44px;padding-inline:10px;margin-inline-start:-10px;
+ border-radius:7px;text-decoration:none;color:var(--text-readable)
+}
+.single-lesson-detail .lesson-breadcrumbs>a:hover{background:#edf2f8;color:var(--ink)}
+.single-lesson-detail .lesson-detail-layout{grid-template-columns:minmax(0,640px);gap:clamp(18px,4vw,54px)}
+.single-lesson-detail .lesson-detail-layout.has-lesson-media:not(:has(>.artwork-unavailable)){
+ grid-template-columns:minmax(0,.95fr) minmax(0,1fr)
+}
+.single-lesson-detail .lesson-detail-purchase{
+ position:static;border:0;padding:0;background:transparent;gap:12px
+}
+.single-lesson-detail .lesson-detail-purchase h1{
+ max-width:22ch;color:var(--ink);font-size:clamp(29px,6.9vw,48px);line-height:1.1;letter-spacing:-.045em
+}
+.single-lesson-detail .lesson-detail-meta{font-size:14px;line-height:1.45}
+.single-lesson-detail .lesson-access-summary{
+ display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px
+}
+.single-lesson-detail .lesson-access-summary .price{
+ margin:0;color:var(--ink);font:750 22px/1.2 var(--font-body)
+}
+.single-lesson-detail .lesson-access-summary:has([data-catalog-owned]) .price{font-size:16px}
+.single-lesson-detail .lesson-access-summary .lesson-library-status{
+ padding:5px 9px;border-radius:7px;background:#edf2f8;color:#344767;font:650 12px/1.3 var(--font-body);letter-spacing:0;text-transform:none
+}
+.single-lesson-detail .lesson-primary-actions{display:grid;gap:3px;width:min(100%,360px)}
+.single-lesson-detail .lesson-primary-actions .btn{min-height:46px;text-transform:none;letter-spacing:0}
+.single-lesson-detail .lesson-secondary-action{
+ justify-self:start;border:0;border-radius:7px;background:none;color:var(--text-readable);text-align:start;
+ padding:8px 10px;margin-inline-start:-10px;min-height:44px;font:600 13px/1.35 var(--font-body);text-decoration:underline;text-underline-offset:3px;cursor:pointer
+}
+.single-lesson-detail .lesson-secondary-action:hover{background:#edf2f8;color:var(--ink)}
+.single-lesson-detail .lesson-detail-purchase .lesson-overview-copy{font-size:15px;line-height:1.55}
+.single-lesson-detail .lesson-detail-purchase .lesson-free-note{font-size:13px}
+.single-lesson-detail .lesson-unavailable{margin:0;color:var(--text-readable);font-size:14px;padding:12px;background:#edf2f8;border-radius:7px}
+.single-lesson-detail .lesson-detail-media.artwork-unavailable{display:none}
+.single-lesson-detail .lesson-detail-media .lesson-detail-art{aspect-ratio:16/9;border-radius:9px}
+@media(max-width:830px){
+ .single-lesson-detail .lesson-detail-layout.has-lesson-media:not(:has(>.artwork-unavailable)){grid-template-columns:minmax(0,1fr)}
+ .single-lesson-detail .lesson-primary-actions{width:100%}
+}
+.single-lesson-detail .lesson-detail-heading{
+ display:flex;align-items:flex-start;justify-content:space-between;gap:8px;min-width:0
+}
+.single-lesson-detail .lesson-detail-heading .practice-save{
+ width:44px;height:44px;min-height:44px;flex:none;border:0;border-radius:7px;color:var(--text-readable)
+}
+.single-lesson-detail .lesson-detail-heading .practice-save:hover{background:#edf2f8}
+.single-lesson-detail .lesson-detail-heading .practice-save.is-saved{color:var(--brand-primary)}

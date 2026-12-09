@@ -10,7 +10,7 @@ test('Lesson actions follow access state and free sign-in retains context',async
  await page.setViewportSize({width:390,height:820});
  await page.goto('/#/lesson/2');
  const panel=page.locator('.lesson-detail-purchase');
- await expect(panel.locator('.btn-red')).toHaveAttribute('data-cart','2');
+ await expect(panel.locator('.btn-red')).toHaveAttribute('data-unlock-lesson','2');
  await expect(panel.locator('[data-watch]')).toContainText('Already purchased');
  await page.goto('/#/lesson/24');
  await expect(panel.locator('.btn-red')).toHaveAttribute('data-watch','24');
@@ -20,7 +20,7 @@ test('Lesson actions follow access state and free sign-in retains context',async
  await expect(page.locator('.auth-continuation')).toContainText('No payment required');
  user={id:99,role:'student',name:'Fixture'};
  await page.goto('/#/lesson/2');await page.reload();
- await expect(panel.locator('.btn-red')).toHaveAttribute('data-cart','2');
+ await expect(panel.locator('.btn-red')).toHaveAttribute('data-unlock-lesson','2');
  await expect(panel.locator('[data-watch]')).toHaveCount(0);
  owned=true;await page.reload();
  await expect(panel.locator('.btn-red')).toHaveAttribute('data-watch','2');

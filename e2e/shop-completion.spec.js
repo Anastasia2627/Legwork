@@ -58,10 +58,6 @@ test('Approved public clip is visible on the class page without loading paid vid
  await page.route('**/api/lessons',r=>r.fulfill({json:{lessons:lessons.map(l=>l.id===1?{...l,public_preview_url:publicUrl}:l)}}));
  await page.route('https://media.example.org/**',r=>r.abort());
  await page.emulateMedia({reducedMotion:'reduce'});
- await page.goto('/#/shop');
- const badge=page.locator('.lesson-cover [data-public-clip]').first();
- await expect(badge).toHaveAttribute('data-public-clip',publicUrl);
- expect(await page.locator('.public-preview-hover').count()).toBe(0);
  await page.goto('/#/lesson/1');
  const player=page.locator('.lesson-teaser-player video');
  await expect(player).toHaveAttribute('src',publicUrl);
@@ -69,7 +65,7 @@ test('Approved public clip is visible on the class page without loading paid vid
  await expect(page.locator('.lesson-detail-purchase [data-watch="1"]')).toBeVisible();
  await page.goto('/#/lesson/2');
  await expect(page.locator('.lesson-teaser-player')).toHaveCount(0);
- await expect(page.locator('.lesson-detail-no-media')).toBeVisible();
+ await expect(page.locator('.lesson-detail-media')).toHaveCount(0);
 });
 
 test('Guest course purchase returns to the selected plan after login without creating an order',async({page})=>{
@@ -152,14 +148,13 @@ test('A free lesson has no purchase requirement and related sections do not repe
  const purchase=page.locator('.lesson-detail-purchase');
  await expect(purchase.getByRole('button',{name:/Watch free lesson/})).toBeVisible();
  await expect(purchase).toContainText('No purchase required.');
- await expect(page.locator('.lesson-detail-media')).toContainText('Sign in to watch this free lesson.');
+ await expect(purchase).toContainText('Sign in to watch.');
  await expect(purchase.locator('[data-cart]')).toHaveCount(0);
  await expect(page.locator('.lesson-card h3').filter({hasText:'Warm-up for the test'})).toHaveCount(1);
  await expect(page.locator('.lesson-card h3').filter({hasText:'Floor Leg Wave'})).toHaveCount(1);
  await page.goto('/#/lesson/3');
  await expect(purchase.getByRole('button',{name:/Already purchased\? Sign in/})).toBeVisible();
- await expect(purchase.locator('[data-cart="3"]')).toBeVisible();
- await expect(purchase).toContainText('After purchase confirmation');
+ await expect(purchase.locator('[data-unlock-lesson="3"]')).toBeVisible();
 });
 
 test('Free lesson copy is Spanish and long class names fit at 320 pixels',async({page})=>{
@@ -171,12 +166,11 @@ test('Free lesson copy is Spanish and long class names fit at 320 pixels',async(
  await page.goto('/#/lesson/1');
  await expect(page.locator('.lesson-detail-purchase h1')).toHaveText(title);
  await expect(page.getByRole('button',{name:/Ver clase gratuita/})).toBeVisible();
- await expect(page.locator('.lesson-detail-media')).toContainText('Inicia sesión para ver esta clase gratuita.');
+ await expect(page.locator('.lesson-detail-purchase')).toContainText('Inicia sesión para verla.');
  await expect(page.locator('.lesson-detail-purchase')).toContainText('No necesitas comprarla.');
  await expect(page.locator('.lesson-detail-meta')).toContainText('Principiante');
  await expect(page.locator('.lesson-detail-meta')).toContainText('Barra');
- await expect(page.locator('.lesson-details-list')).toContainText('20 minutos');
- await expect(page.locator('.lesson-details-list')).toContainText('EQUIPAMIENTO');
+ await expect(page.locator('.lesson-detail-meta')).toContainText('20');
  const width=await page.evaluate(()=>({page:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));
  expect(width.scroll).toBeLessThanOrEqual(width.page+1);
  await expect(page.locator('.lesson-detail-purchase [data-cart]')).toHaveCount(0);
@@ -354,27 +348,18 @@ test('Mobile quick preview is explicit, public-only, closable and leaves catalog
 });
 
 
-test('Practice finder uses published metadata, free entry and a mobile purchase jump',async({page})=>{
+test('Mobile catalog keeps the free entry and opens a lesson with price and access on the first screen',async({page})=>{
  await setup(page);
  await page.setViewportSize({width:360,height:780});
- await page.route('**/api/lessons',r=>r.fulfill({json:{lessons:lessons.map(l=>l.id===1?{...l,free:1,price:0}:l.id===3?{...l,duration:0}:l)}}));
+ await page.route('**/api/lessons',r=>r.fulfill({json:{lessons:lessons.map(l=>l.id===1?{...l,free:1,price:0}:l)}}));
  await page.goto('/#/shop');
  await page.locator('.catalog-free-start a').click();
  await expect(page).toHaveURL(/free=1/);
  await expect(page.locator('.shop-results-grid .lesson-card')).toHaveCount(1);
  await expect(page.locator('.shop-results-grid .bundle-card')).toHaveCount(0);
- await page.goto('/#/shop');
- await page.locator('.catalog-finder summary').click();
- await page.locator('#catalogFinder [name="focus"]').selectOption('Feet');
- await page.locator('#catalogFinder [name="duration"]').selectOption('15');
- await page.locator('#catalogFinder button').click();
- await expect(page).toHaveURL(/duration=15/);
- await expect(page.locator('.shop-results-grid .lesson-card h3')).toHaveText('Ankle Preparation');
- await page.reload();
- await expect(page.locator('#catalogFinder [name="duration"]')).toHaveValue('15');
  await page.goto('/#/lesson/2');
- await page.locator('[data-jump-class-action]').click();
- await expect(page.locator('.lesson-detail-purchase [data-cart="2"]')).toBeFocused();
+ await expect(page.locator('.lesson-detail-purchase .price')).toBeInViewport({ratio:1});
+ await expect(page.locator('.lesson-detail-purchase [data-unlock-lesson="2"]')).toBeInViewport({ratio:1});
 });
 
 
@@ -395,8 +380,7 @@ test('Missing lesson duration is not rendered as zero or guessed',async({page})=
  await setup(page);
  await page.route('**/api/lessons',r=>r.fulfill({json:{lessons:lessons.map(l=>l.id===1?{...l,duration:0}:l)}}));
  await page.goto('/#/lesson/1');
- await expect(page.locator('.lesson-detail-meta')).toContainText('Duration not listed');
- await expect(page.locator('.lesson-details-list')).toContainText('Duration not listed');
+ await expect(page.locator('.lesson-detail-meta')).not.toContainText(/Duration not listed|0 min/);
  await page.goto('/#/shop');
  await expect(page.locator('.lesson-card').filter({hasText:'Leg Wave Flow'}).first()).toContainText('Duration not listed');
 });

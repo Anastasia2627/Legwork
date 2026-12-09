@@ -30,7 +30,8 @@ const durationLabel=(value,full=false)=>Number.isFinite(Number(value))&&Number(v
 let practiceOwner,practiceStore;
 const practice=()=>{const owner=state.user?.id||null;if(!practiceStore||practiceOwner!==owner){practiceOwner=owner;practiceStore=practiceLibrary(owner,localStorage)}return practiceStore};
 const saveGlyph=active=>icon('bookmark',18,active);
-const savedButton=(id,compact=false)=>{const active=practice().has('saved',Number(id)),label=active?t('Remove from saved','Quitar de guardadas'):t('Save class','Guardar clase');return '<button type="button" class="practice-save'+(compact?' student-save-icon':'')+(active?' is-saved':'')+'" data-practice-save="'+Number(id)+'" aria-pressed="'+active+'" aria-label="'+esc(label)+'" title="'+esc(label)+'">'+(compact?saveGlyph(active):saveGlyph(active)+'<span>'+(active?t('Saved','Guardada'):t('Save','Guardar'))+'</span>')+'</button>'};
+const bookmarkLabel=active=>state.lang==='uk'?(active?'Видалити зі збережених':'Зберегти урок'):(active?t('Remove from saved','Quitar de guardadas'):t('Save class','Guardar clase'));
+const savedButton=(id,compact=false)=>{const active=practice().has('saved',Number(id)),label=bookmarkLabel(active);return '<button type="button" class="practice-save'+(compact?' student-save-icon':'')+(active?' is-saved':'')+'" data-practice-save="'+Number(id)+'" aria-pressed="'+active+'" aria-label="'+esc(label)+'" title="'+esc(label)+'">'+(compact?saveGlyph(active):saveGlyph(active)+'<span>'+(active?t('Saved','Guardada'):t('Save','Guardar'))+'</span>')+'</button>'};
 const ratingText=value=>({comfortable:t('Comfortable','Me resulta fácil'),repeat:t('Needs practice','Necesita práctica'),difficult:t('Challenging','Difícil')})[value]||'';
 const savedState=(button,active)=>{button.classList.toggle('is-saved',active);button.setAttribute('aria-pressed',String(active));const label=active?t('Remove from saved','Quitar de guardadas'):t('Save class','Guardar clase');button.setAttribute('aria-label',label);button.title=label;button.innerHTML=button.classList.contains('student-save-icon')?saveGlyph(active):saveGlyph(active)+'<span>'+(active?t('Saved','Guardada'):t('Save','Guardar'))+'</span>'};
 const practiceRows=(kind,items,study=false)=>practice().list(kind).map(id=>items.find(l=>Number(l.id)===id)).filter(Boolean).slice(0,kind==='saved'||kind==='review'?200:6).map(l=>lessonCard(l,study)).join('');
@@ -713,7 +714,7 @@ const saveCatalogPosition=()=>{
  try{history.replaceState({...history.state,legworkCatalog:view},'')}catch{}
  return view;
 };
-const catalogBackLink=()=>'<a href="'+esc(catalogOrigin?.hash||'#/shop')+'"'+(catalogOrigin?' data-catalog-return="1"':'')+'>'+t('Classes','Clases')+'</a>';
+const catalogBackLink=(label=t('Classes','Clases'),arrow=false)=>'<a href="'+esc(catalogOrigin?.hash||'#/shop')+'"'+(catalogOrigin?' data-catalog-return="1"':'')+'>'+(arrow?icon('arrow-left',17):'')+esc(label)+'</a>';
 // The hash owns filters; history owns scroll. Nothing is shared across tabs or sent to the server.
 if('scrollRestoration' in history)history.scrollRestoration='manual';
 window.addEventListener('scroll',()=>{
@@ -932,16 +933,26 @@ function lesson(route){
  const owned=catalogOwned(l);
  const hasKnownAccess=owned||state.user?.role==='admin';
  const knownUnowned=!!state.user&&state.user.role==='student'&&state.catalogAccess?.user===state.user&&!owned&&!l.free;
- const watchAction='<button type="button" class="btn '+(l.free||hasKnownAccess?'btn-red':'btn-outline')+'" data-watch="'+l.id+'">'+(l.free?t('Watch free lesson','Ver clase gratuita'):hasKnownAccess?t('Study now','Estudiar ahora'):state.user?t('Check my access','Comprobar mi acceso'):t('Already purchased? Sign in','¿Ya la compraste? Inicia sesión'))+(l.free||hasKnownAccess?icon('play',16):'')+'</button>';
- const purchaseAction='<button type="button" class="btn btn-red" data-unlock-lesson="'+l.id+'">'+t('Choose access','Elegir acceso')+'</button>';
- const primaryActions=l.free||hasKnownAccess?watchAction:purchaseAction+(knownUnowned?'':watchAction);
- const lessonNotice=hasKnownAccess?t('This class is available in your library.','Esta clase está disponible en tu biblioteca.'):l.free?(state.user?t('This lesson is free to watch.','Puedes ver esta clase gratis.'):t('Sign in to watch this free lesson.','Inicia sesión para ver esta clase gratuita.')):t('The full lesson is available in your account after access is granted.','La clase completa estará disponible en tu cuenta cuando tengas acceso.');
+ const loc=(en,es,uk)=>esc(state.lang==='uk'?uk:t(en,es));
  const label=value=>esc(translateText(value,state.lang));
- const teaser=publicClip(l);
- const mobileAction='<button type="button" class="mobile-class-action btn btn-outline" data-jump-class-action="1">'+(l.free||hasKnownAccess?t('Go to class','Ir a la clase'):t('View price and access','Ver precio y acceso'))+icon('arrow-down',16)+'</button>';
- const cover=teaser?'<div class="lesson-teaser-player"><video class="lesson-detail-art" controls playsinline preload="metadata" aria-label="'+esc(t('Public lesson preview','Vista previa pública de la clase'))+'"'+(lessonArtwork(l)?' poster="'+esc(lessonArtwork(l))+'"':'')+' src="'+esc(teaser)+'"></video><span class="lesson-teaser-label">'+t('PUBLIC PREVIEW','VISTA PREVIA PÚBLICA')+'</span></div>':lessonArtwork(l)?'<img data-lesson-artwork class="lesson-detail-art" src="'+esc(lessonArtwork(l))+'" alt="" loading="eager" fetchpriority="high" decoding="async">':'<div class="lesson-detail-art is-unassigned lesson-detail-no-media"><small>'+t('Class overview','Descripción de la clase')+'</small></div>';
+ const canWatch=l.free||hasKnownAccess;
+ const watchAction='<button type="button" class="'+(canWatch?'btn btn-red':'lesson-secondary-action')+'" data-watch="'+l.id+'"'+(!canWatch&&!state.user?' data-lesson-sign-in':'')+'>'+(l.free?loc('Watch free lesson','Ver clase gratuita','Дивитися безкоштовний урок'):hasKnownAccess?loc('Study now','Estudiar ahora','Почати урок'):state.user?loc('Check my access','Comprobar mi acceso','Перевірити доступ'):loc('Already purchased? Sign in','¿Ya la compraste? Inicia sesión','Уже купили? Увійдіть'))+(canWatch?icon('play',16):'')+'</button>';
+ const purchaseAction='<button type="button" class="btn btn-red" data-unlock-lesson="'+l.id+'">'+loc('Choose access','Elegir acceso','Обрати доступ')+'</button>';
+ const action=l.playback_ready===false?'<p class="lesson-unavailable" role="status">'+loc('Video not available yet','Vídeo aún no disponible','Відео поки недоступне')+'</p>':
+  (canWatch?watchAction:purchaseAction+(knownUnowned?'':watchAction));
+ const facts=[label(l.level||'All levels'),Number(l.duration)>0?durationLabel(l.duration):'',l.equipment?label(l.equipment):''].filter(Boolean);
+ const teaser=publicClip(l),artwork=lessonArtwork(l);
+ const media=teaser?'<div class="lesson-teaser-player"><video class="lesson-detail-art" controls playsinline preload="metadata" aria-label="'+loc('Public lesson preview','Vista previa pública de la clase','Відкритий фрагмент уроку')+'"'+(artwork?' poster="'+esc(artwork)+'"':'')+' src="'+esc(teaser)+'"></video><span class="lesson-teaser-label">'+loc('Public preview','Vista previa pública','Фрагмент уроку')+'</span></div>':artwork?'<img data-lesson-artwork class="lesson-detail-art" src="'+esc(artwork)+'" alt="" loading="lazy" decoding="async">':'';
+ const price='<span class="price">'+(l.free?loc('Free','Gratis','Безкоштовно'):money(l.price))+'</span>';
+ const status=hasKnownAccess&&!l.free?'<span class="lesson-library-status" data-catalog-owned="1">'+loc('In your library','En tu biblioteca','У вашій бібліотеці')+'</span>':'';
+ const freeNotice=l.free?'<p class="description lesson-free-note">'+(state.user?loc('No purchase required.','No necesitas comprarla.','Покупка не потрібна.'):loc('Sign in to watch. No purchase required.','Inicia sesión para verla. No necesitas comprarla.','Увійдіть, щоб дивитися. Покупка не потрібна.'))+'</p>':'';
  layout(
-  '<section class="section lesson-detail"><div class="section-inner"><nav class="lesson-breadcrumbs" aria-label="'+esc(t('Breadcrumb','Ruta de navegación'))+'">'+catalogBackLink()+' / <a href="#/shop?category='+encodeURIComponent(l.category)+'">'+label(l.category)+'</a> / '+esc(l.title)+'</nav><div class="lesson-detail-layout"><div class="lesson-detail-media">'+cover+'<p class="description">'+lessonNotice+'</p>'+mobileAction+'<div id="playerMount"></div></div><aside class="lesson-detail-purchase"><p class="eyebrow">SVITLANA YURCHAK / CLASS LIBRARY</p><h1>'+esc(l.title)+'</h1><p class="lesson-detail-meta">'+label(l.level||'All levels')+' · '+durationLabel(l.duration)+' · '+label(l.category)+' · '+label(l.equipment||'Check lesson equipment')+'</p><p class="price">'+(l.free?t('FREE','GRATIS'):money(l.price))+'</p>'+(hasKnownAccess&&!l.free?'<p class="lesson-library-status" data-catalog-owned="1">'+t('IN YOUR LIBRARY','EN TU BIBLIOTECA')+'</p>':'')+primaryActions+(l.description?.trim()?'<p class="description lesson-overview-copy">'+esc(l.description.trim())+'</p>':'')+'<div class="practice-card-actions">'+savedButton(l.id)+'</div><p class="description">'+(l.free?t('No purchase required.','No necesitas comprarla.'):hasKnownAccess?t('No additional purchase is required.','No necesitas realizar otra compra.'):t('After purchase confirmation, find your lesson in My lessons.','Tras confirmar la compra, encontrarás la clase en Mis clases.'))+'</p></aside></div></div></section>'+
+  '<section class="section lesson-detail single-lesson-detail"><div class="section-inner"><nav class="lesson-breadcrumbs" aria-label="'+loc('Class navigation','Navegación de clases','Навігація уроками')+'">'+catalogBackLink(state.lang==='uk'?'До уроків':t('Back to classes','Volver a clases'),true)+'</nav>'+
+  '<div class="lesson-detail-layout'+(media?' has-lesson-media':'')+'"><div class="lesson-detail-purchase"><div class="lesson-detail-heading"><h1>'+esc(l.title)+'</h1>'+savedButton(l.id,true)+'</div><p class="lesson-detail-meta">'+facts.join(' · ')+'</p>'+
+  '<div class="lesson-access-summary">'+price+status+'</div><div class="lesson-primary-actions">'+action+'</div>'+freeNotice+
+  (l.description?.trim()?'<p class="description lesson-overview-copy">'+esc(l.description.trim())+'</p>':'')+
+  '</div>'+
+  (media?'<div class="lesson-detail-media">'+media+'</div>':'')+'</div></div></section>'+
   (preparations.length?section(t('Prepare for this element','Prepárate para este elemento'),'<p class="description">'+(bundlePrep.length?t('Preparation included in the related bundle.','Preparación incluida en el paquete relacionado.'):t('Preparation exercises from the same direction.','Ejercicios de preparación de la misma disciplina.'))+'</p><div class="grid grid-3">'+preparations.map(item=>lessonCard(item)).join('')+'</div>',t('BUILD UP TO THE MOVE','PREPÁRATE PARA EL MOVIMIENTO')):'')+
   (recommended?section(t('Explore the related bundle','Explora el paquete relacionado'),'<div class="lesson-bundle-cta" data-bundle-recommendation><div><strong>'+esc(recommended.bundle.title)+'</strong><p>'+recommended.bundle.lesson_ids.length+' '+t('included classes','clases incluidas')+' · '+t('Save ','Ahorra ')+money(recommended.savings)+' '+t('compared with buying separately','frente a la compra por separado')+'</p></div><a class="btn btn-red" href="#/bundle/'+recommended.bundle.id+'">'+t('See bundle','Ver paquete')+' · '+money(recommended.bundle.price)+'</a></div>','','muted-section'):'')+
   (parentCourse&&state.courses.length>1?section(t('Part of a bigger practice','Parte de una práctica más amplia'),'<div class="lesson-related-course"><div><h3>'+esc(parentCourse.title)+'</h3><p>'+esc(parentCourse.description||'')+'</p></div><a class="btn btn-outline" href="#/'+courseRoute(parentCourse)+'">'+t('Explore course','Ver curso')+' →</a></div>',t('THE FULL COURSE','EL CURSO COMPLETO'),'muted-section'):'')+
@@ -2949,7 +2960,6 @@ if(target.id==='shopFilterShade'){e.preventDefault();document.querySelector('#sh
  if(button.dataset.quickPreview){toggleQuickPreview(button);return}
  if(button.dataset.catalogRetry){button.disabled=true;try{await init()}finally{button.disabled=false}return}
  if(button.hasAttribute('data-route-retry')){button.disabled=true;try{await navigate()}finally{button.disabled=false}return}
- if(button.dataset.jumpClassAction){const purchase=$('.lesson-detail-purchase');purchase?.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});purchase?.querySelector('.btn-red[data-unlock-lesson],.btn-red[data-watch],.btn-red[data-cart], [data-watch], [data-cart]')?.focus({preventScroll:true});return}
  if(button.id==='adminBulkSelect'||button.id==='adminBulkClear'){
   e.preventDefault();const visible=bulkLessonChecks(true);
   if(button.id==='adminBulkClear')bulkLessonChecks().forEach(input=>input.checked=false);
@@ -3176,8 +3186,8 @@ if(button.id==='cartUndo'){
 if(button.dataset.unlockLesson){showLessonAccess(Number(button.dataset.unlockLesson));return}
 if(button.dataset.watch){
  const id=Number(button.dataset.watch),item=state.lessons.find(l=>Number(l.id)===id);
- if(!state.user&&item&&!item.free){showLessonAccess(id);return}
- if(!state.user){beginLogin({hash:'#/study/'+id});notice(t('Create a free account or log in to watch lessons.','Crea una cuenta gratuita o inicia sesión para ver las clases.'));return}
+ if(!state.user&&item&&!item.free&&!button.hasAttribute('data-lesson-sign-in')){showLessonAccess(id);return}
+ if(!state.user){beginLogin({hash:'#/study/'+id});if(item?.free)notice(t('Create a free account or log in to watch lessons.','Crea una cuenta gratuita o inicia sesión para ver las clases.'));return}
  if(location.hash==='#/study/'+id)await navigate();else location.hash='#/study/'+id;return
 }
 
