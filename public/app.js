@@ -734,7 +734,7 @@ function refreshShopFilter(params,control){
  const pending=$('#shopSearch')?.value.trim().slice(0,120)||'';
  if(pending)params.set('q',pending);else params.delete('q');
  const panel=$('#shopFilterPanel'),wasOpen=panel?.classList.contains('is-open');
- const scroll=window.scrollY,panelScroll=panel?.scrollTop||0;
+ const scroll=window.scrollY,panelScroll=panel?.querySelector('.shop-filter-options')?.scrollTop||0;
  const id=control?.id,key=control?.dataset.shopFilter,value=control?.dataset.shopValue;
  const next='#/shop'+(params.toString()?'?'+params.toString():'');
  if(next===location.hash)return;
@@ -743,7 +743,7 @@ function refreshShopFilter(params,control){
  shop();
  if(wasOpen){
   $('#shopFiltersToggle')?.click();
-  $('#shopFilterPanel').scrollTop=panelScroll;
+  $('#shopFilterPanel .shop-filter-options').scrollTop=panelScroll;
  }
  const target=id?document.getElementById(id):[...document.querySelectorAll('[data-shop-filter]')].find(node=>node.dataset.shopFilter===key&&node.dataset.shopValue===value&&(!wasOpen||node.closest('#shopFilterPanel')));
  if(target&&!target.closest('[inert]'))target.focus({preventScroll:true});
@@ -798,7 +798,7 @@ function shop(){
  const option=(key,value)=>'<button type="button" class="shop-filter-option '+(selected(key,value)?'is-selected':'')+'" data-shop-filter="'+key+'" data-shop-value="'+esc(value)+'" aria-pressed="'+(selected(key,value)?'true':'false')+'"><span class="shop-check" aria-hidden="true"></span><span>'+esc(translateText(value,state.lang))+'</span></button>';
  const filterGroup=(heading,key,values)=>values.length?'<fieldset class="shop-filter-group"><legend>'+heading+'</legend><div class="shop-option-list">'+values.map(v=>option(key,v)).join('')+'</div></fieldset>':'';
  const sidebar=
-  '<aside class="shop-sidebar" id="shopFilterPanel" hidden inert aria-label="Filter classes"><div class="shop-filter-panel-head"><strong>Filters</strong><button id="shopFiltersClose" type="button" aria-label="Close filters">'+icon('x',20)+'</button></div>'+
+  '<aside class="shop-sidebar" id="shopFilterPanel" hidden inert aria-label="Filter classes"><div class="shop-filter-panel-head"><strong>'+t('Filters','Filtros')+'</strong><button id="shopFiltersClose" type="button" aria-label="Close filters">'+icon('x',20)+'</button></div><div class="shop-filter-options">'+
   filterGroup(t('Direction','Disciplina'),'category',categories)+
   filterGroup(t('Lesson type','Tipo de clase'),'kind',[...new Set([...state.lessons.map(l=>l.kind).filter(Boolean),...(state.bundles.length?['Bundle']:[])])])+
   filterGroup(t('Equipment','Equipo'),'equipment',equipment)+
@@ -806,7 +806,9 @@ function shop(){
   filterGroup(t('Training focus','Enfoque de entrenamiento'),'focus',focuses)+
   (teachers.length>1||query.teacher?filterGroup(t('Teacher','Docente'),'teacher',teachers):'')+
   filterGroup(t('Max. duration','Duración máxima'),'duration',['10','15','20','30','45','60'])+
-  (active?'<button type="button" class="shop-reset-filters" data-shop-clear="1">Clear all filters</button>':'')+'</aside>';
+  '</div><div class="shop-filter-footer">'+
+  (active?'<button type="button" class="shop-reset-filters" data-shop-clear="1">'+t('Clear all filters','Borrar filtros')+'</button>':'')+
+  '<button id="shopFiltersResults" type="button" class="btn btn-red">'+t('View results','Ver resultados')+' ('+(lessons.length+bundles.length)+')</button></div></aside>';
  const hrefFor=category=>'#/shop?category='+encodeURIComponent(category);
  const categoryLinks=categories.map(c=>'<a href="'+hrefFor(c,'')+'" '+(selected('category',c)?'aria-current="page"':'')+'>'+esc(c)+'</a>').join('');
  const filterNames={free:t('Access','Acceso'),category:t('Direction','Disciplina'),kind:t('Type','Tipo'),equipment:t('Equipment','Equipo'),level:t('Level','Nivel'),focus:t('Focus','Enfoque'),teacher:t('Teacher','Docente'),duration:t('Duration','Duración')};
@@ -2962,7 +2964,7 @@ if(target.id==='shopFilterShade'){e.preventDefault();document.querySelector('#sh
  }
  if(button.dataset.homeSlide){e.preventDefault();const track=$('#home-'+button.dataset.homeTarget+'-track'),item=track?.querySelector('.home-carousel-item');if(track&&item){const gap=parseFloat(getComputedStyle(track).columnGap)||0;track.scrollBy({left:(item.getBoundingClientRect().width+gap)*(button.dataset.homeSlide==='next'?1:-1),behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})}return}
 
- if(button.id==='shopFiltersToggle'||button.id==='shopFiltersClose'||button.id==='shopFilterShade'){
+ if(button.id==='shopFiltersToggle'||button.id==='shopFiltersClose'||button.id==='shopFiltersResults'||button.id==='shopFilterShade'){
   const panel=$('#shopFilterPanel'),shade=$('#shopFilterShade'),toggle=$('#shopFiltersToggle');
   if(!panel||!shade||!toggle)return;
   const open=button.id==='shopFiltersToggle'?!panel.classList.contains('is-open'):false;
