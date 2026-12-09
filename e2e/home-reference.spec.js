@@ -11,7 +11,7 @@ test('Homepage restores the full story and teaching options in the premium desig
  await expect(page.locator('.home-program-grid')).not.toHaveClass(/is-single/);
  await expect(page.locator('#bookSubscribeForm [name="consent"]')).not.toBeChecked();
  await expect(page.locator('#subscribeForm [name="consent"]')).not.toBeChecked();
- await expect(page.locator('.home-recognition .home-tabs button')).toHaveCount(3);
+ await expect(page.locator('.home-awards-highlights li')).toHaveCount(4);
  await expect(page.locator('.home-free-invite')).toBeVisible();
  await expect(page.locator('.home-program-primary')).toHaveAttribute('href','#/course');
  // Approved media may or may not exist depending on prior admin tests.
@@ -27,14 +27,17 @@ test('Homepage restores the full story and teaching options in the premium desig
  expect(order.filter(cls=>required.includes(cls))).toEqual(required);
 });
 
-test('Experience tabs retain accessible state and update their content',async({page})=>{
+test('Awards history is compact by default and retains all original entries',async({page})=>{
  await page.goto('/#/');
- const tab=page.locator('[data-showtab="shows"]');
- await tab.click();
- await expect(tab).toHaveAttribute('aria-selected','true');
- await expect(page.locator('#showsPanel')).toContainText('SHOWS');
- await page.locator('[data-showtab="judging"]').click();
- await expect(page.locator('#showsPanel')).toContainText('JUDGING & POLECON');
+ const history=page.locator('.home-awards-history'),summary=history.locator('summary');
+ await expect(summary).toBeVisible();
+ await expect(history).not.toHaveAttribute('open','');
+ await expect(history.locator('.home-awards-detail')).toBeHidden();
+ await summary.click();
+ await expect(history.locator('.home-awards-category')).toHaveCount(3);
+ await expect(history.locator('.home-awards-detail')).toContainText('Stripper Style Exotic Pole Dance');
+ await expect(history.locator('.home-awards-detail')).toContainText('ZHARA');
+ await expect(history.locator('.home-awards-detail')).toContainText('International Pole Convention');
 });
 
 test('Homepage stays in viewport with the restored premium sections',async({page})=>{
@@ -48,16 +51,17 @@ test('Homepage stays in viewport with the restored premium sections',async({page
  }
 });
 
-test('Source championship history is visible and keyboard tabs move focus',async({page})=>{
+test('Awards disclosure works by keyboard without adding horizontal scroll',async({page})=>{
  await page.goto('/#/');
- await expect(page.locator('#showsPanel')).toContainText('Stripper Style Exotic Pole Dance');
- const first=page.locator('[data-showtab="championships"]');
- await first.focus();await first.press('ArrowRight');
- await expect(page.locator('[data-showtab="shows"]')).toBeFocused();
- await expect(page.locator('#showsPanel')).toContainText('ZHARA');
- await page.locator('[data-showtab="shows"]').press('End');
- await expect(page.locator('[data-showtab="judging"]')).toBeFocused();
- await expect(page.locator('#showsPanel')).toContainText('International Pole Convention');
+ const history=page.locator('.home-awards-history'),summary=history.locator('summary');
+ for(const width of [320,390,430,1280]){
+  await page.setViewportSize({width,height:844});
+  await summary.focus();await summary.press('Enter');
+  await expect(history.locator('.home-awards-detail')).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
+  await summary.press('Space');
+  await expect(history.locator('.home-awards-detail')).toBeHidden();
+ }
 });
 
 test('Opening upcoming courses keeps their lettering and the page inside the mobile viewport',async({page})=>{
