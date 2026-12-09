@@ -587,7 +587,8 @@ body:has(.ref-mentor-hero) .ref-prices .price-card.featured{border:2px solid var
 .cart-subtotal{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;font-size:13px}
 .cart-subtotal strong{font-size:23px;font-variant-numeric:tabular-nums}
 .cart-empty{display:grid;justify-items:start;gap:12px;padding:32px 0}
-.cart-empty>span{font-size:32px;color:#777}
+.cart-empty>.cart-empty-icon{display:grid;place-items:center;width:48px;height:48px;border-radius:12px;background:#eaf2fa;color:#315674}
+.cart-empty .btn{min-height:44px}
 .cart-empty h3,.cart-empty p{margin:0}
 .cart-unavailable{background:#faf2e3;border-radius:4px;padding:12px;margin:12px 0;font-size:12px}
 @media(max-width:430px){
