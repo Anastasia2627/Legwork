@@ -17,7 +17,7 @@ const shapes={
  mentorship:()=>detail()+form(),
  auth:form,
  policy:()=>title()+lines(7)+lines(6),
- study:()=>'<div class="sk-study"><div>'+title()+'<i class="sk-media"></i><div class="sk-toolbar">'+line('medium')+line('short')+'</div>'+lines(3)+'</div><aside>'+rows(5)+'</aside></div>',
+ study:()=>'<div class="sk-study"><div><i class="sk-media"></i>'+line('short')+title()+line('short')+'<div class="sk-toolbar sk-study-tabs">'+line('short')+line('short')+line('short')+'</div>'+title()+lines(4)+'</div><aside>'+rows(5)+'</aside></div>',
  checkout:()=>title()+'<div class="sk-detail">'+form()+rows(4)+'</div>',
  status:()=>'<div class="sk-status"><i class="sk-square"></i>'+title()+lines(3)+'</div>',
  overview:dashboard,
