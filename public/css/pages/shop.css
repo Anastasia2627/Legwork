@@ -224,18 +224,23 @@
 @media(max-width:600px){.single-program-plans{grid-template-columns:minmax(0,1fr)}.single-program-content{padding:0 12px 12px}.single-program-offer>summary,.single-program-offer:not(details){padding:12px}.single-program-offer:not(details){flex-wrap:wrap}}
 
 /* Access choice, shared by catalog and locked lesson routes. */
-.lesson-access-dialog{width:min(480px,calc(100% - 24px));max-height:calc(100dvh - 32px);padding:20px;border:0;border-radius:14px;background:#fff;color:var(--text-primary,#171717);overflow:auto}
+.lesson-access-dialog{width:min(480px,calc(100% - 24px));max-height:calc(100dvh - 32px);padding:0;border:0;border-radius:14px;background:#fff;color:var(--text-primary,#171717);overflow:hidden;--access-gutter:20px}
+.lesson-access-dialog[open]{display:flex;flex-direction:column}
 .lesson-access-dialog::backdrop{background:rgba(0,0,0,.42)}
-.lesson-access-dialog>header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px}
+.lesson-access-dialog>header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:16px var(--access-gutter);flex:none;background:#fff}
+.lesson-access-dialog>header div{min-width:0;overflow-wrap:anywhere}
+.lesson-access-body{min-height:0;overflow:auto;overscroll-behavior:contain;padding:3px var(--access-gutter) calc(12px + env(safe-area-inset-bottom,0px))}
 .lesson-access-dialog h2{font:700 23px/1.2 var(--font-body,sans-serif);margin:0 0 5px}
 .lesson-access-dialog p{font-size:13px;line-height:1.5;margin:0;color:var(--text-muted,#666)}
 .lesson-access-options{display:grid;gap:12px}
-.lesson-access-plan{border:1px solid #e5e5e5;border-radius:10px;padding:14px;display:grid;gap:8px}
+.lesson-access-plan{border:0;background:#f5f6f8;border-radius:8px;padding:14px;display:grid;gap:8px}
+.lesson-access-single{background:#edf3fa}
+.lesson-access-dialog .lesson-access-program-label{margin:6px 0 0;color:var(--text-muted,#666);font-size:13px}
 .lesson-access-plan>div{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .lesson-access-plan h3{font:700 16px/1.3 var(--font-body,sans-serif);margin:0}
 .lesson-access-plan .btn{width:100%;min-height:44px}
-.lesson-access-signin{display:block;margin-top:16px;text-align:center;font-size:13px}
-@media(max-width:600px){.lesson-access-dialog{margin:auto auto 0;width:100%;max-width:none;max-height:calc(100dvh - 24px);border-radius:16px 16px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px))}}
+.lesson-access-signin{display:grid;place-items:center;min-height:44px;margin-top:8px;text-align:center;font-size:13px}
+@media(max-width:600px){.lesson-access-dialog{margin:auto auto 0;width:100%;max-width:none;max-height:calc(100dvh - 24px);border-radius:16px 16px 0 0;--access-gutter:16px}}
 
 /* Common action treatment for product and plan selection. */
 .mobile-class-action{display:inline-flex;align-items:center;justify-content:center;gap:8px}
