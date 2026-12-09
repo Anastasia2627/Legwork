@@ -424,3 +424,8 @@ body.is-student-workspace #app{max-width:none;width:100%;padding:0;margin:0}
 .auth-password-recovery{grid-column:2;grid-row:1;justify-self:end;display:inline-flex;align-items:center;min-height:24px;color:var(--form-focus,#37618c);font-size:13px;text-decoration:underline;text-underline-offset:3px}
 .auth-password-recovery:focus-visible{outline:2px solid var(--form-focus,#37618c);outline-offset:3px;border-radius:2px}
 .auth-password-field .auth-password-toggle{min-height:44px}
+
+/* Explain each registration field where the user needs it. */
+.auth-email-field{display:grid;gap:6px;min-width:0}
+.auth-field-hint,.auth-password-field .auth-password-hint{margin:0;color:var(--text-muted,#555);font-size:13px;line-height:1.4}
+.auth-password-field .auth-password-hint{grid-column:1/-1}
