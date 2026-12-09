@@ -343,6 +343,7 @@ body:has(.ref-mentor-hero) .ref-prices .price-card.featured{border:2px solid var
 
 /* Course navigation from the supplied shared-header specification. */
 .header-course-menu{position:relative;display:flex;align-items:center;gap:4px;min-width:0}
+.header #nav .header-course-menu[hidden],.header #nav .header-course-menu>a[hidden]{display:none}
 .header-course-menu>a{display:inline-flex;align-items:center;min-height:38px}
 .header-course-menu>button{background:transparent;border:0;color:#202022;font-size:16px;
  min-height:38px;min-width:22px;display:grid;place-items:center;padding:0}

@@ -35,6 +35,17 @@ test('Multiple published courses keep the directory',async({page})=>{
  await fixture(page,[course,{...course,id:2,slug:'wave-lab',title:'Wave Like a Boss'}]);
  await page.goto('/#/courses');await expect(page.locator('h1,h2').filter({hasText:'Explore our courses'})).toBeVisible();
  await expect(page).toHaveURL(/#\/courses$/);
+ const mobileMenu=page.locator('#menuBtn');
+ if(await mobileMenu.isVisible())await mobileMenu.click();
+ const courseMenu=page.locator('.header-course-menu');
+ await expect(courseMenu).toBeVisible();
+ const toggle=courseMenu.getByRole('button',{name:'Show course list'});
+ await toggle.click();
+ await expect(courseMenu.locator('#coursesPopup')).toBeVisible();
+ await expect(courseMenu.getByRole('link',{name:'Wave Like a Boss'})).toBeVisible();
+ await page.keyboard.press('Escape');
+ await expect(courseMenu.locator('#coursesPopup')).toBeHidden();
+ await expect(toggle).toBeFocused();
 });
 
 test('Video lessons use one grid and a single filter panel',async({page},info)=>{
