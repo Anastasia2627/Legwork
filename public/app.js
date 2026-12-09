@@ -819,7 +819,7 @@ function shop(){
  const duration=entry=>entry.type==='lesson'?Number(entry.item.duration||0):entry.item.lesson_ids.reduce((sum,id)=>sum+Number(state.lessons.find(l=>l.id===id)?.duration||0),0);
  const comparators={price_low:(a,b)=>a.item.price-b.item.price,price_high:(a,b)=>b.item.price-a.item.price,duration:(a,b)=>duration(a)-duration(b),title:(a,b)=>a.item.title.localeCompare(b.item.title,state.lang)};
  if(comparators[sort])entries.sort(comparators[sort]);
- else if(entries.some(({type,item})=>type==='lesson'&&item.playback_ready===false))entries.sort((a,b)=>Number(b.type==='lesson'&&isFeaturedDemo(b.item)&&b.item.playback_ready!==false)-Number(a.type==='lesson'&&isFeaturedDemo(a.item)&&a.item.playback_ready!==false));
+ else if(entries.some(({type,item})=>type==='lesson'&&item.playback_ready===false)){const rank=({type,item})=>type!=='lesson'?1:item.playback_ready===false?2:isFeaturedDemo(item)?0:1;entries.sort((a,b)=>rank(a)-rank(b));}
  const results=entries.map(({type,item})=>type==='lesson'?lessonCard(item):bundleCard(item)).join('');
  const noResults=query.search
   ?'<div class="shop-empty"><h3>'+t('No matching classes for this search','No hay clases que coincidan con tu búsqueda')+'</h3><p>'+t('Try a shorter search, or clear the search to keep browsing with your current filters.','Prueba una búsqueda más corta o bórrala para seguir explorando con los filtros actuales.')+'</p><button type="button" class="btn btn-outline" data-shop-search-clear="1">'+t('Clear search','Borrar búsqueda')+'</button></div>'
@@ -2288,6 +2288,28 @@ async function adminExtras(a){
    catch(error){status.textContent=error.message+' '+loc('Select the file again to refresh the preview.','Selecciona el archivo de nuevo.','Оберіть файл повторно для перевірки.');source=null;plan=null;file.value='';}
    finally{busy=false;file.disabled=false;apply.disabled=true;stage.disabled=true;stage.hidden=true;}
   };
+ }
+ if(tools&&(a.lessons||[]).some(l=>Number(l.id)===25&&!l.published)){
+  const cutover=document.createElement('details');
+  cutover.className='studio-editor-options';
+  cutover.innerHTML='<summary>Restore LEGWORK catalog</summary><p>Publish the lessons verified against the original file. Keep the free demo and any old lesson with orders, access or progress. Unverified durations and covers stay blank.</p><button type="button" class="btn btn-outline" data-video-plan>Preview catalog changes</button> <button type="button" class="btn btn-red" data-video-publish hidden>Apply catalog changes</button><p role="status" aria-live="polite"></p>';
+  tools.append(cutover);
+  const preview=cutover.querySelector('[data-video-plan]'),publish=cutover.querySelector('[data-video-publish]'),status=cutover.querySelector('[role=status]');
+  let revision=null;
+  const run=async apply=>{
+   preview.disabled=publish.disabled=true;
+   try{
+    if(dirtyAdminEditors(root).length)throw Error('Save or close other edits before restoring the catalog.');
+    const data=await api('/admin/catalog-video-cutover','POST',{apply,...(apply?{revision}:{})});
+    revision=data.revision;
+    status.textContent=(apply?'Applied: ':'Preview: ')+data.publish.length+' lessons '+(apply?'published':'to publish')+' · '+data.clips+' saved video entries · '+data.hide.length+' empty cards '+(apply?'hidden':'to hide')+' · '+data.protected.length+' linked cards kept. '+data.unknownDuration+' durations and '+data.missingCover+' covers not supplied.';
+    if(!apply&&data.protected.length)status.textContent+=' Kept IDs: '+data.protected.join(', ')+'.';
+    publish.hidden=apply||!(data.publish.length||data.hide.length);
+   }catch(error){revision=null;publish.hidden=true;status.textContent=error.message;}
+   finally{preview.disabled=false;publish.disabled=!revision;}
+  };
+  preview.onclick=()=>run(false);
+  publish.onclick=()=>{if(revision)run(true)};
  }
  const bulk=root.querySelector('#adminLessonBulkForm');if(bulk){displayUsdPrices(bulk,['price']);bulk.elements.price.closest('label').firstChild.textContent=loc('Price (USD)','Precio (USD)','Ціна (USD)');}
  updateAdminBulkSelection();
