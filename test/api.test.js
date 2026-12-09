@@ -21,6 +21,8 @@ test('student isolation, order amount, reviews, admin rules and password rotatio
   let ready=false;for(let i=0;i<65;i++){try{const r=await fetch(base+'/health');if(r.ok){ready=true;break}}catch{}await new Promise(r=>setTimeout(r,100))}
   assert.equal(ready,true,'API should launch. '+stderr);
   const catalog=await request(base,'/api/lessons');assert.equal(catalog.status,200);assert.equal(catalog.body.lessons.length,23);assert.equal('video_url' in catalog.body.lessons[0],false,'Public catalog must not reveal private URLs');
+  assert.equal(catalog.body.lessons.every(row=>typeof row.playback_ready==='boolean'),true,'Playback readiness must be explicit');
+  assert.equal(catalog.body.lessons.some(row=>'private_video_url' in row||'private_content_for_readiness' in row),false,'Only the readiness flag is public');
   assert.equal((await request(base,'/api/lessons/1/watch')).status,401,'Free lessons still require an account');
   assert.equal((await request(base,'/api/learning/1')).status,401,'Course player requires a session');
   const first=await request(base,'/api/auth/register',{method:'POST',data:{name:'Student 1',email:'one@example.org',password:'LongUniquePassword-123'}});
