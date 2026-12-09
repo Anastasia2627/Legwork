@@ -2,12 +2,12 @@
 let pending=null;
 // Browser containment for the external lesson frame. It is not DRM and cannot
 // prevent a user from reading the embed URL or using browser context menus.
-// Keep the native controls and attribution intact; no overlays or DOM hacks.
+// Custom controls are optional; the provider still owns rendered attribution.
 export const YOUTUBE_FRAME_SANDBOX='allow-scripts allow-same-origin allow-presentation';
-export function youtubeEmbedUrl(id,origin){
+export function youtubeEmbedUrl(id,origin,custom=false){
  if(!/^[a-zA-Z0-9_-]{11}$/.test(id))throw Error('Invalid video identifier');
  const url=new URL('https://www.youtube-nocookie.com/embed/'+id);
- url.search=new URLSearchParams({rel:'0',playsinline:'1',autoplay:'1',enablejsapi:'1',origin}).toString();
+ url.search=new URLSearchParams({rel:'0',playsinline:'1',autoplay:'1',enablejsapi:'1',origin,controls:custom?'0':'1',disablekb:custom?'1':'0',fs:custom?'0':'1'}).toString();
  return url.href;
 }
 export function youtubeErrorKind(code){
