@@ -203,7 +203,6 @@ test('Undo the last removal restores the original item and promo without orderin
  await page.route('**/api/orders/batch',r=>{requests++;return r.fulfill({json:{ok:true}})});
  await page.goto('/#/lesson/1');
  await page.locator('#lessonAccessDialog [data-cart="1"]').click();
- await page.locator('#cartBtn').click();
  await page.locator('#bagPromoCode').fill('TEST-CODE');
  await page.locator('[data-remove="1"]').click();
  await expect(page.locator('.cart-empty')).toBeVisible();
@@ -658,5 +657,6 @@ test('Published YouTube artwork uses a same-origin lesson route and a clean miss
  await missing.scrollIntoViewIfNeeded();
  await expect(missing.locator('.lesson-cover')).toHaveClass(/artwork-unavailable/);
  await expect(missing.locator('img')).toBeHidden();
- await expect(missing.locator('.catalog-card-actions [data-cart]')).toBeVisible();
+ await missing.locator('h3 a').click();
+ await expect(page.getByRole('dialog',{name:'Ankle Preparation'}).locator('[data-cart="2"]')).toBeVisible();
 });

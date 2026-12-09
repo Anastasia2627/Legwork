@@ -43,6 +43,6 @@ test('Course comparison shows the existing catalog prices and explicit plan choi
  const section=page.locator('#prices');
  await expect(section.locator('[data-plan=self]')).toBeVisible();
  await expect(section.locator('[data-plan=guru]')).toBeVisible();
- await expect(section.locator('.single-program-plan').filter({has:section.locator('[data-plan=self]')})).toContainText('$160');
- await expect(section.locator('.single-program-plan').filter({has:section.locator('[data-plan=guru]')})).toContainText('$480');
+ await expect(section.locator('[data-plan-style="self"] strong')).toContainText('$160');
+ await expect(section.locator('[data-plan-style="guru"] strong')).toContainText('$480');
 });
