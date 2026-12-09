@@ -74,6 +74,8 @@ Object.assign(dictionary,{
  'Stable support':'Apoyo estable','Any support':'Cualquier apoyo',
  'No equipment':'Sin equipamiento','Heels':'Tacones'
 });
+const normalizeKey=value=>value.trim().replace(/\s+/g,' ').toLowerCase();
+const indexes={es:new Map(Object.entries(dictionary).map(([key,value])=>[normalizeKey(key),value])),uk:new Map(Object.entries(ukUI).map(([key,value])=>[normalizeKey(key),value]))};
 const sourceNodes=new WeakMap();
 const sourceAttrs=new WeakMap();
 const counts=[
@@ -93,8 +95,8 @@ export function translateText(value,lang='en'){
  if(lang==='uk'){
   const trim=raw.trim();if(!trim)return raw;
   if(Object.hasOwn(ukUI,trim))return raw.replace(trim,ukUI[trim]);
-  const base=Object.keys(ukUI).find(key=>key.toLowerCase()===trim.toLowerCase());
-  if(base){const translated=ukUI[base];return raw.replace(trim,trim===trim.toUpperCase()?translated.toUpperCase():translated)}
+  const translated=indexes.uk.get(normalizeKey(trim));
+  if(translated)return raw.replace(trim,trim===trim.toUpperCase()?translated.toUpperCase():translated);
   const arrow=/^(.+?)(\s*[↗→↓✕▶])$/.exec(trim);
   if(arrow)return raw.replace(trim,translateText(arrow[1],'uk')+arrow[2]);
   const count=/^(\d+(?:\s*\/\s*\d+)?) lessons completed$/i.exec(trim);
@@ -104,7 +106,7 @@ export function translateText(value,lang='en'){
  if(lang!=='es')return raw;
  const trim=raw.trim(),start=raw.slice(0,raw.indexOf(trim)),end=raw.slice(raw.indexOf(trim)+trim.length);
  if(!trim)return raw;
- const exact=dictionary[trim];
+ const exact=Object.hasOwn(dictionary,trim)?dictionary[trim]:indexes.es.get(normalizeKey(trim));
  if(typeof exact==='string')return start+exact+end;
  const arrow=/^(.+?)(\s*[↗→↓✕▶])$/.exec(trim);
  if(arrow&&dictionary[arrow[1]])return start+dictionary[arrow[1]]+arrow[2]+end;
@@ -117,17 +119,26 @@ export function translatePage(root,lang='en'){
  let node;
  while((node=walker.nextNode())){
   if(!node.parentElement||node.parentElement.closest('[data-no-i18n],script,style,code,pre,textarea,[contenteditable="true"]'))continue;
-  if(!sourceNodes.has(node))sourceNodes.set(node,node.nodeValue);
-  node.nodeValue=translateText(sourceNodes.get(node),lang);
+  const previous=sourceNodes.get(node);
+  const original=previous&&previous.rendered===node.nodeValue?previous.original:node.nodeValue;
+  const rendered=translateText(original,lang);
+  sourceNodes.set(node,{original,rendered});
+  if(node.nodeValue!==rendered)node.nodeValue=rendered;
  }
- const attrs=['placeholder','title','aria-label'];
- root.querySelectorAll('[placeholder],[title],[aria-label]').forEach(el=>{
+ const attrs=['placeholder','title','aria-label','aria-description','alt'];
+ const selector=attrs.map(attr=>'['+attr+']').join(',');
+ const elements=[...(root.matches?.(selector)?[root]:[]),...root.querySelectorAll(selector)];
+ elements.forEach(el=>{
   if(el.closest('[data-no-i18n]'))return;
-  if(!sourceAttrs.has(el)){
-   const originals={};
-   for(const attr of attrs)if(el.hasAttribute(attr))originals[attr]=el.getAttribute(attr);
-   sourceAttrs.set(el,originals);
+  const records=sourceAttrs.get(el)||{};
+  for(const key of attrs){
+   if(!el.hasAttribute(key)){delete records[key];continue}
+   const current=el.getAttribute(key),previous=records[key];
+   const original=previous&&previous.rendered===current?previous.original:current;
+   const rendered=translateText(original,lang);
+   records[key]={original,rendered};
+   if(current!==rendered)el.setAttribute(key,rendered);
   }
-  for(const [key,original] of Object.entries(sourceAttrs.get(el)))el.setAttribute(key,translateText(original,lang));
+  sourceAttrs.set(el,records);
  });
 }
