@@ -30,12 +30,10 @@ try{
   try{
    await page.goto(base+'/course#/lesson/24',{waitUntil:'domcontentloaded',timeout:25000});
    if(new URL(page.url()).origin!==base)throw Error();
-   await page.locator('.lesson-detail h1').waitFor({state:'visible',timeout:25000});
-   const watch=page.locator('[data-watch="24"]');
-   await watch.waitFor({state:'visible',timeout:10000});
-   stage='guest sign-in';
-   await watch.click();
-   await page.locator('#authForm input[name=email]').waitFor({state:'visible',timeout:15000});
+   // Legacy lesson URLs now open the protected classroom directly.
+   stage='guest sign-in from legacy demo URL';
+   await page.locator('#authForm input[name=email]').waitFor({state:'visible',timeout:25000});
+   if(!page.url().endsWith('#/study/24'))throw Error('Demo destination was not preserved');
    if(await page.locator('iframe[src*="youtube"]').count())throw Error();
    stage='guest registration entry';
    await page.locator('#authForm a[href="#/register"]').click();

@@ -581,3 +581,10 @@ body.is-admin-workspace{--studio-bg:var(--workspace-canvas);--studio-surface:var
  .studio-owner-settings-block .studio-settings-fields{grid-template-columns:minmax(0,1fr);gap:10px}
  .studio-owner-settings-block .studio-setting-row{flex-wrap:nowrap}
 }
+
+.admin-workspace #adminMount .studio-overview-attention{width:100%;display:flex;align-items:center;gap:12px;text-align:start;margin:0 0 16px;padding:12px 14px;min-height:60px;border:1px solid var(--studio-border,#e5e5e8);border-radius:10px;background:var(--studio-surface,#fff);color:var(--studio-text,#202124);cursor:pointer}
+.admin-workspace #adminMount .studio-overview-attention>span{flex:1;min-width:0;display:grid;gap:3px}
+.admin-workspace #adminMount .studio-overview-attention strong{font-size:14px;font-weight:650}
+.admin-workspace #adminMount .studio-overview-attention small{font-size:12px;color:var(--studio-muted,#73757c);overflow-wrap:anywhere}
+.admin-workspace #adminMount .studio-overview-attention.has-attention>svg:first-child{color:var(--studio-red,#cf003c)}
+.admin-workspace #adminMount .studio-overview-attention:focus-visible{outline:2px solid var(--studio-red,#cf003c);outline-offset:2px}

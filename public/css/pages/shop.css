@@ -330,3 +330,9 @@
 .shop-results-grid .lesson-card .row{min-width:0;gap:6px;align-items:center}
 .shop-results-grid .lesson-catalog-price{min-width:0;overflow-wrap:anywhere}
 .shop-results-grid .lesson-library-status{font-size:11px;line-height:1.25;white-space:normal}
+
+#cartDrawer .cart-continue-link{border:0;background:transparent;color:var(--ink,#202124);text-transform:none;letter-spacing:0;text-decoration:underline;text-underline-offset:3px;min-height:44px;box-shadow:none}
+#cartDrawer .cart-remove{display:inline-grid;place-items:center;width:40px;min-width:40px;height:40px;padding:0;border:0;border-radius:7px;background:transparent;color:var(--text-muted,#73757c);cursor:pointer}
+#cartDrawer .cart-remove:hover{background:#fce9ef;color:var(--brand-primary,#cf003c)}
+#cartDrawer .cart-item-info{min-width:0;overflow-wrap:anywhere}
+#cartDrawer .cart-item-price{white-space:nowrap;font-variant-numeric:tabular-nums}
