@@ -55,9 +55,11 @@ test('Slow or unavailable study notes do not block playback and can be retried i
   await page.getByRole('button',{name:'Play Independent materials'}).click();
   const frame=page.locator('#studyVideoHost iframe');
   await expect(frame).toHaveCount(1);
+  expect(attempts).toBe(0);
+  await page.getByRole('tab',{name:'Materials'}).click();
+  await expect.poll(()=>attempts).toBe(1);
   finishFirst();
   await expect(page.locator('.study-material-state')).toContainText('Study notes could not be loaded');
-  await page.getByRole('tab',{name:'Materials'}).click();
   await page.getByRole('button',{name:'Retry study notes'}).click();
   await expect(page.getByRole('link',{name:/Practice checklist/})).toHaveAttribute('href','/api/learning/materials/17/download');
   await expect(page.locator('.study-material-state')).toHaveAttribute('aria-busy','false');

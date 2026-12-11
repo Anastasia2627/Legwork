@@ -164,7 +164,7 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
  const privateHomework=typeof l.homework_url==='string'&&l.homework_url.startsWith('/api/learning/homework-files/');
  const content=l.content||{};
  const label=(en,es)=>spanish?es:lang==='uk'?translateText(en,'uk'):en;
- const durationLabel=value=>Number.isFinite(Number(value))&&Number(value)>0?Number(value)+' min':label('Duration not listed','Duración no indicada');
+ const durationLabel=value=>Number.isFinite(Number(value))&&Number(value)>0?Number(value)+(lang==='uk'?' хв':' min'):label('Duration not listed','Duración no indicada');
  const groupNames={prestart:label('Prestart','Preparación'),tutorial:label('Tutorial program','Programa de tutoriales'),unassigned:label('Lessons','Clases')};
  const hasGroups=lessons.some(row=>row.curriculum_group&&row.curriculum_group!=='unassigned');
  let lastGroup=null;
@@ -266,7 +266,7 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
  function activate(key){for(const [k,{pane,button}] of panes){pane.hidden=k!==key;button.setAttribute('aria-selected',String(k===key));button.tabIndex=k===key?0:-1}if(key==='materials')void loadMaterials();if(key==='notes')void loadNote();}
  const overview=addTab('overview',label('Overview','Resumen')),materials=addTab('materials',label('Materials','Materiales')),homework=guru?addTab('homework',label('Homework','Tareas')):null,notes=addTab('notes',label('My notes','Mis notas'));
  for(const block of [...study.querySelectorAll(':scope > .study-content-block')]){const task=block.querySelector('h2')?.textContent===label('Your assignment','Tu tarea');if(task){if(homework)homework.append(block);else overview.append(block)}else overview.append(block)}
- if(!overview.children.length)overview.append(el('p',{className:'description',text:l.description||label('No additional lesson notes.','No hay notas adicionales.')}));
+ if(!overview.children.length)overview.append(el('p',{className:'description',text:l.description||(lang==='uk'?'До цього уроку немає додаткових приміток.':label('No additional lesson notes.','No hay notas adicionales.'))}));
  const m=study.querySelector('.study-materials');if(m)materials.append(m);
  const hw=study.querySelector('.study-homework');if(hw){if(homework)homework.append(hw);else hw.remove()}
  study.append(tabs,...[...panes.values()].map(x=>x.pane));activate('overview');
