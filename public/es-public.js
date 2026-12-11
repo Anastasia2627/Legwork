@@ -1,4 +1,13 @@
 export const esPublic = {
+  "Home": "Inicio",
+  "Account": "Cuenta",
+  "Account navigation": "Navegación de la cuenta",
+  "Footer navigation": "Navegación del pie de página",
+  "School information and social links": "Información de la escuela y enlaces a redes sociales",
+  "Notes from the studio.": "Noticias del estudio.",
+  "Occasional updates and new classes": "Actualizaciones ocasionales y nuevas clases",
+  "Download my data": "Descargar mis datos",
+  "Active devices": "Dispositivos activos",
   "ONLINE SCHOOL": "ESCUELA ONLINE",
   "Online dance education": "Formación de danza online",
   "Worldwide": "Todo el mundo",

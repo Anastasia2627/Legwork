@@ -4,7 +4,7 @@ import {apiErrorMessage} from './error-messages.js?v=20261209-playback';
 import {skeletonKind,skeletonMarkup} from './skeletons.js?v=20261209-lazy-sections';
 import {icon,iconButton,studioGlyph} from './ui-icons.js?v=20261209-lucide';
 import {workspaceIcon,metricStrip,achievementMarkup,bindStudentWorkspace} from './student-workspace.js?v=20261209-lucide';
-import {translatePage,translateText} from './i18n.js?v=20261208-soft12';
+import {loadLanguage,translatePage,translateText} from './i18n-runtime.js?v=20261211-1';
 import {practiceLibrary} from './practice-library.js?v=stage10';
 import {mountDailyPractice} from './daily-practice.js?v=2';
 import {mountPracticeActivity} from './practice-activity.js?v=1';
@@ -16,8 +16,8 @@ import {EDITORIAL_DEFAULTS} from './editorial-fallback.js';
 import {accessibleLessons,learningProgress,courseLearningProgress,studentLearningModel} from './account-progress.js?v=20261126-student-workspace';
 import {updateAdminLessonPreview,releaseAdminLessonPreviews} from './admin-lesson-preview.js?v=20261208-usd';
 const loadEditorialEditor=()=>import('./editorial-admin.js?v=20261209-lucide');
-import {studentCertificatesMarkup,adminCertificatesMarkup,verifyCertificateView,bindCertificateWorkspace,copyCertificateLink} from './certificates.js?v=20261212-cert1';
-const renderStudy=(...args)=>import('./learning.js?v=20261212-tabs1').then(m=>m.renderStudy(...args));
+import {studentCertificatesMarkup,adminCertificatesMarkup,verifyCertificateView,bindCertificateWorkspace,copyCertificateLink} from './certificates.js?v=20261212-locale1';
+const renderStudy=(...args)=>import('./learning.js?v=20261212-locale1').then(m=>m.renderStudy(...args));
 import {beginCheckout,resumeCheckout,renderPaymentStatus,orderSelectionMarkup,paymentHistoryMarkup,updatePaymentSelection} from './checkout.js?v=20261209-lucide';
 const $=s=>document.querySelector(s),app=$('#app');
 const readCart=()=>{try{const v=JSON.parse(localStorage.getItem('legwork_cart')||'[]');return Array.isArray(v)?[...new Set(v.filter(Number.isSafeInteger))].slice(0,30):[]}catch{return []}};
@@ -1219,7 +1219,7 @@ if(tab==='profile'){
  setting(t('Purchases','Compras'),'','<button type="button" class="profile-row-action" data-tab="orders" aria-label="'+esc(t('Purchases','Compras'))+'">'+icon('chevron-right',20)+'</button>','orders')+
  setting(t('Language','Idioma'),'','<select id="studentLanguage" class="field" aria-label="'+t('Language','Idioma')+'">'+[['en','English'],['es','Español'],['uk','Українська']].map(([k,l])=>'<option value="'+k+'" '+(state.lang===k?'selected':'')+'>'+l+'</option>').join('')+'</select>','language')+
  '<h3 class="profile-group-label">'+t('Security','Seguridad')+'</h3>'+setting(t('Password & security','Contraseña y seguridad'),'',edit('studentPasswordDialog',t('Change password','Cambiar contraseña')),'security')+
- setting(t('Active sessions','Sesiones activas'),Number.isSafeInteger(sessionStatus.active_sessions)?esc(sessionStatus.active_sessions)+' '+t('active devices','dispositivos activos'):t('Unavailable','No disponible'),edit('studentSessionsDialog',t('Manage sessions','Gestionar sesiones')),'sessions')+
+ setting(t('Active sessions','Sesiones activas'),Number.isSafeInteger(sessionStatus.active_sessions)?t('Active devices','Dispositivos activos')+': '+esc(sessionStatus.active_sessions):t('Unavailable','No disponible'),edit('studentSessionsDialog',t('Manage sessions','Gestionar sesiones')),'sessions')+
  setting(t('Email preferences','Preferencias de correo'),emailStatus?(emailStatus.verified?t('Verified','Verificado'):t('Not verified','Sin verificar')):t('Email status unavailable','Estado de correo no disponible'),emailStatus&&!emailStatus.verified&&emailStatus.delivery_enabled?'<button type="button" class="btn btn-outline btn-small" id="resendVerification">'+t('Request verification link','Solicitar enlace de confirmación')+'</button>':'','email')+
  (Array.isArray(entries)&&entries.length?'<div class="student-consent-list">'+entries.map(r=>'<div><span>'+esc(({newsletter:t('School news','Noticias de la escuela'),book:t('Book updates','Novedades del libro'),'free-lesson':t('Free lesson updates','Novedades de clases gratuitas')})[r.purpose]||r.purpose)+'</span><small>'+ (r.unsubscribed_at?t('Withdrawn','Retirado'):t('Consent recorded','Consentimiento registrado'))+'</small>'+(!r.unsubscribed_at?'<button type="button" class="btn btn-outline btn-small" data-student-withdraw="'+esc(r.purpose)+'">'+t('Unsubscribe','Cancelar suscripción')+'</button>':'')+'</div>').join('')+'</div>':'')+
  '<h3 class="profile-group-label">'+t('Privacy','Privacidad')+'</h3>'+setting(t('Privacy & personal data','Privacidad y datos personales'),'','<a href="/api/account/data-export" class="btn btn-outline btn-small" download="legwork-my-data.json">'+t('Download my data','Descargar mis datos')+'</a>','privacy')+
@@ -2691,16 +2691,21 @@ async function navigate({publicAttempted=null}={}){const navigation=++navigation
 async function init(){
  state.catalogReady=false;state.catalogFailed=false;publicLoaded.clear();state.serviceIssue=false;
  if(!location.hash.startsWith('#/'))state.lang=/^\/es(?:\/|$)/.test(location.pathname)?'es':state.lang==='uk'?'uk':'en';
- renderPageLoading();
+ const requestedLanguage=state.lang;
+ // The static skeleton covers slow language loads. Start public data and identity
+ // concurrently; never render an interactive page with a half-loaded dictionary.
+ let localeFailed=false;
+ const localeReady=loadLanguage(requestedLanguage).catch(()=>{state.lang='en';localeFailed=true}).then(()=>renderPageLoading());
  // A direct classroom link needs identity and the selected lesson, not the
  // entire storefront, editorial documents, or media catalog.
  const initialRoute=currentRoute().split('?')[0],directStudy=initialRoute.startsWith('study/');
  const publicLoad=directStudy?null:ensurePublicData(initialRoute);
  try{const identity=await api('/me');state.user=identity?.user||null;state.features=identity?.features||{}}
  catch{state.user=null;state.features={};state.serviceIssue=true}
- if(publicLoad)await publicLoad;
+ await Promise.all([localeReady,publicLoad]);
  state.catalogReady=true;
  await navigate({publicAttempted:publicLoad?initialRoute:null});
+ if(localeFailed)notice(languageLoadError(requestedLanguage));
 }
 const formData=form=>Object.fromEntries(new FormData(form));
 function adminLessonBulkMarkup(){
@@ -3314,9 +3319,16 @@ document.addEventListener('focusin',e=>{
  const nav=$('#nav');
  if(nav.classList.contains('open')&&e.target!==$('#menuBtn')&&!nav.contains(e.target))setMobileMenu(false);
 });
-function selectLanguage(next){
- if(!['en','es','uk'].includes(next)||next===state.lang)return;
- if(!confirmEditorLeave()){const select=$('#studentLanguage');if(select)select.value=state.lang;return}
+const languageLoadError=lang=>lang==='uk'?'Не вдалося завантажити український переклад. Оновіть сторінку та спробуйте ще раз.':lang==='es'?'No se pudo cargar la traducción al español. Actualiza la página y vuelve a intentarlo.':'The translation could not load. Refresh the page and try again.';
+let languageSelection=0;
+async function selectLanguage(next){
+ if(!['en','es','uk'].includes(next))return;
+ const selection=++languageSelection;
+ if(next===state.lang)return;
+ const restore=()=>{const select=$('#studentLanguage')||document.querySelector('#studioGeneralForm [name="language"]');if(select)select.value=state.lang};
+ try{await loadLanguage(next)}catch{if(selection===languageSelection){restore();notice(languageLoadError(next))}return}
+ if(selection!==languageSelection)return;
+ if(!confirmEditorLeave()){restore();return}
  const fullRoute=currentRoute(),previous=state.lang;state.lang=next;localStorage.setItem('legwork_lang',state.lang);
  const route=fullRoute.split(/[?#]/)[0];
  if(next==='uk'){if(!location.hash.startsWith('#/'))history.replaceState({...history.state,ukFromPublic:true},'','/#/'+fullRoute);navigate();return}

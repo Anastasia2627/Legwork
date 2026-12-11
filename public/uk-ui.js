@@ -1,5 +1,17 @@
 // Ukrainian interface glossary. Editorial and author-written material remains unchanged.
 export const ukUI = {
+  "Home": "Головна",
+  "Shop": "Каталог",
+  "Account": "Обліковий запис",
+  "Download my data": "Завантажити мої дані",
+  "Account navigation": "Навігація кабінетом",
+  "Footer navigation": "Навігація внизу сторінки",
+  "School information and social links": "Інформація про школу та посилання на соцмережі",
+  "Notes from the studio.": "Новини зі студії.",
+  "Occasional updates and new classes": "Час від часу надсилаємо новини й нові уроки",
+  "Subscribe": "Підписатися",
+  "I agree to receive school emails.": "Я погоджуюся отримувати листи від школи.",
+  "Active devices": "Активні пристрої",
   "About": "Про мене",
   "Courses": "Курси",
   "Classes": "Уроки",
