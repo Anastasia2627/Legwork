@@ -139,10 +139,12 @@ let studyRenderSequence=0;
 // tab still gets a distinct ID; no identity is persisted or shared.
 let playbackClientId;
 const documentPlaybackClient=()=>playbackClientId??=(crypto.randomUUID().replaceAll('-',''));
-export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPortrait='',isCurrent=()=>true}){
- if(!isCurrent()||window.location.hash!=='#/study/'+id)return;
+export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPortrait='',isCurrent=()=>true,focusInitialTab=true}){
+ const studyHash=window.location.hash,studyPath='#/study/'+id;
+ if(!isCurrent()||studyHash.split('?')[0]!==studyPath)return;
+ const wantsHomework=studyHash===studyPath+'?tab=homework';
  const version=++studyRenderSequence;
- const currentView=()=>version===studyRenderSequence&&isCurrent()&&window.location.hash==='#/study/'+id;
+ const currentView=()=>version===studyRenderSequence&&isCurrent()&&window.location.hash===studyHash;
  document.querySelector('.study-content')?._releasePlayback?.();
  let model;
  try{model=await api('/learning/'+encodeURIComponent(id))}catch(error){if(currentView())throw error;return}
@@ -269,7 +271,11 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
  if(!overview.children.length)overview.append(el('p',{className:'description',text:l.description||(lang==='uk'?'До цього уроку немає додаткових приміток.':label('No additional lesson notes.','No hay notas adicionales.'))}));
  const m=study.querySelector('.study-materials');if(m)materials.append(m);
  const hw=study.querySelector('.study-homework');if(hw){if(homework)homework.append(hw);else hw.remove()}
- study.append(tabs,...[...panes.values()].map(x=>x.pane));activate('overview');
+ study.append(tabs,...[...panes.values()].map(x=>x.pane));
+ // The link may request Homework, but only the server-granted tier creates that tab.
+ const initialTab=wantsHomework&&homework?'homework':'overview';
+ activate(initialTab);
+ if(initialTab==='homework'&&focusInitialTab)panes.get(initialTab).button.focus();
  tabs.addEventListener('keydown',ev=>{const items=[...panes.keys()],i=items.findIndex(k=>panes.get(k).button===ev.target);if(i<0)return;const j=ev.key==='ArrowRight'?(i+1)%items.length:ev.key==='ArrowLeft'?(i+items.length-1)%items.length:ev.key==='Home'?0:ev.key==='End'?items.length-1:-1;if(j<0)return;ev.preventDefault();activate(items[j]);panes.get(items[j]).button.focus()});
  const screen=document.querySelector('.study-content');
  const toolkit=el('div',{className:'study-toolkit-mount'});
@@ -306,7 +312,7 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
  const onVisibility=()=>{if(document.hidden){pendingStart?.abort();reset()}else expire()};
  const onPageHide=e=>{pendingStart?.abort();reset();if(!e.persisted)cleanup()};
  const cleanup=()=>{if(disposed)return;disposed=true;releasePracticeMode();releasePractice();pendingStart?.abort();reset();window.removeEventListener('hashchange',onHashChange);window.removeEventListener('pagehide',onPageHide);document.removeEventListener('visibilitychange',onVisibility)};
- const onHashChange=()=>{if(window.location.hash!=='#/study/'+id)cleanup()};window.addEventListener('hashchange',onHashChange);window.addEventListener('pagehide',onPageHide);document.addEventListener('visibilitychange',onVisibility);
+ const onHashChange=()=>{if(window.location.hash!==studyHash)cleanup()};window.addEventListener('hashchange',onHashChange);window.addEventListener('pagehide',onPageHide);document.addEventListener('visibilitychange',onVisibility);
  if(screen)screen._releasePlayback=cleanup;
  const start=async(host,clip,title,trigger)=>{
   if(disposed||busy||!screen?.isConnected)return;
@@ -429,9 +435,9 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
  const refreshAtSamePosition=async(award=null)=>{
   if(!screen.isConnected||!currentView())return;
   const scroll=window.scrollY,open=document.getElementById('studySidebar')?.classList.contains('open'),activeTab=[...panes].find(([,v])=>!v.pane.hidden)?.[0],unsavedNote=noteEditor.value!==noteBaseline?noteEditor.value:null,previousRevision=noteRevision;
-  await renderStudy(l.id,{api,layout,notice,lang,practice,teacherPortrait,isCurrent});
+  await renderStudy(l.id,{api,layout,notice,lang,practice,teacherPortrait,isCurrent,focusInitialTab:false});
   const refreshed=document.querySelector('.study-content');if(award)refreshed?._showAward?.(award);if(activeTab)refreshed?.querySelector('#study-tab-button-'+activeTab)?.click();if(unsavedNote!==null)refreshed?._restoreNoteDraft?.(unsavedNote,previousRevision);
-  if(!isCurrent()||window.location.hash!=='#/study/'+l.id)return;
+  if(!isCurrent()||window.location.hash!==studyHash)return;
   if(open){document.getElementById('studySidebar')?.classList.add('open');document.getElementById('toggleSyllabus')?.setAttribute('aria-expanded','true')}
   window.scrollTo({top:scroll,behavior:'instant'});
  };
