@@ -2385,11 +2385,13 @@ async function adminExtras(a){
  updateAdminBulkSelection();
 }
 async function adminHomeworkPanel(a){
- const root=$('#adminMount');if(!root)return;
+ const section=$('#adminMount > #studio-homework');if(!section)return;
  const {mountHomeworkWorkspace}=await import('./admin-homework-workspace.js?v=20261209-lucide');
- if(!root.isConnected)return;
- const panel=document.createElement('section');panel.id='studioHomeworkHeading';root.append(panel);
+ if(!section.isConnected)return;
+ // A slow homework request must not render outside its own Studio view.
+ const panel=document.createElement('section');panel.id='studioHomeworkHeading';section.append(panel);
  await mountHomeworkWorkspace(panel,{api,esc,t,state,notice,askConfirmation,courses:a.courses||[],lessons:a.lessons||[]});
+ if(panel.isConnected)translatePage(panel,state.lang);
 
 }
 
