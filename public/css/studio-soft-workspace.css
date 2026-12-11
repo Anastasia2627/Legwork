@@ -321,7 +321,11 @@ html:has(.studio-notification-dialog[open]){overflow:hidden}
  .admin-workspace #studioCertificates .certificate-table td:first-child .studio-certificate-cell-label{display:none}
  .admin-workspace #studioCertificates .studio-certificate-cell-label{display:block;color:var(--studio-muted,#73757c);font-size:12px}
 }
+/* No hidden swipe is needed to reach Education or Sales destinations on phones. */
 @media(max-width:850px){
- .admin-workspace #adminMount #studio-certificates>.studio-space-tabs{flex-wrap:wrap;overflow:visible;row-gap:1px}
- .admin-workspace #adminMount #studio-certificates>.studio-space-tabs>button{min-height:44px}
+ .admin-workspace #adminMount :is(#studio-students,#studio-homework,#studio-mentorship,#studio-certificates,#studio-business,#studio-payments,#studio-analytics,#studio-marketing)>nav.studio-space-tabs{flex-wrap:wrap;overflow:visible;row-gap:1px}
+}
+@media(max-width:430px){
+ .admin-workspace #adminMount :is(#studio-students,#studio-homework,#studio-mentorship,#studio-certificates,#studio-business,#studio-payments,#studio-analytics,#studio-marketing)>nav.studio-space-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .admin-workspace #adminMount :is(#studio-students,#studio-homework,#studio-mentorship,#studio-certificates,#studio-business,#studio-payments,#studio-analytics,#studio-marketing)>nav.studio-space-tabs>button{min-width:0;white-space:normal;overflow-wrap:anywhere;text-align:start}
 }

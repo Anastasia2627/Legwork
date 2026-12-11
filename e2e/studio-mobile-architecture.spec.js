@@ -216,3 +216,40 @@ test('Program form groups USD prices, hides secondary controls and saves exact c
  await expect(form.getByLabel('Independent')).toHaveValue('159.99');
  expect(await section.evaluate(el=>Math.max(el.scrollWidth-el.clientWidth,document.documentElement.scrollWidth-document.documentElement.clientWidth))).toBeLessThanOrEqual(1);
 });
+
+for(const lang of ['en','uk','es']){
+ test('Studio education and sales destinations are all visible on narrow phones ('+lang+')',async({page})=>{
+  await fixture(page);
+  await page.setViewportSize({width:320,height:720});
+  await page.addInitScript(value=>localStorage.setItem('legwork_lang',value),lang);
+  for(const group of ['students','business']){
+   await page.goto('/#/admin/'+group);
+   const tabs=page.locator('#studio-'+group+'>.studio-space-tabs');
+   await expect(tabs).toBeVisible();
+   await expect(page.locator('html')).toHaveAttribute('lang',lang);
+   const fits=await tabs.locator('button').evaluateAll(buttons=>{
+    const nav=buttons[0].parentElement.getBoundingClientRect();
+    return buttons.length===4&&buttons.every(button=>{
+     const box=button.getBoundingClientRect();
+     return box.width>0&&box.height>=44&&box.left>=nav.left-1&&box.right<=nav.right+1;
+    });
+   });
+   expect(fits,group+' / '+lang).toBe(true);
+  }
+ });
+}
+
+test('Studio secondary navigation retains keyboard focus in the active view',async({page})=>{
+ await fixture(page);
+ await page.setViewportSize({width:320,height:720});
+ await page.goto('/#/admin/business');
+ const start=page.locator('#studio-business [data-studio-view="payments"]');
+ await start.focus();
+ await page.keyboard.press('Enter');
+ await expect(page).toHaveURL(/#\/admin\/payments$/);
+ const current=page.locator('#studio-payments [data-studio-view="payments"]');
+ await expect(current).toHaveAttribute('aria-current','page');
+ await expect(current).toBeFocused();
+ await page.keyboard.press('Tab');
+ await expect(page.locator('#studio-payments [data-studio-view="analytics"]')).toBeFocused();
+});

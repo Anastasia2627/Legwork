@@ -1729,7 +1729,8 @@ function organizeAdminStudio(root,defaultGroup='overview'){
   const destination=sections.get(key);
   if(mobileNav.matches&&scroll){if(history.state?.studioDrawer)dismiss();else setStudioMenu(false)}
   if(scroll)window.scrollTo({top:0,behavior:'auto'});
-  if(focus)destination?.firstElementChild?.focus({preventScroll:true});
+  const focusTarget=focus==='view'?destination?.querySelector(':scope > nav.studio-space-tabs [aria-current="page"]'):null;
+  if(focus)(focusTarget||destination?.firstElementChild)?.focus({preventScroll:true});
   return root._loadStudioGroup?.(key);
  };
  root._activateStudio=activate;
@@ -1761,7 +1762,7 @@ function organizeAdminStudio(root,defaultGroup='overview'){
   const tabs=document.createElement('nav');tabs.className='studio-space-tabs';tabs.setAttribute('aria-label',space[1]);
   for(const id of space[2]){
    const button=document.createElement('button');button.type='button';button.dataset.studioView=id;button.setAttribute('aria-controls','studio-'+id);button.textContent=groups.find(([k])=>k===id)[1];if(id===key)button.setAttribute('aria-current','page');
-   button.onclick=()=>root._activateStudio(id,{focus:false,scroll:true});tabs.append(button);
+   button.onclick=()=>root._activateStudio(id,{focus:'view',scroll:true});tabs.append(button);
   }
   section.firstElementChild.after(tabs);
  }
