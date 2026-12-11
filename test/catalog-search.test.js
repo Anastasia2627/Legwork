@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {catalogSearch,exactCatalogFacet,bundlePriceComparison,recommendBundle,matchesPracticeBudget} from '../public/catalog-search.js';
+import {catalogSearch,exactCatalogFacet,bundlePriceComparison,recommendBundle,matchesPracticeBudget,totalListedMinutes,sortCatalogByDuration} from '../public/catalog-search.js';
 test('catalog matches words in any order with accents ignored',()=>{
  assert.equal(catalogSearch('flow leg')('Leg Wave Flow'),true);
  assert.equal(catalogSearch('preparacion')('Preparación'),true);
@@ -48,4 +48,15 @@ test('Time-limited class search never recommends unknown or over-budget duration
  assert.equal(matchesPracticeBudget({},'15'),false);
  assert.equal(matchesPracticeBudget({},''),true);
  assert.equal(matchesPracticeBudget({duration:12},'bad'),false);
+});
+
+test('shortest-first lists measured durations before unknowns, including complete bundles only',()=>{
+ const lessons=[{id:1,duration:0},{id:2,duration:12},{id:3,duration:4},{id:4,duration:null},{id:5,duration:'4'}];
+ const lessonEntries=lessons.map(item=>({type:'lesson',item}));
+ const bundles=[[3,5],[2,4],[2,99],[]].map((lesson_ids,i)=>({type:'bundle',item:{id:10+i,lesson_ids}}));
+ const items=[...lessonEntries,...bundles],ordered=sortCatalogByDuration(items,lessons);
+ assert.deepEqual(ordered.map(e=>e.item.id),[3,5,10,2,1,4,11,12,13]);
+ assert.deepEqual(items.map(e=>e.item.id),[1,2,3,4,5,10,11,12,13]);
+ for(const row of [{duration:-1},{duration:undefined},{duration:'x'},undefined])assert.equal(totalListedMinutes([{duration:3},row]),null);
+ assert.equal(totalListedMinutes([{duration:2},{duration:3}]),5);
 });

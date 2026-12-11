@@ -43,3 +43,23 @@ export function matchesPracticeBudget(lesson,budget){
  const limit=Number(budget),duration=Number(lesson?.duration);
  return Number.isFinite(limit)&&limit>0&&Number.isFinite(duration)&&duration>0&&duration<=limit;
 }
+
+// An unknown runtime is not a zero-minute class. A bundle has a known total
+// only when every advertised member exists and has its own positive duration.
+export function totalListedMinutes(lessons){
+ if(!lessons.length)return null;
+ let total=0;
+ for(const lesson of lessons){
+  const minutes=Number(lesson?.duration);
+  if(!Number.isFinite(minutes)||minutes<=0)return null;
+  total+=minutes;
+ }
+ return total;
+}
+export function sortCatalogByDuration(entries,lessons){
+ const byId=new Map(lessons.map(lesson=>[Number(lesson.id),lesson]));
+ return entries.map(entry=>{
+  const members=entry.type==='lesson'?[entry.item]:(entry.item.lesson_ids||[]).map(id=>byId.get(Number(id)));
+  return {entry,minutes:totalListedMinutes(members)??Infinity};
+ }).sort((a,b)=>a.minutes===b.minutes?0:a.minutes<b.minutes?-1:1).map(({entry})=>entry);
+}
