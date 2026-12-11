@@ -16,17 +16,21 @@ test('Password visibility uses an accessible eye inside the field, without chang
  const geometry=await toggle.evaluate(el=>({size:getComputedStyle(el).fontSize,position:getComputedStyle(el).position,icon:getComputedStyle(el,'::before').maskImage}));
  expect(geometry.size).toBe('0px');expect(geometry.position).toBe('absolute');expect(geometry.icon).toContain('data:image/svg+xml');
 });
-test('Icon controls survive catalog re-render and keep their names',async({page})=>{
+test('Search icon survives catalog re-render and keeps its accessible name',async({page})=>{
  await page.goto('/#/shop');
- const grid=page.locator('[data-shop-view=grid]'),list=page.locator('[data-shop-view=list]');
- await expect(grid).toHaveAttribute('data-action-icon','layout-grid');
- await expect(list).toHaveAttribute('data-action-icon','list');
- await expect(list).toHaveAccessibleName('List');
- await list.click();
- await expect(list).toHaveAttribute('aria-pressed','true');
- await expect(list).toHaveAttribute('data-action-icon','list');
- await grid.click();
- await expect(grid).toHaveAttribute('aria-pressed','true');
+ const search=page.locator('#shopSearchApply');
+ await expect(search.locator('svg.lucide-search')).toHaveAttribute('aria-hidden','true');
+ await expect(search).toHaveAccessibleName('Search');
+ await expect(page.locator('[data-shop-view]')).toHaveCount(0);
+ await page.locator('#shopSearch').fill('Knee Circle');
+ await search.click();
+ await expect(page).toHaveURL(/q=Knee/);
+ await expect(page.locator('.shop-results-grid .lesson-card')).toHaveCount(1);
+ await expect(search.locator('svg.lucide-search')).toHaveAttribute('aria-hidden','true');
+ await expect(search).toHaveAccessibleName('Search');
+ await page.locator('[data-shop-search-clear]').click();
+ await expect(page).not.toHaveURL(/\bq=/);
+ await expect(search).toHaveAccessibleName('Search');
 });
 
 test('Shared icon rules cover dynamic controls without replacing primary actions or menu text',async({page})=>{

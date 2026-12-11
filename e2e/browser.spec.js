@@ -169,37 +169,56 @@ test('Admin can edit mentorship copy in English without changing Spanish',async(
  await expect(page).toHaveTitle('Mentoría | Svitlana Yurchak');
 });
 
-test('English and Spanish interface is reversible in catalog, footer and cart',async({page})=>{
- await page.goto('/#/shop');
- await expect(page.locator('#shopFilterPanel [data-shop-filter="level"][data-shop-value="Beginner"]')).toHaveText('Beginner');
+test('Language settings are reversible and translate the catalog, footer and cart',async({page},info)=>{
+ const email='language-'+info.project.name+'-'+Date.now()+'@example.test';
+ await page.goto('/#/register');
+ await page.locator('#authForm [name="name"]').fill('Language Student');
+ await page.locator('#authForm [name="email"]').fill(email);
+ await page.locator('#authForm [name="password"]').fill('LanguagePreferenceTest!2410');
+ await page.locator('#authForm button[type="submit"]').click();
+ await expect(page).toHaveURL(/#\/account/);
+ async function language(value){
+  await page.goto('/#/account?tab=profile');
+  const select=page.locator('#studentLanguage');
+  await expect(select).toBeVisible();
+  await select.selectOption(value);
+  await expect(page.locator('html')).toHaveAttribute('lang',value);
+  await page.goto('/#/shop');
+  await expect(page.locator('#shopSearch')).toBeVisible();
+  await expect(page.locator('body > .header select')).toHaveCount(0);
+ }
+ const level=page.locator('#shopFilterPanel [data-shop-filter="level"][data-shop-value="Beginner"]');
+ await language('en');
+ await expect(level).toHaveText('Beginner');
  await expect(page.locator('footer')).toContainText('Online dance education');
- await page.locator('#langBtn').selectOption('es');
- await expect(page.locator('html')).toHaveAttribute('lang','es');
- await expect(page.locator('h1')).toContainText('CLASES');
- await expect(page.locator('#shopFilterPanel [data-shop-filter="level"][data-shop-value="Beginner"]')).toHaveText('Principiante');
- await expect(page.locator('#shopFilterPanel [data-shop-filter="level"][data-shop-value="Beginner"]')).toHaveAttribute('data-shop-value','Beginner');
+ await language('es');
+ await expect(page.locator('h1')).toHaveText('Videoclases');
+ await expect(level).toHaveText('Principiante');
+ await expect(level).toHaveAttribute('data-shop-value','Beginner');
  await expect(page.locator('footer')).toContainText('Formación de danza online');
  await expect(page.locator('#nav [data-i18n="mentorship"]')).toHaveText('Mentoría');
  await page.locator('#cartBtn').click();
  await expect(page.locator('#cartDrawer')).toContainText('Tu cesta está vacía');
  await page.locator('#closeCart').click();
- await page.locator('#langBtn').selectOption('uk');
- await expect(page.locator('html')).toHaveAttribute('lang','uk');
- await expect(page.locator('h1')).toContainText('УРОКИ');
- await expect(page.locator('#shopFilterPanel [data-shop-filter="level"][data-shop-value="Beginner"]')).toHaveText('Початковий');
- await expect(page.locator('#shopFilterPanel [data-shop-filter="level"][data-shop-value="Beginner"]')).toHaveAttribute('data-shop-value','Beginner');
- await page.locator('#langBtn').selectOption('en');
- await expect(page.locator('html')).toHaveAttribute('lang','en');
- await expect(page.locator('#shopFilterPanel [data-shop-filter="level"][data-shop-value="Beginner"]')).toHaveText('Beginner');
+ await language('uk');
+ await expect(page.locator('h1')).toContainText(/відеоуроки/i);
+ await expect(level).toHaveText('Початковий');
+ await expect(level).toHaveAttribute('data-shop-value','Beginner');
+ await language('en');
+ await expect(level).toHaveText('Beginner');
  await expect(page.locator('footer')).toContainText('Online dance education');
  await expect(page.locator('#nav [data-i18n="mentorship"]')).toHaveText('Mentorship');
 });
 test('Spanish sign-in feedback does not reveal authentication details',async({page})=>{
- await page.goto('/#/login');
- await page.locator('#langBtn').selectOption('es');
+ await page.goto('/es/shop');
+ await expect(page.locator('html')).toHaveAttribute('lang','es');
+ await page.locator('#accountLink').click();
+ await expect(page).toHaveURL(/#\/account$/);
  await expect(page.locator('html')).toHaveAttribute('lang','es');
  await page.locator('#authForm [name="email"]').fill('unknown@example.test');
  await page.locator('#authForm [name="password"]').fill('DefinitelyWrong123456');
  await page.locator('#authForm button[type="submit"]').click();
- await expect(page.locator('#toast')).toContainText('Credenciales incorrectas');
+ await expect(page.locator('#toast')).toContainText('El correo o la contraseña no son correctos.');
+ await expect(page.locator('#toast')).not.toContainText('unknown@example.test');
+ await expect(page.locator('#authForm')).toBeVisible();
 });
