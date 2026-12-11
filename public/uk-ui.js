@@ -114,6 +114,8 @@ export const ukUI = {
   "Hide": "Приховати",
   "Show password": "Показати пароль",
   "Hide password": "Приховати пароль",
+  "We’ll send a confirmation link to this address.": "Ми надішлемо посилання для підтвердження на цю адресу.",
+  "Enter your account email. If the address is registered, we will send a secure reset link. The link expires in 30 minutes.": "Введіть електронну адресу свого облікового запису. Якщо її зареєстровано, ми надішлемо захищене посилання для відновлення пароля. Посилання діє 30 хвилин.",
   "Use at least 12 characters.": "Використовуйте щонайменше 12 символів.",
   "Invitation code (optional)": "Код запрошення (необов’язково)",
   "Optional": "Необов’язково",

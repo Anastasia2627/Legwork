@@ -1,6 +1,6 @@
 import {icon} from './ui-icons.js?v=20261209-lucide';
 import {skeletonMarkup} from './skeletons.js?v=20261209-lazy-sections';
-import {translateText} from './i18n-runtime.js?v=20261212-uk1';
+import {translateText} from './i18n-runtime.js?v=20261212-authcopy1';
 import {medal,metricStrip} from './student-workspace.js?v=20261209-lucide';
 const say=(en,es)=>document.documentElement.lang==='es'?es:document.documentElement.lang==='uk'?translateText(en,'uk'):en;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

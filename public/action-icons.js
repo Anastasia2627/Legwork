@@ -1,7 +1,7 @@
 // One shared presentation layer for public pages, learner tools and Admin Studio.
 // Native text, event listeners, form semantics and accessibility names are preserved.
 // Familiar secondary actions become icon-only; menus and consequential actions retain their labels.
-import {translateText} from './i18n-runtime.js?v=20261212-uk1';
+import {translateText} from './i18n-runtime.js?v=20261212-authcopy1';
 
 const normalize=value=>String(value??'').trim().replace(/^[+＋←↑↓▶✓↻]\s*/u,'').replace(/\s*[→↗↓↑]$/u,'').trim().toLowerCase();
 const groups={

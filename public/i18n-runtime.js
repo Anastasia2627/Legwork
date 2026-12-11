@@ -3,7 +3,7 @@ const normalizeKey=value=>value.trim().replace(/\s+/g,' ').toLowerCase();
 // All app entry points import this module under the same URL.
 const loaders={
  es:()=>import('./i18n-es.js?v=20261211-1').then(module=>module.dictionary),
- uk:()=>import('./uk-ui.js?v=17').then(module=>module.ukUI)
+ uk:()=>import('./uk-ui.js?v=18').then(module=>module.ukUI)
 };
 const packs=new Map(),pending=new Map();
 export function loadLanguage(lang){
