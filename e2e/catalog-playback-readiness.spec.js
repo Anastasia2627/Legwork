@@ -33,7 +33,11 @@ test('Catalog highlights the playable demo and does not send empty lessons to th
 test('An entitled learner enters the classroom directly without loading video',async({page})=>{
  const lesson={id:27,course_id:1,title:'Parterre Opening Leg Waves',description:'A class in three parts.',free:false,playback_ready:true,price:1500,kind:'Element',category:'Legwork',duration:18};
  const course={id:1,slug:'legwork-lab',title:'Legwork Lab',tier:'none',price:16000,guru_price:48000};
- const calls=[];
+ const calls=[],unexpectedCommerce=[];
+ await page.route(/\/api\/(?:orders(?:\/batch)?|payments\/checkout)$/,route=>{
+  if(route.request().method()==='POST')unexpectedCommerce.push(new URL(route.request().url()).pathname);
+  return route.fulfill({status:500,json:{error:'Unexpected commerce request'}});
+ });
  page.on('request',request=>{if(request.url().includes('/api/learning/27'))calls.push(new URL(request.url()).pathname)});
  for(const [path,json] of Object.entries({
   '/api/me':{user:{id:7,role:'student',name:'Test'}},'/api/lessons':{lessons:[lesson]},'/api/courses':{courses:[course]},'/api/bundles':{bundles:[]},'/api/content':{},'/api/media':{assets:{}},
@@ -43,12 +47,15 @@ test('An entitled learner enters the classroom directly without loading video',a
  await page.setViewportSize({width:320,height:720});
  await page.goto('/#/shop');
  const card=page.locator('.shop-results-grid article').filter({hasText:lesson.title});
- await expect(card.locator('.lesson-catalog-price')).toHaveText('$15');
- await expect(card.locator('[data-catalog-owned]')).toBeVisible();
+ await expect(card.locator('[data-catalog-owned]')).toHaveText('IN YOUR LIBRARY');
+ await expect(card).not.toContainText('$15');
+ await expect(card.getByRole('link',{name:'Open lesson'})).toHaveAttribute('href','#/study/27');
  await card.locator('h3 a').click();
  await expect(page).toHaveURL(/#\/study\/27$/);
  const play=page.getByRole('button',{name:'Play '+lesson.title});
  await expect(play).toBeVisible();
  await expect(page.locator('#studyVideoHost iframe')).toHaveCount(0);
+ await expect(page.locator('#lessonAccessDialog')).toHaveCount(0);
  expect(calls).toEqual(['/api/learning/27']);
+ expect(unexpectedCommerce).toEqual([]);
 });

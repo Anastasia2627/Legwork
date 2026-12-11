@@ -52,29 +52,60 @@ test('Unavailable bag items are explicit and can be removed without a purchase r
  await expect(page.locator('.cart-item-price')).toHaveText('$15.99');
 });
 
-test('The purchase popup has no video or hidden source link',async({page})=>{
-  await setup(page);
-  const publicUrl='https://media.example.org/approved-teaser.mp4';
-  await page.route('**/api/lessons',r=>r.fulfill({json:{lessons:lessons.map(l=>l.id===1?{...l,public_preview_url:publicUrl}:l)}}));
-  await page.goto('/#/lesson/1');
-  const dialog=page.getByRole('dialog',{name:'Leg Wave Flow'});
-  await expect(dialog).toBeVisible();
-  await expect(dialog.locator('video,iframe,a[href^="https:"]')).toHaveCount(0);
+test('The locked lesson leads to a reviewable guest checkout without ordering or loading video',async({page})=>{
+ await setup(page);
+ const publicUrl='https://media.example.org/approved-teaser.mp4',unexpected=[];
+ await page.route('**/api/lessons',r=>r.fulfill({json:{lessons:lessons.map(l=>l.id===1?{...l,public_preview_url:publicUrl}:l)}}));
+ await page.route('**/api/content',r=>r.fulfill({json:{pages:{},documents:{terms:{en:'Local fixture purchase terms'}}}}));
+ await page.route('**/api/auth/login',r=>r.fulfill({json:{user:{id:99,name:'Test student',email:'test@example.org',role:'student'}}}));
+ await page.route('**/api/dashboard',r=>r.fulfill({json:{enrollments:[],lessonAccess:[],progress:[],mentorships:[],orders:[]}}));
+ await page.route('**/api/payments/config',r=>r.fulfill({json:{enabled:false}}));
+ await page.route('**/api/account/email-status',r=>r.fulfill({json:{verified:true,verification_required:false,delivery_enabled:false}}));
+ await page.route(/\/api\/(?:orders(?:\/batch)?|payments\/checkout|learning\/.*)$/,r=>{
+  const path=new URL(r.request().url()).pathname;
+  if(r.request().method()==='POST'||path.startsWith('/api/learning/'))unexpected.push(path);
+  return r.fulfill({status:500,json:{error:'Unexpected protected or purchase request'}});
  });
+ await page.route(publicUrl,r=>{unexpected.push(r.request().url());return r.abort();});
+ await page.goto('/#/lesson/1');
+ const dialog=page.getByRole('dialog',{name:'Leg Wave Flow'});
+ await expect(dialog).toBeVisible();
+ await expect(dialog.locator('video,iframe,a[href^="https:"]')).toHaveCount(0);
+ await dialog.getByRole('button',{name:'Add lesson to bag'}).click();
+ await expect(page.locator('#cartDrawer .cart-item')).toHaveCount(1);
+ await page.locator('#requestCart').click();
+ await expect(page).toHaveURL(/#\/login/);
+ await page.locator('#authForm [name="email"]').fill('test@example.org');
+ await page.locator('#authForm [name="password"]').fill('fixture-password');
+ await page.locator('#authForm button[type="submit"]').click();
+ await expect(page).toHaveURL(/#\/checkout$/);
+ await expect(page.locator('#checkoutPage .checkout-product')).toContainText('Leg Wave Flow');
+ await expect(page.locator('#checkoutTotal')).toHaveText('$15.99');
+ await expect(page.locator('#continueCheckout')).toBeDisabled();
+ expect(unexpected).toEqual([]);
+});
 
 test('Guest course purchase returns to the selected plan after login without creating an order',async({page})=>{
  await setup(page);
  let orders=0;
  await page.route('**/api/auth/login',r=>r.fulfill({json:{user:{id:99,name:'Test student',email:'test@example.org',role:'student'}}}));
- await page.route('**/api/orders',r=>{orders++;return r.fulfill({json:{message:'Request saved'}})});
+ await page.route(/\/api\/(?:orders(?:\/batch)?|payments\/checkout)$/,r=>{
+  if(r.request().method()==='POST')orders++;
+  return r.fulfill({status:500,json:{error:'Unexpected commerce request'}});
+ });
  await page.goto('/#/course');
- await page.locator('[data-order="course"][data-plan="guru"]').click();
+ await expect(page).toHaveURL(/#\/shop\?program=1$/);
+ const plan=page.locator('.single-program-plan [data-order="course"][data-plan="guru"]');
+ await expect(plan).toBeVisible();
+ await plan.click();
  await expect(page).toHaveURL(/#\/login/);
  await page.locator('#authForm [name="email"]').fill('test@example.org');
  await page.locator('#authForm [name="password"]').fill('fixture-password');
  await page.locator('#authForm button[type="submit"]').click();
- await expect(page).toHaveURL(/#\/course#prices/);
- await expect(page.locator('.price-card.is-resumed-plan [data-plan="guru"]')).toBeVisible();
+ await expect(page).toHaveURL(/#\/shop\?program=1$/);
+ const resumed=page.locator('.single-program-plan.is-resumed-plan [data-plan="guru"]');
+ await expect(resumed).toBeVisible();
+ await expect(resumed).toBeFocused();
  expect(orders).toBe(0);
 });
 test('Guest free lesson opens entitled classroom after login',async({page})=>{
@@ -95,6 +126,7 @@ test('Guest free lesson opens entitled classroom after login',async({page})=>{
 test('Changed cart price needs a second confirmation and owned classes can be removed',async({page})=>{
  await setup(page);
  let price=1599,owned=[],orders=0,confirmedPrices=[];
+ await page.route('**/api/content',r=>r.fulfill({json:{pages:{},documents:{terms:{en:'Local fixture purchase terms'}}}}));
  await page.route('**/api/me',r=>r.fulfill({json:{user:{id:99,name:'Student',role:'student'}}}));
  await page.route('**/api/lessons',r=>r.fulfill({json:{lessons:lessons.map(l=>l.id===1?{...l,price}:l)}}));
  await page.route('**/api/dashboard',r=>r.fulfill({json:{enrollments:[],lessonAccess:owned,progress:[],mentorships:[],orders:[]}}));
@@ -104,16 +136,19 @@ test('Changed cart price needs a second confirmation and owned classes can be re
  await page.goto('/#/shop');
  await page.locator('.shop-results-grid h3 a[href="#/lesson/1"]').click();
  await page.locator('#lessonAccessDialog [data-cart="1"]').click();
- await page.locator('#cartBtn').click();
+ await expect(page.locator('#cartDrawer')).toHaveClass(/open/);
  await expect(page.locator('.cart-item-price')).toHaveText('$15.99');
  price=1999;
  await page.locator('#requestCart').click();
  await expect(page).toHaveURL(/#\/checkout/);
+ await expect(page.locator('#continueCheckout')).toBeDisabled();
+ await page.locator('#checkoutTerms').check();
  await expect(page.locator('#continueCheckout')).toBeEnabled();
  await page.locator('#continueCheckout').click();
  await expect(page.locator('#checkoutTotal')).toHaveText('$19.99');
  expect(orders).toBe(0);
  owned=[1];
+ await page.locator('#checkoutTerms').check();
  await page.locator('#continueCheckout').click();
  await expect(page.locator('#continueCheckout')).toBeDisabled();
  await page.locator('#editCheckoutBag').click();
@@ -126,8 +161,10 @@ test('Changed cart price needs a second confirmation and owned classes can be re
  await page.goto('/#/shop');
  await page.locator('.shop-results-grid h3 a[href="#/lesson/3"]').click();
  await page.locator('#lessonAccessDialog [data-cart="3"]').click();
- await page.locator('#cartBtn').click();
+ await expect(page.locator('#cartDrawer')).toHaveClass(/open/);
  await page.locator('#requestCart').click();
+ await expect(page.locator('#continueCheckout')).toBeDisabled();
+ await page.locator('#checkoutTerms').check();
  await expect(page.locator('#continueCheckout')).toBeEnabled();
  await page.locator('#continueCheckout').click();
  await expect.poll(()=>orders).toBe(1);
