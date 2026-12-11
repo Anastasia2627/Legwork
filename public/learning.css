@@ -268,3 +268,8 @@ html.lgw-player-scroll-lock,html.lgw-player-scroll-lock body{overflow:hidden;ove
 .study-pagination>span:empty{display:none}
 .lgw-player-controls .lgw-player-skip{font-variant-numeric:tabular-nums;font-weight:700}
 @media(max-width:420px){.lgw-player-controls{gap:0;padding-inline:4px}.lgw-player-clock{font-size:11px}.lgw-player-controls select.lgw-player-speed{padding-inline:2px}}
+
+/* Keep the primary controls within the lesson width at 320px. */
+.study-tabs{max-width:100%;scrollbar-width:none}.study-tabs::-webkit-scrollbar{display:none}
+.study-content .study-title,.study-content .study-row-title,.study-material-info{min-width:0;overflow-wrap:anywhere}
+@media(max-width:420px){.study-controls{gap:8px;flex-wrap:nowrap}.study-controls #studyComplete{min-width:0;flex:1;white-space:normal;line-height:1.3;min-height:44px}.study-pagination{gap:4px;flex-shrink:0}.study-tabs button{font-size:13px}}

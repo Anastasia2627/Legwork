@@ -429,3 +429,8 @@ body.is-student-workspace #app{max-width:none;width:100%;padding:0;margin:0}
 .auth-email-field{display:grid;gap:6px;min-width:0}
 .auth-field-hint,.auth-password-field .auth-password-hint{margin:0;color:var(--text-muted,#555);font-size:13px;line-height:1.4}
 .auth-password-field .auth-password-hint{grid-column:1/-1}
+
+/* Keep narrow account cards readable without horizontal page scrolling. */
+.student-library-card,.student-library-copy,.student-continue-copy{min-width:0;overflow-wrap:anywhere}
+.student-library-filter-popover .student-library-filters{max-width:calc(100vw - 32px)}
+@media(max-width:360px){.student-library-grid.student-video-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.student-library-card h3{font-size:14px;line-height:1.3}.student-library-card .meta{font-size:11px}}

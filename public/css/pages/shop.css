@@ -322,3 +322,11 @@
 }
 .single-lesson-detail .lesson-detail-heading .practice-save:hover{background:#edf2f8}
 .single-lesson-detail .lesson-detail-heading .practice-save.is-saved{color:var(--brand-primary)}
+
+/* UX: visible active destinations and touch-friendly compact filter chips. */
+.shop-category-links a{min-height:40px;max-width:100%}
+.shop-category-links a[aria-current="page"]{background:var(--brand-primary,#cf003c);color:#fff}
+.shop-category-links .catalog-free-start a[aria-current="page"]{background:var(--brand-primary,#cf003c);color:#fff}
+.shop-results-grid .lesson-card .row{min-width:0;gap:6px;align-items:center}
+.shop-results-grid .lesson-catalog-price{min-width:0;overflow-wrap:anywhere}
+.shop-results-grid .lesson-library-status{font-size:11px;line-height:1.25;white-space:normal}
