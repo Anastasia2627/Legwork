@@ -1,0 +1,33 @@
+import {test,expect} from '@playwright/test';
+test('login defers lesson and bundle reads, catalog loads them once on demand',async({page})=>{
+ const reads=[];
+ page.on('request',r=>{const u=new URL(r.url());if(r.method()==='GET'&&u.pathname.startsWith('/api/'))reads.push(u.pathname)});
+ await page.goto('/#/login');
+ await expect(page.locator('.auth-workspace')).toBeVisible();
+ expect(reads).not.toContain('/api/lessons');
+ expect(reads).not.toContain('/api/bundles');
+ await page.evaluate(()=>{location.hash='/shop'});
+ await expect(page.locator('.shop-results-grid')).toBeVisible();
+ expect(reads.filter(p=>p==='/api/lessons')).toHaveLength(1);
+ expect(reads.filter(p=>p==='/api/bundles')).toHaveLength(1);
+ await page.evaluate(()=>{location.hash='/login'});
+ await expect(page.locator('.auth-workspace')).toBeVisible();
+ await page.evaluate(()=>{location.hash='/shop'});
+ await expect(page.locator('.shop-results-grid')).toBeVisible();
+ expect(reads.filter(p=>p==='/api/lessons')).toHaveLength(1);
+ expect(reads.filter(p=>p==='/api/bundles')).toHaveLength(1);
+});
+test('catalog recovers from a failed first lesson read without reloading successful public data',async({page})=>{
+ let lessons=0,courses=0;
+ await page.route('**/api/lessons',r=>{lessons++;return lessons===1?r.fulfill({status:503,json:{error:'Temporary failure'}}):r.continue()});
+ page.on('request',r=>{if(new URL(r.url()).pathname==='/api/courses')courses++});
+ await page.goto('/#/shop');
+ await expect(page.locator('.public-state')).toBeVisible();
+ expect(lessons).toBe(1);
+ await page.evaluate(()=>{location.hash='/login'});
+ await expect(page.locator('.auth-workspace')).toBeVisible();
+ await page.evaluate(()=>{location.hash='/shop'});
+ await expect(page.locator('.shop-results-grid')).toBeVisible();
+ expect(lessons).toBe(2);
+ expect(courses).toBe(1);
+});

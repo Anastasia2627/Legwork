@@ -12,7 +12,7 @@ test('public fallback text matches backend CMS defaults for EN and ES',()=>{
 });
 
 test('homepage retains real studio story and learning benefits without empty review cards',()=>{
- for(const term of ['home-journey','home-method-grid','home-program-grid','home-experience-tabs','home_review_']){
+ for(const term of ['home-journey','home-method-grid','home-program-grid','home-recognition','home_review_']){
   assert.ok(source.includes(term),'Missing home section: '+term);
  }
  // A gallery position is available only if an approved still or clip is configured.
@@ -26,8 +26,10 @@ test('homepage retains real studio story and learning benefits without empty rev
 
 test('a failed public API request cannot replace the entire school with a connection error',()=>{
  assert.match(source,/Promise\.allSettled\(/);
- assert.match(source,/state\.content=data\[4\]\?\.pages\|\|EDITORIAL_DEFAULTS/);
- assert.match(source,/state\.serviceIssue=results\.some/);
+ assert.match(source,/if\(key==='content'&&!state\.content\)state\.content=EDITORIAL_DEFAULTS/);
+ assert.match(source,/state\.serviceIssue=true;return false/);
+ assert.match(source,/\.finally\(\(\)=>publicPending\.delete\(key\)\)/);
+ assert.match(source,/publicLoaded\.add\(key\);return true/);
  assert.ok(!source.includes("layout(section('Connection error'"));
 });
 

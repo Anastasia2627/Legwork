@@ -10,7 +10,12 @@ test('embed parameters retain native player and bind API to school origin',()=>{
  assert.equal(url.searchParams.get('origin'),'https://school.example');
  assert.equal(url.searchParams.get('enablejsapi'),'1');
  assert.equal(url.searchParams.get('playsinline'),'1');
- assert.equal(url.searchParams.has('controls'),false);
+ assert.equal(url.searchParams.get('controls'),'1');
+ assert.equal(url.searchParams.get('fs'),'1');
+ const custom=new URL(youtubeEmbedUrl('abcdefghijk','https://school.example',true));
+ assert.equal(custom.searchParams.get('controls'),'0');
+ assert.equal(custom.searchParams.get('disablekb'),'1');
+ assert.equal(custom.searchParams.get('fs'),'0');
  assert.throws(()=>youtubeEmbedUrl('invalid/id','https://school.example'));
  assert.equal(youtubeErrorKind(150),'embedding');
  assert.equal(youtubeErrorKind(100),'missing');
