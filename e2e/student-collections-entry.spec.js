@@ -1,0 +1,54 @@
+import {test,expect} from '@playwright/test';
+
+for(const [lang,copy] of Object.entries({
+ en:{title:'My collections',create:'Create collection',rename:'Rename',add:'Add class',remove:'Remove class',delete:'Delete collection',empty:'Create your first collection.'},
+ es:{title:'Mis colecciones',create:'Crear colección',rename:'Renombrar',add:'Añadir clase',remove:'Quitar clase',delete:'Eliminar colección',empty:'Crea tu primera colección.'},
+ uk:{title:'Мої колекції',create:'Створити колекцію',rename:'Перейменувати',add:'Додати урок',remove:'Видалити урок',delete:'Видалити колекцію',empty:'Створіть свою першу колекцію.'}
+})){
+ test('One Collections disclosure keeps library and device-only collection actions usable in '+lang,async({page},info)=>{
+  const user={id:88,role:'student',name:'Collections Tester'};
+  const course={id:1,title:'Legwork Lab',slug:'legwork-lab',price:16000,guru_price:48000};
+  const base={course_id:1,category:'Practice',kind:'Tutorial',level:'Beginner',duration:6,video_available:true};
+  const purchased={...base,id:2,title:'First lesson',price:1500,free:false},free={...base,id:3,title:'Free demo',price:0,free:true};
+  await page.addInitScript(lang=>localStorage.setItem('legwork_lang',lang),lang);
+  await page.setViewportSize({width:info.project.name.includes('mobile')?320:1024,height:800});
+  for(const [path,json] of Object.entries({
+   '/api/me':{user},'/api/courses':{courses:[course]},'/api/lessons':{lessons:[purchased,free]},'/api/bundles':{bundles:[]},'/api/content':{content:{}},'/api/media':{assets:{}},
+   '/api/dashboard':{enrollments:[],lessonAccess:[purchased.id],progress:[{lesson_id:purchased.id,completed:true}],mentorships:[],orders:[]}
+  }))await page.route('**'+path,r=>r.fulfill({json}));
+  await page.goto('/#/account?tab=lessons');
+  const root=page.locator('#practiceCollectionsMount'),summary=page.locator('summary').filter({hasText:new RegExp('^'+copy.title+'$')});
+  const progress=page.locator('#studentLibraryMount [role=progressbar]');
+  await expect(progress).toHaveAttribute('aria-valuenow','50');
+  await expect(summary.first()).toBeVisible();
+  await expect(root.locator('#collectionName')).toBeHidden();
+  await summary.first().click();
+  await expect(root.locator('#collectionName')).toBeVisible();
+  await expect(summary).toHaveCount(1);
+  await expect(root.getByText(copy.empty,{exact:true})).toBeVisible();
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+  await root.locator('#collectionName').fill('Flow');
+  await root.getByRole('button',{name:copy.create,exact:true}).click();
+  await root.locator('#collectionRename').fill('Morning flow');
+  await root.getByRole('button',{name:copy.rename,exact:true}).click();
+  await expect(root.locator('#collectionPicker option:checked')).toHaveText('Morning flow');
+  await root.locator('#collectionLesson').selectOption(String(purchased.id));
+  await root.getByRole('button',{name:copy.add,exact:true}).click();
+  const cardLink=root.getByRole('link',{name:purchased.title});
+  await expect(cardLink).toHaveAttribute('href','#/study/'+purchased.id);
+  await page.locator('[data-library-filter=purchased]').click();
+  await expect(page.locator('#studentLibraryMount .student-library-card')).toHaveCount(1);
+  await expect(cardLink).toBeVisible();
+  await expect(progress).toHaveAttribute('aria-valuenow','50');
+  await page.reload();
+  await expect(root.locator('#collectionName')).toBeHidden();
+  await summary.click();
+  await expect(cardLink).toBeVisible();
+  await root.getByRole('button',{name:copy.remove+' '+purchased.title,exact:true}).click();
+  await expect(cardLink).toHaveCount(0);
+  page.once('dialog',dialog=>dialog.accept());
+  await root.getByRole('button',{name:copy.delete,exact:true}).click();
+  await expect(root.getByText(copy.empty,{exact:true})).toBeVisible();
+  await expect(progress).toHaveAttribute('aria-valuenow','50');
+ });
+}

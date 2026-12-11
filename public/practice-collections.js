@@ -36,9 +36,37 @@ function common(root,{practice,model,t},heading,description){
  const form=(fields,submit,action)=>{const f=el('form',{class:'personal-practice-form'});f.append(...fields,submit);f.addEventListener('submit',e=>{e.preventDefault();action()});return f};
  return {store,status,report,btn,selectLesson,lessonLink,allowed,available,details,form};
 }
+// Controls created after a collection changes also need the active locale.
+const ukrainianCollections={
+ 'My collections':'Мої колекції',
+ 'Group available classes for practice. Collections are private to this device.':'Групуйте доступні уроки для практики. Колекції зберігаються лише на цьому пристрої.',
+ 'Saved on this device':'Збережено на цьому пристрої',
+ 'Check your selection.':'Перевірте свій вибір.',
+ 'This already exists.':'Це вже є в списку.',
+ 'Limit reached. Remove an item first.':'Досягнуто ліміту. Спочатку видаліть один елемент.',
+ 'Could not save. Previous data is unchanged.':'Не вдалося зберегти. Попередні дані не змінено.',
+ 'Choose an available class':'Оберіть доступний урок',
+ 'Choose a class':'Оберіть урок',
+ 'Class':'Урок',
+ 'Class no longer available':'Урок більше недоступний',
+ 'New collection name':'Назва нової колекції',
+ 'e.g. Floorwork':'Наприклад, партер',
+ 'Select collection':'Оберіть колекцію',
+ 'Create your first collection.':'Створіть свою першу колекцію.',
+ 'Collection name':'Назва колекції',
+ 'Rename':'Перейменувати',
+ 'Add class':'Додати урок',
+ 'Remove':'Видалити',
+ 'Remove class':'Видалити урок',
+ 'No classes in this collection yet.':'У цій колекції поки немає уроків.',
+ 'Delete collection':'Видалити колекцію',
+ 'Delete this collection? Your lessons and progress are not affected.':'Видалити цю колекцію? Ваші уроки та прогрес залишаться без змін.',
+ 'Create collection':'Створити колекцію'
+};
 export function mountCollections(root,options){
  if(!root)return;
- const {t}=options,{store,status,report,btn,selectLesson,lessonLink,allowed,available,details,form}=common(root,options,t('My collections','Mis colecciones'),t('Group available classes for practice. Collections are private to this device.','Agrupa clases disponibles para practicar. Las colecciones son privadas de este dispositivo.'));
+ const t=(en,es)=>options.lang==='uk'&&Object.hasOwn(ukrainianCollections,en)?ukrainianCollections[en]:options.t(en,es);
+ const {store,status,report,btn,selectLesson,lessonLink,allowed,available,details,form}=common(root,{...options,t},t('My collections','Mis colecciones'),t('Group available classes for practice. Collections are private to this device.','Agrupa clases disponibles para practicar. Las colecciones son privadas de este dispositivo.'));
  const input=el('input',{id:'collectionName',class:'field',maxlength:60,required:'','aria-label':t('New collection name','Nombre de la colección'),placeholder:t('e.g. Floorwork','Ej. Floorwork')});
  const picker=el('select',{id:'collectionPicker',class:'field','aria-label':t('Select collection','Selecciona una colección')}),content=el('div');
  const draw=selected=>{
