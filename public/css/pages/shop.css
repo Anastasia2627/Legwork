@@ -183,7 +183,15 @@
 /* Card anatomy: artwork, title, one metadata line, one action row. */
 .is-public-product{border-radius:var(--radius-surface);overflow:hidden}
 .is-public-product .lesson-cover{height:auto;aspect-ratio:16/9;min-height:0}
-.is-public-product .lesson-cover:not(.has-image){background:#f1edef!important;color:#62575d!important;aspect-ratio:2.15/1}
+.is-public-product .lesson-cover:not(.has-image){background:#f1edef!important;color:#62575d!important}
+/* Don't reserve a photo slot for an upload that never existed. If a supplied
+   image fails later, keep its original 16:9 footprint and the title still. */
+.shop-results-grid .is-public-product .lesson-cover:not(.has-image,.artwork-unavailable),
+.shop-lesson-rail .is-public-product .lesson-cover:not(.has-image,.artwork-unavailable){
+ aspect-ratio:auto;min-height:44px;align-items:flex-start;justify-content:center;
+ padding:8px 12px;background:var(--workspace-canvas,#f5f5f7)!important;color:var(--text-readable,#56585f)!important;
+}
+.is-public-product .lesson-cover:not(.has-image,.artwork-unavailable) .lesson-cover-top{font:600 10px/1.3 var(--font-body);letter-spacing:.045em}
 .is-public-product .lesson-cover:not(.has-image) .lesson-cover-index{font-size:11px;letter-spacing:.03em}
 .is-public-product .lesson-cover.has-image .lesson-cover-index{display:none}
 .is-public-product .lesson-cover.has-image .lesson-cover-top{align-self:flex-start;font-size:10px;background:#202124b8;color:#fff;padding:4px 6px;border-radius:4px;letter-spacing:.045em}
