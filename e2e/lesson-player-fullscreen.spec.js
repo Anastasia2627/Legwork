@@ -22,6 +22,7 @@ async function startLesson(page){
    mute(){this.muted=true}
    unMute(){this.muted=false}
    setPlaybackRate(rate){this.rate=rate}
+   getPlaybackRate(){return this.rate||1}
    seekTo(time){this.time=time}
    destroy(){}
   }};
