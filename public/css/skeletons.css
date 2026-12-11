@@ -64,3 +64,11 @@
 .sk-study-tabs{min-height:48px;justify-content:flex-start;gap:18px}
 .sk-study-tabs>.sk-line{width:76px;max-width:30%}
 @media(max-width:760px){.sk-layout-study{padding:12px var(--mobile-gutter,16px) 24px}.sk-study>.sk-media,.sk-study>div>.sk-media{border-radius:10px}.sk-study>div>.sk-title{height:38px;width:85%}}
+
+/* Keep the footer below the viewport while the initial SEO fallback or a
+   full-page skeleton is being replaced. Nested loaders and final pages retain
+   their own layout; no footer controls are hidden or disabled. */
+#app:has(> .seo-fallback, > .route-skeleton, > .study-loading) {
+ min-block-size:100vh;
+ min-block-size:100svh;
+}
