@@ -4,7 +4,7 @@ import {headerMarkup,headerIcon,schoolBrand} from './workspace-header.js?v=20261
 import {icon,iconElement} from './ui-icons.js?v=20261209-lucide';
 import {skeletonMarkup} from './skeletons.js?v=20261209-lazy-sections';
 import {medal} from './student-workspace.js?v=20261209-lucide';
-import {translateText} from './i18n-runtime.js?v=20261211-1';
+import {translateText} from './i18n-runtime.js?v=20261212-uk1';
 /**
  * Student lesson workspace: two-column desktop player, collapsible mobile syllabus.
  * Lesson metadata and individual playback grants are issued by separate authorized APIs.
