@@ -29,7 +29,7 @@ async function submitHostedPayment(result,{isCurrent,confirmAction,directLessonI
  form.submit();
  return true;
 }
-export async function renderPaymentStatus(id,{api,layout,notice,t=(en,es)=>document.documentElement.lang==='es'?es:en,isCurrent=()=>true}){
+export async function renderPaymentStatus(id,{api,layout,notice,t=(en,es)=>document.documentElement.lang==='es'?es:en,isCurrent=()=>true,polls=12}){
  const r=await api('/payments/status/'+encodeURIComponent(id));if(!isCurrent())return;
  const p=r.payment;
  if(!p||Number(p.id)!==id||!Number.isSafeInteger(p.uah_kopecks)||!['approved','declined','review_required','pending','cancelled'].includes(p.status))throw Error('Payment status is unavailable');
@@ -41,6 +41,7 @@ export async function renderPaymentStatus(id,{api,layout,notice,t=(en,es)=>docum
  const statusIcon=icon(paid?'check':pending?'clock':'circle-alert',28);
  const button=(tab,label,primary=false)=>'<button class="btn '+(primary?'btn-red':'btn-outline')+'" data-payment-account="'+tab+'">'+escapeHtml(label)+'</button>';
  layout('<section class="commerce-checkout"><div class="payment-result checkout-surface"><span class="payment-result-icon '+(paid?'is-success':review||pending?'is-pending':'is-error')+'">'+statusIcon+'</span><h1>'+escapeHtml(labels[p.status])+'</h1><p>'+escapeHtml(explanation)+'</p><dl class="checkout-totals"><div><dt>'+escapeHtml(t('Payment','Pago'))+'</dt><dd>#'+p.id+'</dd></div><div><dt>'+escapeHtml(t('Provider','Proveedor'))+'</dt><dd>'+escapeHtml(p.provider)+'</dd></div><div><dt>'+escapeHtml(t('Amount','Importe'))+'</dt><dd>'+(p.usd_cents/100).toFixed(2)+' USD</dd></div><div><dt>'+escapeHtml(t('Provider settlement amount','Importe del proveedor'))+'</dt><dd>'+(p.uah_kopecks/100).toFixed(2)+' UAH</dd></div></dl><div class="payment-result-actions">'+(paid?button(p.includes_mentorship?'reviews':'lessons',p.includes_mentorship?t('View mentorship','Ver mentoría'):t('Start learning','Empezar a estudiar'),true):'')+button('orders',t('View order details','Ver detalles del pedido'),!paid)+(pending||review?'<button data-payment-refresh="'+p.id+'" class="btn btn-outline">'+escapeHtml(t('Check status again','Comprobar estado'))+'</button>':'')+'</div></div></section>');
+ if(pending&&lessonId&&polls>0){const hash=location.hash;setTimeout(()=>{if(isCurrent()&&location.hash===hash)renderPaymentStatus(id,{api,layout,notice,t,isCurrent,polls:polls-1}).catch(()=>{})},2500)}
 }
 export function paymentHistoryMarkup(attempts,config){
  const spanish=document.documentElement.lang==='es';
