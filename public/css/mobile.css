@@ -723,3 +723,15 @@ form[aria-busy="true"] button:disabled,button[aria-busy="true"]{cursor:progress}
  .cabinet .student-profile-surface .profile-list-link>span{flex:1;min-width:0}
  .cabinet .student-profile-surface .profile-list-link small{display:block;font-size:13px;color:var(--text-readable)}
 }
+
+/* The learner's store shares the public catalog, not its page chrome. */
+.student-explore-course{margin:0 0 24px;padding:16px;background:var(--workspace-canvas);border-radius:14px}
+.student-explore-course h3{margin:0 0 8px}.student-explore-plans{display:flex;flex-wrap:wrap;gap:8px}.student-explore-plans .btn{min-height:44px;white-space:normal}
+.student-explore-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin-top:12px}
+.student-explore-row{display:grid;grid-template-columns:100px minmax(0,1fr);align-items:start;gap:12px;padding:12px 0;min-width:0}.student-explore-row[hidden]{display:none!important}
+.student-explore-cover{position:relative;aspect-ratio:5/4;border-radius:12px;background:var(--workspace-canvas);overflow:hidden}.student-explore-cover img{width:100%;height:100%;object-fit:cover}
+.student-explore-row h3{font:600 16px/1.35 var(--font-body);overflow-wrap:anywhere;margin:0 0 4px}.student-explore-row .meta{font-size:14px;margin:0 0 6px}.student-explore-row .btn{display:inline-flex;min-height:44px;font-size:14px;border-radius:999px;margin-top:6px}.student-explore-row strong{display:block}
+.student-preview-notice{font:500 14px/1.4 var(--font-body);margin:0 0 16px;color:var(--text-readable)}
+.lesson-landing .lesson-detail-media img,.lesson-landing .lesson-detail-media video{width:100%;max-height:520px;object-fit:contain;border-radius:14px}.lesson-landing-placeholder{aspect-ratio:16/9;display:grid;place-items:center;background:var(--workspace-canvas);font-size:24px}.lesson-landing .lesson-detail-purchase .btn{min-height:48px}
+@media(max-width:850px){.cabinet .cabinet-primary-nav{gap:2px}.cabinet .cabinet-primary-nav button{padding:6px;min-width:44px}.cabinet .cabinet-primary-nav button[aria-current=page]{flex:2 1 0;gap:4px;font-size:13px}.student-explore-list{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:360px){.cabinet .cabinet-primary-nav button[aria-current=page]{gap:3px}.cabinet .cabinet-primary-nav button svg{width:20px;height:20px}.cabinet .cabinet-primary-nav button[aria-current=page]>span{font-size:12px}}
