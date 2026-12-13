@@ -889,3 +889,37 @@ form[aria-busy="true"] button:disabled,button[aria-busy="true"]{cursor:progress}
 #practiceCollectionsMount.personal-practice{width:100%;max-width:920px;margin-inline:auto}
 @media(min-width:851px){#studentLibraryMount .library-row-link{grid-template-columns:144px minmax(0,1fr) 20px;gap:18px}#studentLibraryMount .library-row-copy strong{font-size:19px}#studentLibraryMount .library-group-content .library-row-link{grid-template-columns:104px minmax(0,1fr) 20px}}
 @media(max-width:359px){#studentLibraryMount .library-tabs{gap:15px}#studentLibraryMount .library-tabs button{font-size:14px}#studentLibraryMount .library-row-link{grid-template-columns:82px minmax(0,1fr) 14px;gap:8px}#studentLibraryMount .library-row-copy strong{font-size:15px}#studentLibraryMount .library-lesson-row>.student-save-icon{width:36px;min-width:36px}#studentLibraryMount .library-group-content .library-row-link{grid-template-columns:64px minmax(0,1fr) 14px;gap:8px}}
+
+/* Lesson player: one video viewport, a flat clip list and a mobile curriculum sheet. */
+.study-shell{background:#fff}
+.study-shell>.study-content{background:#fff}
+.study-content .study-primary-video{margin:0 0 16px;scroll-margin-top:76px}
+.study-content .study-primary-video .study-video-host{border-radius:16px;overflow:hidden}
+.study-content .study-lesson-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px;min-height:30px}
+.study-content .study-lesson-nav .study-pagination{display:flex;gap:6px;margin-left:auto}
+.study-content .study-lesson-nav .study-pagination .btn{width:40px;min-width:40px;min-height:40px;height:40px;border:0;border-radius:50%;background:#f5f5f7;color:#202124;padding:0}
+.study-content .study-lesson-position{font-size:13px;color:#73757c}
+.study-content .study-controls,.study-content.has-structured-content .study-controls{display:flex;align-items:center;gap:10px;flex-wrap:nowrap;margin:16px 0 20px;padding:0;border:0}
+.study-content .study-controls #studyComplete{flex:1;min-width:0;min-height:48px;border-radius:999px;font:650 15px/1.3 var(--font-body,system-ui);text-transform:none;letter-spacing:0}
+.study-content .study-bookmark{width:48px;height:48px;flex:none;border:0;border-radius:50%;background:#f5f5f7;color:#202124;display:grid;place-items:center;cursor:pointer}
+.study-content .study-bookmark[aria-pressed=true]{color:#cf003c}
+.study-content .study-tabs{display:flex;gap:22px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;border:0;margin:0}
+.study-content .study-tabs button{flex:none;white-space:nowrap;padding:8px 0;min-height:44px;border:0;border-bottom:2px solid transparent;background:none;color:#73757c;font:500 14px/1.4 var(--font-body,system-ui)}
+.study-content .study-tabs button[aria-selected=true]{color:#202124;border-bottom-color:#202124;font-weight:700}
+.study-content .study-tab-pane{border:0;background:transparent;padding:18px 0 12px}
+.study-content .study-clip-list{display:grid;gap:6px;margin:0 0 20px}
+.study-content .study-clip-list h2{font:700 18px/1.35 var(--font-body,system-ui);margin:0 0 6px;text-transform:none}
+.study-content .study-clip-row{display:grid;grid-template-columns:76px minmax(0,1fr) 20px;align-items:center;gap:12px;min-width:0;width:100%;padding:8px;border:0;border-radius:12px;background:none;text-align:left;color:#202124}
+.study-content .study-clip-row[aria-pressed=true]{background:#f5f5f7}
+.study-content .study-clip-row:disabled{opacity:.65;cursor:wait}
+.study-content .study-clip-thumb{display:grid;place-items:center;aspect-ratio:16/10;background:#ececee;color:#73757c;border-radius:9px}
+.study-content .study-clip-row[aria-pressed=true] .study-clip-thumb{background:#202124;color:#fff}
+.study-content .study-clip-copy{display:grid;gap:4px;min-width:0}
+.study-content .study-clip-copy strong{font:650 15px/1.35 var(--font-body,system-ui);overflow-wrap:anywhere}
+.study-content .study-clip-copy small{font:400 12px/1.35 var(--font-body,system-ui);color:#73757c}
+.study-content .study-clip-row>svg{color:#73757c}
+.study-content :is(.study-clip-row,.study-bookmark):focus-visible{outline:2px solid #cf003c;outline-offset:2px}
+.study-syllabus-shade{display:none}
+@media(min-width:851px){.study-shell.has-syllabus:not(.syllabus-collapsed):not(.is-practice-mode){display:grid;grid-template-columns:minmax(0,1fr) minmax(270px,340px)}.study-shell>.study-content{justify-self:center;width:100%}.study-shell>.study-sidebar{background:#fff;border-left:1px solid #e5e5e8}.study-content .study-clip-row{grid-template-columns:96px minmax(0,1fr) 20px}}
+@media(max-width:850px){.study-shell{display:flex;flex-direction:column;min-width:0}.study-shell>.study-header{width:100%}.study-shell>.study-content,.study-shell:has(>.study-sidebar.open)>.study-content{order:1;width:100%;min-width:0;max-width:100%}.study-shell>.study-sidebar{display:none!important}.study-shell>.study-sidebar.open:not(.is-practice-mode *){display:flex!important;position:fixed;inset:auto 0 0;z-index:101;width:100%;max-width:100%;height:auto;max-height:82dvh;border:0;border-radius:28px 28px 0 0;background:#fff;overflow:hidden;padding-bottom:env(safe-area-inset-bottom,0px);box-shadow:none}.study-shell:has(>.study-sidebar.open):not(.is-practice-mode)>.study-syllabus-shade{display:block;position:fixed;inset:0;z-index:100;background:#20212470;border:0;cursor:default}.study-shell>.study-sidebar.open .study-outline{max-height:65dvh;overflow-y:auto;overscroll-behavior:contain}.study-shell>.study-sidebar .study-sidebar-head{padding:20px 18px 12px}.study-shell>.study-sidebar .study-sidebar-title h3{font-size:20px}.study-shell>.study-sidebar .study-syllabus-close{min-height:44px;min-width:44px}.study-content .study-tabs{gap:16px}}
+@media(max-width:359px){.study-content .study-tabs{gap:13px}.study-content .study-tabs button{font-size:13px}.study-content .study-clip-row{grid-template-columns:64px minmax(0,1fr) 16px;gap:8px}}
