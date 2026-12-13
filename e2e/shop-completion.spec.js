@@ -697,3 +697,21 @@ test('Published YouTube artwork uses a same-origin lesson route and a clean miss
  await missing.locator('h3 a').click();
  await expect(page.getByRole('dialog',{name:'Ankle Preparation'}).locator('[data-cart="2"]')).toBeVisible();
 });
+
+test('Phone checkout shows the order and total before the payment action',async({page})=>{
+ await page.setViewportSize({width:320,height:680});
+ await setup(page);
+ await page.addInitScript(()=>localStorage.setItem('legwork_cart','[1]'));
+ await page.route('**/api/me',r=>r.fulfill({json:{user:{id:99,name:'Test student',email:'test@example.org',role:'student'}}}));
+ await page.route('**/api/content',r=>r.fulfill({json:{pages:{},documents:{terms:{en:'Purchase terms'}}}}));
+ await page.route('**/api/dashboard',r=>r.fulfill({json:{enrollments:[],lessonAccess:[],progress:[],mentorships:[],orders:[]}}));
+ await page.route('**/api/payments/config',r=>r.fulfill({json:{enabled:false}}));
+ await page.route('**/api/account/email-status',r=>r.fulfill({json:{verified:true,verification_required:false}}));
+ await page.goto('/#/checkout');
+ const summary=page.locator('.checkout-order-summary'),payment=page.locator('.checkout-payment-details');
+ await expect(summary.locator('#checkoutTotal')).toHaveText('$15.99');
+ await expect(payment.locator('#continueCheckout')).toBeDisabled();
+ expect(await summary.evaluate(el=>el.nextElementSibling?.classList.contains('checkout-payment-details'))).toBe(true);
+ expect((await summary.boundingBox()).y).toBeLessThan((await payment.boundingBox()).y);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
+});

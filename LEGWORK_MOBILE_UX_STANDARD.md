@@ -18,3 +18,7 @@ Based on LEGWORK_DESIGN_SYSTEM.md and the approved Mobile UX brief. The standalo
 - Catalog card titles 16px, metadata 14px, primary controls at least 44px. Use neutral surfaces; remove unnecessary card hover borders on phone layouts.
 - At 430px and below, the student video library uses compact horizontal rows rather than small two-column tiles. Keep thumbnails, bookmark actions, status and full titles. Access tabs use a white selected surface on a neutral track; 44px controls. Progress uses a flat divider instead of a nested card.
 - Study action and resource tab labels at least 14px. Browser and production verification remain separate from code changes.
+
+## Phone purchase and mentorship refinement
+- Present order summary and actual total before payment confirmation in DOM and visual order. Keep terms, price calculation, payment availability and authorization unchanged.
+- Phone cart has readable titles, metadata and prices; removal sits beside the price with a 44px hit target. Checkout uses a flat single column, mentorship uses compact package cards and numbered process rows, and the student profile removes its outer decorative card. No paid service or new feature dependency.
