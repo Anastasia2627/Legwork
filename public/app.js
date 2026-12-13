@@ -6,10 +6,8 @@ import {icon,iconButton,studioGlyph} from './ui-icons.js?v=20261209-lucide';
 import {workspaceIcon,metricStrip,achievementMarkup,bindStudentWorkspace} from './student-workspace.js?v=20261209-lucide';
 import {loadLanguage,translatePage,translateText} from './i18n-runtime.js?v=20261212-authcopy1';
 import {practiceLibrary} from './practice-library.js?v=stage10';
-import {mountDailyPractice} from './daily-practice.js?v=2';
 import {mountPracticeActivity} from './practice-activity.js?v=1';
-import {mountCollections} from './practice-collections.js?v=20261211-collections';
-import {mountReviewMap} from './review-map.js?v=1';
+import {mountCollections} from './practice-collections.js?v=2';
 import {catalogSearch,exactCatalogFacet,bundlePriceComparison,matchesPracticeBudget,totalListedMinutes,sortCatalogByDuration} from './catalog-search.js?v=20261212-duration1';
 import {MEDIA,mediaFigure} from './media.js?v=20261209-credit-text';
 import {EDITORIAL_DEFAULTS} from './editorial-fallback.js';
@@ -1177,6 +1175,40 @@ function refreshStudentLibrary(focusFilter){
  count.textContent=newCount.textContent;const rows=mount.querySelector('.student-library-grid,.account-library-empty'),newRows=fresh.querySelector('.student-library-grid,.account-library-empty');if(rows&&newRows){rows.replaceWith(newRows);translatePage(newRows,state.lang)}
 
 }
+// Optional practice tools do not delay the account or public storefront.
+function bindDeferredPracticeTools(root,{model,courseNames,isCurrent}){
+ if(!root)return;
+ const mounts=['dailyPracticeMount','practiceActivityMount','reviewMapMount'].map(id=>root.querySelector('#'+id));
+ const live=()=>isCurrent()&&root.isConnected;
+ let pending=false,ready=false;
+ const load=async()=>{
+  if(!root.open||pending||ready||!live())return;
+  pending=true;
+  const first=mounts[0];
+  first.setAttribute('aria-busy','true');
+  first.innerHTML=skeletonMarkup('panel',t('Loading practice tools','Cargando herramientas de práctica'));
+  try{
+   const [daily,review]=await Promise.all([import('./daily-practice.js?v=2'),import('./review-map.js?v=1')]);
+   if(!live())return;
+   for(const mount of mounts)mount.replaceChildren();
+   const store=practice();
+   daily.mountDailyPractice(first,{model,practice:store,t});
+   mountPracticeActivity(mounts[1],{practice:store,t,lang:state.lang});
+   review.mountReviewMap(mounts[2],{model,courseNames,practice:store,t});
+   ready=true;
+  }catch{
+   if(!live())return;
+   for(const mount of mounts)mount.replaceChildren();
+   const message=document.createElement('p');message.setAttribute('role','status');message.className='description';
+   message.textContent=state.lang==='uk'?'Не вдалося завантажити інструменти практики.':t('Practice tools could not be loaded.','No se pudieron cargar las herramientas de práctica.');
+   const retry=document.createElement('button');retry.type='button';retry.className='btn btn-outline';retry.textContent=t('Try again','Reintentar');
+   retry.onclick=()=>void load();
+   first.append(message,retry);
+  }finally{pending=false;if(live())first.removeAttribute('aria-busy')}
+ };
+ root.addEventListener('toggle',()=>void load());
+ if(root.open)void load();
+}
 let accountRenderSequence=0;
 async function account(){
  if(!state.user)return authPage(false);
@@ -1250,7 +1282,7 @@ if(tab==='profile'){
  (state.user.role!=='admin'&&!closure?dialog('studentClosureDialog',t('Request account closure','Solicitar cierre de cuenta'),'<form id="deletionRequestForm" class="form"><p>'+t('Financial retention obligations may apply.','Pueden aplicarse obligaciones de conservación financiera.')+'</p><label>'+t('Confirm your current password','Confirma tu contraseña actual')+'<input class="field" name="password" type="password" autocomplete="current-password" required maxlength="128"></label><button type="submit" class="btn btn-outline">'+t('Request account closure','Solicitar cierre de cuenta')+'</button></form>'):'');
 }
 
-if(current()){layout(shell(unavailableSections+body));bindStudentWorkspace($('.cabinet-main'),{achievement,t,esc,askConfirmation});if(tab==='overview'&&state.user.role==='student'){mountDailyPractice($('#dailyPracticeMount'),{model,practice:practice(),t});mountPracticeActivity($('#practiceActivityMount'),{practice:practice(),t,lang:state.lang});mountReviewMap($('#reviewMapMount'),{model,courseNames,practice:practice(),t})}if(tab==='lessons'&&state.user.role==='student')mountCollections($('#practiceCollectionsMount'),{model,practice:practice(),t,lang:state.lang});if(tab==='achievements'&&state.user.role==='student'&&state.features?.loyalty){const root=$('.cabinet-main');try{const r=await api('/account/rewards');if(current()&&root?.isConnected)root.insertAdjacentHTML('beforeend','<section class="account-data-tools"><h3>'+t('LOYALTY POINTS','PUNTOS DE FIDELIDAD')+'</h3><p><strong>'+r.balance+'</strong> '+t('points','puntos')+'</p><p class="description">'+t('The school awards and converts points after review. Points are not cash.','La escuela concede y convierte los puntos tras revisión. No son dinero.')+'</p>'+r.entries.slice(0,20).map(e=>'<div class="item-row"><strong>'+(e.points>0?'+':'')+e.points+' · '+esc(e.source)+'</strong><p class="meta">'+esc(new Date(e.created_at).toLocaleDateString())+'</p>'+(e.code?'<p>'+esc(e.code)+' · '+e.value+'% · '+(e.used?t('Used or reserved','Usado o reservado'):e.enabled&&e.expires_at>Date.now()?t('Available','Disponible'):t('Unavailable','No disponible'))+'</p>':'')+'</div>').join('')+'</section>')}catch{}}if(tab==='profile'&&state.user.role==='student'&&state.features?.referrals){const root=$('.cabinet-main');try{const referral=await api('/account/referrals');if(current()&&root?.isConnected&&(referral.enabled||referral.code||referral.rewards.length)){root.insertAdjacentHTML('beforeend','<section class="account-data-tools"><h3>'+t('INVITE FRIENDS','INVITA A AMIGAS')+'</h3><p class="description">'+t('Rewards require an eligible first purchase and school approval.','Las recompensas requieren una primera compra elegible y aprobación.')+'</p>'+(referral.code?'<label>'+t('Your invitation link','Tu enlace de invitación')+'<input class="field" readonly value="'+esc(location.origin+'/#/register?ref='+referral.code)+'"></label>':referral.enabled?'<button type="button" class="btn btn-outline" id="createReferralCode">'+t('Create my invitation link','Crear mi enlace')+'</button>':'')+'<p>'+referral.stats.invited+' '+t('invited','invitadas')+' · '+referral.stats.rewarded+' '+t('rewarded','recompensadas')+'</p>'+referral.rewards.map(r=>'<div class="item-row"><strong>'+esc(r.code)+'</strong><p>'+r.value+'% · '+esc(new Date(r.expires_at).toLocaleDateString())+' · '+(r.used?t('Reserved or used','Reservado o usado'):r.enabled&&r.expires_at>Date.now()?t('Available','Disponible'):t('Unavailable','No disponible'))+'</p></div>').join('')+'</section>')}}catch{ /* Optional feature must not disable the profile. */ }}}}
+if(current()){layout(shell(unavailableSections+body));bindStudentWorkspace($('.cabinet-main'),{achievement,t,esc,askConfirmation});if(tab==='overview'&&state.user.role==='student'){bindDeferredPracticeTools($('.student-practice-tools'),{model,courseNames,isCurrent:current})}if(tab==='lessons'&&state.user.role==='student')mountCollections($('#practiceCollectionsMount'),{model,practice:practice(),t,lang:state.lang});if(tab==='achievements'&&state.user.role==='student'&&state.features?.loyalty){const root=$('.cabinet-main');try{const r=await api('/account/rewards');if(current()&&root?.isConnected)root.insertAdjacentHTML('beforeend','<section class="account-data-tools"><h3>'+t('LOYALTY POINTS','PUNTOS DE FIDELIDAD')+'</h3><p><strong>'+r.balance+'</strong> '+t('points','puntos')+'</p><p class="description">'+t('The school awards and converts points after review. Points are not cash.','La escuela concede y convierte los puntos tras revisión. No son dinero.')+'</p>'+r.entries.slice(0,20).map(e=>'<div class="item-row"><strong>'+(e.points>0?'+':'')+e.points+' · '+esc(e.source)+'</strong><p class="meta">'+esc(new Date(e.created_at).toLocaleDateString())+'</p>'+(e.code?'<p>'+esc(e.code)+' · '+e.value+'% · '+(e.used?t('Used or reserved','Usado o reservado'):e.enabled&&e.expires_at>Date.now()?t('Available','Disponible'):t('Unavailable','No disponible'))+'</p>':'')+'</div>').join('')+'</section>')}catch{}}if(tab==='profile'&&state.user.role==='student'&&state.features?.referrals){const root=$('.cabinet-main');try{const referral=await api('/account/referrals');if(current()&&root?.isConnected&&(referral.enabled||referral.code||referral.rewards.length)){root.insertAdjacentHTML('beforeend','<section class="account-data-tools"><h3>'+t('INVITE FRIENDS','INVITA A AMIGAS')+'</h3><p class="description">'+t('Rewards require an eligible first purchase and school approval.','Las recompensas requieren una primera compra elegible y aprobación.')+'</p>'+(referral.code?'<label>'+t('Your invitation link','Tu enlace de invitación')+'<input class="field" readonly value="'+esc(location.origin+'/#/register?ref='+referral.code)+'"></label>':referral.enabled?'<button type="button" class="btn btn-outline" id="createReferralCode">'+t('Create my invitation link','Crear mi enlace')+'</button>':'')+'<p>'+referral.stats.invited+' '+t('invited','invitadas')+' · '+referral.stats.rewarded+' '+t('rewarded','recompensadas')+'</p>'+referral.rewards.map(r=>'<div class="item-row"><strong>'+esc(r.code)+'</strong><p>'+r.value+'% · '+esc(new Date(r.expires_at).toLocaleDateString())+' · '+(r.used?t('Reserved or used','Reservado o usado'):r.enabled&&r.expires_at>Date.now()?t('Available','Disponible'):t('Unavailable','No disponible'))+'</p></div>').join('')+'</section>')}}catch{ /* Optional feature must not disable the profile. */ }}}}
 const lessonPreviewMarkup='<section class="admin-lesson-preview" data-preview-root aria-label="Unsaved lesson preview">'+
  '<div class="admin-preview-top"><strong>LESSON PREVIEW</strong><small>Unsaved changes · visible only in your editor</small></div>'+
  '<div class="admin-preview-layout"><div class="admin-preview-cover"><img data-preview-image alt="" hidden><div data-preview-placeholder>LESSON COVER</div></div>'+

@@ -26,3 +26,6 @@ Based on LEGWORK_DESIGN_SYSTEM.md and the approved Mobile UX brief. The standalo
 ## Phone media performance refinement
 - When a decorative promotional video has a valid approved image poster, phones render the poster rather than starting a background player. Existing data-saver/reduced-motion behavior remains; user-initiated promotional and authenticated lesson video playback stays intact. Keep video where no poster exists under normal network settings.
 - Carousel scroll and resize updates are coalesced by animation frame; unchanged labels and button states are not rewritten. No measured performance gains claimed until browser/device measurements are available.
+
+## Deferred student practice tools
+- Daily practice and review map modules are imported only when the student expands Practice tools. The account overview, progress, library and payment data remain independent. Loading, errors and retry are local to the disclosure. Late results are discarded after navigation. Collection module URL is shared with practice storage to avoid evaluating the same source twice.

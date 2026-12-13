@@ -64,3 +64,29 @@ test('Account tabs fetch only their required data and recover from failure',asyn
  await expect(page.locator('.cabinet-main')).not.toContainText('LOYALTY POINTS');
  await expect(page.locator('.student-stat-strip')).toBeVisible();
 });
+
+test('Optional practice modules load only when the student opens practice tools',async({page})=>{
+ const user={id:99099,name:'Lazy practice student',role:'student',email:'perf@example.org'};
+ const responses={
+ '/api/me':{user},'/api/dashboard':{enrollments:[],lessonAccess:[],progress:[],mentorships:[],orders:[]},
+ '/api/account/achievements':{streak:0,badges:[],completed:0},'/api/account/homework-reviews':{reviews:[]},
+ '/api/account/email-status':{verified:true,verification_required:false},
+ '/api/courses':{courses:[]},'/api/lessons':{lessons:[]},'/api/bundles':{bundles:[]},'/api/media':{assets:{}}
+ };
+ for(const [path,data] of Object.entries(responses))await page.route('**'+path,route=>route.fulfill({json:data}));
+ const loaded=[];
+ page.on('request',request=>{const path=new URL(request.url()).pathname;if(['/daily-practice.js','/review-map.js'].includes(path))loaded.push(path)});
+ await page.goto('/#/account');
+ await expect(page.locator('.student-continue')).toBeVisible();
+ const tools=page.locator('.student-practice-tools');
+ await expect(tools).toBeVisible();
+ expect(loaded).toEqual([]);
+ await tools.locator(':scope > summary').click();
+ await expect(page.locator('#dailyPracticeMount.daily-practice')).toBeVisible();
+ await expect(page.locator('#reviewMapMount.review-map')).toBeVisible();
+ expect(loaded.sort()).toEqual(['/daily-practice.js','/review-map.js']);
+ await tools.locator(':scope > summary').click();
+ await tools.locator(':scope > summary').click();
+ await expect(page.locator('#dailyPracticeMount.daily-practice')).toBeVisible();
+ expect(loaded).toHaveLength(2);
+});
