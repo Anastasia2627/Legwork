@@ -11,7 +11,7 @@ async function inspect(page,info,role){
  await expect(page.locator('#studentLibraryMount')).toBeVisible();
  await expect(page.locator('body > header.header')).toBeHidden();
  await expect(page.locator('.student-topbar')).toBeVisible();
- await expect(page.locator('.cabinet-primary-nav button')).toHaveCount(4);
+ await expect(page.locator('.cabinet-primary-nav button')).toHaveCount(5);
  if((page.viewportSize()?.width||1440)<=850){expect(await page.locator('.cabinet-primary-nav').evaluate(el=>getComputedStyle(el).position)).toBe('fixed');const more=page.locator('.student-more-menu');await more.locator('summary').click();await expect(more.locator('[data-tab="homework"]')).toBeVisible();await more.locator('summary').click();}
  const heading=page.locator('#studentLibraryMount h2');
  const style=await heading.evaluate(el=>({family:getComputedStyle(el).fontFamily,size:parseFloat(getComputedStyle(el).fontSize),transform:getComputedStyle(el).textTransform}));

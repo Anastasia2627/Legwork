@@ -27,7 +27,7 @@ test('catalog cards show supplied level, duration and equipment without inventin
  await expect(meta).toContainText('Pole');
  const missing=cards.filter({hasText:unknown.title}).locator('.lesson-catalog-meta');
  await expect(missing).toHaveText('Duration not listed');
- await expect(card.getByRole('link',{name:'Open lesson',exact:true})).toHaveAttribute('href','#/study/201');
+ await expect(card.getByRole('link',{name:'View lesson',exact:true})).toHaveAttribute('href','#/lesson/201');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
 });
 
