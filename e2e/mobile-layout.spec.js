@@ -205,3 +205,20 @@ test('Phone marketing media prefers posters while intentional video previews rem
  await expect(page.locator('.home-program-media video')).toHaveCount(0);
  expect(requested).toEqual([]);
 });
+
+test('Premium phone catalog uses a single horizontal product row and readable controls',async({page})=>{
+ await setup(page);
+ await page.setViewportSize({width:390,height:844});
+ await page.goto('/#/shop');
+ const grid=page.locator('.shop-results-grid'),card=grid.locator('.lesson-card').first();
+ await expect(card).toBeVisible();
+ for(const width of [320,360,390,430]){
+  await page.setViewportSize({width,height:844});
+  const sizes=await card.evaluate(el=>{
+   const cover=el.querySelector('.lesson-cover'),title=el.querySelector('h3'),body=el.querySelector('.card-body'),button=el.querySelector('.row .btn');
+   return {columns:getComputedStyle(el.parentElement).gridTemplateColumns.split(' ').length,cover:cover.getBoundingClientRect().width,coverRight:cover.getBoundingClientRect().right,bodyLeft:body.getBoundingClientRect().left,title:parseFloat(getComputedStyle(title).fontSize),button:button?button.getBoundingClientRect().height:44};
+  });
+  expect(sizes.columns).toBe(1);expect(sizes.cover).toBeGreaterThan(90);expect(sizes.coverRight).toBeLessThan(sizes.bodyLeft);expect(sizes.title).toBeGreaterThanOrEqual(16);expect(sizes.button).toBeGreaterThanOrEqual(44);
+  await fits(page);
+ }
+});

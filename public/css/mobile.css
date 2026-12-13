@@ -547,3 +547,56 @@ form[aria-busy="true"] button:disabled,button[aria-busy="true"]{cursor:progress}
  .cabinet .cabinet-primary-nav{position:static;margin:8px auto;max-width:min(480px,calc(100% - 24px))}
  .cabinet .cabinet-main{padding-bottom:24px}
 }
+
+/* Premium App catalog: one readable product per row on phones. */
+@media(max-width:760px){
+ .shop-heading .shop-title-row h1{font:700 30px/1.2 var(--font-body);letter-spacing:-.025em}
+ .shop-main{padding-inline:var(--mobile-gutter);background:var(--surface)}
+ .shop-catalog .single-program-offer{border-radius:16px;background:var(--workspace-canvas);border:0}
+ .shop-catalog .single-program-offer>summary{min-height:60px}
+ .shop-catalog .catalog-search-field #shopSearch,.shop-catalog #shopFiltersToggle{border:0;background:var(--workspace-canvas);border-radius:14px;min-height:48px}
+ .shop-catalog #shopFiltersToggle{width:48px;flex-basis:48px}
+ .shop-category-links{gap:6px;padding:12px 0}
+ .shop-category-links a,.shop-category-links .catalog-free-start a{background:var(--workspace-canvas);color:var(--text-primary);border:0;border-radius:999px;font-size:14px;min-height:44px;padding:8px 14px}
+ .shop-category-links a[aria-current=page],.shop-category-links .catalog-free-start a[aria-current=page]{background:var(--text-primary);color:var(--surface)}
+ .shop-catalog-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 0 8px}
+ .shop-catalog-tools .shop-catalog-count{font-size:14px;line-height:1.35}
+ .shop-catalog-tools .shop-sort-label select{font-size:14px;min-height:44px;border-radius:12px;max-width:154px}
+ .shop-catalog .shop-results-grid:not(.is-list),.shop-catalog .shop-results-grid.is-list{grid-template-columns:minmax(0,1fr);gap:0}
+ .shop-catalog .shop-results-grid>.lesson-card,.shop-catalog .shop-results-grid>.bundle-card{display:grid;grid-template-columns:minmax(0,36%) minmax(0,1fr);grid-column:auto;align-items:start;gap:12px;padding:12px 0;margin:0;min-width:0;background:transparent;border:0;border-bottom:1px solid var(--border);border-radius:0;box-shadow:none}
+ .shop-catalog .shop-results-grid>.card :is(.lesson-cover,.bundle-cover){box-sizing:border-box;align-self:start;width:100%;height:auto;min-height:0;aspect-ratio:1;border-radius:14px;padding:6px;overflow:hidden;background:var(--workspace-canvas)}
+ .shop-catalog .shop-results-grid>.card .card-body{min-width:0;padding:0;gap:6px;background:transparent}
+ .shop-catalog .shop-results-grid>.card h3{font:650 17px/1.35 var(--font-body);letter-spacing:-.01em;margin:0;overflow-wrap:anywhere}
+ .shop-catalog .shop-results-grid>.card :is(.meta,.bundle-lessons){font-size:14px;line-height:1.45;margin:0}
+ .shop-catalog .shop-results-grid>.card .row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;margin:0;padding:0}
+ .shop-catalog .shop-results-grid>.card .row b{font-size:17px}
+ .shop-catalog .shop-results-grid>.card .row .lesson-library-status{font-size:13px;white-space:normal}
+ .shop-catalog .shop-results-grid>.card .row .btn{box-sizing:border-box;min-width:44px;min-height:44px;width:auto;max-width:100%;border-radius:999px;padding:8px 12px;white-space:normal;font-size:14px}
+ .shop-catalog .shop-results-grid>.lesson-card .row a.btn{margin-left:auto;background:var(--text-primary);color:var(--surface);border:0}
+ .shop-catalog .shop-results-grid>.bundle-card .row .btn{background:var(--brand-primary);color:white;border:0}
+}
+@media(max-width:850px){
+ .cabinet #studentLibraryMount>h2{font:700 28px/1.2 var(--font-body);letter-spacing:-.025em;margin:0 0 16px}
+ .cabinet #studentLibraryMount .student-library-segment{background:var(--workspace-canvas);border:0;border-radius:999px;padding:4px}
+ .cabinet #studentLibraryMount .student-library-segment button{border-radius:999px;min-height:44px;font-size:14px}
+ .cabinet #studentLibraryMount .student-library-segment button[aria-pressed=true]{background:var(--text-primary);color:var(--surface)}
+ .cabinet #studentLibraryMount .student-library-search input.field{min-height:48px;border:0;background:var(--workspace-canvas);border-radius:14px}
+ .cabinet #studentLibraryMount .student-library-filter-popover summary{width:48px;min-height:48px;border:0;background:var(--workspace-canvas);border-radius:14px}
+ .cabinet #studentLibraryMount .student-unified-progress{border:0;padding:0;margin:0 0 16px}
+ .cabinet #studentLibraryMount .student-unified-progress .progress-bar{height:6px;border-radius:999px;background:var(--workspace-canvas)}
+ .cabinet #studentLibraryMount .student-unified-progress .progress-bar i{border-radius:999px}
+ .cabinet #studentLibraryMount .student-library-group-heading{font:650 17px/1.4 var(--font-body);margin:12px 0 4px}
+ .cabinet #studentLibraryMount .student-library-group-heading small{font-size:14px}
+ .cabinet #studentLibraryMount .student-video-grid .student-library-card-footer .student-save-icon{position:static;width:44px;height:44px;min-width:44px;min-height:44px!important;border:0;border-radius:50%;background:var(--workspace-canvas)}
+}
+@media(max-width:760px){
+ .cabinet #studentLibraryMount .student-video-grid{grid-template-columns:minmax(0,1fr);gap:0}
+ .cabinet #studentLibraryMount .student-video-grid .student-library-card{display:grid;grid-template-columns:minmax(0,36%) minmax(0,1fr);align-items:start;gap:12px;padding:12px 0;border:0;border-bottom:1px solid var(--border);border-radius:0;box-shadow:none;background:transparent}
+ .cabinet #studentLibraryMount .student-video-grid .student-library-cover{min-height:0;aspect-ratio:1;border-radius:14px}
+ .cabinet #studentLibraryMount .student-video-grid .student-library-cover>a{min-height:0;height:100%}
+ .cabinet #studentLibraryMount .student-video-grid .student-library-copy{padding:0;min-width:0}
+ .cabinet #studentLibraryMount .student-video-grid .student-library-copy h3{font:650 17px/1.35 var(--font-body);margin:0 0 6px}
+ .cabinet #studentLibraryMount .student-video-grid .student-library-copy .meta{font-size:14px;line-height:1.45;margin:0 0 4px}
+ .cabinet #studentLibraryMount .student-library-card-footer{gap:4px;flex-wrap:nowrap}
+ .cabinet #studentLibraryMount .student-library-card-footer .lesson-library-status{font-size:14px;line-height:1.4}
+}

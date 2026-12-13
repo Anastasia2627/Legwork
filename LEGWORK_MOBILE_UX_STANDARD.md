@@ -33,3 +33,6 @@ Based on LEGWORK_DESIGN_SYSTEM.md and the approved Mobile UX brief. The standalo
 ## Clean Minimal / Premium App — student cabinet (2026-12-13)
 - Student mobile navigation is a floating white rounded bar with four destinations. Active destination is dark with icon and readable label, inactive destinations are icons with full accessible names. Minimum tap target 44px; safe-area, keyboard and landscape behavior retained. Public header and Studio navigation remain independent.
 - Student overview emphasizes a single resume card, real cover, rounded primary CTA, quiet stats and disclosure for optional practice tools. White surface, neutral gray, brand red for the primary learning action. No extra features, fake data, or business logic changes.
+
+## Clean Minimal / Premium App — catalog and library
+- Phone catalog and student library use one horizontal row per product or lesson, a rounded square cover and title-first information. Real metadata, prices, unavailable and completed states are retained. Student bookmark sits beside status, not over artwork; access, purchase and saving behavior are unchanged. Neutral pill navigation, comfortable search and filter controls, no heavy decoration. Desktop card grid retained; bookmark moves to footer for all widths.
