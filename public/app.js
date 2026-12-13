@@ -808,10 +808,21 @@ function applyShopSearch(value,restoreFocus=false,caret=null){
  window.scrollTo(0,scroll);saveCatalogPosition();
 }
 // Single published program: purchase options live with the lessons, not on a separate landing page.
+function publicCatalogCard(item,bundle=false){
+ const loc=(en,es,uk)=>esc(state.lang==='uk'?uk:state.lang==='es'?es:en),id=Number(item.id),kind=bundle?'bundle':'lesson',free=!bundle&&!!item.free,unavailable=!bundle&&item.playback_ready===false;
+ const owned=state.user?.role==='student'&&(bundle?item.lesson_ids.length>0&&item.lesson_ids.every(id=>{const l=state.lessons.find(l=>Number(l.id)===Number(id));return l&&(l.free||catalogOwned(l))}):catalogOwned(item));
+ const title=String(item.title||'').replace(/\s*\(Free Demo\)\s*$/i,''),art=bundle?'':lessonArtwork(item),href='#/'+kind+'/'+id;
+ const media=bundle?bundleArtwork(item):art?'<img data-lesson-artwork src="'+esc(art)+'" alt="" loading="lazy" decoding="async">':'<span class="public-catalog-fallback">'+icon('image',24)+'</span>';
+ const level=bundle?item.lesson_ids.length+' '+loc('classes','clases','уроків'):esc(translateText(item.level||'',state.lang));
+ const action=unavailable?'':owned||free?'<a class="public-catalog-action" href="'+href+'" data-catalog-purchase="'+kind+':'+id+'" aria-label="'+loc('Open class','Abrir clase','Відкрити урок')+'">'+icon('play',19)+'</a>':'<button type="button" class="public-catalog-action" '+(bundle?'data-cart-bundle':'data-cart')+'="'+id+'" aria-label="'+loc('Add to bag','Añadir a la cesta','Додати в кошик')+'">'+icon('shopping-bag',19)+'</button>';
+ const link=unavailable?'<div class="public-catalog-cover lesson-cover">':'<a class="public-catalog-cover lesson-cover" href="'+href+'" data-catalog-purchase="'+kind+':'+id+'" aria-label="'+esc(title)+'">';
+ return '<article class="public-catalog-card'+(unavailable?' is-unavailable':'')+'"><div class="public-catalog-visual">'+link+media+(level?'<span class="public-catalog-level">'+level+'</span>':'')+(unavailable?'</div>':'</a>')+(!bundle&&!unavailable?savedButton(id,true):'')+'</div><div class="public-catalog-copy">'+(unavailable?'<h3>'+esc(title)+'</h3>':'<h3><a href="'+href+'" data-catalog-purchase="'+kind+':'+id+'">'+esc(title)+'</a></h3>')+'<div class="public-catalog-price-row"><span class="public-catalog-price'+(free?' is-free':'')+'">'+(unavailable?loc('Not available yet','Aún no disponible','Поки недоступно'):owned?loc('In your library','En tu biblioteca','У бібліотеці'):free?loc('Free','Gratis','Безкоштовно'):money(item.price))+'</span>'+action+'</div></div></article>';
+}
+
 function shop(){
  const q=new URLSearchParams(location.hash.split('?')[1]||'');
  const selected=(key,value)=>q.getAll(key).includes(value),facet=(key,value)=>!q.getAll(key).some(Boolean)||q.getAll(key).includes(value);
- const query={search:q.get('q')||'',category:q.get('category')||'',level:q.get('level')||'',kind:q.get('kind')||'',teacher:q.get('teacher')||'',equipment:q.get('equipment')||'',focus:q.get('focus')||'',duration:q.get('duration')||'',free:q.get('free')==='1'?'1':''};
+ const query={search:q.get('q')||'',category:q.get('category')||'',level:q.get('level')||'',kind:q.get('kind')||'',teacher:q.get('teacher')||'',equipment:q.get('equipment')||'',focus:q.get('focus')||'',duration:q.get('duration')||'',free:q.get('free')==='1'?'1':'',cost:q.get('cost')==='paid'?'paid':''};
  const directionOrder=['Legwork','Waving','Warm-up','Floor work'];
  const directionRank=value=>directionOrder.includes(value)?directionOrder.indexOf(value):directionOrder.length;
  const categories=[...new Set([...state.lessons.map(l=>l.category),...state.bundles.map(b=>b.direction)].filter(Boolean))].sort((a,b)=>directionRank(a)-directionRank(b)||a.localeCompare(b,state.lang));
@@ -824,7 +835,7 @@ function shop(){
  const active=Object.values(query).some(Boolean)||sort!=='recommended';
  const lessons=state.lessons.filter(l=>{
   const words=[l.title,l.category,l.kind,l.level,l.tags,l.teacher,l.equipment,l.focus].filter(Boolean).join(' ');
-  return matches(words,l.tags)&&facet('category',l.category)&&facet('level',l.level)&&facet('kind',l.kind)&&facet('teacher',l.teacher)&&facet('equipment',l.equipment)&&(!q.has('focus')||q.getAll('focus').some(v=>exactCatalogFacet(l.focus,v)))&&matchesPracticeBudget(l,query.duration)&&(!query.free||((l.free===1||l.free===true)&&l.playback_ready!==false));
+  return matches(words,l.tags)&&facet('category',l.category)&&facet('level',l.level)&&facet('kind',l.kind)&&facet('teacher',l.teacher)&&facet('equipment',l.equipment)&&(!q.has('focus')||q.getAll('focus').some(v=>exactCatalogFacet(l.focus,v)))&&matchesPracticeBudget(l,query.duration)&&(!query.free||((l.free===1||l.free===true)&&l.playback_ready!==false))&&(!query.cost||!l.free);
  });
  const bundles=state.bundles.filter(b=>facet('category',b.direction)&&facet('kind','Bundle')&&matches(b.title+' '+b.description+' '+b.direction,'')&&!query.level&&!query.teacher&&!query.equipment&&!query.focus&&!query.duration&&!query.free);
  const option=(key,value)=>'<button type="button" class="shop-filter-option '+(selected(key,value)?'is-selected':'')+'" data-shop-filter="'+key+'" data-shop-value="'+esc(value)+'" aria-pressed="'+(selected(key,value)?'true':'false')+'"><span class="shop-check" aria-hidden="true"></span><span>'+esc(translateText(value,state.lang))+'</span></button>';
@@ -838,19 +849,20 @@ function shop(){
   filterGroup(t('Training focus','Enfoque de entrenamiento'),'focus',focuses)+
   (teachers.length>1||query.teacher?filterGroup(t('Teacher','Docente'),'teacher',teachers):'')+
   filterGroup(t('Max. duration','Duración máxima'),'duration',['10','15','20','30','45','60'])+
+  '<fieldset class="shop-filter-group"><legend>'+t('Price','Precio')+'</legend><div class="shop-option-list"><button type="button" class="shop-filter-option'+(query.free?' is-selected':'')+'" data-shop-filter="free" data-shop-value="1" aria-pressed="'+!!query.free+'"><span class="shop-check" aria-hidden="true"></span>'+t('Free','Gratis')+'</button><button type="button" class="shop-filter-option'+(query.cost?' is-selected':'')+'" data-shop-filter="cost" data-shop-value="paid" aria-pressed="'+!!query.cost+'"><span class="shop-check" aria-hidden="true"></span>'+t('Paid','De pago')+'</button></div></fieldset>'+
   '</div><div class="shop-filter-footer">'+
   (active?'<button type="button" class="shop-reset-filters" data-shop-clear="1">'+t('Clear all filters','Borrar filtros')+'</button>':'')+
   '<button id="shopFiltersResults" type="button" class="btn btn-red">'+t('View results','Ver resultados')+' ('+(lessons.length+bundles.length)+')</button></div></aside>';
  const hrefFor=category=>'#/shop?category='+encodeURIComponent(category);
  const categoryLinks=categories.map(c=>'<a href="'+hrefFor(c,'')+'" '+(selected('category',c)?'aria-current="page"':'')+'>'+esc(translateText(c,state.lang))+'</a>').join('');
- const filterNames={free:t('Access','Acceso'),category:t('Direction','Disciplina'),kind:t('Type','Tipo'),equipment:t('Equipment','Equipo'),level:t('Level','Nivel'),focus:t('Focus','Enfoque'),teacher:t('Teacher','Docente'),duration:t('Duration','Duración')};
+ const filterNames={cost:t('Price','Precio'),free:t('Access','Acceso'),category:t('Direction','Disciplina'),kind:t('Type','Tipo'),equipment:t('Equipment','Equipo'),level:t('Level','Nivel'),focus:t('Focus','Enfoque'),teacher:t('Teacher','Docente'),duration:t('Duration','Duración')};
  const activeChips=(query.search?'<button type="button" class="shop-active-chip" data-shop-search-clear="1" aria-label="'+esc(t('Remove search term ','Quitar búsqueda ')+query.search)+'">'+t('Search: ','Buscar: ')+esc(query.search)+' <span aria-hidden="true">'+icon('x',14)+'</span></button>':'')+Object.entries(filterNames).flatMap(([key,label])=>q.getAll(key).map(value=>'<button type="button" class="shop-active-chip" data-shop-filter="'+key+'" data-shop-value="'+esc(value)+'">'+label+': '+(key==='free'?t('Free classes','Clases gratuitas'):esc(translateText(value,state.lang)))+' <span aria-hidden="true">'+icon('x',14)+'</span></button>')).join('');
  let entries=[...lessons.map(item=>({type:'lesson',item})),...bundles.map(item=>({type:'bundle',item}))];
  const comparators={price_low:(a,b)=>a.item.price-b.item.price,price_high:(a,b)=>b.item.price-a.item.price,title:(a,b)=>a.item.title.localeCompare(b.item.title,state.lang)};
  if(sort==='duration')entries=sortCatalogByDuration(entries,state.lessons);
  else if(comparators[sort])entries.sort(comparators[sort]);
  else if(entries.some(({type,item})=>type==='lesson'&&item.playback_ready===false)){const rank=({type,item})=>type!=='lesson'?1:item.playback_ready===false?2:isFeaturedDemo(item)?0:1;entries.sort((a,b)=>rank(a)-rank(b));}
- const results=entries.map(({type,item})=>type==='lesson'?lessonCard(item):bundleCard(item)).join('');
+ const results=entries.map(({type,item})=>publicCatalogCard(item,type==='bundle')).join('');
  const noResults=query.search
   ?'<div class="shop-empty"><h3>'+t('No matching classes for this search','No hay clases que coincidan con tu búsqueda')+'</h3><p>'+t('Try a shorter search, or clear the search to keep browsing with your current filters.','Prueba una búsqueda más corta o bórrala para seguir explorando con los filtros actuales.')+'</p><button type="button" class="btn btn-outline" data-shop-search-clear="1">'+t('Clear search','Borrar búsqueda')+'</button></div>'
   :active
@@ -861,11 +873,11 @@ function shop(){
  const bundleStart=state.bundles.length?'<a href="#/shop?kind=Bundle" '+(selected('kind','Bundle')?'aria-current="page"':'')+'>'+t('Bundles','Paquetes')+'</a>':'';
  const sortControl='<label class="shop-sort-label"><span class="sr-only">'+t('Sort by','Ordenar por')+'</span><select id="shopSort" class="field">'+Object.entries(sortOptions).map(([key,label])=>'<option value="'+key+'"'+(sort===key?' selected':'')+'>'+esc(label)+'</option>').join('')+'</select></label>';
  layout(
-  '<section class="shop-heading"><div class="section-inner shop-title-row"><h1>'+t('Video lessons','Videoclases')+'</h1>'+''+'</div></section>'+
+  '<section class="shop-heading public-catalog-heading"><div class="section-inner shop-title-row"><h1>'+t('Video classes','Videoclases')+'</h1><p>'+t('Explore individual techniques and learn at your own pace.','Explora técnicas individuales y aprende a tu ritmo.')+'</p></div></section>'+
 
-  '<section class="shop-main"><div class="shop-layout"><div class="shop-filter-shade" id="shopFilterShade" hidden></div>'+sidebar+
-  '<div class="shop-catalog"><div class="shop-search-row"><div class="catalog-search-field"><label class="sr-only" for="shopSearch">Search classes by name or hashtag</label><input class="field" id="shopSearch" type="search" placeholder="'+esc(t('Search classes','Buscar clases'))+'" value="'+esc(query.search)+'"><button type="button" id="shopSearchApply" aria-label="'+esc(t('Search','Buscar'))+'">'+icon('search',18)+'</button></div><button type="button" id="shopFiltersToggle" aria-controls="shopFilterPanel" aria-expanded="false" aria-label="'+esc(t('Filters','Filtros'))+'" title="'+esc(t('Filters','Filtros'))+'">' + icon('filter',20) + '</button></div>'+
-  '<nav class="shop-category-links" aria-label="Class directions"><a href="#/shop" '+(!active?'aria-current="page"':'')+'>'+t('All','Todas')+'</a>'+freeStart+bundleStart+categoryLinks+'</nav><div class="shop-catalog-tools"><span class="shop-catalog-count" role="status">'+entries.length+' '+t('classes & bundles','clases y paquetes')+'</span>'+sortControl+'</div>'+
+  '<section class="shop-main public-catalog"><div class="shop-layout"><div class="shop-filter-shade" id="shopFilterShade" hidden></div>'+sidebar+
+  '<div class="shop-catalog"><div class="shop-search-row"><div class="catalog-search-field"><label class="sr-only" for="shopSearch">Search classes by name or hashtag</label><input class="field" id="shopSearch" type="search" placeholder="'+esc(t('Search classes','Buscar clases'))+'" value="'+esc(query.search)+'"><button type="button" id="shopSearchApply" aria-label="'+esc(t('Search','Buscar'))+'">'+icon('search',18)+'</button></div><button type="button" id="shopFiltersToggle" aria-controls="shopFilterPanel" aria-expanded="false" aria-label="'+esc(t('Filters','Filtros'))+'" title="'+esc(t('Filters','Filtros'))+'">' + icon('sliders-horizontal',20) + '</button></div>'+
+  '<nav class="shop-category-links" aria-label="Class directions"><a href="#/shop" '+(!query.free&&!selected('kind','Bundle')?'aria-current="page"':'')+'>'+t('All classes','Todas las clases')+'</a>'+bundleStart+freeStart+'</nav><div class="shop-catalog-tools"><span class="shop-catalog-count" role="status">'+entries.length+' '+t('classes & bundles','clases y paquetes')+'</span>'+sortControl+'</div>'+
   (active?'<div class="shop-active-filters">'+activeChips+'<button type="button" class="shop-clear" data-shop-clear="1">'+t('Clear all','Borrar todo')+'</button></div>':'')+
   '<div class="shop-results-grid ">'+(results||noResults)+'</div>'+
   '<section class="shop-faq"> <h2>Good to know</h2>'+editableFaq('shop',[
@@ -929,7 +941,7 @@ function lessonLanding(route){
  const title=item.title.replace(/\s*\(Free Demo\)\s*$/i,'');
  const accessLabel=state.user?loc('Open lesson','Abrir clase','Відкрити урок'):loc('Get free access','Acceso gratuito','Отримати безкоштовний доступ');
  const media=clip?'<video controls playsinline preload="none" '+(art?'poster="'+esc(art)+'" ':'')+'src="'+esc(clip)+'" aria-label="'+loc('Public preview','Vista previa pública','Публічне прев’ю')+'"></video>':'<div class="lesson-landing-cover">'+(art?'<img data-lesson-artwork src="'+esc(art)+'" alt="" decoding="async">':'')+(available&&state.user?'<a class="lesson-landing-play" href="#/study/'+id+'" aria-label="'+accessLabel+'">'+icon('play',26)+'</a>':item.free?'<button class="lesson-landing-play" type="button" data-landing-unlock="'+id+'" aria-label="'+accessLabel+'">'+icon('lock',24)+'</button>':'<span class="lesson-landing-locked" aria-hidden="true">'+icon('lock',24)+'</span>')+'</div>';
- const action=available?(state.user?'<a class="btn btn-red" href="#/study/'+id+'">'+accessLabel+'</a>':'<button type="button" class="btn btn-red" data-free-enroll="'+id+'">'+accessLabel+'</button>'):'<button class="btn btn-red" type="button" data-cart="'+id+'">'+loc('Add lesson to bag','Añadir clase a la cesta','Додати урок у кошик')+'</button>';
+ const action=available&&state.user?'<a class="btn btn-red" href="#/study/'+id+'">'+accessLabel+'</a>':'<button class="btn btn-red" type="button" data-catalog-purchase="lesson:'+id+'">'+(available?accessLabel:loc('Buy now','Comprar ahora','Купити зараз'))+'</button>';
  const accessNote=item.free&&!state.user?'<p class="lesson-landing-note">'+loc('Free account. No payment required.','Cuenta gratuita. No se requiere pago.','Безкоштовний акаунт. Без оплати.')+'</p>':'';
  const signIn=!state.user?'<p class="lesson-landing-signin">'+loc('Already have an account?','¿Ya tienes una cuenta?','Вже маєш акаунт?')+' <button type="button" class="lesson-signin-link" data-landing-sign-in="'+id+'">'+loc('Log in','Iniciar sesión','Увійти')+'</button></p>':'';
  const info=[course?.title,item.free?loc('Free lesson','Clase gratis','Безкоштовний урок'):owned?loc('In your library','En tu biblioteca','У твоїй бібліотеці'):''].filter(Boolean).join(' · ');
@@ -1344,27 +1356,32 @@ function studentExploreMarkup(model){
 
 function openStudentPurchase(ref,trigger){
  const [kind,rawId]=String(ref).split(':'),id=Number(rawId),bundle=kind==='bundle';
- if(!state.user||state.user.role!=='student'||!['lesson','bundle'].includes(kind)||!Number.isSafeInteger(id)||id<1)return;
+ if(!['lesson','bundle'].includes(kind)||!Number.isSafeInteger(id)||id<1)return;
+ if(state.user?.role==='admin'){location.hash='#/'+kind+'/'+id;return}
  const item=(bundle?state.bundles:state.lessons).find(x=>Number(x.id)===id);if(!item)return;
  const {owns,ownedBundle}=cartOwnership();
- if(bundle?ownedBundle(item):owns(item)){location.hash=bundle?'#/account?tab=lessons':'#/study/'+id;return}
+ const free=!bundle&&!!item.free,owned=state.user?.role==='student'&&(bundle?(ownedBundle(item)||item.lesson_ids.length>0&&item.lesson_ids.every(lid=>{const l=state.lessons.find(x=>Number(x.id)===Number(lid));return l&&(l.free||catalogOwned(l))})):owns(item)||catalogOwned(item));
  if(!bundle&&item.playback_ready===false){notice(t('Video not available yet','Vídeo aún no disponible'));return}
- if(!Number.isSafeInteger(item.price)||item.price<0)return;
+ if(owned||(state.user?.role==='student'&&free)){location.hash=bundle?'#/account?tab=lessons':'#/study/'+id;return}
+ if(!bundle&&item.playback_ready===false){notice(t('Video not available yet','Vídeo aún no disponible'));return}
+ if(!free&&(!Number.isSafeInteger(item.price)||item.price<0))return;
  const loc=(en,es,uk)=>esc(state.lang==='uk'?uk:state.lang==='es'?es:en);
  const title=String(item.title||'').replace(/\s*\(Free Demo\)\s*$/i,''),art=bundle?'':lessonArtwork(item),clip=bundle?'':publicClip(item);
  const media=clip?'<video controls playsinline preload="none" '+(art?'poster="'+esc(art)+'" ':'')+'src="'+esc(clip)+'" aria-label="'+loc('Class preview','Vista previa','Прев’ю уроку')+'"></video>':bundle?bundleArtwork(item):icon('play',24)+(art?'<img data-lesson-artwork src="'+esc(art)+'" alt="" decoding="async">':'');
  const dialog=document.createElement('dialog');dialog.className='student-purchase-sheet';dialog.setAttribute('aria-labelledby','studentPurchaseTitle');
- dialog.innerHTML='<div class="student-purchase-grip" aria-hidden="true"></div><div class="student-purchase-head"><small>'+(bundle?loc('Bundle','Paquete','Комплект'):loc('Video class','Videoclase','Відеоурок'))+'</small><button type="button" class="student-explore-icon" data-purchase-close aria-label="'+loc('Close','Cerrar','Закрити')+'">'+icon('x',22)+'</button></div><div class="student-purchase-media student-explore-cover">'+media+'</div><h2 id="studentPurchaseTitle">'+esc(title)+'</h2>'+(bundle?'<p class="meta">'+item.lesson_ids.length+' '+loc('classes','clases','уроків')+'</p>':publicLessonMetadata(item))+(item.description?'<p class="student-purchase-description">'+esc(item.description)+'</p>':'')+'<p class="student-purchase-price">'+money(item.price)+'</p><div class="student-purchase-actions"><button type="button" class="btn btn-red" data-purchase-now>'+loc('Buy now','Comprar ahora','Купити зараз')+'</button><button type="button" class="student-purchase-bag" data-purchase-bag></button></div>';
- trigger.closest('.student-explore').append(dialog);
+ const destination=free?'#/study/'+id:'#/checkout?buy='+kind+':'+id;
+ dialog.innerHTML='<div class="student-purchase-grip" aria-hidden="true"></div><div class="student-purchase-head"><small>'+(bundle?loc('Bundle','Paquete','Комплект'):loc('Video class','Videoclase','Відеоурок'))+'</small><button type="button" class="student-explore-icon" data-purchase-close aria-label="'+loc('Close','Cerrar','Закрити')+'">'+icon('x',22)+'</button></div><div class="student-purchase-media student-explore-cover">'+media+'</div><h2 id="studentPurchaseTitle">'+esc(title)+'</h2>'+(bundle?'<p class="meta">'+item.lesson_ids.length+' '+loc('classes','clases','уроків')+'</p>':publicLessonMetadata(item))+(item.description?'<p class="student-purchase-description">'+esc(item.description)+'</p>':'')+'<p class="student-purchase-price">'+(free?loc('Free','Gratis','Безкоштовно'):money(item.price))+'</p><div class="student-purchase-actions'+(free?' is-free':'')+'"><button type="button" class="btn btn-red" data-purchase-now>'+(free?loc('Get free access','Acceso gratuito','Отримати безкоштовний доступ'):loc('Buy now','Comprar ahora','Купити зараз'))+'</button>'+(!free?'<button type="button" class="student-purchase-bag" data-purchase-bag></button>':'')+'</div>';
+ (trigger.closest('.student-explore')||app).append(dialog);
  const bag=dialog.querySelector('[data-purchase-bag]');
  const inBag=()=>bundle?state.bundleCart.includes(id):state.cart.includes(id)||state.bundleCart.some(bid=>state.bundles.find(b=>b.id===bid)?.lesson_ids.includes(id));
- const sync=()=>{const added=inBag();bag.classList.toggle('is-added',added);bag.innerHTML=icon(added?'check':'shopping-bag',22);const label=added?loc('In bag','En la cesta','У кошику'):loc('Add to bag','Añadir a la cesta','Додати в кошик');bag.setAttribute('aria-label',label);bag.title=label;bag.setAttribute('aria-pressed',String(added))};
+ const sync=()=>{if(!bag)return;const added=inBag();bag.classList.toggle('is-added',added);bag.innerHTML=icon(added?'check':'shopping-bag',22);const label=added?loc('In bag','En la cesta','У кошику'):loc('Add to bag','Añadir a la cesta','Додати в кошик');bag.setAttribute('aria-label',label);bag.title=label;bag.setAttribute('aria-pressed',String(added))};
  sync();
  dialog.addEventListener('click',e=>{
   const b=e.target.closest('button');
   if(b?.hasAttribute('data-purchase-close')){dialog.close();return}
-  if(b?.hasAttribute('data-purchase-now')){dialog.close();location.hash='#/checkout?buy='+kind+':'+id;return}
-  if(b===bag){
+  if(b?.hasAttribute('data-purchase-now')){if(state.user?.role==='student'){dialog.close();location.hash=destination;return}dialog.querySelector('video')?.pause();dialog.classList.add('purchase-auth-choice');dialog.innerHTML='<div class="student-purchase-grip" aria-hidden="true"></div><div class="student-purchase-head"><small>'+esc(title)+'</small><button type="button" class="student-explore-icon" data-purchase-close aria-label="'+loc('Close','Cerrar','Закрити')+'">'+icon('x',22)+'</button></div><h2 id="studentPurchaseTitle">'+loc('Welcome to LEGWORK','Bienvenida a LEGWORK','Вітаємо в LEGWORK')+'</h2><p class="student-purchase-description">'+loc('Create an account to access your classes and track your progress.','Crea una cuenta para acceder a tus clases y seguir tu progreso.','Створи акаунт, щоб отримати доступ до уроків і відстежувати прогрес.')+'</p><div class="purchase-auth-actions"><button type="button" class="btn btn-red" data-purchase-register>'+loc('Create an account','Crear una cuenta','Створити акаунт')+'</button><button type="button" class="btn btn-outline" data-purchase-login>'+loc('Log in','Iniciar sesión','Увійти')+'</button></div>';dialog.querySelector('[data-purchase-register]')?.focus();return}
+  if(b?.hasAttribute('data-purchase-register')||b?.hasAttribute('data-purchase-login')){const register=b.hasAttribute('data-purchase-register');dialog.close();beginLogin({hash:destination},register);return}
+  if(b&&b===bag){
    if(inBag()){dialog.close();showCart();return}
    if(bundle&&state.bundleCart.some(bid=>state.bundles.find(x=>x.id===bid)?.lesson_ids.some(lid=>item.lesson_ids.includes(lid)))){notice(t('This bundle overlaps another bundle already in your bag','Este paquete coincide con otro de tu cesta'));return}
    const remaining=bundle?state.cart.filter(lid=>!item.lesson_ids.includes(lid)):state.cart;
@@ -3021,6 +3038,7 @@ async function action(e){const target=e.target,form=target.closest('form'),butto
  if(target.id==='shopFilterShade'){closeShopFilters();return}
  if(button?.id==='quickAddLesson'){openQuickLesson();return}
  if(button?.closest('#quickLessonDialog'))return;
+ if(button?.dataset.catalogPurchase&&e.type==='click'&&!e.defaultPrevented&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&e.button===0){e.preventDefault();openStudentPurchase(button.dataset.catalogPurchase,button);return}
 if(form&&e.type==='submit'){e.preventDefault();const data=formData(form);
 if(form.id==='catalogFinder'){
  const params=new URLSearchParams(location.hash.split('?')[1]||'');
@@ -3351,7 +3369,7 @@ if(target.id==='shopFilterShade'){e.preventDefault();document.querySelector('#sh
  }
  if(button.dataset.shopFilter){
   const key=button.dataset.shopFilter,value=button.dataset.shopValue||'',params=new URLSearchParams(location.hash.split('?')[1]||'');
-  if(key==='duration'||key==='free'){params.get(key)===value?params.delete(key):params.set(key,value)}else{const values=params.getAll(key),next=values.includes(value)?values.filter(v=>v!==value):[...values,value];params.delete(key);for(const item of next)params.append(key,item)}
+  if(key==='duration'||key==='free'||key==='cost'){params.get(key)===value?params.delete(key):params.set(key,value);if(key==='free'&&params.has('free'))params.delete('cost');if(key==='cost'&&params.has('cost'))params.delete('free')}else{const values=params.getAll(key),next=values.includes(value)?values.filter(v=>v!==value):[...values,value];params.delete(key);for(const item of next)params.append(key,item)}
   refreshShopFilter(params,button);
   return
  }
