@@ -348,3 +348,21 @@
 
 /* Catalog metadata remains readable in compact grid and list layouts. */
 .is-public-product .lesson-catalog-meta{overflow-wrap:anywhere;min-width:0}
+
+/* A shared public lesson landing for free and paid classes. */
+.lesson-landing .lesson-detail-media{min-width:0}
+.lesson-landing .lesson-landing-cover{position:relative;aspect-ratio:16/9;background:var(--workspace-canvas,#f5f5f7);border-radius:12px;overflow:hidden;display:grid;place-items:center}
+.lesson-landing .lesson-landing-cover img{display:block;width:100%;height:100%;object-fit:cover;border-radius:0}
+.lesson-landing .lesson-landing-play,.lesson-landing .lesson-landing-locked{position:absolute;inset:0;margin:auto;width:56px;height:56px;border:0;border-radius:50%;display:grid;place-items:center;background:#202124c9;color:white}
+.lesson-landing .lesson-landing-play{cursor:pointer}
+.lesson-landing .lesson-landing-context,.lesson-landing .lesson-landing-note,.lesson-landing .lesson-landing-signin{font:400 14px/1.5 var(--font-body);color:var(--text-readable,#73757c);margin:8px 0}
+.lesson-landing .lesson-signin-link{padding:8px 2px;min-height:44px;border:0;background:transparent;color:var(--text-primary,#202124);text-decoration:underline;font:600 14px/1.4 var(--font-body)}
+.lesson-landing .lesson-detail-purchase .btn{min-height:48px;border-radius:8px;font-size:16px}
+@media(max-width:760px){
+ .lesson-landing .lesson-detail-layout{display:flex;flex-direction:column;gap:18px}
+ .lesson-landing .lesson-detail-layout>*{width:100%;min-width:0}
+ .lesson-landing .lesson-detail-purchase{position:static;background:transparent;border:0;box-shadow:none;padding:0}
+ .lesson-landing .lesson-detail-purchase h1{font:700 26px/1.25 var(--font-body);letter-spacing:-.02em;margin:0 0 6px}
+ .lesson-landing .lesson-detail-purchase .btn{width:100%;white-space:normal}
+ .lesson-landing .lesson-landing-signin{text-align:center}
+}

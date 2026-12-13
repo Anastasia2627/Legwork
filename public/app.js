@@ -15,7 +15,7 @@ import {accessibleLessons,learningProgress,courseLearningProgress,studentLearnin
 import {updateAdminLessonPreview,releaseAdminLessonPreviews} from './admin-lesson-preview.js?v=20261208-usd';
 const loadEditorialEditor=()=>import('./editorial-admin.js?v=20261209-lucide');
 import {studentCertificatesMarkup,adminCertificatesMarkup,verifyCertificateView,bindCertificateWorkspace,copyCertificateLink} from './certificates.js?v=20261212-authcopy1';
-const renderStudy=(...args)=>import('./learning.js?v=20261213-funnel1').then(m=>m.renderStudy(...args));
+const renderStudy=(...args)=>import('./learning.js?v=20261213-free-class1').then(m=>m.renderStudy(...args));
 import {beginCheckout,resumeCheckout,renderPaymentStatus,orderSelectionMarkup,paymentHistoryMarkup,updatePaymentSelection} from './checkout.js?v=20261209-lucide';
 const $=s=>document.querySelector(s),app=$('#app');
 const readCart=()=>{try{const v=JSON.parse(localStorage.getItem('legwork_cart')||'[]');return Array.isArray(v)?[...new Set(v.filter(Number.isSafeInteger))].slice(0,30):[]}catch{return []}};
@@ -924,10 +924,17 @@ function lessonLanding(route){
   const title=!item?t('Lesson not found','Clase no encontrada'):t('Video not available yet','Vídeo aún no disponible');
   return layout(publicState(title,item?.title||t('This class is no longer available.','Esta clase ya no está disponible.'),btn(t('Back to classes','Volver a clases'),'shop','btn-dark')));
  }
- const art=lessonArtwork(item),owned=catalogOwned(item),available=item.free||owned,clip=publicClip(item);
- const media=clip?'<video controls playsinline preload="none" '+(art?'poster="'+esc(art)+'" ':'')+'src="'+esc(clip)+'"></video>':art?'<img data-lesson-artwork src="'+esc(art)+'" alt="" decoding="async">':'<div class="lesson-landing-placeholder">'+esc(item.category||'LEGWORK')+'</div>';
- const action=available?(state.user?'<a class="btn btn-red" href="#/study/'+Number(item.id)+'">'+t('Open in my classroom','Abrir en mi aula')+'</a>':'<button type="button" class="btn btn-red" data-free-enroll="'+Number(item.id)+'">'+t('Create free account to watch','Crea una cuenta gratis para ver')+'</button>'):'<button class="btn btn-red" type="button" data-cart="'+Number(item.id)+'">'+t('Add lesson to bag','Añadir clase a la cesta')+'</button>';
- layout('<section class="section lesson-detail lesson-landing"><div class="section-inner"><nav class="lesson-breadcrumbs">'+catalogBackLink()+'</nav><div class="lesson-detail-layout"><div class="lesson-detail-media'+(clip?' lesson-teaser-player':'')+'">'+media+'</div><aside class="lesson-detail-purchase"><h1>'+esc(item.title)+'</h1>'+publicLessonMetadata(item)+(item.description?'<p>'+esc(item.description)+'</p>':'')+'<p class="price">'+(item.free?t('Free lesson','Clase gratis'):owned?t('In your library','En tu biblioteca'):money(item.price))+'</p>'+action+(!state.user?'<p class="description">'+t('A free school account is required to watch lessons.','Necesitas una cuenta gratuita de la escuela para ver las clases.')+'</p>':'')+'<a href="#/account?tab=lessons">'+t('Already enrolled? My library','¿Ya tienes acceso? Mi biblioteca')+'</a></aside></div></div></section>');
+ const art=lessonArtwork(item),owned=catalogOwned(item),available=item.free||owned,clip=publicClip(item),id=Number(item.id);
+ const loc=(en,es,uk)=>esc(state.lang==='uk'?uk:state.lang==='es'?es:en);
+ const course=state.courses.find(c=>Number(c.id)===Number(item.course_id));
+ const title=item.title.replace(/\s*\(Free Demo\)\s*$/i,'');
+ const accessLabel=state.user?loc('Open lesson','Abrir clase','Відкрити урок'):loc('Get free access','Acceso gratuito','Отримати безкоштовний доступ');
+ const media=clip?'<video controls playsinline preload="none" '+(art?'poster="'+esc(art)+'" ':'')+'src="'+esc(clip)+'" aria-label="'+loc('Public preview','Vista previa pública','Публічне прев’ю')+'"></video>':'<div class="lesson-landing-cover">'+(art?'<img data-lesson-artwork src="'+esc(art)+'" alt="" decoding="async">':'')+(available&&state.user?'<a class="lesson-landing-play" href="#/study/'+id+'" aria-label="'+accessLabel+'">'+icon('play',26)+'</a>':item.free?'<button class="lesson-landing-play" type="button" data-landing-unlock="'+id+'" aria-label="'+accessLabel+'">'+icon('lock',24)+'</button>':'<span class="lesson-landing-locked" aria-hidden="true">'+icon('lock',24)+'</span>')+'</div>';
+ const action=available?(state.user?'<a class="btn btn-red" href="#/study/'+id+'">'+accessLabel+'</a>':'<button type="button" class="btn btn-red" data-free-enroll="'+id+'">'+accessLabel+'</button>'):'<button class="btn btn-red" type="button" data-cart="'+id+'">'+loc('Add lesson to bag','Añadir clase a la cesta','Додати урок у кошик')+'</button>';
+ const accessNote=item.free&&!state.user?'<p class="lesson-landing-note">'+loc('Free account. No payment required.','Cuenta gratuita. No se requiere pago.','Безкоштовний акаунт. Без оплати.')+'</p>':'';
+ const signIn=!state.user?'<p class="lesson-landing-signin">'+loc('Already have an account?','¿Ya tienes una cuenta?','Вже маєш акаунт?')+' <button type="button" class="lesson-signin-link" data-landing-sign-in="'+id+'">'+loc('Log in','Iniciar sesión','Увійти')+'</button></p>':'';
+ const info=[course?.title,item.free?loc('Free lesson','Clase gratis','Безкоштовний урок'):owned?loc('In your library','En tu biblioteca','У твоїй бібліотеці'):''].filter(Boolean).join(' · ');
+ layout('<section class="section lesson-detail lesson-landing"><div class="section-inner"><nav class="lesson-breadcrumbs">'+catalogBackLink()+'</nav><div class="lesson-detail-layout"><div class="lesson-detail-media'+(clip?' lesson-teaser-player':'')+'">'+media+(clip?'<p class="lesson-landing-note">'+loc('Preview','Vista previa','Прев’ю')+'</p>':'')+'</div><aside class="lesson-detail-purchase"><h1>'+esc(title)+'</h1>'+(info?'<p class="lesson-landing-context">'+info+'</p>':'')+publicLessonMetadata(item)+(item.description?'<p>'+esc(item.description)+'</p>':'')+(!available?'<p class="price">'+money(item.price)+'</p>':'')+action+accessNote+signIn+'</aside></div></div></section>');
 }
 // Keep a guest's draft only in memory during the sign-in flow, not in browser storage.
 let mentorshipDraft=null;
@@ -3221,7 +3228,8 @@ if(button.dataset.resumePayment||button.id==='beginPayment'){if(paymentRequestPe
 if(button.dataset.paymentAccount){state.tab=button.dataset.paymentAccount;location.hash='#/account';return}
 if(button.dataset.paymentRefresh){if(button.disabled)return;button.disabled=true;const user=state.user,hash=location.hash;try{await renderPaymentStatus(Number(button.dataset.paymentRefresh),{api,layout,notice,t,isCurrent:()=>state.user===user&&location.hash===hash&&button.isConnected})}finally{button.disabled=false}return}
 if(button.hasAttribute('data-open-student-bag')){showCart();return}
-if(button.dataset.freeEnroll){const id=Number(button.dataset.freeEnroll),item=state.lessons.find(l=>Number(l.id)===id);if(!item?.free||item.playback_ready===false)return;if(state.user)location.hash='#/study/'+id;else beginLogin({hash:'#/study/'+id},true);return}
+if(button.dataset.landingSignIn){const id=Number(button.dataset.landingSignIn),item=state.lessons.find(l=>Number(l.id)===id);if(!item||state.user)return;beginLogin({hash:'#/study/'+id});return}
+if(button.dataset.freeEnroll||button.dataset.landingUnlock){const id=Number(button.dataset.freeEnroll||button.dataset.landingUnlock),item=state.lessons.find(l=>Number(l.id)===id);if(!item?.free||item.playback_ready===false)return;if(state.user)location.hash='#/study/'+id;else beginLogin({hash:'#/study/'+id},true);return}
 if(button.dataset.order){
  const id=Number(button.dataset.id),plan=button.dataset.plan||'self',course=state.courses.find(c=>Number(c.id)===id);
  if(!state.user){

@@ -61,3 +61,32 @@ test('Public website account icon opens the real student cabinet for a student',
  await expect(page.locator('.cabinet-primary-nav')).toBeVisible();
  await expect(page.locator('.student-preview-notice')).toHaveCount(0);
 });
+
+test('Free lesson uses the same completion and notes controls as purchased lessons',async({page})=>{
+ await mock(page,{id:11,name:'Student',role:'student'});
+ const lesson={id:8,title:'Free technique (Free Demo)',free:true,kind:'Tutorial',level:'Beginner',duration:12,completed:false,homework_url:'',video_available:true,content:{}};
+ let completed=false,writes=0;
+ await page.route('**/api/learning/8',r=>r.fulfill({json:{lesson:{...lesson,completed},course:{id:1,title:'Legwork Lab',tier:'none'},syllabus:[{id:8,title:lesson.title,accessible:true,completed}]}}));
+ await page.route('**/api/learning/8/notes',r=>r.fulfill({json:{note:{body:'My private practice notes',revision:1}}}));
+ await page.route('**/api/progress/8',r=>{writes++;completed=r.request().postDataJSON().completed;return r.fulfill({json:{ok:true,completed,homework_url:''}})});
+ await page.setViewportSize({width:390,height:844});
+ await page.goto('/#/study/8');
+ await expect(page.locator('.study-title')).toHaveText('Free technique');
+ await expect(page.locator('#studyComplete')).toBeVisible();
+ await page.locator('#studyComplete').click();
+ await expect(page.locator('#studyComplete')).toContainText('Completed');
+ expect(writes).toBe(1);
+ await expect(page.getByRole('tab',{name:'Homework',exact:true})).toHaveCount(0);
+ await page.getByRole('tab',{name:'My notes'}).click();
+ await expect(page.locator('#studyPrivateNote')).toHaveValue('My private practice notes');
+ await expect(page.locator('.study-free-next')).toHaveAttribute('href','#/account?tab=explore');
+ await page.reload();
+ await expect(page.locator('#studyComplete')).toContainText('Completed');
+});
+test('Guest free landing offers sign-in without losing the requested lesson',async({page})=>{
+ await mock(page,null);
+ await page.goto('/#/lesson/8');
+ await page.locator('[data-landing-sign-in]').click();
+ await expect(page).toHaveURL(/#\/login$/);
+ expect(await page.evaluate(()=>sessionStorage.getItem('legwork_login_return'))).toBe('#/study/8');
+});
