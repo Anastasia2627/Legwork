@@ -3491,7 +3491,7 @@ document.addEventListener('keydown',e=>{
  }
  const modal=drawer.classList.contains('open')?drawer:$('#shopFilterPanel.is-open');
  if(e.key==='Tab'&&modal){
-  const focusables=[...modal.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')].filter(el=>el.getClientRects().length);
+  const focusables=[...modal.querySelectorAll('a[href],button:not([disabled]),summary,input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')].filter(el=>el.getClientRects().length);
   if(!focusables.length){e.preventDefault();modal.focus();return}
   const first=focusables[0],last=focusables.at(-1);
   if(e.shiftKey&&(document.activeElement===first||!modal.contains(document.activeElement))){e.preventDefault();last.focus()}
