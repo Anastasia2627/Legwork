@@ -433,3 +433,21 @@
 #app .public-catalog .public-catalog-cover.artwork-unavailable::before{content:'LEGWORK';display:block;color:#73757c;font:500 12px var(--font-body,system-ui);position:static;background:none}
 #app .public-catalog .public-catalog-action[aria-pressed=true]{background:#fce9ef;color:#cf003c}
 #app .public-catalog .shop-category-links .catalog-free-start a:not([aria-current=page]){background:none;color:#73757c}
+
+/* Existing bundle landing, with the same product hierarchy as Legwork Lab. */
+#app .bundle-public-product .lesson-detail-purchase{position:static;border:0;background:none;box-shadow:none;padding:0}
+#app .bundle-public-product h1{font:600 clamp(28px,4vw,44px)/1.2 var(--font-body,system-ui);text-transform:none;letter-spacing:-.025em}
+#app .bundle-public-product h2{font:600 22px/1.3 var(--font-body,system-ui);text-transform:none}
+#app .bundle-public-product .bundle-detail-cover{border-radius:14px;overflow:hidden}
+#app .bundle-public-product .bundle-detail-lesson{display:flex;align-items:center;gap:12px;padding:10px 0;border:0;border-bottom:1px solid #e5e5e8;background:none;text-decoration:none;min-width:0}
+#app .bundle-public-product .bundle-detail-lesson>span:last-child{min-width:0;flex:1}
+#app .bundle-public-product .bundle-detail-lesson strong{font:400 15px/1.4 var(--font-body,system-ui);overflow-wrap:anywhere}
+#app .bundle-public-product .bundle-detail-lesson small{font:400 12px/1.4 var(--font-body,system-ui);color:#73757c}
+#app .bundle-public-product .bundle-detail-price .price{font:500 25px/1.4 var(--font-body,system-ui)}
+#app .bundle-public-product .btn{border-radius:999px;min-height:48px;font:500 15px/1.4 var(--font-body,system-ui);text-transform:none}
+@media(max-width:760px){#app .bundle-public-product .lesson-detail-layout{display:flex;flex-direction:column;gap:20px}#app .bundle-public-product .lesson-detail-layout>*{width:100%;min-width:0}#app .bundle-public-product .lesson-detail-purchase .btn{width:100%}}
+/* Keep bag behavior unchanged, remove extra visual weight. */
+#cartDrawer .drawer-head h2{font:600 22px/1.3 var(--font-body,system-ui);text-transform:none}
+#cartDrawer .cart-item-info strong{font:400 15px/1.4 var(--font-body,system-ui)}
+#cartDrawer .cart-item-price,#cartDrawer .cart-subtotal strong{font-weight:500}
+#cartDrawer .cart-summary .btn{border-radius:999px;font-weight:500;text-transform:none}
