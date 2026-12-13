@@ -950,7 +950,7 @@ function lessonLanding(route){
 }
 // Keep a guest's draft only in memory during the sign-in flow, not in browser storage.
 let mentorshipDraft=null;
-const validLoginReturn=hash=>typeof hash==='string'&&/^#\/(?:checkout(?:\?buy=(?:lesson|bundle):[1-9]\d*)?|account(?:\?tab=(?:overview|lessons|explore|homework|reviews|achievements|orders|profile))?|shop(?:\?program=1)?|study\/[1-9]\d*|payment\/[1-9]\d*|course(?:\/[a-z0-9-]+)?(?:#prices)?)$/.test(hash);
+const validLoginReturn=hash=>typeof hash==='string'&&/^#\/(?:checkout(?:\?buy=(?:lesson|bundle):[1-9]\d*)?|account(?:\?tab=(?:overview|lessons|explore|homework|reviews|achievements|orders|profile)(?:&package=(?:Basic|Deep))?)?|shop(?:\?program=1)?|study\/[1-9]\d*|payment\/[1-9]\d*|course(?:\/[a-z0-9-]+)?(?:#prices)?)$/.test(hash);
 let loginDestination=null;
 try{const hash=sessionStorage.getItem('legwork_login_return');if(validLoginReturn(hash))loginDestination={hash}}catch{}
 function rememberLoginReturn(hash){try{if(validLoginReturn(hash))sessionStorage.setItem('legwork_login_return',hash);else sessionStorage.removeItem('legwork_login_return')}catch{}}
@@ -965,93 +965,20 @@ function beginLogin(destination,register=false){
 }
 const mentorDraftFields=['package','video_url','instagram','goals','experience','training_frequency','teaching'];
 function mentorship(){
- const reviewKeys=approvedMediaKeys('mentorship_review',4);
- const offerText=pack=>{
-  const offer=state.mentorshipOffers.find(o=>o.package===pack&&o.published);
-  return offer?'$'+(offer.price_usd_cents/100).toFixed(2)+' USD · '+t('Feedback in','Respuesta en')+' '+offer.turnaround_business_days+' '+t('business days after payment confirmation','días hábiles tras confirmar el pago'):t('Price and response time confirmed before payment','Precio y plazo de respuesta confirmados antes del pago');
- };
+ const loc=(en,es,uk)=>esc(state.lang==='uk'?uk:state.lang==='es'?es:en);
+ const offerFor=pack=>state.mentorshipOffers.find(o=>o.package===pack&&o.published);
+ const linkFor=pack=>'#/account?tab=reviews&package='+pack;
+ const photo=publicPromo('mentorship_hero_video','mentorship_hero_poster','mentor-public-photo','')||mediaPicture('mentorship_portrait','mentor-public-photo',mediaFigure('portrait','mentor-public-photo'));
  const exampleMedia=publicPromo('mentorship_example_video','mentorship_example','mentor-example-screen','');
- const mentorReviews=reviewKeys.length?'<section class="section mentor-published-reviews"><div class="section-inner"><p class="eyebrow">REAL CLIENT REVIEWS</p><h2>After the feedback.</h2><div class="mentor-review-track">'+reviewKeys.map(key=>'<figure class="mentor-review-frame">'+approvedMedia('mentorship_review',key,'mentor-review-image')+'</figure>').join('')+'</div></div></section>':'';
- layout(
- '<section class="ref-mentor-hero">'+publicPromo('mentorship_hero_video','mentorship_hero_poster','public-hero-backdrop','',true)+'<div class="ref-wrap"><p class="eyebrow" data-no-i18n>'+editorial('mentorship','eyebrow')+'</p><h1 data-no-i18n>'+editorial('mentorship','headline')+'</h1><p data-no-i18n>'+editorial('mentorship','intro')+'</p><a class="btn btn-red" href="#/mentorship#request" data-no-i18n>'+editorial('mentorship','cta')+'</a></div></section>'+
- section('Meet your mentor','<div class="ref-mentor-intro">'+mediaPicture('mentorship_portrait','mentor-photo',mediaFigure('portrait','mentor-photo'))+'<div><h3>Svitlana Yurchak</h3><p>Exotic pole artist, coach and creator of the Flexi Legs technique. Your video is reviewed personally, with specific direction on what to practise next.</p><ul class="mentor-facts"><li>International performer and championship experience</li><li>Instructor at PoleCon</li><li>Judge and federation member</li></ul></div></div>')+
- section('Choose a review','<div class="ref-prices"><div class="price-card"><h3>Basic</h3><p>A focused video review with clear technique notes and practical next steps.</p><ul class="course-includes"><li>One video link</li><li>Personal written feedback</li></ul><p class="mentor-price-status">'+esc(offerText('Basic'))+'</p><a class="btn btn-dark" href="#/mentorship#request" data-package="Basic">Choose Basic</a></div><div class="price-card featured"><h3>Deep</h3><p>A detailed breakdown adapted to your experience, training frequency and goals.</p><ul class="course-includes"><li>One video link and expanded questionnaire</li><li>Personal detailed analysis</li><li>Priorities for your next practices</li></ul><p class="mentor-price-status">'+esc(offerText('Deep'))+'</p><a class="btn btn-red" href="#/mentorship#request" data-package="Deep">Choose Deep</a></div></div>','','muted-section')+
- section('How it works','<div class="mentor-steps"><div><span>01</span><strong>Choose a package</strong></div><div><span>02</span><strong>Share your video</strong></div><div><span>03</span><strong>Confirm payment</strong></div><div><span>04</span><strong>Read feedback in your account</strong></div></div>', '')+
- (exampleMedia?section('Your review, explained','<div class="mentor-example">'+exampleMedia+'<div><h3>Not a score. A direction.</h3><p>Your mentor can help you understand what to adjust, which technique to practise and where to focus next. Your actual response appears privately in your account.</p></div></div>','','muted-section'):'')+
- '<section class="section" id="request"><div class="section-inner"><h2>Request a video review</h2><div class="mentor-request-stages" aria-label="Four stages of your request"><span>1 Package</span><span>2 Video</span><span>3 About you</span><span>'+t('4 Review','4 Revisar')+'</span></div><div class="auth-panel ref-mentor-form"><form class="form" id="mentorshipForm"><p class="mentor-step-title">Choose your package</p><div class="mentor-plan-toggle" role="group" aria-label="Mentorship package"><button type="button" data-package="Basic" aria-pressed="true">Basic</button><button type="button" data-package="Deep" aria-pressed="false">Deep</button></div><label class="mentor-plan-select">Package<select name="package" id="mentorshipPackage"><option>Basic</option><option>Deep</option></select></label><p class="mentor-selected-offer" aria-live="polite"></p><p class="mentor-step-title">Your video</p><label>Video link<input class="field" required name="video_url" type="url" placeholder="Instagram, YouTube, Dropbox or another HTTPS video link" autocomplete="url"></label><p class="mentor-upload-note">Direct file upload is not available yet. Use a video link that your mentor can access. Your link is stored in the private request; the privacy settings of the video platform still apply.</p><p class="mentor-step-title">About you</p><div class="mentor-input-group"><label>Name<input class="field" value="'+esc(state.user?.name||'Sign in to submit')+'" disabled></label><label>Email<input class="field" value="'+esc(state.user?.email||'Sign in to submit')+'" disabled></label></div><label>Instagram handle (optional)<input class="field" name="instagram" value="'+esc(state.user?.instagram||'')+'" placeholder="@username"></label><label>What would you like help with?<textarea rows="3" name="goals" placeholder="For example: leg lines, transitions or a competition performance"></textarea></label><div class="stack hidden" id="deepFields"><label>Your dance experience<textarea rows="3" name="experience" placeholder="How long have you been dancing?"></textarea></label><label>Training frequency<select name="training_frequency"><option value="">Select</option><option>Once a week</option><option>2–3 times a week</option><option>4+ times a week</option></select></label><label>Do you teach?<select name="teaching"><option value="">Select</option><option>No</option><option>Yes</option></select></label></div><p class="mentor-step-title">Confirm your request</p><p class="notice">Submitting does not charge you. Published prices and deadlines are fixed when you submit; otherwise the school confirms them before payment. Your request appears in your account.</p><button class="btn btn-red" type="submit">Send review request</button></form></div></div></section>'+
- mentorReviews+
- section('Questions',editableFaq('mentorship',[['Which video links work?','Use an HTTPS link from a video platform that lets Svitlana view the video. Check its sharing permissions first.'],['Can I upload a file directly?','Not yet. Secure video-file storage is being prepared; for now, submit a private or unlisted link.'],['When will I receive feedback?','Your response time and exact price are confirmed before payment.'],['Who can see my video?','Authorized school staff can view the submitted link. The hosting platform has its own sharing settings.'],['Where will I receive the review?','The written review appears in your personal account after Svitlana responds. An email notification is sent when mail delivery is configured.']]),'','muted-section')+
- '<section class="course-final-action"><div class="ref-wrap"><div><p class="eyebrow">'+t('PERSONAL FEEDBACK','ASESORÍA PERSONAL')+'</p><h2>'+t('Ready to level up?','¿Lista para mejorar?')+'</h2></div><a class="btn btn-red" href="#/mentorship#request">'+t('Get my mentorship','Solicitar mentoría')+'</a></div></section>'
- );
- const chosen=mentorshipDraft?.package||sessionStorage.getItem('legwork_package')||'Basic';
- const sel=$('#mentorshipPackage');
- if(sel){sel.value=chosen;$('#deepFields')?.classList.toggle('hidden',chosen!=='Deep');document.querySelectorAll('.mentor-plan-toggle [data-package]').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.package===chosen)))}
- const form=$('#mentorshipForm');const restored=!!mentorshipDraft&&!!state.user;
- if(restored&&form){for(const key of mentorDraftFields)if(key!=='package'&&form.elements[key])form.elements[key].value=mentorshipDraft[key]||'';mentorshipDraft=null;}
- const updateOffer=()=>{const target=form?.querySelector('.mentor-selected-offer');if(target&&sel)target.textContent=offerText(sel.value)};
- updateOffer();form?.addEventListener('mentor-package-changed',updateOffer);form?.addEventListener('change',updateOffer);
- setupMentorWizard(restored);
-}
-function setupMentorWizard(restored=false){
- const form=document.getElementById('mentorshipForm');
- const stageBar=document.querySelector('.mentor-request-stages');
- if(!form||!stageBar)return;
- const titles=[...form.querySelectorAll(':scope > .mentor-step-title')];
- if(titles.length!==4)return;
- const panels=titles.map((heading,index)=>{
-  const panel=document.createElement('div');panel.className='mentor-wizard-panel';
-  panel.dataset.step=String(index+1);panel.setAttribute('role','group');
-  heading.id='mentor-step-heading-'+index;heading.tabIndex=-1;
-  panel.setAttribute('aria-labelledby',heading.id);
-  form.insertBefore(panel,heading);
-  let node=heading;
-  while(node&&!titles.slice(index+1).includes(node)){const next=node.nextSibling;panel.append(node);node=next}
-  return panel;
- });
- const stageItems=[...stageBar.querySelectorAll('span')];
- const nav=document.createElement('div');nav.className='mentor-wizard-nav';
- const back=document.createElement('button');back.type='button';back.className='btn btn-outline';back.textContent=t('Back','Atrás');
- const next=document.createElement('button');next.type='button';next.className='btn btn-red';next.textContent=t('Continue','Continuar');
- const status=document.createElement('p');status.className='mentor-wizard-status';status.setAttribute('role','status');
- nav.append(back,status,next);form.append(nav);
- const review=document.createElement('dl');review.className='mentor-review-summary';
- titles[3].after(review);
- const renderReview=()=>{
-  const data=formData(form),offer=state.mentorshipOffers.find(o=>o.package===data.package&&o.published);
-  const rows=[[t('Selected package','Paquete seleccionado'),data.package],[t('Price','Precio'),offer?money(offer.price_usd_cents)+' USD':t('To be confirmed','Por confirmar')],[t('Feedback time','Plazo de respuesta'),offer?offer.turnaround_business_days+' '+t('business days after payment','días hábiles tras el pago'):t('To be confirmed','Por confirmar')],[t('Video link','Enlace del vídeo'),data.video_url],[t('Your focus','Tu objetivo'),data.goals||t('Not specified','Sin especificar')]];
-  if(data.package==='Deep')rows.push([t('Experience','Experiencia'),data.experience||t('Not specified','Sin especificar')],[t('Training frequency','Frecuencia de entrenamiento'),data.training_frequency||t('Not specified','Sin especificar')],[t('Teaching','Docencia'),data.teaching||t('Not specified','Sin especificar')]);
-  review.replaceChildren(...rows.map(([label,value])=>{const row=document.createElement('div'),dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;dd.textContent=value;row.append(dt,dd);return row}));
-  const submit=form.querySelector('button[type="submit"]');submit.textContent=state.user?t('Send review request','Enviar solicitud de revisión'):t('Log in to continue','Inicia sesión para continuar');
- };
- let step=0;
- const show=(n,focus=false)=>{
-  step=n;panels.forEach((p,i)=>{p.hidden=i!==step});
-  stageItems.forEach((p,i)=>{if(i===step)p.setAttribute('aria-current','step');else p.removeAttribute('aria-current');p.classList.toggle('is-complete',i<step)});
-  back.hidden=step===0;next.hidden=step===panels.length-1;
-  if(step===3)renderReview();
-  status.textContent=t('Step ','Paso ')+(step+1)+' / '+panels.length;
-  if(focus){
-   const heading=titles[step];
-   heading.focus({preventScroll:true});
-   const bounds=heading.getBoundingClientRect();
-   const headerBottom=$('.shared-header')?.getBoundingClientRect().bottom||0;
-   if(bounds.top<Math.max(0,headerBottom)+12||bounds.bottom>window.innerHeight-24){
-    heading.scrollIntoView({block:'start',behavior:'instant'});
-   }
-  }
- };
- const advance=()=>{
-  for(const field of panels[step].querySelectorAll('input,select,textarea')){if(!field.disabled&&field.getClientRects().length&&!field.reportValidity())return}
-  if(step===1){const field=form.elements.video_url;try{if(new URL(field.value).protocol!=='https:')throw Error()}catch{field.setCustomValidity(t('Enter a valid HTTPS video link.','Introduce un enlace HTTPS válido.'));field.reportValidity();field.addEventListener('input',()=>field.setCustomValidity(''),{once:true});return}}
-  if(step<panels.length-1)show(step+1,true);
- };
- back.addEventListener('click',()=>show(step-1,true));next.addEventListener('click',advance);
- form.addEventListener('keydown',event=>{if(event.key==='Enter'&&step<3&&event.target.matches('input')){event.preventDefault();advance()}});
- form.addEventListener('submit',event=>{if(step<3){event.preventDefault();event.stopImmediatePropagation();advance()}});
- form.addEventListener('invalid',event=>{const i=panels.findIndex(p=>p.contains(event.target));if(i>=0&&i!==step)show(i)},true);
- stageBar.classList.add('is-wizard');show(restored?3:0);
- form.addEventListener('change',()=>{if(step===3)renderReview()});
- form.addEventListener('mentor-package-changed',()=>{if(step===3)renderReview()});
+ const reviewKeys=approvedMediaKeys('mentorship_review',4);
+ const reviewBlock=reviewKeys.length?'<section class="mentor-public-section"><h2>'+loc('Student reviews','Opiniones de alumnas','Відгуки учениць')+'</h2><div class="mentor-review-track">'+reviewKeys.map(key=>'<figure class="mentor-review-frame">'+approvedMedia('mentorship_review',key,'mentor-review-image')+'</figure>').join('')+'</div></section>':'';
+ const plan=(pack,items,description)=>{const offer=offerFor(pack);return '<article class="mentor-public-plan'+(pack==='Deep'?' is-featured':'')+'"><div class="mentor-public-plan-head"><h3>'+pack+'</h3><strong>'+(offer?money(offer.price_usd_cents):loc('On request','A consultar','За запитом'))+'</strong></div><p>'+description+'</p><ul>'+items.map(x=>'<li>'+icon('check',16)+'<span>'+x+'</span></li>').join('')+'</ul><small>'+(offer?esc(offer.turnaround_business_days)+' '+loc('business days after payment','días hábiles tras el pago','робочих днів після оплати'):loc('Price and turnaround confirmed by the school','Precio y plazo por confirmar','Ціну й термін підтвердить школа'))+'</small><a class="btn '+(pack==='Deep'?'btn-red':'btn-outline')+'" href="'+linkFor(pack)+'" data-mentor-entry="'+pack+'">'+loc('Choose '+pack,'Elegir '+pack,'Обрати '+pack)+'</a></article>'};
+ layout('<div class="mentor-public"><section class="mentor-public-hero">'+photo+'<div><p class="mentor-public-kicker">'+loc('Personal video review','Revisión personal de vídeo','Персональний розбір відео')+'</p><h1 data-no-i18n>'+editorial('mentorship','headline')+'</h1><p data-no-i18n>'+editorial('mentorship','intro')+'</p><a class="btn btn-red" href="#/mentorship#request">'+loc('Choose your package','Elige tu paquete','Обрати пакет')+'</a></div></section>'+
+ '<section class="mentor-public-section" id="request"><h2>'+loc('Choose a review','Elige una revisión','Обери формат розбору')+'</h2><div class="mentor-public-plans">'+plan('Basic',[loc('One video link','Un enlace de vídeo','Одне відеопосилання'),loc('Personal written feedback','Comentarios escritos personales','Персональний письмовий відгук')],loc('Focused technique feedback and practical next steps.','Comentarios sobre técnica y próximos pasos.','Розбір техніки та практичні рекомендації.'))+plan('Deep',[loc('One video link and expanded questionnaire','Un enlace y cuestionario ampliado','Відеопосилання та розширена анкета'),loc('Detailed personal analysis','Análisis personal detallado','Детальний персональний аналіз'),loc('Priorities for your next practices','Prioridades para tus prácticas','Пріоритети для наступних тренувань')],loc('A detailed breakdown adapted to your experience and goals.','Análisis adaptado a tu experiencia y objetivos.','Детальний розбір з урахуванням досвіду та цілей.'))+'</div></section>'+
+ '<section class="mentor-public-section"><h2>'+loc('How it works','Cómo funciona','Як це працює')+'</h2><div class="mentor-public-steps">'+[[loc('Choose','Elige','Обери'),loc('Select Basic or Deep.','Selecciona Basic o Deep.','Обери Basic або Deep.')],[loc('Submit','Envía','Надішли'),loc('Share your video and goals, then confirm payment.','Comparte tu vídeo y objetivos, y confirma el pago.','Додай відео й цілі та підтвердь оплату.')],[loc('Review','Revisa','Отримай розбір'),loc('Svitlana reviews your video personally.','Svitlana revisa tu vídeo personalmente.','Світлана особисто розбирає відео.')],[loc('Practice','Practica','Практикуй'),loc('Read feedback in your account and practise.','Lee los comentarios y practica.','Прочитай відгук у кабінеті та практикуй.')]].map(([title,desc],i)=>'<div><span>'+String(i+1).padStart(2,'0')+'</span><div><h3>'+title+'</h3><p>'+desc+'</p></div></div>').join('')+'</div></section>'+
+ (exampleMedia?'<section class="mentor-public-section"><h2>'+loc('Example review','Ejemplo de revisión','Приклад розбору')+'</h2>'+exampleMedia+'</section>':'')+
+ '<section class="mentor-public-section"><div class="mentor-public-teacher">'+mediaPicture('mentorship_portrait','mentor-public-portrait',mediaFigure('portrait','mentor-public-portrait'))+'<div><h2>Svitlana Yurchak</h2><p>'+loc('Exotic pole artist, coach and creator of the Flexi Legs technique.','Artista y profesora de exotic pole, creadora de la técnica Flexi Legs.','Артистка exotic pole, тренерка та авторка техніки Flexi Legs.')+'</p><a href="#/about">'+loc('About Svitlana','Sobre Svitlana','Про Світлану')+'</a></div></div></section>'+
+ reviewBlock+'<section class="mentor-public-section"><h2>'+loc('FAQ','Preguntas frecuentes','Поширені запитання')+'</h2>'+editableFaq('mentorship',[['Which video links work?','Use an HTTPS link from a video platform that lets Svitlana view the video. Check its sharing permissions first.'],['Can I upload a file directly?','Submit an accessible video link. Direct video file upload is not available.'],['When will I receive feedback?','Your response time and exact price are confirmed before payment.'],['Who can see my video?','Authorized school staff can view the submitted link. The hosting platform has its own sharing settings.'],['Where will I receive the review?','The written review appears in your personal account after Svitlana responds.']])+'</section></div>');
 }
 function authLayout(title,content){const portrait=mediaPicture('mentorship_portrait','auth-brand-photo','');layout('<section class="auth-workspace'+(portrait?' has-portrait':'')+'">'+(portrait?'<div class="auth-brand-side">'+portrait+'</div>':'')+'<div class="auth-workspace-main"><a href="#/" class="logo auth-brand-logo">SVITLANA <span>YURCHAK</span></a><h1>'+title+'</h1>'+content+'</div></section>')}
 function authPage(register=false){
@@ -1172,6 +1099,7 @@ function bindStudentMentorship(root){
  const dialog=root.querySelector('#mentorNewDialog'),form=root.querySelector('#studentMentorshipForm');
  const selectTab=key=>{let shown=0;root.querySelectorAll('[data-mentor-status]').forEach(card=>{card.hidden=card.dataset.mentorStatus!==key;if(!card.hidden)shown++});root.querySelectorAll('[data-mentor-tab]').forEach(tab=>tab.setAttribute('aria-pressed',String(tab.dataset.mentorTab===key)));const empty=root.querySelector('.mentor-empty-view');if(empty)empty.hidden=shown>0};
  const sync=()=>{const deep=form.elements.package.value==='Deep';form.querySelector('.mentor-deep-fields').hidden=!deep;const offer=state.mentorshipOffers.find(o=>o.package===form.elements.package.value&&o.published);form.querySelector('.mentor-submit').textContent=offer?t('Continue to payment','Continuar al pago'):t('Send review request','Enviar solicitud de revisión')};
+ const requested=new URLSearchParams(location.hash.split('?')[1]||'').get('package');if(['Basic','Deep'].includes(requested)){form.elements.package.value=requested;if(dialog&&!dialog.open)dialog.showModal();}
  form.addEventListener('change',sync);sync();
  const tab=root.querySelector('[data-mentor-tab][aria-pressed="true"]');if(tab)selectTab(tab.dataset.mentorTab);
  root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.mentorTab)selectTab(b.dataset.mentorTab);if(b.hasAttribute('data-mentor-new'))dialog?.showModal();if(b.hasAttribute('data-mentor-close'))dialog?.close()});
@@ -3049,6 +2977,7 @@ async function action(e){const target=e.target,form=target.closest('form'),butto
  if(target.id==='shopFilterShade'){closeShopFilters();return}
  if(button?.id==='quickAddLesson'){openQuickLesson();return}
  if(button?.closest('#quickLessonDialog'))return;
+ if(button?.dataset.mentorEntry&&e.type==='click'&&!e.defaultPrevented&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&e.button===0){e.preventDefault();const pack=button.dataset.mentorEntry;if(!['Basic','Deep'].includes(pack))return;const hash='#/account?tab=reviews&package='+pack;if(state.user?.role==='student')location.hash=hash;else if(state.user?.role==='admin')location.hash='#/account?preview=student&tab=reviews';else beginLogin({hash},true);return}
  if(button?.dataset.catalogPurchase&&e.type==='click'&&!e.defaultPrevented&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&e.button===0){e.preventDefault();openStudentPurchase(button.dataset.catalogPurchase,button);return}
 if(form&&e.type==='submit'){e.preventDefault();const data=formData(form);
 if(form.id==='catalogFinder'){
@@ -3080,13 +3009,6 @@ else if(form.id==='studentMentorshipForm'){
  try{const u=new URL(data.video_url);if(u.protocol!=='https:'||u.username||u.password)throw Error()}catch{notice(t('Enter a valid HTTPS video link.','Introduce un enlace HTTPS válido.'),'error');return}
  const user=state.user,hash=location.hash,submit=form.querySelector('button[type=submit]');form.dataset.sending='true';submit.disabled=true;
  try{const result=await api('/mentorships','POST',data);if(state.user!==user)return;notice(result.message);if(location.hash!==hash)return;form.closest('dialog')?.close();if(result.quote&&Number.isSafeInteger(result.order_id)){location.hash='#/account?tab=orders'}else await account()}finally{delete form.dataset.sending;submit.disabled=false}return
-}
-else if(form.id==='mentorshipForm'){
- if(!state.user){loginDestination=null;sessionStorage.removeItem('legwork_return_to_bag');mentorshipDraft=Object.fromEntries(mentorDraftFields.map(key=>[key,String(data[key]||'')]));location.hash='#/login';notice(t('Log in to review and send your saved draft','Inicia sesión para revisar y enviar tu borrador'));return}
- if(form.dataset.sending==='true')return;
- const submit=form.querySelector('button[type="submit"]');form.dataset.sending='true';submit.disabled=true;
- try{const r=await api('/mentorships','POST',data);mentorshipDraft=null;notice(r.message);state.tab='overview';location.hash='#/account'}
- finally{delete form.dataset.sending;submit.disabled=false}
 }
 else if((form.id==='subscribeForm'||form.id==='footerSubscribeForm'||form.id==='bookSubscribeForm')){const r=await api('/subscribe','POST',{email:data.email,purpose:data.purpose,consent:form.elements.consent?.checked===true});notice(r.message);form.reset();if(data.purpose==='free-lesson'){const free=state.lessons.find(l=>l.free);if(free){const current=$('#freeLessonNext');current?.remove();form.insertAdjacentHTML('afterend','<p id="freeLessonNext" role="status" class="free-lesson-next"><a href="#/lesson/'+free.id+'">Open your free lesson →</a></p>')}}}
 else if(form.id==='unsubscribeForm'){const result=await api('/subscriptions/unsubscribe','POST',{token:data.token});layout(section('EMAIL PREFERENCES','<p>'+esc(result.message)+'</p>'+btn('Return to the school',''),'','','muted-section'));notice(result.message);return}
