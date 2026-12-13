@@ -48,3 +48,42 @@ body:has(.ref-mentor-hero) .ref-prices .price-card .btn{width:100%;min-height:46
 figure.mentor-example-screen.media-slot{display:block;position:relative;margin:0;min-height:0;overflow:hidden;aspect-ratio:16/10}
 figure.mentor-example-screen.media-slot .media-photo{display:block;width:100%;height:100%;object-fit:cover}
 figure.mentor-example-screen.media-slot figcaption{position:absolute;right:9px;bottom:9px;background:#111a;color:white;padding:3px 7px;font-size:10px}
+
+/* Public mentorship is a product page; requests are entered in Student App. */
+#app .mentor-public{max-width:1200px;margin:auto;padding:clamp(20px,4vw,48px) clamp(16px,5vw,56px) 48px;color:#202124;background:#fff;font-family:var(--font-body,system-ui)}
+#app .mentor-public-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:clamp(24px,5vw,64px);margin-bottom:32px}
+#app .mentor-public-photo{margin:0;min-width:0;border-radius:14px;overflow:hidden}
+#app .mentor-public-photo img,#app .mentor-public-photo video{display:block;width:100%;max-height:520px;object-fit:contain}
+#app .mentor-public h1{font:600 clamp(32px,5vw,48px)/1.13 var(--font-body,system-ui);letter-spacing:-.035em;text-transform:none;margin:0 0 14px}
+#app .mentor-public-kicker{font-size:13px;color:#73757c;margin:0 0 8px}
+#app .mentor-public p{font:400 15px/1.6 var(--font-body,system-ui);color:#73757c}
+#app .mentor-public .btn{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:999px;font:500 15px/1.4 var(--font-body,system-ui);text-transform:none;letter-spacing:0;white-space:normal}
+#app .mentor-public-hero .btn{width:min(100%,380px);margin-top:20px}
+#app .mentor-public-section{border-top:1px solid #e5e5e8;padding:26px 0 30px;scroll-margin-top:80px}
+#app .mentor-public-section h2{font:600 clamp(22px,3vw,30px)/1.25 var(--font-body,system-ui);letter-spacing:-.025em;text-transform:none;margin:0 0 18px}
+#app .mentor-public-plans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+#app .mentor-public-plan{display:flex;flex-direction:column;gap:12px;min-width:0;padding:20px;border:1px solid #e5e5e8;border-radius:18px;background:#fff}
+#app .mentor-public-plan.is-featured{border-color:#cf003c}
+#app .mentor-public-plan-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#app .mentor-public-plan-head h3{font:500 21px/1.3 var(--font-body,system-ui);margin:0}
+#app .mentor-public-plan-head strong{font:500 22px/1.3 var(--font-body,system-ui)}
+#app .mentor-public-plan.is-featured h3,#app .mentor-public-plan.is-featured li svg{color:#cf003c}
+#app .mentor-public-plan p{margin:0}
+#app .mentor-public-plan ul{display:grid;gap:10px;list-style:none;padding:0;margin:2px 0}
+#app .mentor-public-plan li{display:flex;align-items:flex-start;gap:8px;font-size:14px;line-height:1.45}
+#app .mentor-public-plan li svg{flex:none;margin-top:2px;color:#73757c}
+#app .mentor-public-plan>small{font:400 13px/1.5 var(--font-body,system-ui);color:#73757c;margin-top:auto}
+#app .mentor-public-plan:not(.is-featured) .btn{background:#f5f5f7;border:0;color:#202124}
+#app .mentor-public-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+#app .mentor-public-steps>div{display:flex;align-items:flex-start;gap:12px}
+#app .mentor-public-steps>div>span{font:500 16px/1.4 var(--font-body,system-ui);color:#cf003c}
+#app .mentor-public-steps h3{font:500 16px/1.4 var(--font-body,system-ui);margin:0 0 4px}
+#app .mentor-public-steps p{font-size:14px;margin:0}
+#app .mentor-public .mentor-example-screen{max-width:720px;min-height:0;aspect-ratio:16/9;border-radius:14px;overflow:hidden;margin:0}
+#app .mentor-public .mentor-example-screen video,#app .mentor-public .mentor-example-screen img{width:100%;height:100%;object-fit:contain}
+#app .mentor-public-teacher{display:flex;gap:20px;align-items:center}
+#app .mentor-public-portrait{width:112px;flex:0 0 112px;margin:0}
+#app .mentor-public-portrait img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:12px}
+#app .mentor-public-teacher h2{margin-bottom:8px}
+#app .mentor-public-teacher a{font-size:14px;text-decoration:underline;text-underline-offset:4px;color:#202124}
+@media(max-width:760px){#app .mentor-public-hero,#app .mentor-public-plans{grid-template-columns:1fr;gap:16px}#app .mentor-public-hero .btn{width:100%}#app .mentor-public-steps{grid-template-columns:1fr;gap:16px}#app .mentor-public-photo img,#app .mentor-public-photo video{max-height:360px}#app .mentor-public-plan{padding:18px}#app .mentor-public-portrait{width:76px;flex-basis:76px}}
