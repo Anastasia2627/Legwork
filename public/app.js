@@ -660,6 +660,11 @@ async function loadCatalogAccess(user,isCurrent){
 const adminLessonArtwork=l=>l?.cover_url||(l?.video_url&&Number.isSafeInteger(Number(l.id))&&Number(l.id)>0?'/api/admin/lessons/'+Number(l.id)+'/thumbnail':lessonArtwork(l));
 const lessonArtwork=l=>l?.cover_url||(l?.thumbnail_available&&Number.isSafeInteger(Number(l.id))&&Number(l.id)>0?'/api/lessons/'+Number(l.id)+'/thumbnail':'');
 document.addEventListener('error',ev=>{const img=ev.target;if(!(img instanceof HTMLImageElement)||!img.matches('[data-lesson-artwork]'))return;const host=img.closest('.lesson-cover,.course-program-visual,.lesson-detail-media,.bundle-cover,.bundle-detail-cover,.cart-item-cover,.bundle-detail-lesson,.student-library-cover');img.hidden=true;host?.classList.add('artwork-unavailable');if(host?.classList.contains('lesson-cover'))host.classList.remove('has-image');},true);
+// Show only supplied catalog metadata, keeping labels independently translatable.
+function publicLessonMetadata(l){
+ const parts=[l.level,durationLabel(l.duration),l.equipment].map(value=>String(value??'').trim()).filter(Boolean);
+ return '<p class="meta lesson-catalog-meta">'+parts.map(value=>'<span>'+esc(translateText(value,state.lang))+'</span>').join('<span aria-hidden="true"> · </span>')+'</p>';
+}
 function lessonCard(l,studyMode=false){
  studyMode=studyMode===true;
  const destination=studyMode===true?'study':'lesson';
@@ -669,14 +674,14 @@ function lessonCard(l,studyMode=false){
  const accessLabel=studyMode?'<span class="lesson-library-status">'+(done?t('COMPLETED','COMPLETADA'):t('IN YOUR LIBRARY','EN TU BIBLIOTECA'))+'</span>':(l.free?t('FREE','GRATIS'):owned?'<span class="lesson-library-status" data-catalog-owned="1">'+t('IN YOUR LIBRARY','EN TU BIBLIOTECA')+'</span>':money(l.price));
  if(!studyMode&&l.playback_ready===false){
   const unavailable=state.lang==='uk'?'Відео поки недоступне':t('Video not available yet','Vídeo aún no disponible');
-  return '<article class="card lesson-card is-public-product" data-catalog-unavailable><div class="lesson-cover '+(cover?'has-image':'')+'">'+(cover||'<span class="lesson-cover-top">'+esc(l.category||'LEGWORK')+'</span>')+'</div><div class="card-body"><h3>'+esc(l.title)+'</h3><p class="meta">'+esc(durationLabel(l.duration))+'</p><div class="row"><span class="meta">'+esc(unavailable)+'</span></div></div></article>';
+  return '<article class="card lesson-card is-public-product" data-catalog-unavailable><div class="lesson-cover '+(cover?'has-image':'')+'">'+(cover||'<span class="lesson-cover-top">'+esc(l.category||'LEGWORK')+'</span>')+'</div><div class="card-body"><h3>'+esc(l.title)+'</h3>'+publicLessonMetadata(l)+'<div class="row"><span class="meta">'+esc(unavailable)+'</span></div></div></article>';
  }
  if(!studyMode){
   const direct=l.free||owned||state.user?.role==='admin';
   const href='#/'+(direct?'study':'lesson')+'/'+Number(l.id),label=direct?t('Open lesson','Abrir clase'):t('View lesson','Ver clase');
   const popup=!direct&&(!state.user||state.catalogAccess?.user===state.user)?' aria-haspopup="dialog"':'';
   
-  return '<article class="card lesson-card is-public-product"><a class="lesson-cover '+(cover?'has-image':'')+'" href="'+href+'"'+popup+' aria-label="'+esc(l.title)+'">'+(cover||'<span class="lesson-cover-top">'+esc(l.category||'LEGWORK')+'</span>')+'</a><div class="card-body"><h3><a href="'+href+'"'+popup+'>'+esc(l.title)+'</a></h3><p class="meta">'+esc(durationLabel(l.duration))+'</p><div class="row"><b class="lesson-catalog-price">'+(l.free?t('FREE','GRATIS'):owned?'<span class="lesson-library-status" data-catalog-owned="1">'+t('IN YOUR LIBRARY','EN TU BIBLIOTECA')+'</span>':money(l.price))+'</b><a class="btn btn-small btn-outline" href="'+href+'"'+popup+' aria-label="'+esc(label)+'">'+icon(direct?'play':'arrow-right',17)+'</a></div></div></article>';
+  return '<article class="card lesson-card is-public-product"><a class="lesson-cover '+(cover?'has-image':'')+'" href="'+href+'"'+popup+' aria-label="'+esc(l.title)+'">'+(cover||'<span class="lesson-cover-top">'+esc(l.category||'LEGWORK')+'</span>')+'</a><div class="card-body"><h3><a href="'+href+'"'+popup+'>'+esc(l.title)+'</a></h3>'+publicLessonMetadata(l)+'<div class="row"><b class="lesson-catalog-price">'+(l.free?t('FREE','GRATIS'):owned?'<span class="lesson-library-status" data-catalog-owned="1">'+t('IN YOUR LIBRARY','EN TU BIBLIOTECA')+'</span>':money(l.price))+'</b><a class="btn btn-small btn-outline" href="'+href+'"'+popup+' aria-label="'+esc(label)+'">'+icon(direct?'play':'arrow-right',17)+'</a></div></div></article>';
  }
  const action=studyMode
   ?'<a class="btn btn-small btn-outline" href="#/study/'+l.id+'">'+(done?'Revisit':'Study')+'</a>'
@@ -1128,10 +1133,13 @@ function studentLibraryVideo(l,model){
  return '<article class="lesson-card student-library-card'+(done?' is-complete':'')+'"><div class="student-library-cover"><a href="#/study/'+id+'" aria-label="'+esc(t('Open lesson','Abrir clase')+' '+l.title)+'">'+cover+'<span class="student-cover-brand" aria-hidden="true">LEGWORK.</span></a>'+savedButton(id,true)+'</div><div class="student-library-copy"><p class="meta">'+[l.level?translateText(l.level,state.lang):'',durationLabel(l.duration)].filter(Boolean).map(esc).join(' · ')+'</p><h3><a data-no-i18n href="#/study/'+id+'">'+esc(l.title)+'</a></h3><div class="student-library-card-footer"><span class="lesson-library-status '+(done?'is-complete':'')+'">'+label+'</span></div>'+(practice().has('review',id)?'<small class="practice-repeat-label">'+t('Repeat','Repasar')+'</small>':'')+(ratingText(practice().rating(id))?'<small class="practice-rating-label">'+esc(ratingText(practice().rating(id)))+'</small>':'')+'</div></article>';
 }
 function studentLibraryMarkup(model,progress,courseNames){
- const filter=state.libraryFilter||'all',query=String(state.librarySearch||'').toLowerCase().trim();
+ const filter=state.libraryFilter||'all',query=String(state.librarySearch||'').trim(),search=catalogSearch(query);
  const isDone=l=>[1,true].includes(model.progress.get(Number(l.id))?.completed),purchased=new Set(model.purchased.map(l=>Number(l.id)));
  const filters=[['all',t('All statuses','Todos los estados')],['unfinished',t('To complete','Por completar')],['done',t('Completed','Completadas')],['purchased',t('Purchased','Compradas')],['free',t('Free previews','Clases gratis')],['saved',t('Saved','Guardadas')],['repeat',t('Repeat','Repasar')],['challenging',t('Needs practice','Necesita práctica')]];
- const matches=l=>!query||[l.title,l.category,l.level,courseNames.get(Number(l.course_id))].filter(Boolean).join(' ').toLowerCase().includes(query);
+ const matches=l=>{
+  const fields=[l.title,l.category,l.level,l.kind,l.equipment,l.focus,l.tags,courseNames.get(Number(l.course_id))].filter(Boolean);
+  return search([...fields,...fields.map(value=>translateText(value,state.lang))].join(' '),l.tags);
+ };
  const rows=model.ordered.filter(l=>matches(l)&&(filter==='all'||filter==='unfinished'&&!isDone(l)||filter==='done'&&isDone(l)||filter==='purchased'&&purchased.has(Number(l.id))||filter==='free'&&Boolean(l.free)&&!purchased.has(Number(l.id))||filter==='saved'&&practice().has('saved',Number(l.id))||filter==='repeat'&&practice().has('review',Number(l.id))||filter==='challenging'&&['repeat','difficult'].includes(practice().rating(Number(l.id)))));
  const primaryKeys=['all','purchased','free'];
  const primaryNav='<div class="student-library-segment" role="group" aria-label="'+esc(t('Lesson access','Acceso a clases'))+'">'+filters.filter(([key])=>primaryKeys.includes(key)).map(([key,label])=>'<button type="button" data-library-filter="'+key+'" aria-pressed="'+(filter===key)+'">'+esc(key==='all'?t('All','Todas'):label)+'</button>').join('')+'</div>';

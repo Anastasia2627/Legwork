@@ -344,3 +344,6 @@
 #cartDrawer .cart-remove:hover{background:#fce9ef;color:var(--brand-primary,#cf003c)}
 #cartDrawer .cart-item-info{min-width:0;overflow-wrap:anywhere}
 #cartDrawer .cart-item-price{white-space:nowrap;font-variant-numeric:tabular-nums}
+
+/* Catalog metadata remains readable in compact grid and list layouts. */
+.is-public-product .lesson-catalog-meta{overflow-wrap:anywhere;min-width:0}
