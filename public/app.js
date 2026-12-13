@@ -176,7 +176,10 @@ const constrainedMedia=()=>{const connection=navigator.connection;return matchMe
 const publicPromo=(videoSlot,posterSlot,className,fallback='',background=false)=>{
  const video=state.media?.[videoSlot],poster=state.media?.[posterSlot];
  const still=mediaPicture(posterSlot,className,fallback);
- if(!video?.url||video.type!=='video'||(background&&constrainedMedia()))return still;
+ // Prefer the approved still on phones. User-controlled previews remain playable.
+ const hasPoster=poster?.type==='image'&&Boolean(poster.url);
+ const phone=matchMedia('(max-width:760px)').matches;
+ if(!video?.url||video.type!=='video'||(background&&(constrainedMedia()||(phone&&hasPoster))))return still;
  return '<div class="'+esc(className)+' public-promo"><video '+(background?'data-background-video muted loop playsinline aria-hidden="true"':'controls playsinline aria-label="'+esc(video.alt||t('Course preview','Vista previa del curso'))+'"')+' preload="'+'none'+'" '+(poster?.url?'poster="'+esc(poster.url)+'"':'')+'><source '+(background?'data-src':'src')+'="'+esc(video.url)+'"></video></div>';
 };
 const approvedMediaKeys=(prefix,count)=>Array.from({length:count},(_,i)=>i+1).filter(i=>state.media?.[prefix+'_'+i]?.url||state.media?.[prefix+'_video_'+i]?.url);
@@ -271,15 +274,23 @@ function setupRailControls(){
   previous.setAttribute('aria-controls',rail.id);next.setAttribute('aria-controls',rail.id);
   const count=document.createElement('span');count.className='rail-position';count.setAttribute('aria-hidden','true');
   controls.append(previous,count,next);rail.insertAdjacentElement('afterend',controls);
+  let pendingFrame=0;
   const update=()=>{
+   pendingFrame=0;
+   if(!rail.isConnected)return;
    const max=rail.scrollWidth-rail.clientWidth,active=rail.id!=='courseProgramGrid'||rail.classList.contains('is-carousel');
-   controls.hidden=!active||max<=2;
-   if(controls.hidden)return;
-   previous.disabled=rail.scrollLeft<=2;next.disabled=rail.scrollLeft>=max-2;
-   const children=[...rail.children].filter(el=>!el.hidden),edge=rail.getBoundingClientRect().left;
+   const hidden=!active||max<=2;
+   if(hidden){if(!controls.hidden)controls.hidden=true;return}
+   // Batch measurements before DOM writes; avoid replacing unchanged text.
+   const left=rail.scrollLeft,children=[...rail.children].filter(el=>!el.hidden),edge=rail.getBoundingClientRect().left;
    const index=children.findIndex(el=>el.getBoundingClientRect().right>edge+2);
-   count.textContent=(Math.max(0,index)+1)+' / '+children.length;
+   const position=(Math.max(0,index)+1)+' / '+children.length;
+   if(controls.hidden)controls.hidden=false;
+   if(previous.disabled!==(left<=2))previous.disabled=left<=2;
+   if(next.disabled!==(left>=max-2))next.disabled=left>=max-2;
+   if(count.textContent!==position)count.textContent=position;
   };
+  const scheduleUpdate=()=>{if(!pendingFrame)pendingFrame=requestAnimationFrame(update)};
   const move=direction=>{
    const children=[...rail.children].filter(el=>!el.hidden),edge=rail.getBoundingClientRect().left;
    const current=children.findIndex(el=>el.getBoundingClientRect().right>edge+2);
@@ -287,7 +298,7 @@ function setupRailControls(){
    if(target){const distance=target.getBoundingClientRect().left-edge;rail.scrollBy({left:Math.abs(distance)<2?direction*rail.clientWidth:distance,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
   };
   previous.addEventListener('click',()=>move(-1));next.addEventListener('click',()=>move(1));
-  rail.addEventListener('scroll',update,{passive:true});rail.addEventListener('railrefresh',update);
+  rail.addEventListener('scroll',scheduleUpdate,{passive:true});rail.addEventListener('railrefresh',scheduleUpdate);
   rail._legworkRailReady=true;railObserver?.observe(rail);update();
  });
 }
@@ -1114,7 +1125,7 @@ function mentorshipRecommendations(m){
  if(!Array.isArray(m.recommendations)||m.status!=='answered')return '';
  const items=m.recommendations.flatMap(ref=>{const product=(ref.kind==='bundle'?state.bundles:state.lessons).find(item=>Number(item.id)===Number(ref.id));return product?[{...ref,product}]:[]});
  if(!items.length)return '';
- return '<section class="mentor-recommended"><h4>'+t('Recommended for your next practice','Recomendaciones para tu próxima práctica')+'</h4><div class="mentor-recommended-list">'+items.map(({kind,product})=>'<a class="mentor-recommended-item" href="#/'+(kind==='bundle'?'bundle':'lesson')+'/'+Number(product.id)+'"><span class="mentor-recommended-art">'+(kind==='bundle'?bundleArtwork(product):product.cover_url?'<img src="'+esc(product.cover_url)+'" alt="" loading="lazy">':'<span aria-hidden="true">'+icon('play',18)+'</span>')+'</span><span><strong>'+esc(product.title)+'</strong><small>'+(kind==='bundle'?t('Bundle','Paquete'):t('Class','Clase'))+' · '+(product.free?t('Free','Gratis'):money(product.price))+'</small></span><span aria-hidden="true">↗</span></a>').join('')+'</div></section>';
+ return '<section class="mentor-recommended"><h4>'+t('Recommended for your next practice','Recomendaciones para tu próxima práctica')+'</h4><div class="mentor-recommended-list">'+items.map(({kind,product})=>'<a class="mentor-recommended-item" href="#/'+(kind==='bundle'?'bundle':'lesson')+'/'+Number(product.id)+'"><span class="mentor-recommended-art">'+(kind==='bundle'?bundleArtwork(product):product.cover_url?'<img src="'+esc(product.cover_url)+'" alt="" loading="lazy" decoding="async">':'<span aria-hidden="true">'+icon('play',18)+'</span>')+'</span><span><strong>'+esc(product.title)+'</strong><small>'+(kind==='bundle'?t('Bundle','Paquete'):t('Class','Clase'))+' · '+(product.free?t('Free','Gratis'):money(product.price))+'</small></span><span aria-hidden="true">↗</span></a>').join('')+'</div></section>';
 }
 function studentMentorshipCard(m){
  const statuses={awaiting_payment:t('Awaiting payment','Pendiente de pago'),paid:t('In review','En revisión'),answered:t('Feedback ready','Comentarios disponibles'),reviewed:t('Feedback ready','Comentarios disponibles'),cancelled:t('Cancelled','Cancelada')};

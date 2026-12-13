@@ -22,3 +22,7 @@ Based on LEGWORK_DESIGN_SYSTEM.md and the approved Mobile UX brief. The standalo
 ## Phone purchase and mentorship refinement
 - Present order summary and actual total before payment confirmation in DOM and visual order. Keep terms, price calculation, payment availability and authorization unchanged.
 - Phone cart has readable titles, metadata and prices; removal sits beside the price with a 44px hit target. Checkout uses a flat single column, mentorship uses compact package cards and numbered process rows, and the student profile removes its outer decorative card. No paid service or new feature dependency.
+
+## Phone media performance refinement
+- When a decorative promotional video has a valid approved image poster, phones render the poster rather than starting a background player. Existing data-saver/reduced-motion behavior remains; user-initiated promotional and authenticated lesson video playback stays intact. Keep video where no poster exists under normal network settings.
+- Carousel scroll and resize updates are coalesced by animation frame; unchanged labels and button states are not rewritten. No measured performance gains claimed until browser/device measurements are available.

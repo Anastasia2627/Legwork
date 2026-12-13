@@ -173,3 +173,35 @@ test('Phone catalog and student library retain readable text and full-size contr
  expect(await height(library.locator('[data-library-filter=all]'))).toBeGreaterThanOrEqual(44);
  await fits(page);
 });
+
+test('Phone marketing media prefers posters while intentional video previews remain available',async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ await page.emulateMedia({reducedMotion:'no-preference'});
+ await setup(page);
+ const poster='/assets/mobile-promo-poster-fixture.png';
+ const background='/assets/mobile-promo-background-fixture.mp4';
+ const example='/assets/mobile-promo-example-fixture.mp4';
+ await page.route('**/api/media',r=>r.fulfill({json:{assets:{
+  mentorship_hero_video:{type:'video',url:background},
+  mentorship_hero_poster:{type:'image',url:poster,alt:'Mentorship poster'},
+  mentorship_example_video:{type:'video',url:example},
+  mentorship_example:{type:'image',url:poster,alt:'Example poster'},
+  home_hero_video:{type:'video',url:background},
+  home_hero_poster:{type:'image',url:poster,alt:'Home poster'},
+  home_course_video:{type:'video',url:background},
+  home_course_poster:{type:'image',url:poster,alt:'Course poster'}
+ }}}));
+ await page.route('**/assets/mobile-promo-*.mp4',r=>r.fulfill({status:404,body:''}));
+ await page.route('**/assets/mobile-promo-poster-fixture.png',r=>r.fulfill({contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jlh8AAAAASUVORK5CYII=','base64')}));
+ const requested=[];
+ page.on('request',r=>{if(r.url().endsWith(background))requested.push(r.url())});
+ await page.goto('/#/mentorship');
+ await expect(page.locator('.ref-mentor-hero img')).toHaveAttribute('src',poster);
+ await expect(page.locator('.ref-mentor-hero video')).toHaveCount(0);
+ await expect(page.locator('.mentor-example video[controls] source')).toHaveAttribute('src',example);
+ await page.goto('/#/');
+ await expect(page.locator('.home-hero-media img')).toHaveAttribute('src',poster);
+ await expect(page.locator('.home-program-media img')).toHaveAttribute('src',poster);
+ await expect(page.locator('.home-program-media video')).toHaveCount(0);
+ expect(requested).toEqual([]);
+});
