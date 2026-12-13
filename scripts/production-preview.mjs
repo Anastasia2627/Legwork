@@ -30,15 +30,17 @@ try{
   try{
    await page.goto(base+'/course#/lesson/24',{waitUntil:'domcontentloaded',timeout:25000});
    if(new URL(page.url()).origin!==base)throw Error();
-   // Legacy lesson URLs now open the protected classroom directly.
-   stage='guest sign-in from legacy demo URL';
-   await page.locator('#authForm input[name=email]').waitFor({state:'visible',timeout:25000});
-   if(!page.url().endsWith('#/study/24'))throw Error('Demo destination was not preserved');
-   if(await page.locator('iframe[src*="youtube"]').count())throw Error();
+   stage='free lesson landing';
+   await page.locator('.lesson-landing h1').waitFor({state:'visible',timeout:25000});
+   if(!page.url().endsWith('#/lesson/24'))throw Error('Landing destination was not preserved');
+   if(await page.locator('iframe[src*="youtube"]').count())throw Error('Private player exposed');
    stage='guest registration entry';
-   await page.locator('#authForm a[href="#/register"]').click();
+   await page.locator('[data-free-enroll="24"]').click();
    await page.locator('#authForm input[name=name]').waitFor({state:'visible',timeout:15000});
-   console.log(label+': PASS (demo, login and registration form; no account created)');
+   if(!page.url().endsWith('#/register'))throw Error('Registration destination not preserved');
+   const destination=await page.evaluate(()=>sessionStorage.getItem('legwork_login_return'));
+   if(destination!=='#/study/24')throw Error('Lesson destination not preserved');
+   console.log(label+': PASS (free lesson landing and registration; no account created)');
    if(!teaser){console.log(label+': SKIP (no separate public MP4/WebM teaser configured; protected lesson playback not tested)');continue}
    stage='opening configured public teaser';
    await page.goto(base+'/#/lesson/'+Number(teaser.id),{waitUntil:'domcontentloaded',timeout:25000});
