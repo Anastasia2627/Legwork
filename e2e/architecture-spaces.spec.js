@@ -90,3 +90,23 @@ test('Guest free landing offers sign-in without losing the requested lesson',asy
  await expect(page).toHaveURL(/#\/login$/);
  expect(await page.evaluate(()=>sessionStorage.getItem('legwork_login_return'))).toBe('#/study/8');
 });
+
+test('Legwork Lab shows current prices, collapsed program groups and no demo placeholders',async({page})=>{
+ await mock(page,null);
+ await page.setViewportSize({width:390,height:844});
+ await page.goto('/#/course');
+ await expect(page.locator('.lab-landing')).toBeVisible();
+ const group=page.locator('.course-program-group').first();
+ await expect(group).toBeVisible();
+ await expect(group).not.toHaveAttribute('open','');
+ await group.locator('summary').first().click();
+ await expect(group).toHaveAttribute('open','');
+ await expect(page.locator('#prices [data-plan=self]')).toBeVisible();
+ await expect(page.locator('#prices [data-plan=guru]')).toBeVisible();
+ await expect(page.locator('.lab-landing')).not.toContainText('Free Demo');
+ await expect(page.locator('.course-promo-disclosure')).not.toHaveAttribute('open','');
+ for(const width of [320,360,390,430,1280]){
+  await page.setViewportSize({width,height:844});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
+ }
+});

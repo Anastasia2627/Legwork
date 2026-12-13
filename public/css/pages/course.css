@@ -177,3 +177,62 @@ figure.course-preview-screen.media-slot figcaption{position:absolute;right:12px;
 .course-pricing-section{background:#F5F5F7}.course-pricing-section .price-card{border-color:#E3E3E6}.course-pricing-section .price-card.featured{border-color:#CF003C}.course-pricing-section .price-card.featured h3{color:#CF003C}
 .course-package-subtitle{color:#666;margin:12px 0 0}.course-pricing-section .price-card .price small{font-size:14px;font-weight:400;letter-spacing:0;color:#666}
 @media(max-width:700px){.course-curriculum{padding:14px}.course-curriculum-body{grid-template-columns:1fr}.course-curriculum-lesson>summary{gap:8px}}
+
+/* Legwork Lab: product information, live prices and real media only. */
+.lab-landing{background:#fff;color:#202124;--lab-gutter:clamp(16px,5vw,64px)}
+.lab-landing .lab-hero{background:#fff;padding:36px var(--lab-gutter);min-height:0}
+.lab-landing .course-hero-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,5vw,64px);align-items:center}
+.lab-landing .course-hero-layout.no-course-media{grid-template-columns:minmax(0,1fr)}
+.lab-landing .course-photo{margin:0;min-width:0;min-height:0;border-radius:12px;overflow:hidden;background:none}
+.lab-landing .course-photo img,.lab-landing .course-photo video{display:block;width:100%;aspect-ratio:16/10;object-fit:contain;opacity:1;filter:none}
+.lab-landing .course-hero-copy{min-width:0}.lab-landing .course-hero-copy h1{margin:0 0 18px}
+.lab-landing .lab-description{font:400 17px/1.55 var(--font-body);max-width:580px;margin:0 0 12px}
+.lab-landing .lab-course-meta{font:500 14px/1.4 var(--font-body);color:#73757c;margin:0 0 20px}
+.lab-landing .course-hero-actions{display:flex;flex-direction:column;align-items:stretch;gap:8px;max-width:440px}
+.lab-landing .btn{min-height:48px;font:600 15px/1.35 var(--font-body);border-radius:8px;white-space:normal}
+.lab-landing .lab-text-link{display:inline-flex;align-items:center;gap:8px;min-height:44px;color:#202124;font:600 15px/1.35 var(--font-body)}
+.lab-landing .course-hero-actions .lab-text-link{justify-content:center}
+.lab-landing .lab-section,.lab-landing .course-pricing-section,.lab-landing .course-approved-reviews{padding:44px var(--lab-gutter);background:white}
+.lab-landing .section-inner,.lab-landing .ref-wrap{max-width:1200px;margin:auto}
+.lab-landing .section h2{font:800 clamp(32px,4.5vw,52px)/1.05 'Barlow Condensed',Arial,sans-serif;letter-spacing:0;text-transform:none;margin:0 0 20px}
+.lab-landing .lab-outcomes{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+.lab-landing .lab-outcomes.has-media{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
+.lab-landing .lab-skill-list{display:grid;gap:16px}.lab-landing .lab-skill{display:flex;gap:12px;align-items:flex-start}
+.lab-landing .lab-skill>svg{flex:none;color:#CF003C;margin-top:2px}.lab-landing h3{font:650 18px/1.35 var(--font-body);margin:0 0 5px}
+.lab-landing .lab-skill p,.lab-landing .lab-teacher p{font:400 15px/1.5 var(--font-body);color:#55565a;margin:0}
+.lab-landing .course-result-promo{margin:0;min-width:0}.lab-landing .course-result-promo :is(img,video){width:100%;display:block;aspect-ratio:16/9;object-fit:contain;border-radius:8px}
+.lab-landing .course-curriculum{border:0;padding:0;border-radius:0}
+.lab-landing .course-program-group{border-bottom:1px solid #e5e5e8}
+.lab-landing .course-program-group>summary{display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 0;list-style:none;cursor:pointer}
+.lab-landing .course-program-group>summary::-webkit-details-marker,.lab-landing .course-promo-disclosure>summary::-webkit-details-marker{display:none}
+.lab-landing .course-program-group>summary strong{flex:1;font:650 18px/1.4 var(--font-body);min-width:0}
+.lab-landing .course-program-group>summary small{color:#73757c;font-size:14px}
+.lab-landing .course-program-group[open]>summary svg{transform:rotate(180deg)}
+.lab-landing .course-program-items{padding:0 0 8px 12px}
+.lab-landing .course-curriculum-lesson:last-child{border-bottom:0}
+.lab-landing .course-free-label{display:block;color:#73757c;font:400 13px/1.4 var(--font-body)}
+.lab-landing .lab-free-lesson{display:flex;align-items:center;gap:12px;min-height:64px;padding:16px 0;text-decoration:none;color:#202124}
+.lab-landing .lab-free-lesson img{width:80px;height:64px;object-fit:cover;border-radius:8px}.lab-landing .lab-free-lesson>span{flex:1;min-width:0}.lab-landing .lab-free-lesson strong,.lab-landing .lab-free-lesson small{display:block}.lab-landing .lab-free-lesson small{color:#73757c;font-size:14px}
+.lab-landing #prices{scroll-margin-top:80px}
+.lab-landing .course-pricing-intro{margin:0 0 20px;font-size:16px}
+.lab-landing .ref-prices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.lab-landing .course-pricing-section .price-card{background:#fff;min-height:0;display:flex;flex-direction:column;padding:22px;border:1px solid #e5e5e8;border-radius:12px;box-shadow:none}
+.lab-landing .course-pricing-section .price-card.featured{border-color:#CF003C}
+.lab-landing .price-card h3{font:700 26px/1.2 var(--font-body)}
+.lab-landing .price-card .price{margin:14px 0;font:700 32px/1.2 var(--font-body)}
+.lab-landing .price-card .btn{margin-top:auto;width:100%}
+.lab-landing .course-includes{margin:0 0 20px}.lab-landing .course-includes li{font:400 15px/1.5 var(--font-body)}
+.lab-landing .course-promo-disclosure{margin:14px 0}.lab-landing .course-promo-disclosure summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:#202124;font-size:14px;text-decoration:underline}
+.lab-landing .course-pricing-note{font:400 14px/1.5 var(--font-body);color:#73757c}
+.lab-landing .lab-teacher-row{display:flex;gap:16px;align-items:center}
+.lab-landing .lab-teacher-row .course-author-portrait{width:110px;height:140px;border-radius:10px;object-fit:cover;flex:none}
+.lab-landing .lab-teacher-row>div{min-width:0}
+.lab-landing .lab-final{padding:28px var(--lab-gutter);background:#202124}.lab-landing .lab-final .btn{display:flex;justify-content:center;max-width:440px;margin:auto}
+@media(max-width:760px){
+ .lab-landing .lab-hero{padding:16px var(--lab-gutter) 26px}
+ .lab-landing .course-hero-layout,.lab-landing .lab-outcomes.has-media,.lab-landing .ref-prices{grid-template-columns:minmax(0,1fr);gap:16px}
+ .lab-landing .lab-section,.lab-landing .course-pricing-section,.lab-landing .course-approved-reviews{padding:28px var(--lab-gutter)}
+ .lab-landing .course-pricing-section .price-card{padding:18px}
+ .lab-landing .course-program-items{padding-left:0}
+ .lab-landing .lab-skill p{font-size:15px}
+}

@@ -596,12 +596,6 @@ function course(){
  const c=state.courses.find(course=>course.slug==='legwork-lab');
  if(!c){layout('<section class="section"><div class="section-inner"><h1>'+t('Legwork Lab is not currently on sale','Legwork Lab no está a la venta')+'</h1><p>'+t('Already enrolled? Your lessons are available in your account.','¿Ya tienes acceso? Tus clases están disponibles en tu cuenta.')+'</p>'+btn(t('MY ACCOUNT','MI CUENTA'),'account')+'</div></section>');return;}
  const price=money(c.price),guruPrice=money(c.guru_price);
- const audience=[
-  ['Beginner','Start with fundamentals, even without a dance background.'],
-  ['At a plateau','Work out what is stopping an element from feeling right.'],
-  ['Dance experience','Connect technique with smoother transitions.'],
-  ['Professional','Refine lines, control and movement detail.']
- ];
  const outcomes=[
   [t('Cleaner leg waves','Ondas de piernas más limpias'),t('Refine the coordination of knees, ankles and feet.','Perfecciona la coordinación de rodillas, tobillos y pies.')],
   [t('Splits in choreography','Aperturas en coreografía'),t('Explore split shapes without needing a full split.','Explora figuras de apertura sin necesitar un split completo.')],
@@ -609,17 +603,21 @@ function course(){
   [t('Handstand and shoulder mount technique','Técnica de vertical y shouldermount'),t('Build precision and strength progressively.','Desarrolla precisión y fuerza de manera progresiva.')],
   [t('Core control and your own flow','Control del core y tu propio flow'),t('Develop strength and turn elements into fluid combinations.','Desarrolla fuerza y conecta los elementos en combinaciones fluidas.')]
  ];
- const steps=[
-  ['01','Prepare','Warm up and learn the fundamentals.'],
-  ['02','Learn','Watch bite-sized demonstrations.'],
-  ['03','Practise','Work through each element and your homework.'],
-  ['04','Progress','Track completed lessons and work toward a certificate with Guru.']
- ];
  const courseLessons=state.lessons.filter(l=>Number(l.course_id)===Number(c.id)).sort((a,b)=>Number(a.sort_order)-Number(b.sort_order)||Number(a.id)-Number(b.id));
  const groupOf=l=>l.curriculum_group==='prestart'||(l.curriculum_group==='unassigned'&&/^prestart\b/i.test(l.title||''))?'prestart':'tutorial';
  const groups=[['prestart',state.lang==='uk'?'Підготовка':t('Prestart','Preparación')],['tutorial',state.lang==='uk'?'Основна програма':t('Main program','Programa principal')]];
  const lessonCount=n=>state.lang==='uk'?n+' '+({one:'урок',few:'уроки',many:'уроків',other:'уроку'}[new Intl.PluralRules('uk').select(n)]):n+' '+(n===1?t('lesson','clase'):t('lessons','clases'));
  const freeLesson=featuredFreeLesson(courseLessons);
+ const loc=(en,es,uk)=>esc(state.lang==='uk'?uk:state.lang==='es'?es:en);
+ const titleOf=l=>esc(String(l.title||'').replace(/\s*\(Free Demo\)\s*$/i,''));
+ const publishedDuration=totalListedMinutes(courseLessons);
+ const countInfo=[courseLessons.length?lessonCount(courseLessons.length):'',publishedDuration?durationLabel(publishedDuration):'',loc('Self-paced','A tu ritmo','У власному темпі')].filter(Boolean).join(' · ');
+ const heroMedia=publicPromo('course_hero_video','course_hero','course-photo','');
+ const outcomeMedia=publicPromo('course_result_video','course_preview','course-result-promo','');
+ const teacherPhoto=mediaInline('mentorship_portrait','course-author-portrait');
+ const courseDescription=esc(c.description||'');
+ const chooseLabel=loc('Choose your package','Elige tu paquete','Обрати тариф');
+ const freeLabel=loc('Free lesson','Clase gratis','Безкоштовний урок');
  const compareRows=[
  [t('Full course library','Biblioteca completa del curso'),true,true],
  [t('Self-paced practice','Práctica a tu ritmo'),true,true],
@@ -629,37 +627,32 @@ function course(){
  ];
  const comparePlans='<details class="course-plan-comparison"><summary>'+t('Compare prices and features','Compara precios y prestaciones')+'</summary><table><thead><tr><th scope="col">'+t('Included','Incluido')+'</th><th scope="col">'+t('Independent','Independiente')+'<br><strong>'+price+'</strong></th><th scope="col">Guru<br><strong>'+guruPrice+'</strong></th></tr></thead><tbody>'+compareRows.map(([label,a,b])=>'<tr><th scope="row">'+label+'</th>'+[a,b].map(v=>'<td><span aria-hidden="true">'+(v?icon('check',18):'—')+'</span><span class="sr-only">'+(v?t('Included','Incluido'):t('Not included','No incluido'))+'</span></td>').join('')+'</tr>').join('')+'</tbody></table></details>';
  const courseReviewKeys=approvedMediaKeys('course_review',10);
- const courseReviews=courseReviewKeys.length?'<section class="section course-approved-reviews"><div class="section-inner"><p class="eyebrow">REAL STUDENT EXPERIENCES</p><h2>In their own words.</h2><div class="course-review-track">'+courseReviewKeys.map(key=>'<figure class="course-review-frame">'+approvedMedia('course_review',key,'course-review-image')+'</figure>').join('')+'</div></div></section>':'';
+ const courseReviews=courseReviewKeys.length?'<section class="section course-approved-reviews"><div class="section-inner"><h2>'+loc('Student reviews','Opiniones de alumnas','Відгуки учениць')+'</h2><div class="course-review-track">'+courseReviewKeys.map(key=>'<figure class="course-review-frame">'+approvedMedia('course_review',key,'course-review-image')+'</figure>').join('')+'</div></div></section>':'';
 
  const accordion=groups.map(([key,label])=>{
   const items=courseLessons.filter(l=>groupOf(l)===key);if(!items.length)return '';
-  return '<section class="course-curriculum-group" data-accordion-group="'+key+'"><header><h3>'+esc(label)+'</h3><span>'+lessonCount(items.length)+'</span></header>'+items.map(l=>{
+  return '<details class="course-curriculum-group course-program-group" data-accordion-group="'+key+'"><summary><strong>'+esc(label)+'</strong><small>'+lessonCount(items.length)+'</small>'+icon('chevron-down',20)+'</summary><div class="course-program-items">'+items.map(l=>{
    const clip=publicClip(l),art=lessonArtwork(l);
    const visual=clip?'<video controls playsinline preload="none" src="'+esc(clip)+'" '+(art?'poster="'+esc(art)+'"':'')+'></video>':art?'<img data-lesson-artwork src="'+esc(art)+'" loading="lazy" decoding="async" alt="">':'';
-   return '<details class="course-curriculum-lesson"><summary><span>'+String(courseLessons.indexOf(l)+1).padStart(2,'0')+'</span><strong>'+esc(l.title)+'</strong><small>'+durationLabel(l.duration)+'</small><span class="course-curriculum-expand" aria-hidden="true"></span></summary><div class="course-curriculum-body'+(visual?'':' no-preview')+'">'+(visual?'<div class="course-curriculum-preview">'+visual+'</div>':'')+'<div>'+(l.description?'<p>'+esc(l.description)+'</p>':'')+(l.equipment?'<p class="meta">'+esc(l.equipment)+'</p>':'')+(l.free?'<a class="btn btn-outline btn-small" href="#/lesson/'+Number(l.id)+'">'+t('Try a free lesson','Prueba una clase gratis')+'</a>':'')+'</div></div></details>'
-  }).join('')+'</section>';
+   return '<details class="course-curriculum-lesson"><summary><span>'+String(courseLessons.indexOf(l)+1).padStart(2,'0')+'</span><strong>'+titleOf(l)+(l.free?' <small class="course-free-label">'+freeLabel+'</small>':'')+'</strong><small>'+durationLabel(l.duration)+'</small><span class="course-curriculum-expand" aria-hidden="true"></span></summary><div class="course-curriculum-body'+(visual?'':' no-preview')+'">'+(visual?'<div class="course-curriculum-preview">'+visual+'</div>':'')+'<div>'+(l.description?'<p>'+esc(l.description)+'</p>':'')+(l.equipment?'<p class="meta">'+esc(l.equipment)+'</p>':'')+(l.free&&l.playback_ready!==false?'<a class="btn btn-outline btn-small" href="#/lesson/'+Number(l.id)+'">'+loc('Open lesson','Abrir clase','Відкрити урок')+'</a>':'')+'</div></div></details>'
+  }).join('')+'</div></details>';
  }).join('');
  const faqItems=[
   ['Do I need to be flexible?','No. Start at a comfortable range of motion. The course focuses on technique and control.'],
   ['Do I need a pole?','Some lessons use a pole or stable support. Equipment is listed with each class.'],
-  ['How do I access the lessons?','After purchase confirmation, the lessons appear in My Courses in your account.'],
+  ['How do I access the lessons?','After purchase confirmation, the lessons appear in My Library in your account.'],
   ['Can I send homework?','The Guru format includes homework submission and teacher feedback.'],
   ['What is the refund policy?','Review the refund terms before payment or contact the school about your order.']
  ];
- layout(
-
-   '<section class="ref-course-hero legwork-signature-hero"><div class="ref-wrap"><div class="course-hero-layout"><div class="course-hero-copy"><h1>'+legworkLockup(c.title,true)+'</h1><p data-no-i18n>'+editorial('course','headline')+'</p><p data-no-i18n>'+editorial('course','intro')+'</p><div class="course-hero-actions"><a href="#/course#prices" class="btn btn-red">'+(state.lang==='uk'?'Обрати пакет':t('Choose your package','Elige tu paquete'))+'</a>'+(freeLesson?'<a class="btn btn-outline" href="#/lesson/'+freeLesson.id+'">'+(state.lang==='uk'?'Спробувати безкоштовний урок':t('Try a free lesson','Prueba una clase gratis'))+'</a>':'')+'</div></div>'+publicPromo('course_hero_video','course_hero','course-photo',mediaFigure('stage','course-photo'))+'</div></div></section>'+
-  section('Who is this for?','<div class="course-fit-list">'+audience.map(([title,desc],i)=>'<div class="course-fit-item"><span>'+String(i+1).padStart(2,'0')+'</span><div><h3>'+title+'</h3><p>'+desc+'</p></div></div>').join('')+'</div>','')+
-  section('What will change?','<div class="course-results-layout'+(state.media?.course_result_video?.url?' has-promo':'')+'"><div class="course-results">'+outcomes.map(([title,desc])=>'<div class="course-result"><span aria-hidden="true">'+icon('check',18)+'</span><div><h3>'+title+'</h3><p>'+desc+'</p></div></div>').join('')+'</div>'+publicPromo('course_result_video','course_preview','course-result-promo')+'</div>','MORE THAN JUST MORE MOVES','muted-section')+
-  '<section class="course-author"><div class="ref-wrap">'+(state.media?.mentorship_portrait?.url?mediaInline('mentorship_portrait','course-author-portrait'):'')+'<div class="course-author-copy"><span class="eyebrow">YOUR COACH</span><strong>Svitlana Yurchak</strong><p>Exotic pole artist and creator of the Flexi Legs technique.</p></div><a class="course-text-link" href="#/about">More about Svitlana →</a></div></section>'+
-  section('How it works','<div class="course-steps">'+steps.map(([n,title,desc])=>'<div><span>'+n+'</span><h3>'+title+'</h3><p>'+desc+'</p></div>').join('')+'</div>','A CLEAR PATH, AT YOUR PACE')+
-   section('Course program','<div id="courseProgramAccordion" class="course-curriculum">'+(accordion||'<p class="course-empty">'+t('No lessons yet.','No hay clases.')+'</p>')+'</div>','','muted-section')+
-   (freeLesson?'<section class="course-free-section"><div class="ref-wrap"><a class="course-preview-screen course-free-link" href="#/lesson/'+freeLesson.id+'" aria-label="'+esc(t('Try a free lesson','Prueba una clase gratis'))+'">'+(lessonArtwork(freeLesson)?'<img data-lesson-artwork src="'+esc(lessonArtwork(freeLesson))+'" loading="lazy" decoding="async" alt="">':'')+'<span aria-hidden="true">'+icon('play',18)+'</span></a><div><h2>'+esc(freeLesson.title)+'</h2><p>'+t('Explore the teaching style before you choose a package.','Conoce el estilo de enseñanza antes de elegir un paquete.')+'</p></div></div></section>':'')+
-  '<section class="section course-pricing-section" id="prices"><div class="section-inner"><p class="eyebrow">YOUR TRAINING, YOUR WAY</p><h2>Choose your package</h2><p class="course-pricing-intro">'+t('Both formats include the same course library. Choose Guru if you want personal teacher feedback and the certificate pathway.','Ambos formatos incluyen la misma biblioteca del curso. Elige Guru si quieres comentarios personales de la profesora y optar al certificado.')+'</p><label class="promo-entry">'+t('Promo code (optional)','Código promocional (opcional)')+'<input class="field" id="coursePromoCode" maxlength="40" autocomplete="off"></label><div class="ref-prices"><div class="price-card"><h3>Independent</h3><p class="course-package-subtitle">'+t("I'll figure it out myself",'Aprenderé a mi ritmo')+'</p><p class="price">'+price+' <small>USD</small></p><ul class="course-includes"><li>Full course library</li><li>Learn at your own pace</li><li>Track your progress</li></ul><button class="btn btn-outline" data-order="course" data-plan="self" data-id="'+Number(c.id)+'">'+t('Choose Independent','Elegir Independiente')+'</button></div><div class="price-card featured"><h3>Guru</h3><p class="course-package-subtitle">'+t('Personal guidance','Orientación personal')+'</p><p class="price">'+guruPrice+' <small>USD</small></p><ul class="course-includes"><li>Everything in Independent</li><li>Submit homework</li><li>Get teacher feedback</li><li>Certificate pathway after completion</li></ul><button class="btn btn-red" data-order="course" data-plan="guru" data-id="'+Number(c.id)+'">'+t('Choose Guru','Elegir Guru')+'</button></div></div><p class="course-pricing-note">'+(c.guru_feedback_days>0?t('Guru submission period: ','Plazo de entregas Guru: ')+c.guru_feedback_days+' '+t('days from access confirmation. ','días desde la confirmación del acceso. '):'')+t('Final access and payment conditions are shown before checkout.','Las condiciones finales se muestran antes del pago.')+'</p>'+comparePlans+'</div></section>'+
-  (state.courses.some(other=>other.id!==c.id)?section(t('Explore more courses','Explora más cursos'),btn(t('All courses','Todos los cursos'),'courses','btn-outline')):'')+
-   courseReviews+
-  section('Frequently asked questions',editableFaq('course',faqItems),'','course-faq')
- );
+ layout('<div class="lab-landing"><section class="ref-course-hero legwork-signature-hero lab-hero"><div class="ref-wrap"><div class="course-hero-layout'+(heroMedia?'':' no-course-media')+'">'+heroMedia+'<div class="course-hero-copy"><h1>'+legworkLockup(c.title,true)+'</h1>'+(courseDescription?'<p class="lab-description">'+courseDescription+'</p>':'')+'<p class="lab-course-meta">'+countInfo+'</p><div class="course-hero-actions"><a href="#/course#prices" class="btn btn-red">'+chooseLabel+'</a>'+(freeLesson?'<a class="lab-text-link" href="#/lesson/'+Number(freeLesson.id)+'">'+freeLabel+icon('arrow-up-right',18)+'</a>':'')+'</div></div></div></div></section>'+
+ section(loc('What you will learn','Qué aprenderás','Чого ти навчишся'),'<div class="lab-outcomes'+(outcomeMedia?' has-media':'')+'"><div class="lab-skill-list">'+outcomes.map(([title,desc])=>'<div class="lab-skill">'+icon('check',20)+'<div><h3>'+title+'</h3><p>'+desc+'</p></div></div>').join('')+'</div>'+outcomeMedia+'</div>','','lab-section')+
+ (accordion?section(loc('Course program','Programa del curso','Програма курсу'),'<div id="courseProgramAccordion" class="course-curriculum">'+accordion+'</div>'+(freeLesson?'<a class="lab-free-lesson" href="#/lesson/'+Number(freeLesson.id)+'">'+(lessonArtwork(freeLesson)?'<img data-lesson-artwork src="'+esc(lessonArtwork(freeLesson))+'" alt="" loading="lazy" decoding="async">':'')+'<span><strong>'+titleOf(freeLesson)+'</strong><small>'+freeLabel+'</small></span>'+icon('arrow-up-right',20)+'</a>':''),'','lab-section'):'')+
+  '<section class="section course-pricing-section" id="prices"><div class="section-inner"><h2>'+t('Choose your package','Elige tu paquete')+'</h2><p class="course-pricing-intro">'+t('Both formats include the same course library. Choose Guru if you want personal teacher feedback and the certificate pathway.','Ambos formatos incluyen la misma biblioteca del curso. Elige Guru si quieres comentarios personales de la profesora y optar al certificado.')+'</p><div class="ref-prices"><div class="price-card"><h3>Independent</h3><p class="course-package-subtitle">'+t('Independent study','Estudio independiente')+'</p><p class="price">'+price+' <small>USD</small></p><ul class="course-includes"><li>Full course library</li><li>Learn at your own pace</li><li>Track your progress</li></ul><button class="btn btn-outline" data-order="course" data-plan="self" data-id="'+Number(c.id)+'">'+t('Choose Independent','Elegir Independiente')+'</button></div><div class="price-card featured"><h3>Guru</h3><p class="course-package-subtitle">'+t('Personal guidance','Orientación personal')+'</p><p class="price">'+guruPrice+' <small>USD</small></p><ul class="course-includes"><li>Everything in Independent</li><li>Submit homework</li><li>Get teacher feedback</li><li>Certificate after approved assignments</li></ul><button class="btn btn-red" data-order="course" data-plan="guru" data-id="'+Number(c.id)+'">'+t('Choose Guru','Elegir Guru')+'</button></div></div><details class="course-promo-disclosure"><summary>'+t('Promo code','Código promocional')+'</summary><label class="promo-entry">'+t('Promo code','Código promocional')+'<input class="field" id="coursePromoCode" maxlength="40" autocomplete="off"></label></details><p class="course-pricing-note">'+(c.guru_feedback_days>0?t('Guru submission period: ','Plazo de entregas Guru: ')+c.guru_feedback_days+' '+t('days from access confirmation. ','días desde la confirmación del acceso. '):'')+t('Access is granted after payment confirmation.','El acceso se concede tras confirmar el pago.')+'</p>'+comparePlans+'</div></section>'+
+ '<section class="section lab-section lab-teacher"><div class="section-inner"><h2>'+loc('Your teacher','Tu profesora','Твоя викладачка')+'</h2><div class="lab-teacher-row">'+teacherPhoto+'<div><h3>Svitlana Yurchak</h3><p>'+loc('Creator of the Flexi Legs technique.','Creadora de la técnica Flexi Legs.','Авторка техніки Flexi Legs.')+'</p><a class="lab-text-link" href="#/about">'+loc('More about Svitlana','Más sobre Svitlana','Більше про Світлану')+icon('arrow-up-right',18)+'</a></div></div></div></section>'+
+ courseReviews+
+ section(loc('Frequently asked questions','Preguntas frecuentes','Поширені запитання'),editableFaq('course',faqItems),'','course-faq lab-section')+
+ (state.courses.some(other=>other.id!==c.id)?section(t('Explore more courses','Explora más cursos'),btn(t('All courses','Todos los cursos'),'courses','btn-outline'),'','lab-section'):'')+
+ '<section class="lab-final"><a class="btn btn-red" href="#/course#prices">'+chooseLabel+'</a></section></div>');
 }
 // The dashboard confirms presentation only. The learning endpoint still authorizes every lesson.
 function catalogOwned(l){
