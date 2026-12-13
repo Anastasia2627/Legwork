@@ -39,3 +39,6 @@ Based on LEGWORK_DESIGN_SYSTEM.md and the approved Mobile UX brief. The standalo
 
 ## Editorial library revision
 - Phone search collapses to a header icon; text tabs replace filled pills. Progress is calculated only from purchased/enrolled lessons and omitted when none are purchased. Mobile list removes card borders, retains accessible statuses, adds a completion mark, keeps bookmark target 44px, and retains group headings to distinguish paid and free content. Desktop keeps inline search and visible textual status.
+
+## Editorial classroom revision
+- Primary completion and lesson navigation precede the resource tabs on all widths; mobile uses quiet circular arrow controls and a readable completion button. White canvas, video first, compact course progress, text-underlined resource tabs and flat content. No change to playback, permissions, homework or progress persistence.

@@ -198,7 +198,7 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
  headerMarkup('study-header',{leading:headerIcon('#/account?tab=lessons','chevron-left',label('My library','Mi biblioteca')),brand:schoolBrand,context:showSyllabus?'<strong>'+htmlEscape(course.title)+'</strong>':'',actions:showSyllabus?'<button class="shared-header-action study-toggle" id="toggleSyllabus" type="button" aria-label="'+htmlEscape(label('Curriculum','Programa'))+'" title="'+htmlEscape(label('Curriculum','Programa'))+'" aria-controls="studySidebar" aria-expanded="false">'+icon('panel-left',22)+'</button>':''})+
  (showSyllabus?'<aside class="study-sidebar" id="studySidebar"><div class="study-sidebar-head"><div class="study-sidebar-title"><h3>'+label('Curriculum','Programa')+'</h3><button type="button" class="study-syllabus-close" data-study-syllabus-close aria-label="'+htmlEscape(label('Close curriculum','Cerrar programa'))+'" title="'+htmlEscape(label('Close curriculum','Cerrar programa'))+'">'+icon('x',20)+'</button></div><p class="meta" data-study-progress-label>'+done+' / '+accessible.length+' '+label('lessons completed','clases completadas')+'</p><div class="progress-bar" role="progressbar" aria-label="'+label('Course progress','Progreso del curso')+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+percent+'"><i style="width:'+percent+'%"></i></div></div><nav class="study-outline" aria-label="'+label('Course curriculum','Programa del curso')+'">'+nav+'</nav></aside>':'')+
  '<article class="study-content">'+
- '<p class="eyebrow">'+(showSyllabus?label('Lesson','Clase')+' '+(index+1)+' / '+lessons.length+' · ':'')+'</p>'+
+ '<p class="eyebrow">'+(showSyllabus?label('Lesson','Clase')+' '+(index+1)+' / '+lessons.length:'')+'</p>'+
  (showSyllabus?'<div class="study-mobile-progress"><span data-study-progress-label>'+done+' / '+accessible.length+' '+label('lessons completed','clases completadas')+'</span><div class="progress-bar" role="progressbar" aria-label="'+label('Course progress','Progreso del curso')+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+percent+'"><i style="width:'+percent+'%"></i></div></div>':'')+
  '<div class="study-lesson-heading">'+(freeLesson?'<span class="study-demo-label">'+(lang==='uk'?'Безкоштовний урок':label('Free lesson','Clase gratis'))+'</span>':'')+'<h1 class="study-title">'+htmlEscape(displayTitle)+'</h1><div class="study-meta">'+metadata+(!freeLesson?'<span class="study-current-state'+(l.completed?' is-complete':'')+'"'+(l.completed?'':' hidden')+'>'+label('Completed','Completada')+'</span>':'')+'</div></div>'+
  '<div class="study-practice-actions"><div class="study-practice-tools"><button type="button" class="btn btn-outline btn-small" id="studyRepeat" aria-pressed="'+Boolean(practice?.has('review',Number(l.id)))+'">'+icon(practice?.has('review',Number(l.id))?'check':'refresh-cw',16)+(practice?.has('review',Number(l.id))?label('Marked for repeat','Marcada para repasar'):label('Repeat later','Repasar después'))+'</button></div></div>'+
@@ -282,7 +282,10 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
  const tools=el('details',{className:'study-secondary-tools','data-no-action-icon':''},[el('summary',{text:lang==='uk'?'Інструменти уроку':label('Lesson tools','Herramientas de clase')})]);
  if(actions)tools.append(actions);
  tools.append(toolkit);if(playbackInfo)tools.append(playbackInfo);
- if(!freeLesson||prev||next)screen.append(controls);else controls?.remove();
+ // Keep the primary learning action close to the current video and title.
+ const heading=screen.querySelector('.study-lesson-heading'),mobileProgress=screen.querySelector('.study-mobile-progress');
+ if(heading&&mobileProgress)heading.after(mobileProgress);
+ if(!freeLesson||prev||next)tabs.before(controls);else controls?.remove();
  screen.append(tools);
  let releasePractice=()=>{},practiceMounted=false;
  tools.addEventListener('toggle',()=>{if(tools.open&&!practiceMounted&&currentView()){practiceMounted=true;releasePractice=mountPracticeTools(toolkit,{label,practice,lessonId:Number(l.id)})}});

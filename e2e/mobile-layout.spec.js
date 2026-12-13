@@ -222,3 +222,29 @@ test('Premium phone catalog uses a single horizontal product row and readable co
   await fits(page);
  }
 });
+
+test('Editorial classroom keeps primary actions before lesson resources on phone',async({page})=>{
+ await setup(page);
+ const user={id:11,role:'student',name:'Student'};
+ const lesson={id:2,title:'Floor routine with a long technique title',kind:'Tutorial',level:'Beginner',duration:15,completed:false,homework_url:'',video_available:true,content:{}};
+ await page.addInitScript(()=>localStorage.setItem('legwork_lang','en'));
+ await page.route('**/api/me',r=>r.fulfill({json:{user}}));
+ await page.route('**/api/account/activity',r=>r.fulfill({json:{ok:true}}));
+ await page.route('**/api/learning/2',r=>r.fulfill({json:{lesson,course:{id:1,title:'Legwork Lab',tier:'guru'},syllabus:[{id:1,title:'Previous',duration:12,kind:'Tutorial',accessible:true,completed:true},{id:2,title:lesson.title,duration:15,kind:'Tutorial',accessible:true,completed:false},{id:3,title:'Next',duration:8,kind:'Tutorial',accessible:true,completed:false}]}}));
+ await page.setViewportSize({width:390,height:844});
+ await page.goto('/#/study/2');
+ await expect(page.locator('.study-title')).toHaveText(lesson.title);
+ for(const width of [320,360,390,430]){
+  await page.setViewportSize({width,height:844});
+  const geometry=await page.locator('.study-content').evaluate(el=>{
+   const box=s=>el.querySelector(s).getBoundingClientRect();
+   return {video:box('.study-primary-video').bottom,title:box('.study-title').top,complete:box('#studyComplete').height,actions:box('.study-controls').bottom,tabs:box('.study-tabs').top};
+  });
+  expect(geometry.video).toBeLessThanOrEqual(geometry.title);
+  expect(geometry.complete).toBeGreaterThanOrEqual(44);
+  expect(geometry.actions).toBeLessThanOrEqual(geometry.tabs);
+  await fits(page);
+ }
+ await page.getByRole('tab',{name:'My notes'}).click();
+ await expect(page.locator('#study-tab-notes')).toBeVisible();
+});
