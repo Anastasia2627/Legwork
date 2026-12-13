@@ -35,7 +35,7 @@ const ratingText=value=>({comfortable:t('Comfortable','Me resulta fácil'),repea
 const savedState=(button,active)=>{button.classList.toggle('is-saved',active);button.setAttribute('aria-pressed',String(active));const label=active?t('Remove from saved','Quitar de guardadas'):t('Save class','Guardar clase');button.setAttribute('aria-label',label);button.title=label;button.innerHTML=button.classList.contains('student-save-icon')?saveGlyph(active):saveGlyph(active)+'<span>'+(active?t('Saved','Guardada'):t('Save','Guardar'))+'</span>'};
 const practiceRows=(kind,items,study=false)=>practice().list(kind).map(id=>items.find(l=>Number(l.id)===id)).filter(Boolean).slice(0,kind==='saved'||kind==='review'?200:6).map(l=>lessonCard(l,study)).join('');
 const practiceShelf=(title,rows)=>rows?'<section class="practice-shelf"><div class="shop-shelf-title"><h3>'+title+'</h3></div><div class="shop-lesson-rail">'+rows+'</div></section>':'';
-const clearAccountState=()=>{practiceStore=null;practiceOwner=null;if(state.user){for(const id of ['courseForm','lessonForm'])try{sessionStorage.removeItem('legwork_creation_draft_v1_'+state.user.id+'_'+id)}catch{}}state.user=null;state.dashboard=null;state.admin=null;delete state.studentDirectoryPreferences;delete state.commercePreferences;delete state.marketingPreferences;delete state.mentorWorkspace;state.tab='overview';state.libraryFilter='all';state.librarySearch='';};
+const clearAccountState=()=>{practiceStore=null;practiceOwner=null;if(state.user){for(const id of ['courseForm','lessonForm'])try{sessionStorage.removeItem('legwork_creation_draft_v1_'+state.user.id+'_'+id)}catch{}}state.user=null;state.dashboard=null;state.admin=null;delete state.studentDirectoryPreferences;delete state.commercePreferences;delete state.marketingPreferences;delete state.mentorWorkspace;state.tab='overview';state.libraryCategory='all';state.libraryFilter='all';state.librarySearch='';};
 const api=async(url,method='GET',data,{signal}={})=>{
  const previousUser=state.user;
  let r,d;
@@ -1112,44 +1112,73 @@ function studentFeedbackCard(review){
  const approved=review.approved===1||review.approved===true;
  return '<article class="student-feedback-card"><div><span class="eyebrow">'+(approved?t('HOMEWORK APPROVED','TAREA APROBADA'):t('TEACHER FEEDBACK','COMENTARIOS DEL DOCENTE'))+'</span><h4>'+esc(review.title)+'</h4><p>'+esc(review.feedback||'')+'</p><small>'+esc(String(review.reviewed_at||'').slice(0,10))+'</small></div><a class="btn btn-outline btn-small" href="#/study/'+Number(review.lesson_id)+'?tab=homework">'+t('Open lesson','Abrir clase')+' ↗</a></article>';
 }
-function studentLibraryVideo(l,model){
- const id=Number(l.id),done=[1,true].includes(model.progress.get(id)?.completed),purchased=model.purchased.some(x=>Number(x.id)===id),label=done?t('Completed','Completada'):l.free&&!purchased&&!model.enrollments.has(Number(l.course_id))?t('Free preview','Vista previa gratuita'):t('Not started','Sin empezar');
- const cover=lessonArtwork(l)?'<img data-lesson-artwork src="'+esc(lessonArtwork(l))+'" alt="" loading="lazy" decoding="async">':'';
- return '<article class="lesson-card student-library-card'+(done?' is-complete':'')+'"><div class="student-library-cover"><a href="#/study/'+id+'" aria-label="'+esc(t('Open lesson','Abrir clase')+' '+l.title)+'">'+cover+'<span class="student-cover-brand" aria-hidden="true">LEGWORK.</span></a></div><div class="student-library-copy"><h3><a data-no-i18n href="#/study/'+id+'">'+esc(l.title)+'</a>'+(done?'<span class="student-completed-mark" role="img" aria-label="'+esc(label)+'">'+icon('check-circle',16)+'</span>':'')+'</h3><p class="meta">'+[l.level?translateText(l.level,state.lang):'',durationLabel(l.duration)].filter(Boolean).map(esc).join(' · ')+'</p><div class="student-library-card-footer"><span class="lesson-library-status '+(done?'is-complete':'')+'">'+label+'</span>'+savedButton(id,true)+'</div>'+(practice().has('review',id)?'<small class="practice-repeat-label">'+t('Repeat','Repasar')+'</small>':'')+(ratingText(practice().rating(id))?'<small class="practice-rating-label">'+esc(ratingText(practice().rating(id)))+'</small>':'')+'</div></article>';
+function libraryProductGroups(model,orders,bundles){
+ const programs=[...model.enrollments].map(([id,course])=>({id,title:course.title,lessons:model.groups.get(id)||[]}));
+ const programIds=new Set(programs.flatMap(g=>g.lessons.map(l=>Number(l.id))));
+ const approvedBundles=new Set((orders||[]).filter(o=>o.kind==='bundle'&&o.status==='approved').map(o=>Number(o.item_id)));
+ const purchasedIds=new Set(model.purchased.map(l=>Number(l.id)));
+ const accessible=new Map(model.ordered.map(l=>[Number(l.id),l]));
+ const bundleGroups=(bundles||[]).filter(b=>approvedBundles.has(Number(b.id))).map(b=>({id:Number(b.id),title:b.title,lessons:[...new Set((b.lesson_ids||[]).map(Number))].filter(id=>purchasedIds.has(id)&&accessible.has(id)).map(id=>accessible.get(id))})).filter(b=>b.lessons.length);
+ const bundleIds=new Set(bundleGroups.flatMap(g=>g.lessons.map(l=>Number(l.id))));
+ const singles=model.purchased.filter(l=>!programIds.has(Number(l.id))&&!bundleIds.has(Number(l.id)));
+ return {programs,bundles:bundleGroups,singles,free:model.previews};
 }
-function studentLibraryMarkup(model,progress,courseNames){
- const filter=state.libraryFilter||'all',query=String(state.librarySearch||'').trim(),search=catalogSearch(query);
+function studentLibraryVideo(l,model){
+ const loc=(en,es,uk)=>esc(state.lang==='uk'?uk:state.lang==='es'?es:en);
+ const id=Number(l.id),done=[1,true].includes(model.progress.get(id)?.completed),purchased=model.purchased.some(x=>Number(x.id)===id),started=practice().has('studied',id);
+ const label=done?loc('Completed','Completada','Завершено'):started?loc('In progress','En progreso','У процесі'):l.free&&!purchased?loc('Free class','Clase gratis','Безкоштовний урок'):loc('Not started','Sin empezar','Не розпочато');
+ const art=lessonArtwork(l),title=String(l.title||'').replace(/\s*\(Free Demo\)\s*$/i,'');
+ return '<article class="library-lesson-row"><a class="library-row-link" href="#/study/'+id+'" aria-label="'+loc('Open lesson','Abrir clase','Відкрити урок')+' '+esc(title)+'"><span class="library-row-cover student-library-cover">'+icon('play',20)+(art?'<img data-lesson-artwork src="'+esc(art)+'" alt="" loading="lazy" decoding="async">':'')+'</span><span class="library-row-copy"><strong>'+esc(title)+'</strong><small>'+[l.level?translateText(l.level,state.lang):'',durationLabel(l.duration)].filter(Boolean).map(esc).join(' · ')+'</small><small class="library-lesson-state'+(done?' is-done':'')+'">'+(done?icon('check-circle',15):'')+label+'</small></span><span class="library-row-arrow">'+icon('chevron-right',18)+'</span></a>'+savedButton(id,true)+'</article>';
+}
+function studentLibraryMarkup(model,progress,courseNames,orders=[]){
+ const loc=(en,es,uk)=>esc(state.lang==='uk'?uk:state.lang==='es'?es:en);
+ const category=state.libraryCategory||'all',filter=state.libraryFilter||'all',query=String(state.librarySearch||'').trim(),search=catalogSearch(query);
+ const tabs=[['all',loc('All','Todo','Усі')],['programs',loc('Programs','Programas','Програми')],['classes',loc('Classes','Clases','Уроки')],['bundles',loc('Bundles','Paquetes','Комплекти')]];
+ const filters=[['all',loc('All statuses','Todos los estados','Усі статуси')],['unfinished',loc('To complete','Por completar','Не завершені')],['done',loc('Completed','Completadas','Завершені')],['purchased',loc('Purchased','Compradas','Придбані')],['free',loc('Free classes','Clases gratis','Безкоштовні')],['saved',loc('Saved','Guardadas','Збережені')],['repeat',loc('Repeat','Repasar','Повторити')],['challenging',loc('Needs practice','Necesita práctica','Потребують практики')]];
  const isDone=l=>[1,true].includes(model.progress.get(Number(l.id))?.completed),purchased=new Set(model.purchased.map(l=>Number(l.id)));
- const filters=[['all',t('All statuses','Todos los estados')],['unfinished',t('To complete','Por completar')],['done',t('Completed','Completadas')],['purchased',t('Purchased','Compradas')],['free',t('Free previews','Clases gratis')],['saved',t('Saved','Guardadas')],['repeat',t('Repeat','Repasar')],['challenging',t('Needs practice','Necesita práctica')]];
- const matches=l=>{
-  const fields=[l.title,l.category,l.level,l.kind,l.equipment,l.focus,l.tags,courseNames.get(Number(l.course_id))].filter(Boolean);
-  return search([...fields,...fields.map(value=>translateText(value,state.lang))].join(' '),l.tags);
+ const matchesStatus=l=>filter==='all'||filter==='unfinished'&&!isDone(l)||filter==='done'&&isDone(l)||filter==='purchased'&&purchased.has(Number(l.id))||filter==='free'&&Boolean(l.free)&&!purchased.has(Number(l.id))||filter==='saved'&&practice().has('saved',Number(l.id))||filter==='repeat'&&practice().has('review',Number(l.id))||filter==='challenging'&&['repeat','difficult'].includes(practice().rating(Number(l.id)));
+ const matches=l=>{const fields=[l.title,l.category,l.level,l.kind,l.equipment,l.focus,l.tags,courseNames.get(Number(l.course_id))].filter(Boolean);return search([...fields,...fields.map(v=>translateText(v,state.lang))].join(' '),l.tags||'')};
+ const groups=libraryProductGroups(model,orders,state.bundles);
+ let count=0;
+ const list=rows=>rows.map(l=>studentLibraryVideo(l,model)).join('');
+ const groupCard=(g,kind)=>{
+  const groupMatch=query&&search(g.title||'',''),visible=g.lessons.filter(l=>matchesStatus(l)&&(groupMatch||matches(l)));
+  if(!visible.length&&(g.lessons.length||query||filter!=='all'))return '';
+  count+=visible.length;
+  const stats=learningProgress(g.lessons,progress),art=g.lessons.find(l=>lessonArtwork(l)),cover=art?lessonArtwork(art):'',next=visible.find(l=>!isDone(l))||visible[0];
+  const label=stats.total?stats.completed+' / '+stats.total+' '+loc('lessons completed','clases completadas','уроків завершено'):loc('No lessons available yet','Aún no hay clases disponibles','Поки немає доступних уроків');
+  return '<details class="library-product-group" data-library-group="'+kind+':'+g.id+'"'+(query||filter!=='all'?' open':'')+'><summary class="library-row-link"><span class="library-row-cover student-library-cover">'+icon(kind==='programs'?'book-open':'layers',22)+(cover?'<img data-lesson-artwork src="'+esc(cover)+'" alt="" loading="lazy" decoding="async">':'')+'</span><span class="library-row-copy"><strong>'+esc(g.title||'')+'</strong><small>'+label+'</small>'+(stats.total?'<span class="library-group-progress" role="progressbar" aria-label="'+loc('Learning progress','Progreso de aprendizaje','Прогрес навчання')+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+stats.percent+'"><i style="width:'+stats.percent+'%"></i></span>':'')+'</span><span class="library-row-arrow">'+icon('chevron-down',18)+'</span></summary><div class="library-group-content">'+(next?'<a class="library-continue" href="#/study/'+Number(next.id)+'">'+(isDone(next)?loc('Review lesson','Repasar clase','Повторити урок'):loc('Continue learning','Continuar aprendiendo','Продовжити навчання'))+icon('arrow-right',16)+'</a>':'')+list(visible)+'</div></details>';
  };
- const rows=model.ordered.filter(l=>matches(l)&&(filter==='all'||filter==='unfinished'&&!isDone(l)||filter==='done'&&isDone(l)||filter==='purchased'&&purchased.has(Number(l.id))||filter==='free'&&Boolean(l.free)&&!purchased.has(Number(l.id))||filter==='saved'&&practice().has('saved',Number(l.id))||filter==='repeat'&&practice().has('review',Number(l.id))||filter==='challenging'&&['repeat','difficult'].includes(practice().rating(Number(l.id)))));
- const primaryKeys=['all','purchased','free'];
- const primaryNav='<div class="student-library-segment" role="group" aria-label="'+esc(t('Lesson access','Acceso a clases'))+'">'+filters.filter(([key])=>primaryKeys.includes(key)).map(([key,label])=>'<button type="button" data-library-filter="'+key+'" aria-pressed="'+(filter===key)+'">'+esc(key==='all'?t('All','Todas'):label)+'</button>').join('')+'</div>';
- const groupRows=(items,label)=>items.length?'<h3 class="student-library-group-heading">'+esc(label)+' <small>'+items.length+'</small></h3>'+items.map(l=>studentLibraryVideo(l,model)).join(''):'';
- const lessonRows=filter==='all'?groupRows(rows.filter(l=>purchased.has(Number(l.id))),t('Purchased lessons','Clases compradas'))+groupRows(rows.filter(l=>!purchased.has(Number(l.id))),t('Free previews','Clases gratis')):rows.map(l=>studentLibraryVideo(l,model)).join('');
- const stats=learningProgress(model.purchased,progress);
- const progressBar=stats.total?'<div class="student-unified-progress"><div class="student-library-progress-label"><span><strong>'+stats.completed+' / '+stats.total+'</strong> '+(state.lang==='uk'?'придбаних уроків пройдено':t('purchased lessons completed','clases compradas completadas'))+'</span><span>'+stats.percent+'%</span></div><div class="progress-bar" role="progressbar" aria-label="'+(state.lang==='uk'?'Прогрес придбаних уроків':t('Purchased lesson progress','Progreso de clases compradas'))+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+stats.percent+'"><i style="width:'+stats.percent+'%"></i></div></div>':'';
- return '<div class="student-library-heading"><h2>'+t('My library','Mi biblioteca')+'</h2><div class="student-library-heading-actions"><button type="button" class="student-library-search-toggle" data-library-search-toggle="1" aria-controls="studentLibrarySearchPanel" aria-expanded="'+Boolean(state.librarySearch)+'" aria-label="'+esc(t('Search lessons','Buscar clases'))+'">'+icon('search',22)+'</button><details class="student-library-filter-popover"><summary aria-label="'+t('Filters','Filtros')+'" title="'+t('Filters','Filtros')+'">'+icon('sliders-horizontal',20)+(!primaryKeys.includes(filter)?'<small>1</small>':'')+'</summary><div class="student-library-filters" role="group" aria-label="'+t('Filter lessons','Filtrar clases')+'">'+filters.filter(([key])=>!primaryKeys.includes(key)).map(([key,label])=>'<button type="button" class="btn btn-small '+(filter===key?'btn-dark':'btn-outline')+'" data-library-filter="'+key+'" aria-pressed="'+(filter===key)+'">'+label+'</button>').join('')+'</div></details></div></div>'+progressBar+primaryNav+'<div class="student-library-tools'+(state.librarySearch?' is-search-open':'')+'" id="studentLibrarySearchPanel"><div class="student-library-search">'+icon('search',18)+'<input class="field" id="studentLibrarySearch" type="search" maxlength="120" placeholder="'+t('Search lessons','Buscar clases')+'" aria-label="'+t('Search lessons','Buscar clases')+'" value="'+esc(state.librarySearch||'')+'"></div></div>'+(!primaryKeys.includes(filter)?'<div class="student-library-active-filter"><button type="button" class="btn btn-outline btn-small" data-library-reset="1">'+esc(filters.find(([key])=>key===filter)?.[1]||'')+icon('x',14)+'</button></div>':'')+'<p class="student-library-count" role="status">'+rows.length+' '+t('lessons','clases')+'</p>'+(rows.length?'<div class="student-library-grid student-video-grid">'+lessonRows+'</div>':'<div class="account-library-empty"><p>'+t('No classes match this view.','No hay clases en esta vista.')+'</p>'+(query||filter!=='all'?'<button type="button" class="btn btn-outline" data-library-reset="1">'+t('Show all classes','Ver todas las clases')+'</button>':'<a class="btn btn-outline" href="#/shop">'+t('Explore classes','Explorar clases')+'</a>')+'</div>');
+ const section=(title,html)=>html?'<section class="library-section"><h3>'+title+'</h3>'+html+'</section>':'';
+ let result='';
+ if(category==='all'||category==='programs')result+=section(loc('My programs','Mis programas','Мої програми'),groups.programs.map(g=>groupCard(g,'programs')).join(''));
+ if(category==='all'||category==='classes'){const singles=groups.singles.filter(l=>matchesStatus(l)&&matches(l)),free=groups.free.filter(l=>matchesStatus(l)&&matches(l));count+=singles.length+free.length;result+=section(loc('My classes','Mis clases','Мої уроки'),list(singles));if(free.length)result+=section(loc('Free classes','Clases gratis','Безкоштовні уроки'),list(free))}
+ if(category==='all'||category==='bundles')result+=section(loc('My bundles','Mis paquetes','Мої комплекти'),groups.bundles.map(g=>groupCard(g,'bundles')).join(''));
+ const active=category!=='all'||filter!=='all'||!!query;
+ const tabsMarkup='<nav class="library-tabs" aria-label="'+loc('Library categories','Categorías de biblioteca','Категорії бібліотеки')+'">'+tabs.map(([key,label])=>'<button type="button" data-library-category="'+key+'" aria-pressed="'+(category===key)+'">'+label+'</button>').join('')+'</nav>';
+ const filterMarkup='<dialog id="studentLibraryFilterDialog" class="student-explore-filter library-filter-dialog" aria-labelledby="studentLibraryFilterTitle"><div class="student-explore-filter-head"><h3 id="studentLibraryFilterTitle">'+loc('Filters','Filtros','Фільтри')+'</h3><button type="button" class="student-explore-icon" data-library-filter-close="1" aria-label="'+loc('Close','Cerrar','Закрити')+'">'+icon('x',22)+'</button></div><div class="library-filter-options">'+filters.map(([key,label])=>'<button type="button" data-library-filter="'+key+'" aria-pressed="'+(filter===key)+'">'+label+(filter===key?icon('check',18):'')+'</button>').join('')+'</div></dialog>';
+ return '<div class="library-heading student-explore-heading"><h2>'+loc('My library','Mi biblioteca','Моя бібліотека')+'</h2><div class="student-explore-actions"><button type="button" class="student-explore-icon" data-library-search-toggle="1" aria-controls="studentLibrarySearchPanel" aria-expanded="'+Boolean(state.librarySearch)+'" aria-label="'+loc('Search lessons','Buscar clases','Пошук уроків')+'">'+icon('search',22)+'</button><button type="button" class="student-explore-icon" data-library-filter-open="1" aria-haspopup="dialog" aria-controls="studentLibraryFilterDialog" data-filter-active="'+(filter!=='all')+'" aria-label="'+loc('Filters','Filtros','Фільтри')+'">'+icon('sliders-horizontal',22)+'</button></div></div><div class="library-search student-explore-search" id="studentLibrarySearchPanel"'+(state.librarySearch?'':' hidden')+'><input class="field" id="studentLibrarySearch" type="search" maxlength="120" placeholder="'+loc('Search lessons','Buscar clases','Пошук уроків')+'" aria-label="'+loc('Search lessons','Buscar clases','Пошук уроків')+'" value="'+esc(state.librarySearch||'')+'"></div>'+tabsMarkup+filterMarkup+'<p class="student-library-count library-count" role="status">'+count+' '+loc('lessons','clases','уроків')+'</p><div id="studentLibraryResults">'+(result||'<div class="account-library-empty"><p>'+loc('No classes in this view.','No hay clases en esta vista.','У цьому розділі немає уроків.')+'</p>'+(active?'<button type="button" class="btn btn-outline" data-library-reset="1">'+loc('Show all classes','Ver todas las clases','Показати всі уроки')+'</button>':'<a class="btn btn-outline" href="#/account?tab=explore">'+loc('Explore classes','Explorar clases','Переглянути каталог')+'</a>')+'</div>')+'</div>';
 }
 function refreshStudentLibrary(focusFilter){
  const mount=$('#studentLibraryMount'),d=state.dashboard;if(!mount||!d||!state.user)return;
  const lessons=[...new Map([...state.lessons,...(d.archived_lessons||[])].map(l=>[Number(l.id),l])).values()];
  const model=studentLearningModel(lessons,d,state.user.role),names=new Map([...state.courses,...d.enrollments].map(c=>[Number(c.id),c.title]));
- const fresh=document.createElement('div');fresh.innerHTML=studentLibraryMarkup(model,d.progress,names);
- // Keep the actual input node attached, including its mobile keyboard, caret and IME state.
- const search=mount.querySelector('#studentLibrarySearch'),count=mount.querySelector('.student-library-count'),newCount=fresh.querySelector('.student-library-count');
- if(!search||!count||!newCount){mount.replaceChildren(...fresh.childNodes);translatePage(mount,state.lang);return}
+ const fresh=document.createElement('div');fresh.innerHTML=studentLibraryMarkup(model,d.progress,names,d.orders);
+ const search=mount.querySelector('#studentLibrarySearch'),count=mount.querySelector('.student-library-count'),newCount=fresh.querySelector('.student-library-count'),results=mount.querySelector('#studentLibraryResults'),newResults=fresh.querySelector('#studentLibraryResults');
+ if(!search||!count||!newCount||!results||!newResults){mount.replaceChildren(...fresh.childNodes);translatePage(mount,state.lang);return}
  if(search.value!==(state.librarySearch||''))search.value=state.librarySearch||'';
- if(focusFilter){const primary=mount.querySelector('.student-library-segment'),nextPrimary=fresh.querySelector('.student-library-segment'),fromPrimary=primary?.contains(document.activeElement);if(primary&&nextPrimary)primary.replaceWith(nextPrimary);
- const current=mount.querySelector('.student-library-filter-popover'),replacement=fresh.querySelector('.student-library-filter-popover');if(current&&replacement)current.replaceWith(replacement);
-  mount.querySelector('.student-library-active-filter')?.remove();const chip=fresh.querySelector('.student-library-active-filter');if(chip)count.before(chip);
-  const popover=mount.querySelector('.student-library-filter-popover');if(popover){popover.open=false;if(fromPrimary)nextPrimary?.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});else popover.querySelector('summary')?.focus({preventScroll:true})}
+ const openGroups=new Set([...results.querySelectorAll('[data-library-group][open]')].map(g=>g.dataset.libraryGroup));
+ if(!focusFilter&&!state.librarySearch)for(const group of newResults.querySelectorAll('[data-library-group]'))if(openGroups.has(group.dataset.libraryGroup))group.open=true;
+ if(focusFilter){
+  const tabs=mount.querySelector('.library-tabs'),nextTabs=fresh.querySelector('.library-tabs'),fromTab=tabs?.contains(document.activeElement);
+  if(tabs&&nextTabs)tabs.replaceWith(nextTabs);
+  const dialog=mount.querySelector('#studentLibraryFilterDialog'),nextDialog=fresh.querySelector('#studentLibraryFilterDialog');
+  if(dialog?.open)dialog.close();
+  if(dialog&&nextDialog)dialog.replaceWith(nextDialog);
+  const toggle=mount.querySelector('[data-library-filter-open]');if(toggle)toggle.dataset.filterActive=String((state.libraryFilter||'all')!=='all');
+  if(fromTab)nextTabs?.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});else toggle?.focus({preventScroll:true});
  }
- count.textContent=newCount.textContent;const rows=mount.querySelector('.student-library-grid,.account-library-empty'),newRows=fresh.querySelector('.student-library-grid,.account-library-empty');if(rows&&newRows){rows.replaceWith(newRows);translatePage(newRows,state.lang)}
-
+ count.textContent=newCount.textContent;results.replaceWith(newResults);translatePage(newResults,state.lang);
 }
 // Optional practice tools do not delay the account or public storefront.
 function bindDeferredPracticeTools(root,{model,courseNames,isCurrent}){
@@ -1337,7 +1366,7 @@ if(tab==='overview'&&emailStatus?.verification_required&&!emailStatus.verified)b
 if(tab==='orders')body='<h2>'+t('Purchases','Compras')+'</h2><p class="description">'+t('Review purchase requests and verified payment history.','Consulta las solicitudes de compra y el historial de pagos.')+'</p>'+accountOrderList(d.orders,courseNames,model,paymentHistory.payments,!!data.paymentHistory);
 if(tab==='orders')body+='<h3 style="margin-top:36px">PAYMENT CHECKOUT</h3>'+(paymentsAvailable?orderSelectionMarkup(d.orders,paymentConfig,paymentHistory.payments,o=>{const id=Number(o.item_id);return o.kind==='course'?courseNames.get(id)||t('Course','Curso'):o.kind==='lesson'?state.lessons.find(l=>l.id===id)?.title||t('Class','Clase'):o.kind==='bundle'?state.bundles.find(b=>b.id===id)?.title||t('Bundle','Paquete'):t('Mentorship','Mentoría')})+'<h3 style="margin-top:32px">PAYMENT HISTORY</h3>'+paymentHistoryMarkup(paymentHistory.payments,paymentConfig):'<p class="notice" role="status">'+t('Payment information is temporarily unavailable. Refresh your account before trying to pay.','La información de pago no está disponible temporalmente. Actualiza tu cuenta antes de pagar.')+'</p>');
 if(tab==='explore')body=studentExploreMarkup(model);
-if(tab==='lessons')body='<div id="studentLibraryMount">'+studentLibraryMarkup(model,d.progress,courseNames)+'</div>'+(state.user.role==='student'?'<section id="practiceCollectionsMount"></section>':'');
+if(tab==='lessons')body='<div id="studentLibraryMount">'+studentLibraryMarkup(model,d.progress,courseNames,d.orders)+'</div>'+(state.user.role==='student'?'<section id="practiceCollectionsMount"></section>':'');
 if(tab==='homework'){
  const eligible=model.purchased.filter(l=>model.enrollments.get(Number(l.course_id))?.tier==='guru'||reviews.some(r=>Number(r.lesson_id)===Number(l.id)));
  body='<h2>'+t('Homework','Tareas')+'</h2>'+(eligible.length?'<div class="student-homework-list">'+eligible.map(l=>{const p=model.progress.get(Number(l.id)),review=reviews.find(r=>Number(r.lesson_id)===Number(l.id));return review?studentFeedbackCard(review):'<article class="student-homework-row"><strong>'+esc(l.title)+'</strong><span class="account-state neutral">'+(p?.homework_url?t('Submitted','Entregada'):t('Not submitted','Sin entregar'))+'</span><a class="btn btn-outline btn-small" href="#/study/'+l.id+'?tab=homework">'+t('Open lesson','Abrir clase')+'</a></article>'}).join('')+'</div>':'<p class="description">'+t('Homework review is available with eligible Guru courses.','La revisión de tareas está disponible en los cursos Guru correspondientes.')+'</p>');
@@ -3291,11 +3320,14 @@ if(button.dataset.practiceSave){
 }
 if(button.dataset.librarySearchToggle){
  const panel=$('#studentLibrarySearchPanel'),input=$('#studentLibrarySearch');if(!panel||!input)return;
- const open=panel.classList.toggle('is-search-open');button.setAttribute('aria-expanded',String(open));
+ const open=panel.hidden;panel.hidden=!open;button.setAttribute('aria-expanded',String(open));
  if(open){input.focus()}else{state.librarySearch='';input.value='';refreshStudentLibrary();button.focus({preventScroll:true})}
  return;
 }
-if(button.dataset.libraryFilter||button.dataset.libraryReset){state.libraryFilter=button.dataset.libraryFilter||'all';if(button.dataset.libraryReset){state.librarySearch=''}refreshStudentLibrary(button.dataset.libraryFilter||'all');return}
+if(button.dataset.libraryFilterOpen){$('#studentLibraryFilterDialog')?.showModal();return}
+if(button.dataset.libraryFilterClose){$('#studentLibraryFilterDialog')?.close();return}
+if(button.dataset.libraryCategory){state.libraryCategory=button.dataset.libraryCategory;refreshStudentLibrary('category');return}
+if(button.dataset.libraryFilter||button.dataset.libraryReset){state.libraryFilter=button.dataset.libraryFilter||'all';if(button.dataset.libraryReset){state.librarySearch='';state.libraryCategory='all'}refreshStudentLibrary(button.dataset.libraryFilter||'all');return}
 if(button.dataset.reviewFilter){
  const filter=button.dataset.reviewFilter;
  document.querySelectorAll('[data-review-group]').forEach(group=>group.hidden=filter!=='all'&&group.dataset.reviewGroup!==filter);
