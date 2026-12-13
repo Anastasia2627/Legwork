@@ -29,3 +29,17 @@ test('review request keeps its buttons and focused step in view without sideways
  await expect(form.locator('#mentor-step-heading-2')).toBeFocused();
  await expect.poll(fits).toBe(true);
 });
+
+test('Mentorship package selection shows current terms before requesting a review',async({page})=>{
+ await page.setViewportSize({width:320,height:780});
+ await page.addInitScript(()=>localStorage.setItem('legwork_lang','en'));
+ await page.route('**/api/mentorship/offers',r=>r.fulfill({json:{offers:[{package:'Basic',published:true,price_usd_cents:2500,turnaround_business_days:7},{package:'Deep',published:true,price_usd_cents:4000,turnaround_business_days:10}]}}));
+ await page.goto('/#/mentorship');
+ const form=page.locator('#mentorshipForm'),offer=form.locator('.mentor-selected-offer');
+ await expect(offer).toContainText('$25.00 USD');
+ await expect(offer).toContainText('7 business days');
+ await form.locator('.mentor-plan-toggle [data-package=Deep]').click();
+ await expect(offer).toContainText('$40.00 USD');
+ await expect(offer).toContainText('10 business days');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
+});

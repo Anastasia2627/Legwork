@@ -465,31 +465,53 @@ form[aria-busy="true"] button:disabled,button[aria-busy="true"]{cursor:progress}
 /* The editor strip is retired. Guard against cached or legacy markup. */
 .page-edit-bar,.page-edit-actions{display:none!important}
 
-/* Phone mentorship and profile: flat surfaces, readable form labels, functional accent only. */
+/* Phone mentorship: editorial structure and essential request details. */
 @media(max-width:760px){
- body:has(.ref-mentor-hero) .ref-mentor-hero{background:var(--surface);padding:28px var(--mobile-gutter)}
+ body:has(.ref-mentor-hero) .ref-mentor-hero{min-height:0;background:var(--surface);padding:30px var(--mobile-gutter) 24px}
  body:has(.ref-mentor-hero) .ref-mentor-hero h1{font-size:clamp(32px,8vw,42px);line-height:1.1;margin-bottom:12px}
  .ref-mentor-hero p:not(.eyebrow){font-size:16px;line-height:1.5;margin-bottom:16px}
- body:has(.ref-mentor-hero) .ref-prices .price-card{min-height:0;padding:16px;border-radius:8px;background:var(--surface);gap:0}
- body:has(.ref-mentor-hero) .ref-prices .price-card.featured{border:1px solid var(--brand-primary)}
+ .ref-mentor-hero .btn{min-height:48px;border-radius:999px}
+ body:has(.ref-mentor-hero) #app>.section{padding:24px var(--mobile-gutter)}
+ body:has(.ref-mentor-hero) #app>.section.muted-section{background:var(--surface)}
+ body:has(.ref-mentor-hero) .section-inner>h2{font:700 25px/1.25 var(--font-body);letter-spacing:-.025em;margin-bottom:18px}
+ body:has(.ref-mentor-hero) .ref-mentor-intro{gap:16px}
+ body:has(.ref-mentor-hero) .ref-mentor-intro .mentor-photo{max-height:320px;border-radius:14px;overflow:hidden}
+ body:has(.ref-mentor-hero) .ref-prices{gap:12px}
+ body:has(.ref-mentor-hero) .ref-prices .price-card{min-height:0;padding:16px;border-radius:14px;background:var(--workspace-canvas);border:0;gap:0}
+ body:has(.ref-mentor-hero) .ref-prices .price-card.featured{border:1px solid var(--brand-primary);background:var(--surface)}
  body:has(.ref-mentor-hero) .ref-prices .price-card h3{font:700 24px/1.25 var(--font-body);margin:0 0 8px}
  body:has(.ref-mentor-hero) .ref-prices .price-card>p:not(.mentor-price-status){font-size:15px;margin:0 0 12px}
- body:has(.ref-mentor-hero) .ref-prices .price-card .mentor-price-status{font-size:15px;color:var(--text-primary);margin:12px 0}
- .mentor-package-tag{font-size:13px;letter-spacing:0;color:var(--text-readable);margin-bottom:6px}
+ body:has(.ref-mentor-hero) .ref-prices .price-card .mentor-price-status{font:600 15px/1.5 var(--font-body);color:var(--text-primary);margin:12px 0}
+ body:has(.ref-mentor-hero) .ref-prices .price-card .btn{min-height:48px;border-radius:999px}
  .mentor-steps{grid-template-columns:minmax(0,1fr);border:0;gap:0}
- .mentor-steps>div,.mentor-steps>div+div{display:grid;grid-template-columns:36px minmax(0,1fr);align-items:center;gap:12px;min-height:56px;padding:12px 0;background:transparent;border:0;border-bottom:1px solid var(--border);border-radius:0}
- .mentor-steps span{font:600 18px/1.3 var(--font-body);color:var(--text-readable)}
- .mentor-steps strong{font-size:16px;max-width:none}
- .mentor-request-stages{justify-content:flex-start;gap:4px;margin:0 0 16px;border-bottom:1px solid var(--border)}
- .mentor-request-stages span,.mentor-request-stages .is-complete{background:none;color:var(--text-readable);border-radius:0;font-size:13px;padding:8px 5px}
- .mentor-request-stages span[aria-current=step]{background:none;color:var(--text-primary);border-bottom:2px solid var(--brand-primary)}
- .ref-mentor-form .mentor-wizard-panel .mentor-step-title{font-size:15px;letter-spacing:0}
- .ref-mentor-form :is(input,textarea,select){font-size:16px;min-height:44px}
- .ref-mentor-form .mentor-plan-toggle button{min-height:44px;font-size:15px}
- .ref-mentor-form .mentor-wizard-nav .btn{min-height:44px;font-size:14px}
- .mentor-wizard-status,.ref-mentor-form .mentor-upload-note,.ref-mentor-form .notice{font-size:14px;line-height:1.5}
+ .mentor-steps>div,.mentor-steps>div+div,.mentor-steps>div:nth-child(3),.mentor-steps>div:nth-child(4){display:grid;grid-template-columns:28px minmax(0,1fr);align-items:baseline;gap:10px;min-height:0;padding:10px 0;background:transparent;border:0;border-radius:0}
+ .mentor-steps span{font:500 15px/1.4 var(--font-body);color:var(--text-readable)}
+ .mentor-steps strong{font:500 16px/1.4 var(--font-body);max-width:none}
+ .mentor-example{background:transparent;padding:0;gap:12px}
+ .mentor-example-screen{border-radius:14px;overflow:hidden}
+ .mentor-request-stages{justify-content:space-between;gap:4px;margin:0 0 16px;border:0}
+ .mentor-request-stages span,.mentor-request-stages .is-complete{background:none;color:var(--text-readable);border:0;border-bottom:2px solid transparent;border-radius:0;font-size:13px;padding:8px 2px}
+ .mentor-request-stages span[aria-current=step]{background:none;color:var(--text-primary);border-bottom-color:var(--text-primary)}
+ .ref-mentor-form .mentor-wizard-panel .mentor-step-title{font:650 20px/1.35 var(--font-body);letter-spacing:0;text-transform:none;color:var(--text-primary);margin:0}
+ .ref-mentor-form :is(input,textarea,select){font-size:16px;min-height:48px;border-radius:12px}
+ .ref-mentor-form .mentor-plan-toggle{background:var(--workspace-canvas);border-radius:999px;padding:4px}
+ .ref-mentor-form .mentor-plan-toggle button{min-height:44px;font-size:15px;border:0;border-radius:999px;background:transparent}
+ .ref-mentor-form .mentor-plan-toggle button[aria-pressed=true]{background:var(--text-primary);color:var(--surface)}
+ .ref-mentor-form .mentor-wizard-nav{border:0;padding-top:4px}
+ .ref-mentor-form .mentor-wizard-nav .btn{min-height:48px;border-radius:999px;font-size:15px;flex:1}
+ .mentor-wizard-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ .mentor-selected-offer,.ref-mentor-form .mentor-upload-note,.ref-mentor-form .notice{font-size:14px;line-height:1.5}
+ .ref-mentor-form .notice{padding:0;background:transparent}
  .mentor-review-summary{padding:0;border:0;border-radius:0;background:transparent}
  .mentor-review-summary dt,.mentor-review-summary dd{font-size:14px}
+ .cabinet .student-mentor-card{border:0;border-bottom:1px solid var(--border);border-radius:0;background:transparent;padding:16px 0;margin:0}
+ .cabinet .student-mentor-card header h3{font:650 20px/1.25 var(--font-body);margin:4px 0 8px}
+ .cabinet .student-mentor-card .mentor-request-number{font-size:13px;color:var(--text-readable);margin:0}
+ .cabinet .student-mentor-card .meta{font-size:14px;line-height:1.5}
+ .cabinet .student-mentor-card .account-state{font-size:14px;border:0;background:transparent;padding:4px 0}
+ .cabinet .student-mentor-actions .btn{min-height:44px;border-radius:999px;font-size:14px}
+ .cabinet .student-mentor-response{border:0;padding:0;margin-top:14px}
+ .cabinet .student-mentor-response h4{font-size:15px}
  .cabinet-main .student-profile-surface{border:0;border-radius:0;background:transparent;box-shadow:none;padding:0}
  .cabinet-main .student-setting-row{min-height:56px}
  .cabinet-main .student-setting-row :is(button,select){min-height:44px;font-size:14px}
