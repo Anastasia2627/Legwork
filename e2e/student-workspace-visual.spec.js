@@ -28,6 +28,13 @@ async function inspect(page,info,role){
  await page.locator('.cabinet-nav [data-tab="profile"]').click();
  await expect(page.locator('.student-profile-surface')).toBeVisible();
  await expect(page.locator('[data-profile-dialog="studentPersonalDialog"]')).toHaveCount(1);
+ await page.locator('[data-profile-dialog="studentPersonalDialog"]').click();
+ await expect(page.locator('#studentPersonalDialog')).toBeVisible();
+ await page.locator('#studentPersonalDialog [data-profile-close]').click();
+ await page.locator('[data-profile-dialog="studentEmailDialog"]').click();
+ await expect(page.locator('#studentEmailDialog')).toBeVisible();
+ await page.locator('#studentEmailDialog [data-profile-close]').click();
+ await expect(page.locator('.student-profile-surface [data-tab="orders"]')).toBeVisible();
  await page.screenshot({path:info.outputPath('student-visual-'+role+'-profile.png'),fullPage:true});
 }
 test('Real authenticated student and Guru learning surfaces, owner independently',async({page,browser},info)=>{

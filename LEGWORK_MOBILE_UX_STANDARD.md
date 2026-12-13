@@ -48,3 +48,6 @@ Before adding or retaining a visible element, identify the user's current task, 
 
 ## Editorial mentorship
 - Show actual published package price and turnaround while choosing, not only on final review. Keep package differences, mentor credentials, the real review example if supplied, and FAQ. Remove decorative package kickers, duplicate step numerals and explanatory placeholders without real media; retain clear payment/privacy conditions. On student requests show a real feedback block only after feedback arrives; request status remains visible. Mobile forms stay readable with 48px controls and concise stage navigation.
+
+## Editorial profile
+- Account, Learning and Privacy groups use plain full-row actions. One personal-info action, no duplicate edit control. Email preferences and privacy/data actions open existing-style dialogs, preserving verification, consent, export and account closure. Active sessions remain independently accessible. Purchases, mentorship, homework and certificates are shortcuts to existing destinations (certificates in achievements), not new features. Keep language selection and sign-out obvious. No changes to authorization or account mutations.
