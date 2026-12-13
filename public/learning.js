@@ -287,12 +287,65 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
  let releasePractice=()=>{},practiceMounted=false;
  tools.addEventListener('toggle',()=>{if(tools.open&&!practiceMounted&&currentView()){practiceMounted=true;releasePractice=mountPracticeTools(toolkit,{label,practice,lessonId:Number(l.id)})}});
  // Preserve legacy device notes separately; server notes are private to the authenticated account.
- const noteEditor=el('textarea',{className:'field',id:'studyPrivateNote',maxlength:'4000',rows:'6','aria-label':label('My notes','Mis notas'),disabled:''});const noteStatus=el('p',{role:'status',text:label('Loading notes…','Cargando notas…')});const noteSave=el('button',{type:'button',className:'btn btn-red',disabled:'',text:label('Save note','Guardar nota')});const local=practice?.note(Number(l.id))||'';const noteImport=el('button',{type:'button',className:'btn btn-outline',text:label('Copy existing device note','Copiar nota del dispositivo'),hidden:''});notes.append(noteEditor,noteStatus,noteSave,noteImport);let noteRevision=0,noteBaseline='',noteBusy=false,noteLoaded=false,noteLoading=false;
- let restoredDraft=null;screen._restoreNoteDraft=(value,revision)=>{restoredDraft={value,revision};if(noteEditor.disabled)void loadNote();if(!noteEditor.disabled){noteEditor.value=value;noteRevision=revision;noteEditor.oninput()}};
- const loadNote=async()=>{if(noteLoaded||noteLoading||!currentView())return;noteLoading=true;noteStatus.textContent=label('Loading notes…','Cargando notas…');try{const {note}=await api('/learning/'+l.id+'/notes');if(!currentView()||!notes.isConnected)return;noteLoaded=true;noteRevision=note.revision;noteBaseline=note.body;noteEditor.value=restoredDraft?.value??note.body;if(restoredDraft)noteRevision=restoredDraft.revision;noteEditor.disabled=false;noteSave.disabled=false;noteSave.onclick=persistNote;noteSave.textContent=label('Save note','Guardar nota');noteImport.hidden=!local||!!note.body;noteStatus.textContent=label('Private account note','Nota privada de tu cuenta')}catch(error){noteStatus.textContent=error.message;noteSave.textContent=label('Retry','Reintentar');noteSave.disabled=false;noteSave.onclick=loadNote}finally{noteLoading=false}};
- noteEditor.oninput=()=>noteStatus.textContent=noteEditor.value===noteBaseline?label('Saved','Guardada'):label('Unsaved changes','Cambios sin guardar');noteImport.onclick=()=>{if(!noteEditor.value){noteEditor.value=local;noteEditor.oninput();noteEditor.focus()}};
- const persistNote=async()=>{if(noteBusy||noteEditor.disabled)return;noteBusy=true;noteSave.disabled=true;const value=noteEditor.value;noteStatus.textContent=label('Saving…','Guardando…');try{const {note}=await api('/learning/'+l.id+'/notes','PUT',{body:value,expected_revision:noteRevision});noteRevision=note.revision;noteBaseline=note.body;noteEditor.oninput()}catch(error){noteStatus.textContent=error.message}finally{noteBusy=false;noteSave.disabled=false}};
- noteSave.onclick=persistNote;screen._hasUnsavedStudy=()=>noteBusy||(!noteEditor.disabled&&noteEditor.value!==noteBaseline)||Boolean(screen.querySelector('#homeworkUrl')&&screen.querySelector('#homeworkUrl').value.trim()!==(l.homework_url?.startsWith('/api/learning/homework-files/')?'':l.homework_url||''));
+ const noteEditor=el('textarea',{className:'field',id:'studyPrivateNote',maxlength:'4000',rows:'6','aria-label':label('My notes','Mis notas'),disabled:''});
+ const noteStatus=el('p',{role:'status',text:label('Loading notes…','Cargando notas…')});
+ const noteSave=el('button',{type:'button',className:'btn btn-red',disabled:'',text:label('Save note','Guardar nota')});
+ const noteCopy=(en,es,uk)=>lang==='uk'?uk:label(en,es);
+ const noteCheck=el('button',{type:'button',className:'btn btn-outline',hidden:'','data-no-action-icon':'',text:noteCopy('Check saved note','Comprobar nota guardada','Перевірити збережену нотатку')});
+ const local=practice?.note(Number(l.id))||'';
+ const noteImport=el('button',{type:'button',className:'btn btn-outline',text:label('Copy existing device note','Copiar nota del dispositivo'),hidden:''});
+ notes.append(noteEditor,noteStatus,noteSave,noteCheck,noteImport);
+ let noteRevision=0,noteBaseline='',noteBusy=false,noteLoaded=false,noteLoading=false,uncertainNote=null;
+ const noteCurrent=()=>currentView()&&notes.isConnected;
+ const validNote=note=>note&&typeof note.body==='string'&&Number.isSafeInteger(note.revision)&&note.revision>=0;
+ let restoredDraft=null;
+ screen._restoreNoteDraft=(value,revision)=>{restoredDraft={value,revision};if(noteEditor.disabled)void loadNote();if(!noteEditor.disabled){noteEditor.value=value;noteRevision=revision;noteEditor.oninput()}};
+ const loadNote=async()=>{
+  if(noteLoaded||noteLoading||!noteCurrent())return;
+  noteLoading=true;noteSave.disabled=true;noteSave.setAttribute('aria-busy','true');noteStatus.textContent=label('Loading notes…','Cargando notas…');
+  try{
+   const {note}=await api('/learning/'+l.id+'/notes');
+   if(!noteCurrent())return;
+   if(!validNote(note))throw Error(noteCopy('Notes could not be loaded. Try again.','No se pudieron cargar las notas. Inténtalo de nuevo.','Не вдалося завантажити нотатки. Спробуйте ще раз.'));
+   noteLoaded=true;noteRevision=note.revision;noteBaseline=note.body;noteEditor.value=restoredDraft?.value??note.body;
+   if(restoredDraft)noteRevision=restoredDraft.revision;
+   noteEditor.disabled=false;noteSave.onclick=persistNote;noteSave.textContent=label('Save note','Guardar nota');noteImport.hidden=!local||!!note.body;
+   if(restoredDraft)noteEditor.oninput();else noteStatus.textContent=label('Private account note','Nota privada de tu cuenta');
+  }catch(error){if(noteCurrent()){noteStatus.textContent=error.message;noteSave.textContent=label('Retry','Reintentar');noteSave.onclick=loadNote}}
+  finally{noteLoading=false;if(noteCurrent()){noteSave.disabled=false;noteSave.removeAttribute('aria-busy')}}
+ };
+ const uncertainMessage=()=>noteCopy('Your note may have been saved. Check the saved note before trying again. Your draft is still here.','Es posible que tu nota se haya guardado. Comprueba la nota guardada antes de reintentar. Tu borrador sigue aquí.','Можливо, нотатку збережено. Перевірте збережену нотатку перед повторною спробою. Чернетка залишилася тут.');
+ noteEditor.oninput=()=>{if(!noteBusy)noteStatus.textContent=uncertainNote?uncertainMessage():noteEditor.value===noteBaseline?label('Saved','Guardada'):label('Unsaved changes','Cambios sin guardar')};
+ noteImport.onclick=()=>{if(!noteEditor.value){noteEditor.value=local;noteEditor.oninput();noteEditor.focus()}};
+ const checkNote=async()=>{
+  if(noteBusy||!uncertainNote||!noteCurrent())return;
+  noteBusy=true;noteCheck.disabled=true;noteCheck.setAttribute('aria-busy','true');noteStatus.textContent=noteCopy('Checking saved note…','Comprobando nota guardada…','Перевірка збереженої нотатки…');
+  try{
+   const {note}=await api('/learning/'+l.id+'/notes');
+   if(!noteCurrent())return;
+   if(!validNote(note))throw Error(uncertainMessage());
+   if(note.body!==noteBaseline&&note.body!==uncertainNote.value&&note.body!==noteEditor.value){
+    noteStatus.textContent=noteCopy('A different version is saved. Copy your draft before reloading the lesson. Nothing was overwritten.','Hay otra versión guardada. Copia tu borrador antes de recargar la clase. No se ha sobrescrito nada.','Збережено іншу версію. Скопіюйте чернетку перед перезавантаженням уроку. Нічого не перезаписано.');
+    return;
+   }
+   noteRevision=note.revision;noteBaseline=note.body;uncertainNote=null;noteCheck.hidden=true;noteSave.disabled=false;
+   noteStatus.textContent=noteEditor.value===noteBaseline?label('Saved','Guardada'):label('Unsaved changes','Cambios sin guardar');
+  }catch(error){if(noteCurrent())noteStatus.textContent=uncertainMessage()}
+  finally{noteBusy=false;if(noteCurrent()){noteCheck.disabled=false;noteCheck.removeAttribute('aria-busy');if(!uncertainNote&&notes.contains(document.activeElement))noteSave.focus({preventScroll:true})}}
+ };
+ noteCheck.onclick=checkNote;
+ const persistNote=async()=>{
+  if(noteBusy||noteEditor.disabled||uncertainNote||!noteCurrent())return;
+  noteBusy=true;noteSave.disabled=true;noteSave.setAttribute('aria-busy','true');const value=noteEditor.value;noteStatus.textContent=label('Saving…','Guardando…');
+  try{
+   const {note}=await studyWrite(signal=>api('/learning/'+l.id+'/notes','PUT',{body:value,expected_revision:noteRevision},{signal}));
+   if(!noteCurrent())return;
+   if(!validNote(note)||note.body!==value)throw Error(uncertainMessage());
+   noteRevision=note.revision;noteBaseline=note.body;noteStatus.textContent=noteEditor.value===noteBaseline?label('Saved','Guardada'):label('Unsaved changes','Cambios sin guardar');
+  }catch(error){if(noteCurrent()){uncertainNote={value};noteStatus.textContent=uncertainMessage();noteCheck.hidden=false}}
+  finally{noteBusy=false;if(noteCurrent()){noteSave.disabled=!!uncertainNote;noteSave.removeAttribute('aria-busy')}}
+ };
+ noteSave.onclick=persistNote;screen._hasUnsavedStudy=()=>noteBusy||!!uncertainNote||(!noteEditor.disabled&&noteEditor.value!==noteBaseline)||Boolean(screen.querySelector('#homeworkUrl')&&screen.querySelector('#homeworkUrl').value.trim()!==(l.homework_url?.startsWith('/api/learning/homework-files/')?'':l.homework_url||''));
  const releasePracticeMode=mountPracticeMode(screen,{label,toolkit});
  const playButton=(title)=>el('button',{type:'button',className:'study-play-button','aria-label':label('Play ','Reproducir ')+title},[iconElement('play',18),el('span',{text:label('Play video','Reproducir vídeo')})]);
  let current=null,busy=false,disposed=false,timer=null,watchdog=null,pendingStart=null;
