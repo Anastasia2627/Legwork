@@ -36,3 +36,6 @@ Based on LEGWORK_DESIGN_SYSTEM.md and the approved Mobile UX brief. The standalo
 
 ## Clean Minimal / Premium App — catalog and library
 - Phone catalog and student library use one horizontal row per product or lesson, a rounded square cover and title-first information. Real metadata, prices, unavailable and completed states are retained. Student bookmark sits beside status, not over artwork; access, purchase and saving behavior are unchanged. Neutral pill navigation, comfortable search and filter controls, no heavy decoration. Desktop card grid retained; bookmark moves to footer for all widths.
+
+## Editorial library revision
+- Phone search collapses to a header icon; text tabs replace filled pills. Progress is calculated only from purchased/enrolled lessons and omitted when none are purchased. Mobile list removes card borders, retains accessible statuses, adds a completion mark, keeps bookmark target 44px, and retains group headings to distinguish paid and free content. Desktop keeps inline search and visible textual status.

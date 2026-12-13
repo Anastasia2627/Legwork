@@ -36,6 +36,7 @@ test('library search matches accent-insensitive words and equipment without losi
  await page.goto('/#/account?tab=lessons');
  const root=page.locator('#studentLibraryMount'),input=root.locator('#studentLibrarySearch'),cards=root.locator('.student-library-card');
  await expect(cards).toHaveCount(2);
+ if(await root.locator('[data-library-search-toggle]').isVisible())await root.locator('[data-library-search-toggle]').click();
  await input.fill('giro tecnica');
  await expect(cards).toHaveCount(1);
  await expect(cards.first()).toContainText(lesson.title);
@@ -48,4 +49,21 @@ test('library search matches accent-insensitive words and equipment without losi
  await root.locator('[data-library-reset]').click();
  await expect(input).toHaveValue('');
  await expect(cards).toHaveCount(2);
+});
+
+test('Phone library keeps paid progress independent of free previews and opens search on demand',async({page})=>{
+ await page.setViewportSize({width:320,height:780});
+ await mockCatalog(page,true);
+ await page.route('**/api/dashboard',r=>r.fulfill({json:{enrollments:[],lessonAccess:[other.id],progress:[{lesson_id:other.id,completed:true}],mentorships:[],orders:[]}}));
+ await page.goto('/#/account?tab=lessons');
+ const root=page.locator('#studentLibraryMount'),input=root.locator('#studentLibrarySearch'),toggle=root.locator('[data-library-search-toggle]');
+ await expect(root.locator('[role=progressbar]')).toHaveAttribute('aria-valuenow','100');
+ await expect(root.locator('.student-library-progress-label')).toContainText('1 / 1');
+ await expect(root.locator('.student-completed-mark')).toHaveCount(1);
+ await expect(input).toBeHidden();
+ await toggle.click();await expect(input).toBeFocused();
+ await input.fill('Floor routine');
+ await expect(root.locator('.student-library-card')).toHaveCount(1);
+ await toggle.click();await expect(input).toBeHidden();await expect(root.locator('.student-library-card')).toHaveCount(2);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
 });

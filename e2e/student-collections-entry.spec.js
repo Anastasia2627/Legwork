@@ -19,7 +19,7 @@ for(const [lang,copy] of Object.entries({
   await page.goto('/#/account?tab=lessons');
   const root=page.locator('#practiceCollectionsMount'),summary=page.locator('summary').filter({hasText:new RegExp('^'+copy.title+'$')});
   const progress=page.locator('#studentLibraryMount [role=progressbar]');
-  await expect(progress).toHaveAttribute('aria-valuenow','50');
+  await expect(progress).toHaveAttribute('aria-valuenow','100');
   await expect(summary.first()).toBeVisible();
   await expect(root.locator('#collectionName')).toBeHidden();
   await summary.first().click();
@@ -39,7 +39,7 @@ for(const [lang,copy] of Object.entries({
   await page.locator('[data-library-filter=purchased]').click();
   await expect(page.locator('#studentLibraryMount .student-library-card')).toHaveCount(1);
   await expect(cardLink).toBeVisible();
-  await expect(progress).toHaveAttribute('aria-valuenow','50');
+  await expect(progress).toHaveAttribute('aria-valuenow','100');
   await page.reload();
   await expect(root.locator('#collectionName')).toBeHidden();
   await summary.click();
@@ -49,6 +49,6 @@ for(const [lang,copy] of Object.entries({
   page.once('dialog',dialog=>dialog.accept());
   await root.getByRole('button',{name:copy.delete,exact:true}).click();
   await expect(root.getByText(copy.empty,{exact:true})).toBeVisible();
-  await expect(progress).toHaveAttribute('aria-valuenow','50');
+  await expect(progress).toHaveAttribute('aria-valuenow','100');
  });
 }

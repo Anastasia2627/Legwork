@@ -600,3 +600,35 @@ form[aria-busy="true"] button:disabled,button[aria-busy="true"]{cursor:progress}
  .cabinet #studentLibraryMount .student-library-card-footer{gap:4px;flex-wrap:nowrap}
  .cabinet #studentLibraryMount .student-library-card-footer .lesson-library-status{font-size:14px;line-height:1.4}
 }
+
+/* Editorial library: fewer components, no decorative card boundaries. */
+@media(max-width:850px){
+ .cabinet #studentLibraryMount .student-library-heading{margin-bottom:16px}
+ .cabinet #studentLibraryMount .student-library-heading h2{font:700 28px/1.2 var(--font-body);letter-spacing:-.025em;margin:0}
+ .cabinet #studentLibraryMount .student-library-heading-actions{gap:0}
+ .cabinet #studentLibraryMount .student-library-search-toggle,.cabinet #studentLibraryMount .student-library-filter-popover summary{box-sizing:border-box;display:grid;place-items:center;width:44px;height:44px;min-width:44px;min-height:44px;background:transparent;border:0;border-radius:50%;padding:0;color:var(--text-primary)}
+ .cabinet #studentLibraryMount .student-library-search-toggle[aria-expanded=true]{background:var(--workspace-canvas)}
+ .cabinet #studentLibraryMount .student-library-tools:not(.is-search-open){display:none}
+ .cabinet #studentLibraryMount .student-library-tools.is-search-open{display:flex;margin:0 0 12px}
+ .cabinet #studentLibraryMount .student-library-segment{background:transparent;border:0;border-radius:0;padding:0;gap:16px;justify-content:flex-start;width:100%;margin:12px 0 16px}
+ .cabinet #studentLibraryMount .student-library-segment button{flex:0 1 auto;background:transparent;color:var(--text-readable);border:0;border-bottom:2px solid transparent;border-radius:0;min-height:44px;padding:6px 2px;font-size:14px}
+ .cabinet #studentLibraryMount .student-library-segment button[aria-pressed=true]{background:transparent;color:var(--text-primary);border-bottom-color:var(--text-primary)}
+ .cabinet #studentLibraryMount .student-unified-progress{margin:0 0 10px}
+ .cabinet #studentLibraryMount .student-unified-progress .progress-bar{height:4px}
+ .cabinet #studentLibraryMount .student-library-count{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0}
+ .cabinet #studentLibraryMount .student-library-group-heading{font:600 15px/1.4 var(--font-body);margin:12px 0 2px}
+ .cabinet #studentLibraryMount .student-library-group-heading small{display:none}
+}
+@media(max-width:760px){
+ .cabinet #studentLibraryMount .student-video-grid{gap:0}
+ .cabinet #studentLibraryMount .student-video-grid .student-library-card{grid-template-columns:minmax(0,32%) minmax(0,1fr);gap:12px;padding:9px 0;border:0;align-items:center}
+ .cabinet #studentLibraryMount .student-video-grid .student-library-cover{aspect-ratio:5/4;border-radius:10px}
+ .cabinet #studentLibraryMount .student-video-grid .student-library-copy{display:grid;grid-template-columns:minmax(0,1fr) 44px;column-gap:3px;row-gap:4px;align-items:center}
+ .cabinet #studentLibraryMount .student-video-grid .student-library-copy h3{grid-column:1;grid-row:1;margin:0;font:600 16px/1.35 var(--font-body)}
+ .cabinet #studentLibraryMount .student-video-grid .student-library-copy .meta{grid-column:1;grid-row:2;margin:0;font-size:14px}
+ .cabinet #studentLibraryMount .student-video-grid .student-library-card-footer{grid-column:2;grid-row:1/3;justify-content:center;align-self:center}
+ .cabinet #studentLibraryMount .student-video-grid .student-library-card-footer .lesson-library-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ .cabinet #studentLibraryMount .student-video-grid .student-library-card-footer .student-save-icon{background:transparent}
+ .cabinet #studentLibraryMount .student-completed-mark{display:inline-flex;vertical-align:middle;align-items:center;margin-inline-start:5px;color:#287855}
+ .cabinet #studentLibraryMount .student-video-grid .practice-repeat-label,.cabinet #studentLibraryMount .student-video-grid .practice-rating-label{grid-column:1;font-size:13px;line-height:1.35;background:transparent;padding:0}
+}
