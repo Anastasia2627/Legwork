@@ -17,6 +17,7 @@ const loadEditorialEditor=()=>import('./editorial-admin.js?v=20261209-lucide');
 import {studentCertificatesMarkup,adminCertificatesMarkup,verifyCertificateView,bindCertificateWorkspace,copyCertificateLink} from './certificates.js?v=20261212-authcopy1';
 const renderStudy=(...args)=>import('./learning.js?v=20261213-player2').then(m=>m.renderStudy(...args));
 import {beginCheckout,resumeCheckout,renderPaymentStatus,orderSelectionMarkup,paymentHistoryMarkup,updatePaymentSelection} from './checkout.js?v=20261213-buy-now1';
+import {mountNotifications} from './notifications.js?v=20261213-notifications1';
 const $=s=>document.querySelector(s),app=$('#app');
 const readCart=()=>{try{const v=JSON.parse(localStorage.getItem('legwork_cart')||'[]');return Array.isArray(v)?[...new Set(v.filter(Number.isSafeInteger))].slice(0,30):[]}catch{return []}};
 const readBundleCart=()=>{try{const ids=JSON.parse(localStorage.getItem('legwork_bundle_cart')||'[]');return Array.isArray(ids)?[...new Set(ids.filter(Number.isSafeInteger))].slice(0,30):[]}catch{return []}};
@@ -459,7 +460,7 @@ function captureWebsitePreview(page,lang,values){
  const css=[...document.querySelectorAll('link[rel="stylesheet"]')].map(el=>'<link rel="stylesheet" href="'+esc(el.href)+'">').join('');
  return '<!doctype html><html lang="'+esc(lang)+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">'+css+'</head><body><main id="app">'+tree.innerHTML+'</main></body></html>';
 }
-function layout(markup){if(websitePreviewCapture){websitePreviewCapture(markup);return}document.body.classList.toggle('is-admin-workspace',markup.includes('class="admin-workspace"'));document.body.classList.toggle('is-study-workspace',markup.includes('class="study-shell'));document.body.classList.toggle('is-student-workspace',markup.includes('class="cabinet"'));backgroundVideoObserver?.disconnect();for(const video of visibleBackgroundVideos)video.pause();visibleBackgroundVideos.clear();closeQuickPreview();stopHoverPreviews();document.querySelector('.study-content')?._releasePlayback?.();closeShopFilters(false);const offline=state.serviceIssue?'<div class="site-service-notice" role="status">'+t('Some school services are temporarily unavailable. You can still explore the school; account and purchase features may need attention.','Algunos servicios no están disponibles temporalmente. Puedes explorar la escuela; el acceso y las compras pueden verse afectados.')+'</div>':'';app.innerHTML=offline+markup;syncHeader();if(markup.startsWith('<section class="route-skeleton')||markup.includes('data-route-loading'))return;syncFooterLinks();translatePage(app,state.lang);syncBagButtons();translatePage(document.querySelector('footer'),state.lang);refreshMeta();setupRailControls();setupPublicPreviews();setupPromoRecovery();setupBackgroundVideos()}
+function layout(markup){if(websitePreviewCapture){websitePreviewCapture(markup);return}document.body.classList.toggle('is-admin-workspace',markup.includes('class="admin-workspace"'));document.body.classList.toggle('is-study-workspace',markup.includes('class="study-shell'));document.body.classList.toggle('is-student-workspace',markup.includes('class="cabinet"'));backgroundVideoObserver?.disconnect();for(const video of visibleBackgroundVideos)video.pause();visibleBackgroundVideos.clear();closeQuickPreview();stopHoverPreviews();document.querySelector('.study-content')?._releasePlayback?.();closeShopFilters(false);const offline=state.serviceIssue?'<div class="site-service-notice" role="status">'+t('Some school services are temporarily unavailable. You can still explore the school; account and purchase features may need attention.','Algunos servicios no están disponibles temporalmente. Puedes explorar la escuela; el acceso y las compras pueden verse afectados.')+'</div>':'';app.innerHTML=offline+markup;syncHeader();if(markup.startsWith('<section class="route-skeleton')||markup.includes('data-route-loading'))return;syncFooterLinks();translatePage(app,state.lang);syncBagButtons();translatePage(document.querySelector('footer'),state.lang);refreshMeta();setupRailControls();setupPublicPreviews();setupPromoRecovery();setupBackgroundVideos();if(state.user?.role==='student'){const nav=app.querySelector('.student-topbar .shared-header-actions,.study-header .shared-header-actions');if(nav){const owner=state.user;mountNotifications(nav,{api,lang:state.lang,isCurrent:()=>state.user===owner&&nav.isConnected,settings:()=>{const dialog=$('#studentEmailDialog');if(dialog?.showModal)dialog.showModal();else location.hash='#/account?tab=profile'}})}}}
 function renderPageLoading(route=currentRoute()){
  const tab=new URLSearchParams(location.hash.split('?')[1]||'').get('tab')||state.tab;
  const kind=skeletonKind(route,tab);
@@ -1479,7 +1480,7 @@ if(tab==='overview'){
  if(waiting.length)actions.push(action('#/study/'+Number(waiting[0].id)+'?tab=homework','clipboard-check',loc('Homework','Tareas','Домашні завдання'),waiting.length+' '+loc('to submit','por entregar','до здачі')));
  if(reviews.length)actions.push(action('#/account?tab=homework','message-circle',loc('Homework feedback','Comentarios de tareas','Відгуки до завдань'),reviews.length+' '+loc('reviews','comentarios','відгуків')));
  if(d.mentorships.length)actions.push(action('#/account?tab=reviews','message-circle',loc('Mentorship','Mentoría','Менторство'),loc('View your requests and feedback','Ver solicitudes y comentarios','Переглянути запити та відгуки')));
- if(actions.length)overviewHeaderActions='<details class="student-more-menu overview-notification-menu"><summary aria-label="'+loc('Learning updates','Actualizaciones de aprendizaje','Оновлення навчання')+'">'+icon('bell',22)+'</summary><div class="student-more-items overview-notification-items">'+actions.join('')+'</div></details>';
+
  body='<div class="student-overview"><header class="overview-welcome"><h2>'+greeting+'</h2><p>'+loc('Ready for your next practice?','¿Lista para tu próxima práctica?','Готові до наступної практики?')+'</p></header>'+hero+(metrics.length?'<div class="overview-metrics">'+metrics.join('')+'</div>':'')+week+(actions.length?'<section class="overview-actions">'+actions.join('')+'</section>':'')+(model.purchased.length&&model.purchased.every(done)?'<a class="overview-achievements" href="#/account?tab=achievements">'+icon('trophy',22)+'<span>'+loc('View your achievements','Ver tus logros','Переглянути досягнення')+'</span>'+icon('chevron-right',18)+'</a>':'')+(state.user.role==='student'?'<details class="student-practice-tools"><summary>'+loc('Practice tools','Herramientas de práctica','Інструменти практики')+'</summary><section id="dailyPracticeMount"></section><section id="practiceActivityMount"></section><section id="reviewMapMount"></section></details>':'')+'</div>';
 }
 if(tab==='overview'&&emailStatus?.verification_required&&!emailStatus.verified)body='<div class="notice" role="status"><b>'+t('Email confirmation','Confirmación de correo')+'</b><p>'+(emailStatus.delivery_enabled?t('Confirm your email before purchasing classes or requesting mentorship. Check your inbox, or request a confirmation link.','Confirma tu correo antes de comprar clases o solicitar mentoría. Revisa tu bandeja o solicita un enlace.'):t('Your account is active. You can explore the school and access free lessons. Purchases require email confirmation; contact the school if you need assistance.','Tu cuenta está activa. Puedes explorar la escuela y acceder a clases gratuitas. Las compras requieren confirmar tu correo; contacta con la escuela si necesitas ayuda.'))+'</p>'+(emailStatus.delivery_enabled?'<button type="button" id="resendVerification" class="btn btn-outline btn-small">'+t('SEND VERIFICATION LINK','ENVIAR ENLACE DE CONFIRMACIÓN')+'</button>':'')+'</div>'+body;
@@ -1607,87 +1608,14 @@ async function openAdminWorkspace(group='overview'){
 function mountStudioAttention(root,user){
  const nav=root.querySelector('.studio-top-actions');if(!nav)return;
  const loc=(en,es,uk)=>state.lang==='uk'?uk:t(en,es);
- const heading=loc('Notifications','Notificaciones','Сповіщення');
- const panel=document.createElement('dialog');panel.className='studio-attention studio-notification-dialog';panel.id='studioAttention';panel.setAttribute('aria-labelledby','studioAttentionHeading');
- panel.innerHTML='<div class="studio-attention-heading"><h3 id="studioAttentionHeading">'+heading+'</h3><div class="studio-notification-actions">'+iconButton('refresh-cw',loc('Refresh','Actualizar','Оновити'),'data-attention-refresh')+'<button type="button" data-attention-close data-no-action-icon autofocus aria-label="'+loc('Close','Cerrar','Закрити')+'">'+icon('x',18)+'</button></div></div><div class="studio-attention-list" aria-live="polite"></div><p class="studio-attention-time meta"></p>';
- nav.append(panel);
- const control=document.createElement('button');control.type='button';control.className='studio-attention-toggle';control.setAttribute('aria-controls',panel.id);control.setAttribute('aria-haspopup','dialog');control.setAttribute('aria-expanded','false');control.setAttribute('aria-label',heading);control.title=heading;control.innerHTML=icon('bell',20);nav.insertBefore(control,nav.querySelector('.studio-profile-menu'));
- const list=panel.querySelector('.studio-attention-list'),time=panel.querySelector('.studio-attention-time'),refresh=panel.querySelector('[data-attention-refresh]');
- const overview=root.querySelector('#studio-overview'),attentionShortcut=document.createElement('button');
- attentionShortcut.type='button';attentionShortcut.className='studio-overview-attention';attentionShortcut.innerHTML=icon('bell',20)+'<span><strong>'+esc(loc('Needs attention','Requiere atención','Потребує уваги'))+'</strong><small data-overview-attention-summary>'+esc(loc('Checking notifications…','Consultando notificaciones…','Перевіряємо сповіщення…'))+'</small></span>'+icon('chevron-right',18);
- overview?.querySelector('.studio-kpis')?.after(attentionShortcut);
- attentionShortcut.addEventListener('click',()=>control.click());
- const attentionSummary=attentionShortcut.querySelector('[data-overview-attention-summary]');
- const labels={
-  payment_review:[t('Payments requiring reconciliation','Pagos que requieren conciliación'),'payments','#studioPaymentHeading'],
-  orders_pending:[t('Purchase requests awaiting verification','Pedidos pendientes de verificación'),'business','#studioPurchaseHeading'],
-  homework_pending:[t('Homework awaiting feedback','Tareas pendientes de comentarios'),'homework','#studioHomeworkHeading'],
-  homework_reviewed:[t('Reviewed homework awaiting approval','Tareas revisadas pendientes de aprobación'),'homework','#studioHomeworkHeading'],
-  mentorship_new:[state.lang==='uk'?'Заявки на розбір, що очікують оплати':t('Mentorship requests awaiting payment','Solicitudes de mentoría pendientes de pago'),'mentorship','#adminMentorshipQueue'],
-  mentorship_paid:[t('Paid mentorship requests awaiting review','Mentorías pagadas pendientes de revisión'),'mentorship','#adminMentorshipQueue'],
-  payment_cases:[t('Open payment review cases','Casos de pago abiertos'),'payments','[data-studio-attention="payment_cases"]'],
-  privacy_requests:[loc('Account closure requests','Solicitudes de cierre de cuenta','Запити на закриття акаунтів'),'students','#studioPrivacyHeading'],
-  mail_failed:[loc('Failed email deliveries','Envíos de correo fallidos','Не надіслані листи')],
-  playback_risk:[loc('Unusual video activity','Actividad de vídeo inusual','Незвична активність із відео')]
- };
- let seq=0;
- const current=()=>root.isConnected&&panel.isConnected&&state.user===user&&state.tab==='admin';
- const open=()=>{
-  if(panel.open)return;
-  const rect=control.getBoundingClientRect();
-  const top=Math.max(12,Math.min(rect.bottom+8,document.documentElement.clientHeight-260));
-  panel.style.setProperty('--notification-top',top+'px');
-  panel.style.setProperty('--notification-right',Math.max(12,document.documentElement.clientWidth-rect.right)+'px');
-  panel.showModal();control.setAttribute('aria-expanded','true');
-  if(!refresh.disabled)void load();
- };
- control.addEventListener('click',open);
- panel.querySelector('[data-attention-close]').onclick=()=>panel.close();
- panel.addEventListener('close',()=>control.setAttribute('aria-expanded','false'));
- panel.addEventListener('click',e=>{
-  if(e.target!==panel)return;
-  const r=panel.getBoundingClientRect();
-  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)panel.close();
- });
- const load=async()=>{
-  const version=++seq;refresh.disabled=true;list.setAttribute('aria-busy','true');if(!list.querySelector('[data-attention-code]'))list.textContent=loc('Loading notifications…','Cargando notificaciones…','Завантажуємо сповіщення…');
-  try{
-   const d=await api('/admin/attention');if(!current()||version!==seq)return;
-   if(!Array.isArray(d.items)||d.items.some(x=>!Number.isSafeInteger(x.count)||x.count<0)||Object.keys(labels).filter(code=>!['playback_risk','mentorship_new'].includes(code)).some(code=>!d.items.some(x=>x.code===code)))throw Error(t('Unable to verify all queues.','No se pudieron comprobar todas las tareas.'));
-   const items=d.items.filter(x=>labels[x.code]&&x.count>0&&x.enabled!==false);
-   attentionSummary.textContent=items.length?items.length+' · '+loc('notification categories','categorías de notificaciones','категорій сповіщень'):loc('No notifications right now.','No hay notificaciones por ahora.','Поки що немає сповіщень.');
-   attentionShortcut.classList.toggle('has-attention',items.length>0);
-   control.innerHTML=icon('bell',20)+(items.length?'<span class="studio-attention-count">'+items.length+'</span>':'');control.setAttribute('aria-label',heading+(items.length?' · '+items.length:''));control.title=control.getAttribute('aria-label');control.classList.toggle('has-attention',items.length>0);
-   list.innerHTML=items.length?items.map(x=>{
-    const tag=labels[x.code][1]?'button':'div';
-    return '<'+tag+(tag==='button'?' type="button"':'')+' class="studio-attention-row" data-attention-code="'+x.code+'"><strong>'+esc(labels[x.code][0])+'</strong><span>'+x.count+'</span></'+tag+'>';
-   }).join(''):'<p class="studio-attention-empty">'+loc('No notifications right now.','No hay notificaciones por ahora.','Поки що немає сповіщень.')+'</p>';
-   time.textContent=loc('Last checked: ','Última comprobación: ','Остання перевірка: ')+new Date(d.checked_at).toLocaleTimeString();
-  }catch(error){if(current()&&version===seq){attentionSummary.textContent=loc('Unable to check. Open to retry.','No se pudo comprobar. Abre para reintentar.','Не вдалося перевірити. Відкрийте, щоб повторити.');attentionShortcut.classList.remove('has-attention');list.textContent=loc('Could not load notifications. Try refreshing.','No se pudieron cargar las notificaciones. Intenta actualizar.','Не вдалося завантажити сповіщення. Спробуйте оновити.');time.textContent='';control.innerHTML=icon('bell',20);control.title=heading;control.setAttribute('aria-label',control.title);control.classList.remove('has-attention')}}
-  finally{if(current()&&version===seq){refresh.disabled=false;list.removeAttribute('aria-busy')}}
- };
- root._reloadStudioAttention=load;
- refresh.addEventListener('click',load);
- list.addEventListener('click',async e=>{
-  const button=e.target.closest('[data-attention-code]');if(!button)return;const code=button.dataset.attentionCode,entry=labels[code];if(!entry?.[1])return;
-  panel.close();
-  await root._activateStudio(entry[1]);
-  if(!root.isConnected||root.dataset.activeGroup!==entry[1])return;
-  const target=root.querySelector(entry[2]);if(target){for(let d=target.closest('details');d;d=d.parentElement?.closest('details'))d.open=true}
-  if(target&&['payment_review','orders_pending'].includes(code)){target.querySelector('[data-status="'+(code==='payment_review'?'review_required':'pending')+'"]')?.click()}
-  if(!target){notice(t('This tool is still loading.','Esta herramienta aún se está cargando.'));return}
-  if(code==='mentorship_new'||code==='mentorship_paid'){
-   const status=code==='mentorship_new'?'awaiting_payment':'paid',filter=target.querySelector('[data-mentor-filter="'+status+'"]');
-   if(filter?.getAttribute('aria-pressed')==='false')filter.click();
-  }
-  if(code==='homework_pending'||code==='homework_reviewed'){
-   const status=code==='homework_pending'?'pending':'reviewed',filter=root.querySelector('[data-homework-status="'+status+'"]');
-   if(filter&&state.homeworkQueueStatus!==status&&!(status==='pending'&&!state.homeworkQueueStatus)){filter.click();return}
-  }
-  target.tabIndex=-1;target.scrollIntoView({block:'start',behavior:'auto'});target.focus({preventScroll:true});
- });
- return load();
+ const overview=root.querySelector('#studio-overview'),shortcut=document.createElement('button');
+ shortcut.type='button';shortcut.className='studio-overview-attention';
+ shortcut.innerHTML=icon('bell',20)+'<span><strong>'+esc(loc('Needs attention','Requiere atención','Потребує уваги'))+'</strong><small data-overview-attention-summary>'+esc(loc('Checking notifications…','Consultando notificaciones…','Перевіряємо сповіщення…'))+'</small></span>'+icon('chevron-right',18);
+ overview?.querySelector('.studio-kpis')?.after(shortcut);
+ const center=mountNotifications(nav,{api,lang:state.lang,admin:true,isCurrent:()=>root.isConnected&&state.user===user&&state.tab==='admin',activate:group=>root._activateStudio?.(group,{focus:true,scroll:true}),settings:()=>root._activateStudio?.('system',{focus:true,scroll:true}),attentionSummary:count=>{shortcut.querySelector('[data-overview-attention-summary]').textContent=count?count+' · '+loc('active categories','categorías activas','активних категорій'):loc('No current tasks','No hay tareas','Немає поточних завдань');shortcut.classList.toggle('has-attention',count>0)}});
+ if(center){shortcut.onclick=()=>center.open();root._reloadStudioAttention=center.load;return center.initial;}
 }
+
 async function reviewPublication(kind,id,button){
  const form=button.closest('details')?.querySelector('form[data-course-edit],form[data-lesson-full]');
  if((form&&editorDirty(form))||(kind==='lesson'&&dirtyAdminEditors(button.closest('.admin-edit-lesson')).length)){notice(t('Save your changes before reviewing publication.','Guarda los cambios antes de revisar la publicación.'));return null}
