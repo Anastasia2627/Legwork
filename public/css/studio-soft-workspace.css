@@ -13,9 +13,9 @@
 .admin-workspace .studio-account-identity small{font-size:12px;color:#707178}
 .admin-workspace .studio-profile-menu .studio-profile-popover>:is(button,a,label){position:static;display:flex;align-items:center;justify-content:flex-start;gap:10px;width:100%;min-width:0;min-height:44px;padding:6px 8px;margin:0;border:0;border-radius:6px;background:transparent;color:#202124;text-align:left;font:500 13px/1.35 'DM Sans',sans-serif;white-space:normal;box-shadow:none;transform:none}
 .admin-workspace .studio-profile-popover>[hidden]{display:none!important}
-.admin-workspace .studio-profile-popover>:is(button,a):hover,.admin-workspace .studio-nav-website:hover{background:#F5F5F7}
+.admin-workspace .studio-profile-popover>:is(button,a):hover,.admin-workspace :is(.studio-nav-website,.studio-nav-student):hover{background:#F5F5F7}
 .admin-workspace .studio-profile-popover select{margin-left:auto;min-width:52px;width:52px;max-width:52px;min-height:32px;height:32px;padding:3px 4px;border:1px solid #E5E5E8;border-radius:6px}
-.admin-workspace .studio-nav-website{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:8px;padding:8px 10px;border-radius:6px;font:500 14px/1.4 'DM Sans',sans-serif;color:#202124}
+.admin-workspace :is(.studio-nav-website,.studio-nav-student){display:flex;align-items:center;gap:10px;min-height:44px;margin-top:8px;padding:8px 10px;border-radius:6px;font:500 14px/1.4 'DM Sans',sans-serif;color:#202124}
 .admin-workspace dialog.studio-student-modal{box-sizing:border-box;width:min(460px,calc(100vw - 24px));max-width:calc(100vw - 24px);max-height:min(calc(100dvh - 24px),calc(var(--mobile-visible-height,100dvh) - 24px));padding:0;border:1px solid #E5E5E8;border-radius:14px;background:#fff;color:#202124;overflow:auto;overscroll-behavior:contain;font:400 14px/1.45 'DM Sans',sans-serif}
 .admin-workspace dialog.studio-student-modal::backdrop{background:#20212455}
 .admin-workspace dialog.studio-student-modal :is(h1,h2,h3,h4){font-family:'DM Sans',sans-serif;letter-spacing:0;line-height:1.3}

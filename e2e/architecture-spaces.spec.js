@@ -5,3 +5,17 @@ async function mock(page,user){await page.addInitScript(()=>localStorage.setItem
 test('Public course and individual lesson have independent landing pages',async({page})=>{await mock(page,null);await page.goto('/#/course');await expect(page.locator('.legwork-signature-hero')).toBeVisible();await expect(page).toHaveURL(/#\/course$/);await page.goto('/#/lesson/8');await expect(page.locator('.lesson-landing h1')).toHaveText('Free technique');await expect(page.locator('.study-content')).toHaveCount(0);await page.locator('[data-free-enroll]').click();await expect(page).toHaveURL(/#\/register$/);await expect(page.locator('#authForm')).toBeVisible();});
 test('Student Explore is an authenticated cabinet destination',async({page})=>{await mock(page,{id:11,name:'Student',role:'student'});await page.setViewportSize({width:320,height:780});await page.goto('/#/account?tab=explore');await expect(page.locator('.cabinet-primary-nav [data-tab=explore]')).toHaveAttribute('aria-current','page');await expect(page.locator('.student-explore-row')).toHaveCount(2);await page.locator('#studentExploreSearch').fill('Paid technique');await expect(page.locator('.student-explore-row:visible')).toHaveCount(1);await expect(page.locator('.student-explore-row:visible [data-cart=9]')).toBeVisible();});
 test('Owner preview stays inside a read-only student cabinet',async({page})=>{await mock(page,{id:1,name:'Owner',role:'admin'});let writes=0;page.on('request',r=>{if(r.url().includes('/api/')&&r.method()!=='GET')writes++});await page.goto('/#/account?preview=student&tab=lessons');await expect(page.locator('.student-preview-notice')).toBeVisible();await expect(page.locator('.cabinet-main > [inert]')).toBeVisible();await expect(page.locator('.cabinet-primary-nav [data-tab=explore]')).toBeVisible();await page.locator('.cabinet-primary-nav [data-tab=explore]').click();await expect(page).toHaveURL(/preview=student/);await expect(page.locator('.student-preview-notice')).toBeVisible();expect(writes).toBe(0);});
+
+test('Five mobile student destinations stay in one horizontal floating row',async({page})=>{
+ await mock(page,{id:11,name:'Student',role:'student'});
+ await page.goto('/#/account?tab=explore');
+ const nav=page.locator('.cabinet-primary-nav');
+ await expect(nav.locator('button')).toHaveCount(5);
+ for(const width of [320,360,390,430]){
+  await page.setViewportSize({width,height:844});
+  const rect=await nav.evaluate(el=>({direction:getComputedStyle(el).flexDirection,height:el.getBoundingClientRect().height,buttons:[...el.querySelectorAll('button')].map(b=>{const r=b.getBoundingClientRect();return {top:r.top,left:r.left,right:r.right,width:r.width,height:r.height}})}));
+  expect(rect.direction).toBe('row');expect(rect.height).toBeLessThanOrEqual(80);
+  expect(rect.buttons.every(b=>b.width>=44&&b.height>=44&&Math.abs(b.top-rect.buttons[0].top)<=1)).toBeTruthy();
+  expect(rect.buttons.every((b,i)=>i===0||b.left>=rect.buttons[i-1].right)).toBeTruthy();
+ }
+});
