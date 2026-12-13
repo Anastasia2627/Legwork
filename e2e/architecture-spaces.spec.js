@@ -39,3 +39,25 @@ test('Explore checkout stays in the learner shell and returns to explicit purcha
  await expect(page).toHaveURL(/#\/account\?tab=orders$/);
  expect(orders).toBe(1);
 });
+
+test('Public website account icon opens student preview for a signed-in owner',async({page})=>{
+ await mock(page,{id:1,name:'Owner',role:'admin'});
+ await page.setViewportSize({width:390,height:844});
+ await page.goto('/#/');
+ const link=page.locator('#accountLink');
+ await expect(link).toHaveAttribute('href','#/account?preview=student&tab=overview');
+ await link.click();
+ await expect(page).toHaveURL(/#\/account\?preview=student&tab=overview$/);
+ await expect(page.locator('.student-preview-notice')).toBeVisible();
+ await expect(page.locator('.student-topbar a[href="#/admin/overview"]')).toBeVisible();
+ await expect(page.locator('#adminMount')).toHaveCount(0);
+});
+test('Public website account icon opens the real student cabinet for a student',async({page})=>{
+ await mock(page,{id:11,name:'Student',role:'student'});
+ await page.goto('/#/');
+ await expect(page.locator('#accountLink')).toHaveAttribute('href','#/account?tab=overview');
+ await page.locator('#accountLink').click();
+ await expect(page).toHaveURL(/#\/account\?tab=overview$/);
+ await expect(page.locator('.cabinet-primary-nav')).toBeVisible();
+ await expect(page.locator('.student-preview-notice')).toHaveCount(0);
+});
