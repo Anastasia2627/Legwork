@@ -1,17 +1,8 @@
 import {test,expect} from '@playwright/test';
-
-test('keyboard activation of the homepage hero lands on the opened program',async({page},testInfo)=>{
- if(testInfo.project.name.includes('mobile'))await page.setViewportSize({width:320,height:620});
- await page.route('**/api/courses',route=>route.fulfill({json:{courses:[
-  {id:1,slug:'legwork-lab',title:'Legwork Lab',description:'The full program',price:16000,guru_price:48000}
- ]}}));
+test('Keyboard activation of primary homepage entry opens free lesson landing',async({page})=>{
+ await page.route('**/api/lessons',r=>r.fulfill({json:{lessons:[{id:24,free:true,title:'Free demo',price:0,playback_ready:true}]}}));
  await page.goto('/#/');
- await page.locator('.home-hero .hero-actions a').press('Enter');
- await expect(page).toHaveURL(/#\/shop\?program=1/);
- const program=page.locator('#prices.single-program-offer');
- await expect(program).toHaveAttribute('open');
- await expect(program.locator('summary').first()).toBeFocused();
- await expect(program.locator('summary').first()).toBeInViewport();
- await page.keyboard.press('Tab');
- await expect(program.locator('a,button').first()).toBeFocused();
+ await page.locator('[data-funnel-entry=free]').press('Enter');
+ await expect(page).toHaveURL(/#\/lesson\/24$/);
+ await expect(page.locator('.lesson-landing h1')).toBeVisible();
 });

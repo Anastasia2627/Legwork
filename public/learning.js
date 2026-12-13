@@ -282,6 +282,7 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
  tools.append(toolkit);if(playbackInfo)tools.append(playbackInfo);
  // Keep the primary learning action close to the current video and title.
  if(!freeLesson||prev||next)tabs.before(controls);else controls?.remove();
+ if(freeLesson){const nextStep=document.createElement('div');nextStep.className='study-free-next';nextStep.innerHTML='<a class="btn btn-outline" href="#/account?tab=explore">'+(lang==='uk'?'Переглянути інші уроки':label('Explore more lessons','Explora más clases'))+'</a>';tabs.before(nextStep)}
  screen.append(tools);
  let releasePractice=()=>{},practiceMounted=false;
  tools.addEventListener('toggle',()=>{if(tools.open&&!practiceMounted&&currentView()){practiceMounted=true;releasePractice=mountPracticeTools(toolkit,{label,practice,lessonId:Number(l.id)})}});
