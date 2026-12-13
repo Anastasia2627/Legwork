@@ -4,15 +4,15 @@ import {icon} from './ui-icons.js?v=20261209-lucide';
  * User return is informative; ONLY the signed webhook grants purchased content.
  */
 const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c]));
-export async function beginCheckout(orderIds,{api,isCurrent=()=>true,confirmAction}){
+export async function beginCheckout(orderIds,{api,isCurrent=()=>true,confirmAction,directLessonId=null}){
  const result=await api('/payments/checkout','POST',{order_ids:orderIds,language:document.documentElement.lang});
- return isCurrent()&&await submitHostedPayment(result,{isCurrent,confirmAction});
+ return isCurrent()&&await submitHostedPayment(result,{isCurrent,confirmAction,directLessonId});
 }
 export async function resumeCheckout(attemptId,{api,isCurrent=()=>true,confirmAction}){
  const result=await api('/payments/continue','POST',{attempt_id:attemptId,language:document.documentElement.lang});
  return isCurrent()&&await submitHostedPayment(result,{isCurrent,confirmAction});
 }
-async function submitHostedPayment(result,{isCurrent,confirmAction}){
+async function submitHostedPayment(result,{isCurrent,confirmAction,directLessonId=null}){
  if(result?.url!=='https://secure.wayforpay.com/pay'||!result.fields||typeof result.fields!=='object'||Array.isArray(result.fields)||result.provider!=='WayForPay'||!Number.isSafeInteger(result.price?.uah_kopecks)||result.price.uah_kopecks<100||result.price.currency!=='UAH'||!/^\d+\.\d{2}$/.test(result.price.rate_uah_per_usd||''))throw Error('Payment gateway response is invalid');
  const amount=(result.price.uah_kopecks/100).toFixed(2);
  const rate=result.price.rate_uah_per_usd;
@@ -24,6 +24,7 @@ async function submitHostedPayment(result,{isCurrent,confirmAction}){
    const input=document.createElement('input');input.type='hidden';input.name=name;input.value=String(item);form.append(input);
   }
  }
+ if(Number.isSafeInteger(directLessonId)&&directLessonId>0&&Number.isSafeInteger(Number(result.attempt_id))&&Number(result.attempt_id)>0){try{sessionStorage.setItem('legwork_direct_payment_'+Number(result.attempt_id),String(directLessonId))}catch{}}
  document.body.append(form);
  form.submit();
  return true;
@@ -33,6 +34,8 @@ export async function renderPaymentStatus(id,{api,layout,notice,t=(en,es)=>docum
  const p=r.payment;
  if(!p||Number(p.id)!==id||!Number.isSafeInteger(p.uah_kopecks)||!['approved','declined','review_required','pending','cancelled'].includes(p.status))throw Error('Payment status is unavailable');
  const paid=p.status==='approved',review=p.status==='review_required',pending=p.status==='pending';
+ let lessonId=null;try{const key='legwork_direct_payment_'+id;const value=Number(sessionStorage.getItem(key));if(Number.isSafeInteger(value)&&value>0)lessonId=value;if(paid||['declined','cancelled'].includes(p.status))sessionStorage.removeItem(key)}catch{}
+ if(paid&&lessonId&&!p.includes_mentorship&&isCurrent()){location.replace('#/study/'+lessonId);return}
  const labels={approved:t('Payment confirmed','Pago confirmado'),declined:t('Payment failed','Pago rechazado'),pending:t('Payment pending','Pago pendiente'),review_required:t('Payment under review','Pago en revisión'),cancelled:t('Payment cancelled','Pago cancelado')};
  const explanation=paid?(p.includes_mentorship?t('Your video review request is awaiting the instructor.','Tu solicitud espera la revisión de la profesora.'):t('Your purchased lessons are available in your account.','Tus clases compradas están disponibles en tu cuenta.')):review?t('Do not pay again until the school resolves this payment.','No vuelvas a pagar hasta que la escuela resuelva este pago.'):pending?t('Access is granted only after verified payment confirmation. Do not submit another payment while this one is pending.','El acceso se activa tras la confirmación verificada. No vuelvas a pagar mientras esté pendiente.'):t('No new access has been granted by this payment.','Este pago no ha concedido nuevo acceso.');
  const statusIcon=icon(paid?'check':pending?'clock':'circle-alert',28);
