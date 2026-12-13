@@ -320,6 +320,8 @@ app.post('/api/progress/:id',auth,(req,res)=>{
    .run(req.user.id,l.id,completed,url,completed?1:0);
   if(url!==oldUrl){
    db.prepare('UPDATE progress SET homework_submitted_at=? WHERE user_id=? AND lesson_id=?').run(url?Date.now():null,req.user.id,l.id);
+   // A replacement link is a new submission, just like a replacement private attachment.
+   db.prepare('DELETE FROM homework_reviews WHERE user_id=? AND lesson_id=?').run(req.user.id,l.id);
    db.prepare('INSERT INTO homework_review_drafts(user_id,lesson_id,feedback,revision) VALUES(?,?,NULL,1) ON CONFLICT(user_id,lesson_id) DO UPDATE SET feedback=NULL,revision=homework_review_drafts.revision+1').run(req.user.id,l.id);
   }
   if(existingFile&&url!==currentPrivate)db.prepare('DELETE FROM private_learning_files WHERE id=?').run(existingFile.id);
