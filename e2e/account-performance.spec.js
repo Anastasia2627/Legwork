@@ -90,3 +90,30 @@ test('Optional practice modules load only when the student opens practice tools'
  await expect(page.locator('#dailyPracticeMount.daily-practice')).toBeVisible();
  expect(loaded).toHaveLength(2);
 });
+
+test('Student floating navigation and learning overview fit narrow phone screens',async({page})=>{
+ const user={id:99099,name:'Mobile learner',role:'student',email:'perf@example.org'};
+ const responses={
+ '/api/me':{user},'/api/dashboard':{enrollments:[],lessonAccess:[],progress:[],mentorships:[],orders:[]},
+ '/api/account/achievements':{streak:0,badges:[],completed:0},'/api/account/homework-reviews':{reviews:[]},
+ '/api/account/email-status':{verified:true,verification_required:false},
+ '/api/courses':{courses:[]},'/api/lessons':{lessons:[]},'/api/bundles':{bundles:[]},'/api/media':{assets:{}}
+ };
+ for(const [path,data] of Object.entries(responses))await page.route('**'+path,route=>route.fulfill({json:data}));
+ await page.setViewportSize({width:390,height:844});
+ await page.goto('/#/account');
+ await expect(page.locator('.student-continue')).toBeVisible();
+ const nav=page.locator('.cabinet-primary-nav');
+ await expect(nav.getByRole('button',{name:'Overview'})).toHaveAttribute('aria-current','page');
+ for(const width of [320,360,390,430]){
+  await page.setViewportSize({width,height:844});
+  const dims=await nav.evaluate(el=>({left:el.getBoundingClientRect().left,right:el.getBoundingClientRect().right,bottom:el.getBoundingClientRect().bottom,position:getComputedStyle(el).position,buttons:[...el.querySelectorAll('button')].map(b=>({width:b.getBoundingClientRect().width,height:b.getBoundingClientRect().height})),scroll:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth}));
+  expect(dims.position).toBe('fixed');expect(dims.left).toBeGreaterThanOrEqual(10);expect(dims.right).toBeLessThanOrEqual(width-10);expect(dims.bottom).toBeLessThan(844);
+  expect(dims.buttons.every(b=>b.width>=44&&b.height>=44)).toBeTruthy();expect(dims.scroll).toBeLessThanOrEqual(dims.viewport+1);
+ }
+ await expect(nav.getByRole('button',{name:'My library'}).locator('span')).toBeHidden();
+ await nav.getByRole('button',{name:'My library'}).click();
+ await expect(page.locator('#studentLibraryMount')).toBeVisible();
+ await expect(nav.getByRole('button',{name:'My library'})).toHaveAttribute('aria-current','page');
+ await expect(nav.getByRole('button',{name:'My library'}).locator('span')).toBeVisible();
+});

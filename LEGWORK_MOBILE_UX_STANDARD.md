@@ -29,3 +29,7 @@ Based on LEGWORK_DESIGN_SYSTEM.md and the approved Mobile UX brief. The standalo
 
 ## Deferred student practice tools
 - Daily practice and review map modules are imported only when the student expands Practice tools. The account overview, progress, library and payment data remain independent. Loading, errors and retry are local to the disclosure. Late results are discarded after navigation. Collection module URL is shared with practice storage to avoid evaluating the same source twice.
+
+## Clean Minimal / Premium App — student cabinet (2026-12-13)
+- Student mobile navigation is a floating white rounded bar with four destinations. Active destination is dark with icon and readable label, inactive destinations are icons with full accessible names. Minimum tap target 44px; safe-area, keyboard and landscape behavior retained. Public header and Studio navigation remain independent.
+- Student overview emphasizes a single resume card, real cover, rounded primary CTA, quiet stats and disclosure for optional practice tools. White surface, neutral gray, brand red for the primary learning action. No extra features, fake data, or business logic changes.
