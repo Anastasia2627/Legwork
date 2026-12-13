@@ -195,7 +195,7 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
  const tasks=content.homework||examples.length?section(label('Your assignment','Tu tarea'),paragraph(content.homework)+videoList(examples,'examples')):'';
  const finish=content.closing||closingVideos.length?section(label('Before the next lesson','Antes de la próxima clase'),paragraph(content.closing)+videoList(closingVideos,'closingVideos')):'';
  const container='<div class="study-shell'+(showSyllabus?' has-syllabus':' is-single')+'">'+
- headerMarkup('study-header',{leading:headerIcon('#/account?tab=lessons','chevron-left',label('My library','Mi biblioteca')),brand:schoolBrand,context:showSyllabus?'<strong>'+htmlEscape(course.title)+'</strong>':'',actions:showSyllabus?'<button class="shared-header-action study-toggle" id="toggleSyllabus" type="button" aria-label="'+htmlEscape(label('Curriculum','Programa'))+'" title="'+htmlEscape(label('Curriculum','Programa'))+'" aria-controls="studySidebar" aria-expanded="false">'+icon('list-video',22)+'</button>':''})+
+ headerMarkup('study-header',{leading:headerIcon('#/account?tab=lessons','chevron-left',label('My library','Mi biblioteca')),brand:schoolBrand,context:showSyllabus?'<strong>'+htmlEscape(course.title)+'</strong>':'',actions:showSyllabus?'<button class="shared-header-action study-toggle" id="toggleSyllabus" type="button" aria-label="'+htmlEscape(label('Curriculum','Programa'))+'" title="'+htmlEscape(label('Curriculum','Programa'))+'" aria-controls="studySidebar" aria-expanded="false">'+icon('list',22)+'</button>':''})+
  (showSyllabus?'<aside class="study-sidebar" id="studySidebar"><div class="study-sidebar-head"><div class="study-sidebar-title"><h3>'+label('Curriculum','Programa')+'</h3><button type="button" class="study-syllabus-close" data-study-syllabus-close aria-label="'+htmlEscape(label('Close curriculum','Cerrar programa'))+'" title="'+htmlEscape(label('Close curriculum','Cerrar programa'))+'">'+icon('x',20)+'</button></div><p class="meta" data-study-progress-label>'+done+' / '+accessible.length+' '+label('lessons completed','clases completadas')+'</p><div class="progress-bar" role="progressbar" aria-label="'+label('Course progress','Progreso del curso')+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+percent+'"><i style="width:'+percent+'%"></i></div></div><nav class="study-outline" aria-label="'+label('Course curriculum','Programa del curso')+'">'+nav+'</nav></aside>':'')+
  '<article class="study-content">'+
  '<div class="study-lesson-heading">'+(freeLesson?'<span class="study-demo-label">'+(lang==='uk'?'Безкоштовний урок':label('Free lesson','Clase gratis'))+'</span>':'')+'<div class="study-title-row"><h1 class="study-title">'+htmlEscape(displayTitle)+'</h1>'+(showSyllabus&&index>=0?'<span class="study-lesson-position" aria-label="'+htmlEscape(label('Lesson','Clase')+' '+(index+1)+' / '+lessons.length)+'">'+(index+1)+' / '+lessons.length+'</span>':'')+'</div><div class="study-meta">'+metadata+'<span class="study-current-state'+(l.completed?' is-complete':'')+'"'+(l.completed?'':' hidden')+'>'+label('Completed','Completada')+'</span>'+'</div></div>'+
@@ -271,6 +271,7 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
  // Text instructions stay in their original sections; only video hosts are consolidated.
  for(const block of study.querySelectorAll(':scope > .study-content-block'))if(!block.querySelector('.study-instruction'))block.remove();
  study.prepend(primary);
+ const clipCaption=el('p',{className:'study-active-clip',text:activeClip?.title||''});clipCaption.hidden=clips.length<2;primary.append(clipCaption);
  const playlist=el('section',{className:'study-clip-list','aria-label':label('Lesson videos','Vídeos de la clase')});
  if(clips.length>1){
   playlist.append(el('h2',{text:label('Lesson videos','Vídeos de la clase')}));
@@ -480,7 +481,7 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
   if(!clip||busy||disposed||!currentView())return;
   if(current)reset();
   primary.querySelectorAll('[data-playback-error]').forEach(node=>node.remove());
-  activeClip=clip;
+  activeClip=clip;clipCaption.textContent=clip.title;
   mainHost.classList.remove('is-unavailable');
   if(clip.key==='main')mainHost.removeAttribute('data-study-video');else mainHost.dataset.studyVideo=clip.key;
   const trigger=playButton(clip.title);
