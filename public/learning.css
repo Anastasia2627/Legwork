@@ -193,14 +193,14 @@ body.is-study-workspace>header.header,body.is-study-workspace>footer{display:non
 .study-material-link .study-material-info{display:flex;gap:12px;align-items:center}.study-material-info>span:last-child{display:grid;gap:4px}.study-file-icon{display:grid;place-items:center;width:38px;height:42px;flex:none;border-radius:5px;background:var(--brand-soft);color:var(--brand-primary);font-weight:700;font-size:11px}.study-homework-state{font-size:13px;color:var(--text-readable)}
 
 .study-meta .study-meta-line{padding:0;background:transparent;color:var(--text-readable);font:400 13px/1.4 var(--font-body)}.study-meta .study-current-state{margin-left:auto;font-weight:500}.study-content>.eyebrow:empty{display:none}.study-primary-video .study-video-host.is-unavailable{background:var(--workspace-canvas);min-height:0}.study-video-host.is-unavailable .study-video-empty{color:var(--text-readable);font-size:14px}.study-play-button{position:relative;isolation:isolate;overflow:hidden}.study-play-button .study-poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}.study-play-button:has(.study-poster)::before{content:"";position:absolute;inset:0;background:#0004;z-index:-1}.study-controls .study-practice-actions{margin:0}.study-toolkit-mount .practice-toolbox{border:0;border-bottom:1px solid var(--border);border-radius:0}.practice-toolbox-summary{padding:8px 0;min-height:44px}.practice-toolbox-summary small{display:none}.study-note{margin:12px 0;color:var(--text-readable)}
-@media(max-width:760px){.study-content .study-title,.study-content.has-structured-content .study-title{font-size:25px;line-height:1.2;margin:4px 0 8px}.study-content .study-meta{align-items:center;gap:5px;margin:0 0 8px}.study-content .study-meta .study-meta-line{padding:0}.study-content .study-controls{justify-content:flex-start;gap:5px}.study-controls #studyComplete{font-size:12px;padding:8px 10px;min-height:44px}.study-controls .study-practice-actions{gap:2px}.study-primary-video{margin-bottom:12px}.study-content .study-mobile-progress{margin:0 0 6px}.study-content .study-tabs{margin-top:4px}}
+@media(max-width:760px){.study-content .study-title,.study-content.has-structured-content .study-title{font-size:25px;line-height:1.2;margin:4px 0 8px}.study-content .study-meta{align-items:center;gap:5px;margin:0 0 8px}.study-content .study-meta .study-meta-line{padding:0}.study-content .study-controls{justify-content:flex-start;gap:5px}.study-controls #studyComplete{font-size:14px;padding:8px 10px;min-height:44px}.study-controls .study-practice-actions{gap:2px}.study-primary-video{margin-bottom:12px}.study-content .study-mobile-progress{margin:0 0 6px}.study-content .study-tabs{margin-top:4px}}
 
 /* Common Lucide action sizing across the classroom. */
 .study-pagination .btn,#studyRepeat,.study-download-action{display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .study-pagination .ui-icon,#studyRepeat .ui-icon,.study-download-action .ui-icon{flex:none}
 .study-material-link .study-download-action{font-size:12px}
 .study-primary-video .study-video-card>h3{margin:6px 0 0}
-@media(max-width:760px){.study-pagination .btn{min-height:44px;padding:8px 10px}.study-content .study-tabs button{font-size:13px}}
+@media(max-width:760px){.study-pagination .btn{min-height:44px;padding:8px 10px}.study-content .study-tabs button{font-size:14px}}
 
 /* A missing source is a compact status, never a full-screen fake player. */
 .study-primary-video:has(.study-video-host.is-unavailable){margin-bottom:16px}
@@ -272,7 +272,7 @@ html.lgw-player-scroll-lock,html.lgw-player-scroll-lock body{overflow:hidden;ove
 /* Keep the primary controls within the lesson width at 320px. */
 .study-tabs{max-width:100%;scrollbar-width:none}.study-tabs::-webkit-scrollbar{display:none}
 .study-content .study-title,.study-content .study-row-title,.study-material-info{min-width:0;overflow-wrap:anywhere}
-@media(max-width:420px){.study-controls{gap:8px;flex-wrap:nowrap}.study-controls #studyComplete{min-width:0;flex:1;white-space:normal;line-height:1.3;min-height:44px}.study-pagination{gap:4px;flex-shrink:0}.study-tabs button{font-size:13px}}
+@media(max-width:420px){.study-controls{gap:8px;flex-wrap:nowrap}.study-controls #studyComplete{min-width:0;flex:1;white-space:normal;line-height:1.3;min-height:44px}.study-pagination{gap:4px;flex-shrink:0}.study-tabs button{font-size:14px}}
 
 /* Keep all lesson resources discoverable without a hidden sideways gesture. */
 @media(max-width:480px){

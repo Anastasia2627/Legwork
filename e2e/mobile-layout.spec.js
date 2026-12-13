@@ -147,3 +147,29 @@ test('Unavailable products and policies use readable recovery layouts and locali
  await expect(page.locator('.policy-document')).toContainText('Privacy document.');
  await fits(page);
 });
+
+test('Phone catalog and student library retain readable text and full-size controls',async({page})=>{
+ await page.setViewportSize({width:320,height:680});
+ await setup(page);
+ await page.goto('/#/shop');
+ const card=page.locator('.shop-results-grid .lesson-card').first();
+ await expect(card).toBeVisible();
+ const font=locator=>locator.evaluate(el=>parseFloat(getComputedStyle(el).fontSize));
+ const height=locator=>locator.evaluate(el=>el.getBoundingClientRect().height);
+ expect(await font(card.locator('h3'))).toBeGreaterThanOrEqual(16);
+ expect(await font(card.locator('.lesson-catalog-meta'))).toBeGreaterThanOrEqual(14);
+ expect(await height(card.locator('.row .btn'))).toBeGreaterThanOrEqual(44);
+ await fits(page);
+ await page.route('**/api/me',r=>r.fulfill({json:{user:{id:88,role:'student',name:'Mobile student'}}}));
+ await page.route('**/api/dashboard',r=>r.fulfill({json:{enrollments:[],lessonAccess:[2,3],progress:[],orders:[],mentorships:[]}}));
+ await page.goto('/#/account?tab=lessons');
+ const library=page.locator('#studentLibraryMount'),student=library.locator('.student-library-card').first();
+ await expect(student).toBeVisible();
+ const grid=library.locator('.student-video-grid');
+ expect(await grid.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(1);
+ expect(await font(student.locator('h3'))).toBeGreaterThanOrEqual(16);
+ expect(await font(student.locator('.meta'))).toBeGreaterThanOrEqual(14);
+ expect(await height(student.locator('.student-save-icon'))).toBeGreaterThanOrEqual(44);
+ expect(await height(library.locator('[data-library-filter=all]'))).toBeGreaterThanOrEqual(44);
+ await fits(page);
+});

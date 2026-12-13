@@ -13,3 +13,8 @@ Based on LEGWORK_DESIGN_SYSTEM.md and the approved Mobile UX brief. The standalo
 - Keep actual USD product prices, existing enrollment and Guru certificate rules, secure checkout and request idempotency. No production payment, secret or database changes.
 - Performance targets: LCP <=2.5s, INP <=200ms, CLS <=0.1 at p75 when field data available; never claim compliance without measurements. Preserve existing lazy preview/visibility and reduced-motion behavior.
 - Validate 320 CSS px reflow, touch and keyboard, EN/ES/UK, portrait/landscape, reduced motion, role-specific fixtures, local overflow and real-device constraints. Emulation is not actual iOS Safari/WebView verification.
+
+## Phone readability refinement (2026-12-13)
+- Catalog card titles 16px, metadata 14px, primary controls at least 44px. Use neutral surfaces; remove unnecessary card hover borders on phone layouts.
+- At 430px and below, the student video library uses compact horizontal rows rather than small two-column tiles. Keep thumbnails, bookmark actions, status and full titles. Access tabs use a white selected surface on a neutral track; 44px controls. Progress uses a flat divider instead of a nested card.
+- Study action and resource tab labels at least 14px. Browser and production verification remain separate from code changes.
