@@ -16,7 +16,7 @@ import {updateAdminLessonPreview,releaseAdminLessonPreviews} from './admin-lesso
 const loadEditorialEditor=()=>import('./editorial-admin.js?v=20261209-lucide');
 import {studentCertificatesMarkup,adminCertificatesMarkup,verifyCertificateView,bindCertificateWorkspace,copyCertificateLink} from './certificates.js?v=20261212-authcopy1';
 const renderStudy=(...args)=>import('./learning.js?v=20261213-free-class1').then(m=>m.renderStudy(...args));
-import {beginCheckout,resumeCheckout,renderPaymentStatus,orderSelectionMarkup,paymentHistoryMarkup,updatePaymentSelection} from './checkout.js?v=20261209-lucide';
+import {beginCheckout,resumeCheckout,renderPaymentStatus,orderSelectionMarkup,paymentHistoryMarkup,updatePaymentSelection} from './checkout.js?v=20261213-buy-now1';
 const $=s=>document.querySelector(s),app=$('#app');
 const readCart=()=>{try{const v=JSON.parse(localStorage.getItem('legwork_cart')||'[]');return Array.isArray(v)?[...new Set(v.filter(Number.isSafeInteger))].slice(0,30):[]}catch{return []}};
 const readBundleCart=()=>{try{const ids=JSON.parse(localStorage.getItem('legwork_bundle_cart')||'[]');return Array.isArray(ids)?[...new Set(ids.filter(Number.isSafeInteger))].slice(0,30):[]}catch{return []}};
@@ -2674,7 +2674,7 @@ const checkoutPromo=()=>{try{return sessionStorage.getItem('legwork_checkout_pro
 const retainPromo=value=>{try{if(value)sessionStorage.setItem('legwork_checkout_promo',String(value).slice(0,40));else sessionStorage.removeItem('legwork_checkout_promo')}catch{}};
 const checkoutActive=()=>currentRoute().split('?')[0]==='checkout'&&!!$('#checkoutPage');
 const directCheckout=()=>{const m=(new URLSearchParams(location.hash.split('?')[1]||'').get('buy')||'').match(/^(lesson|bundle):([1-9]\d*)$/);if(!m||!Number.isSafeInteger(Number(m[2])))return null;return {kind:m[1],id:Number(m[2])}};
-const checkoutRefs=()=>{const direct=directCheckout();if(direct)return [{...direct,item:(direct.kind==='lesson'?state.lessons:state.bundles).find(x=>Number(x.id)===direct.id)}];return [...state.cart.map(id=>({kind:'lesson',id,item:state.lessons.find(l=>l.id===id)})),...state.bundleCart.map(id=>({kind:'bundle',id,item:state.bundles.find(b=>b.id===id)}))]}
+const checkoutRefs=()=>{const direct=directCheckout();if(!direct&&new URLSearchParams(location.hash.split('?')[1]||'').has('buy'))return [];if(direct)return [{...direct,item:(direct.kind==='lesson'?state.lessons:state.bundles).find(x=>Number(x.id)===direct.id)}];return [...state.cart.map(id=>({kind:'lesson',id,item:state.lessons.find(l=>l.id===id)})),...state.bundleCart.map(id=>({kind:'bundle',id,item:state.bundles.find(b=>b.id===id)}))]}
 async function checkoutPage(isCurrent=()=>true){
  if(!state.user){beginLogin({hash:location.hash||'#/checkout'});return}
  const user=state.user;
@@ -3386,7 +3386,8 @@ if(button.id==='continueCheckout'){
  cartUndo=null;$('#cartUndo')?.closest('.cart-unavailable')?.remove();
  if(!state.user){loginDestination=null;mentorshipDraft=null;sessionStorage.setItem('legwork_return_to_bag','1');location.hash='#/login';notice('Log in to request purchase');return}
  if(button.disabled)return;
- const direct=directCheckout(),checkoutHash=location.hash,items=direct?(direct.kind==='lesson'?[direct.id]:[]):state.cart.slice(),packages=direct?(direct.kind==='bundle'?[direct.id]:[]):state.bundleCart.slice();
+ const direct=directCheckout(),checkoutHash=location.hash;if(!direct&&new URLSearchParams(checkoutHash.split('?')[1]||'').has('buy'))return;
+ const items=direct?(direct.kind==='lesson'?[direct.id]:[]):state.cart.slice(),packages=direct?(direct.kind==='bundle'?[direct.id]:[]):state.bundleCart.slice();
  if(!items.length&&!packages.length){notice('Your bag is empty');return}
  button.disabled=true;cartRequestPending=true;const revision=cartRevision;
  try{
