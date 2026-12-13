@@ -234,6 +234,9 @@ test('Editorial classroom keeps primary actions before lesson resources on phone
  await page.setViewportSize({width:390,height:844});
  await page.goto('/#/study/2');
  await expect(page.locator('.study-title')).toHaveText(lesson.title);
+ await expect(page.locator('.study-lesson-position')).toHaveText('2 / 3');
+ await expect(page.locator('.study-content [role=progressbar]')).toHaveCount(0);
+ await expect(page.locator('#studySidebar [role=progressbar]')).toHaveCount(1);
  for(const width of [320,360,390,430]){
   await page.setViewportSize({width,height:844});
   const geometry=await page.locator('.study-content').evaluate(el=>{

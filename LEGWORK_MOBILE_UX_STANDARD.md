@@ -42,3 +42,6 @@ Based on LEGWORK_DESIGN_SYSTEM.md and the approved Mobile UX brief. The standalo
 
 ## Editorial classroom revision
 - Primary completion and lesson navigation precede the resource tabs on all widths; mobile uses quiet circular arrow controls and a readable completion button. White canvas, video first, compact course progress, text-underlined resource tabs and flat content. No change to playback, permissions, homework or progress persistence.
+
+## Utility-first editorial design rule
+Before adding or retaining a visible element, identify the user's current task, the practical benefit of the element, and whether the same information or action is already available in a more appropriate place. Remove redundant decoration and duplicated indicators from markup and styles rather than hiding them under new layers. Keep essential access, price, error, progress, safety, and accessibility information where it is useful. Secondary actions should be disclosed on demand when discoverable; do not trade readability, keyboard access or touch targets for visual density. No extra badges, cards, headings or progress indicators just to fill space. For classroom, the lesson title sits beside a right-aligned position such as 5 / 10; course completion progress remains in the syllabus and library, not duplicated below the video.

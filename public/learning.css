@@ -101,10 +101,10 @@
 .study-meta .study-current-state.is-complete{background:#e9f3ec;color:#32643e}
 @media(max-width:680px){.study-section-nav-controls{gap:6px}.study-section-nav-controls button{min-height:44px}.study-content>[id^="study-section-"]{scroll-margin-top:80px}}
 
-.study-mobile-progress{display:none}
+
 @media(max-width:680px){
- .study-mobile-progress{display:grid;gap:6px;margin:0 0 20px;font-size:12px;color:#666}
- .study-sidebar.open+.study-content .study-mobile-progress{display:none}
+
+
 }
 
 /* A visible pseudonymous session label outside the YouTube player. Never cover player controls. */
@@ -193,7 +193,7 @@ body.is-study-workspace>header.header,body.is-study-workspace>footer{display:non
 .study-material-link .study-material-info{display:flex;gap:12px;align-items:center}.study-material-info>span:last-child{display:grid;gap:4px}.study-file-icon{display:grid;place-items:center;width:38px;height:42px;flex:none;border-radius:5px;background:var(--brand-soft);color:var(--brand-primary);font-weight:700;font-size:11px}.study-homework-state{font-size:13px;color:var(--text-readable)}
 
 .study-meta .study-meta-line{padding:0;background:transparent;color:var(--text-readable);font:400 13px/1.4 var(--font-body)}.study-meta .study-current-state{margin-left:auto;font-weight:500}.study-content>.eyebrow:empty{display:none}.study-primary-video .study-video-host.is-unavailable{background:var(--workspace-canvas);min-height:0}.study-video-host.is-unavailable .study-video-empty{color:var(--text-readable);font-size:14px}.study-play-button{position:relative;isolation:isolate;overflow:hidden}.study-play-button .study-poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}.study-play-button:has(.study-poster)::before{content:"";position:absolute;inset:0;background:#0004;z-index:-1}.study-controls .study-practice-actions{margin:0}.study-toolkit-mount .practice-toolbox{border:0;border-bottom:1px solid var(--border);border-radius:0}.practice-toolbox-summary{padding:8px 0;min-height:44px}.practice-toolbox-summary small{display:none}.study-note{margin:12px 0;color:var(--text-readable)}
-@media(max-width:760px){.study-content .study-title,.study-content.has-structured-content .study-title{font-size:25px;line-height:1.2;margin:4px 0 8px}.study-content .study-meta{align-items:center;gap:5px;margin:0 0 8px}.study-content .study-meta .study-meta-line{padding:0}.study-content .study-controls{justify-content:flex-start;gap:5px}.study-controls #studyComplete{font-size:14px;padding:8px 10px;min-height:44px}.study-controls .study-practice-actions{gap:2px}.study-primary-video{margin-bottom:12px}.study-content .study-mobile-progress{margin:0 0 6px}.study-content .study-tabs{margin-top:4px}}
+@media(max-width:760px){.study-content .study-title,.study-content.has-structured-content .study-title{font-size:25px;line-height:1.2;margin:4px 0 8px}.study-content .study-meta{align-items:center;gap:5px;margin:0 0 8px}.study-content .study-meta .study-meta-line{padding:0}.study-content .study-controls{justify-content:flex-start;gap:5px}.study-controls #studyComplete{font-size:14px;padding:8px 10px;min-height:44px}.study-controls .study-practice-actions{gap:2px}.study-primary-video{margin-bottom:12px}.study-content .study-tabs{margin-top:4px}}
 
 /* Common Lucide action sizing across the classroom. */
 .study-pagination .btn,#studyRepeat,.study-download-action{display:inline-flex;align-items:center;justify-content:center;gap:6px}
@@ -285,3 +285,6 @@ html.lgw-player-scroll-lock,html.lgw-player-scroll-lock body{overflow:hidden;ove
 
 /* A hidden recovery/import action must stay hidden even when .btn sets display. */
 .study-tab-pane button[hidden]{display:none!important}
+
+/* Lesson position is not course completion. Keep it beside the title. */
+.study-title-row{display:flex;align-items:baseline;justify-content:space-between;gap:12px;min-width:0}.study-title-row .study-title{min-width:0;flex:1}.study-lesson-position{flex:none;white-space:nowrap;color:var(--text-readable);font:500 14px/1.4 var(--font-body);font-variant-numeric:tabular-nums}
