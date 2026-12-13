@@ -22,6 +22,7 @@ import {registerAccountDataRoutes} from './lib/account-data.js';
 import {registerLearningRoutes,lessonVideoReadiness,validateLessonContent,publicLessonMetadata} from './lib/learning.js';
 import {registerPlaybackProtection} from './lib/playback-protection.js';
 import {registerSchoolManagement} from './lib/school-management.js';
+import {registerNotifications} from './lib/notifications.js';
 import {registerStudioSales} from './lib/studio-sales.js';
 import {registerStudioMarketing} from './lib/studio-marketing.js';
 import {studioFeatureFlags,pausedStudioFeature} from './lib/studio-feature-flags.js';
@@ -718,6 +719,7 @@ initGuruTerms(db);registerGuruTermsRoutes(app,db,{auth,admin});
 initRewards(db);registerRewardsRoutes(app,db,{auth,admin});
 registerStaffRoutes(app,db,{auth,admin,verifyPassword,mail,cleanText});
 registerSchoolManagement(app,db,{auth,admin,mail,hashPassword});
+registerNotifications(app,db,{auth});
 registerStudioSales(app,db,{auth,admin});
 registerStudioMarketing(app,db,{auth,admin});
  // Match common catalog and private account query patterns without changing data.
