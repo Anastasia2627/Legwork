@@ -1191,7 +1191,7 @@ function studentExploreMarkup(model){
  const labels={all:loc('All','Todo','Усі'),classes:loc('Classes','Clases','Уроки'),bundles:loc('Bundles','Paquetes','Комплекти'),mentorship:loc('Mentorship','Mentoría','Менторство')};
  const ownedIds=new Set(model.ordered.map(l=>Number(l.id)));
  const thumbnail=(url,glyph)=>icon(glyph,22)+(url?'<img data-lesson-artwork src="'+esc(url)+'" alt="" loading="lazy" decoding="async">':'');
- const row=({kind,title,href,cover,meta='',status='',words='',tags='',direction='',level=''})=>'<a class="student-explore-row" href="'+esc(href)+'" data-explore-item="'+esc([title,words].filter(Boolean).join(' '))+'" data-explore-kind="'+esc(kind)+'" data-explore-tags="'+esc(tags)+'" data-explore-direction="'+esc(direction)+'" data-explore-level="'+esc(level)+'"><span class="student-explore-cover">'+cover+'</span><span class="student-explore-copy"><h3>'+esc(title)+'</h3>'+meta+(status?'<strong>'+status+'</strong>':'')+'</span>'+icon('chevron-right',18)+'</a>';
+ const row=({kind,title,href,cover,meta='',status='',words='',tags='',direction='',level=''})=>'<a class="student-explore-row" href="'+esc(href)+'" data-explore-item="'+esc([title,words].filter(Boolean).join(' '))+'" data-explore-kind="'+esc(kind)+'" data-explore-tags="'+esc(tags)+'" data-explore-direction="'+esc(direction)+'" data-explore-level="'+esc(level)+'"><span class="student-explore-cover">'+cover+'</span><div class="student-explore-copy"><h3>'+esc(title)+'</h3>'+meta+(status?'<strong>'+status+'</strong>':'')+'</div>'+icon('chevron-right',18)+'</a>';
  const lessonRows=state.lessons.map(l=>{
   const id=Number(l.id),owned=ownedIds.has(id),free=Boolean(l.free),unavailable=l.playback_ready===false;
   return row({kind:'classes',title:String(l.title||'').replace(/\\s*\\(Free Demo\\)\\s*$/i,''),href:!unavailable&&(owned||free)?'#/study/'+id:'#/lesson/'+id+'?from=explore',cover:thumbnail(lessonArtwork(l),'play'),meta:publicLessonMetadata(l),status:unavailable?loc('Video not available yet','Vídeo aún no disponible','Відео поки недоступне'):free?loc('Free','Gratis','Безкоштовно'):owned?loc('In your library','En tu biblioteca','У бібліотеці'):money(l.price),words:[l.category,l.level,l.kind,l.equipment,l.focus].filter(Boolean).join(' '),tags:l.tags||'',direction:l.category||'',level:l.level||''});
@@ -1219,10 +1219,13 @@ function bindStudentExplore(root){
    for(const item of group.querySelectorAll('[data-explore-item]')){
     const data=item.dataset;
     item.hidden=!(category==='all'||category===data.exploreKind)||!match(data.exploreItem,data.exploreTags||'')||!!(direction&&direction!==data.exploreDirection)||!!(level&&level!==data.exploreLevel);
-    if(!item.hidden)visible++;
+    if(!item.hidden){
+     visible++;
+     if(category==='all'&&!search.value.trim()&&!direction&&!level&&['classes','bundles'].includes(data.exploreKind)&&visible>3)item.hidden=true;
+    }
    }
    group.hidden=!visible;count+=visible;
-   const more=group.querySelector('.student-explore-section-head [data-explore-category]');if(more)more.hidden=category!=='all';
+   const more=group.querySelector('.student-explore-section-head [data-explore-category]');if(more)more.hidden=category!=='all'||visible<=3||!!(search.value.trim()||direction||level);
   }
   root.querySelector('.student-explore-empty').hidden=count>0;
   root.querySelectorAll('.student-explore-tab').forEach(tab=>tab.setAttribute('aria-pressed',String(tab.dataset.exploreCategory===category)));
