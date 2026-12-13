@@ -38,3 +38,49 @@ body :is(input:not([type]),input:is([type=text],[type=search],[type=email],[type
  }
  body :is(input,textarea,select):focus-visible{outline-color:Highlight!important}
 }
+
+/* Public authentication: shared login, registration and account recovery. */
+#app .auth-minimal{
+ --form-fill:#f5f5f7;--form-fill-hover:#f0f0f2;--form-fill-readonly:#f5f5f7;
+ --form-ink:#202124;--form-placeholder:#202124;--form-focus:#cf003c;
+ display:block;min-height:calc(100dvh - 76px);background:#fff;color:#202124;
+ font-family:var(--font-body,system-ui);
+}
+#app .auth-minimal .auth-workspace-main{box-sizing:border-box;display:flex;flex-direction:column;justify-content:flex-start;width:100%;max-width:438px;margin:0 auto;padding:clamp(40px,7vw,88px) 24px 60px}
+#app .auth-minimal .auth-back-link{display:inline-flex;align-items:center;align-self:flex-start;gap:8px;min-height:44px;margin:0 0 20px;color:#202124;font:500 13px/1.4 var(--font-body,system-ui);text-decoration:none}
+#app .auth-minimal h1{font:650 clamp(29px,5vw,34px)/1.15 var(--font-body,system-ui);letter-spacing:-.04em;text-transform:none;color:#202124;margin:0 0 10px;overflow-wrap:anywhere}
+#app .auth-minimal .auth-panel{width:100%;max-width:none;padding:0;margin:0;background:transparent;border:0;box-shadow:none}
+#app .auth-minimal p,#app .auth-minimal label,#app .auth-minimal small,#app .auth-minimal .description{color:#202124}
+#app .auth-minimal .auth-intro,#app .auth-minimal .auth-panel>p{font:400 14px/1.55 var(--font-body,system-ui);margin:0 0 24px}
+#app .auth-minimal .form{display:grid;gap:18px;margin:0;max-width:none}
+#app .auth-minimal .form label{font:500 13px/1.45 var(--font-body,system-ui);color:#202124}
+#app .auth-minimal .form .field{box-sizing:border-box;width:100%;min-height:49px;padding:12px 14px;border-radius:11px!important;font:400 16px/1.4 var(--font-body,system-ui);color:#202124!important}
+#app .auth-minimal .form .field:focus{background:#fff!important;outline:1.5px solid #cf003c!important;outline-offset:0!important}
+#app .auth-minimal .form .field:is([aria-invalid=true],:user-invalid){background:#fff1f3!important;outline:2px solid var(--form-error)!important}
+#app .auth-minimal .auth-email-field,#app .auth-minimal .auth-password-field{gap:7px 10px}
+#app .auth-minimal .auth-email-field .field,#app .auth-minimal .auth-password-field .field{margin:0}
+#app .auth-minimal .auth-password-wrap{position:relative;display:block;width:100%;min-width:0}
+#app .auth-minimal .auth-password-wrap .field{padding-right:54px}
+#app .auth-minimal .auth-password-toggle{position:absolute;right:3px;top:50%;transform:translateY(-50%);display:grid;place-items:center;min-width:44px;width:44px;height:44px;min-height:44px;border:0;background:transparent;color:#202124;padding:0;box-shadow:none}
+#app .auth-minimal .auth-password-recovery{color:#cf003c;text-decoration:none;font:500 12px/1.4 var(--font-body,system-ui);text-align:right}
+#app .auth-minimal .auth-otp-disclosure{color:#202124;font-size:13px;padding:0;border:0}
+#app .auth-minimal .auth-otp-disclosure summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;list-style:none;cursor:pointer}
+#app .auth-minimal .auth-otp-disclosure summary::before,#app .auth-minimal .auth-otp-disclosure summary::-webkit-details-marker{display:none}
+#app .auth-minimal .auth-otp-disclosure summary svg{flex:none}
+#app .auth-minimal .auth-otp-disclosure[open] summary svg{transform:rotate(180deg)}
+#app .auth-minimal .auth-otp-disclosure .field{margin-top:6px}
+#app .auth-minimal .auth-field-hint,#app .auth-minimal .auth-password-hint{font:400 12px/1.5 var(--font-body,system-ui);color:#202124;margin:0}
+#app .auth-minimal .auth-terms{display:flex;align-items:flex-start;gap:8px}
+#app .auth-minimal .auth-terms input{accent-color:#cf003c;flex:none;margin:2px 0 0}
+#app .auth-minimal .auth-panel .btn{min-height:49px;border-radius:999px;letter-spacing:0;text-transform:none;font:500 15px/1.4 var(--font-body,system-ui);width:100%;padding:12px 18px}
+#app .auth-minimal .auth-panel .btn-red{background:#cf003c;color:#fff;border:0}
+#app .auth-minimal .auth-panel .btn:disabled{background:#e5e5e8;color:#202124;opacity:1}
+#app .auth-minimal #authForm>.description{border-top:1px solid #e5e5e8;text-align:center;margin:5px 0 0;padding-top:23px;font:400 13px/1.6 var(--font-body,system-ui)}
+#app .auth-minimal .description a,#app .auth-minimal .form>a{color:#cf003c;text-decoration:none;font-weight:500}
+#app .auth-minimal .form>a{text-align:center;font-size:13px;min-height:44px;display:grid;place-items:center}
+#app .auth-minimal .auth-continuation{margin:0 0 20px;border:0;border-radius:12px;background:#f5f5f7;color:#202124;padding:14px}
+#app .auth-minimal .auth-continuation p{margin:5px 0;font-size:14px}
+#app .auth-minimal .auth-form-error{background:#fce9ef;border-radius:10px;color:#a62243;padding:12px;font:400 13px/1.5 var(--font-body,system-ui)}
+#app .auth-minimal .auth-form-error[hidden]{display:none!important}
+#app .auth-minimal :is(a,button,summary):focus-visible{outline:2px solid #cf003c;outline-offset:3px}
+@media(max-width:760px){#app .auth-minimal{min-height:calc(100svh - var(--mobile-header,66px))}#app .auth-minimal .auth-workspace-main{padding:28px max(20px,env(safe-area-inset-left,0px)) calc(36px + env(safe-area-inset-bottom,0px))}#app .auth-minimal .auth-back-link{margin-bottom:16px}}
