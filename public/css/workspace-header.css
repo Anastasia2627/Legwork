@@ -34,3 +34,9 @@
  .shared-header .studio-top-actions>.studio-search>summary{box-sizing:border-box;width:44px;padding:0;display:grid;place-items:center}
 }
 @media(max-width:359px){.header.shared-header .logo{font-size:15px}}
+
+/* Direction-aware public header: retain the original sticky layout and height. */
+body > .header.shared-header{transition:transform 180ms ease}
+body > .header.shared-header.is-scroll-hidden:not(:has(:focus-visible,#nav.open,.header-course-menu.is-open)){transform:translateY(-100%);pointer-events:none}
+@media(prefers-reduced-motion:reduce){body > .header.shared-header{transition:none}}
+@media(max-height:480px) and (orientation:landscape){body > .header.shared-header.is-scroll-hidden{transform:none;pointer-events:auto}}
