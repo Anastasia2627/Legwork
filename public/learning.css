@@ -282,3 +282,6 @@ html.lgw-player-scroll-lock,html.lgw-player-scroll-lock body{overflow:hidden;ove
   white-space:normal;line-height:1.25
  }
 }
+
+/* A hidden recovery/import action must stay hidden even when .btn sets display. */
+.study-tab-pane button[hidden]{display:none!important}

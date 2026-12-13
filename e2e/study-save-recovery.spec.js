@@ -63,6 +63,7 @@ test('An interrupted private note save checks the server before retrying and ret
   await page.getByRole('tab',{name:'My notes'}).click();
   const field=page.locator('#studyPrivateNote'),pane=page.locator('#study-tab-notes'),save=pane.getByRole('button',{name:'Save note',exact:true}),check=pane.getByRole('button',{name:'Check saved note'});
   await expect(field).toHaveValue('Original');
+  await expect(check).toBeHidden();
   await field.fill('First change');
   await page.clock.install();
   await save.click();await seen;

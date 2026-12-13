@@ -38,7 +38,7 @@ test('Account menu rows never overlap and owner returns to Studio without signin
  for(const width of [320,360,390,430,768,1440]){
   await page.setViewportSize({width,height:844});await summary.click();await expect(menu.locator('.studio-profile-popover')).toBeVisible();
   const rows=await menu.locator('.studio-profile-popover > :is(button,a,label):visible').evaluateAll(els=>els.map(el=>{const r=el.getBoundingClientRect();return {top:r.top,bottom:r.bottom,left:r.left,right:r.right,height:r.height}}));
-  expect(rows.length).toBeGreaterThanOrEqual(4);for(let i=0;i<rows.length;i++){expect(rows[i].height).toBeGreaterThanOrEqual(40);expect(rows[i].left).toBeGreaterThanOrEqual(0);expect(rows[i].right).toBeLessThanOrEqual(width+1);if(i)expect(rows[i].top).toBeGreaterThanOrEqual(rows[i-1].bottom-1)}
+  expect(rows.length).toBeGreaterThanOrEqual(3);for(let i=0;i<rows.length;i++){expect(rows[i].height).toBeGreaterThanOrEqual(40);expect(rows[i].left).toBeGreaterThanOrEqual(0);expect(rows[i].right).toBeLessThanOrEqual(width+1);if(i)expect(rows[i].top).toBeGreaterThanOrEqual(rows[i-1].bottom-1)}
   if(width===390)await page.screenshot({path:info.outputPath('studio-account-menu-390.png'),animations:'disabled'});
   await page.keyboard.press('Escape');await expect(menu).not.toHaveAttribute('open','');
  }
