@@ -253,3 +253,24 @@ test('Studio secondary navigation retains keyboard focus in the active view',asy
  await page.keyboard.press('Tab');
  await expect(page.locator('#studio-payments [data-studio-view="analytics"]')).toBeFocused();
 });
+
+
+test('Studio uses student cabinet colors and readable primary navigation',async({page})=>{
+ await fixture(page);
+ await page.setViewportSize({width:1440,height:900});
+ await page.goto('/#/admin/overview');
+ const nav=page.locator('.studio-nav-items > button[aria-current=page]');
+ await expect(nav).toBeVisible();
+ await expect(nav).toHaveCSS('background-color','rgb(252, 233, 239)');
+ await expect(nav).toHaveCSS('color','rgb(207, 0, 60)');
+ await expect(nav).toHaveCSS('box-shadow','none');
+ await expect(nav).toHaveCSS('font-size','14px');
+ await expect(page.locator('#studio-overview .studio-kpis')).toHaveCSS('border-top-color','rgb(229, 229, 232)');
+ await page.setViewportSize({width:320,height:844});
+ await expect(page.locator('.studio-mobile-nav-toggle')).toBeVisible();
+ await page.locator('.studio-mobile-nav-toggle').click();
+ await expect(nav).toBeVisible();
+ expect((await nav.boundingBox()).height).toBeGreaterThanOrEqual(44);
+ await page.keyboard.press('Escape');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(322);
+});
