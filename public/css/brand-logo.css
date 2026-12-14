@@ -1,0 +1,21 @@
+/* SY brand mark: use the uploaded SVG without stretching or recolouring. */
+.brand-logo{display:block;flex:none;object-fit:contain;width:60px;height:auto;max-width:100%;aspect-ratio:266/149}
+[data-brand-theme="dark"] .brand-logo,.brand-logo--on-dark{content:url('/brand-logo-white.svg')}
+.header.shared-header .logo,.shared-header-brand .logo{display:flex;align-items:center;min-height:44px;line-height:1}
+.header.shared-header .logo .brand-logo{width:62px}
+.shared-header-brand .logo .brand-logo{width:54px}
+.site-footer .footer-brand .logo{display:inline-flex;align-items:center}
+.site-footer .footer-brand .brand-logo{width:90px}
+.studio-header-brand .brand-logo{width:54px}
+.admin-workspace #adminMount>.admin-studio-index .studio-brand{display:flex;align-items:center;gap:10px}
+.studio-brand .brand-logo{width:64px}
+.certificate-brand .brand-logo{width:clamp(32px,16cqw,76px)}
+.homework-teacher .brand-logo,.study-teacher-avatar .brand-logo{width:65%;height:auto;aspect-ratio:266/149;object-fit:contain}
+@media(max-width:760px){
+ .header.shared-header .logo .brand-logo,.shared-header-brand .logo .brand-logo,.studio-header-brand .brand-logo{width:48px}
+ .site-footer .footer-brand .brand-logo{width:74px}
+ .admin-workspace #adminMount>.admin-studio-index .studio-brand .brand-logo{width:56px}
+}
+@media(max-width:359px){
+ .header.shared-header .logo .brand-logo,.shared-header-brand .logo .brand-logo,.studio-header-brand .brand-logo{width:44px}
+}
