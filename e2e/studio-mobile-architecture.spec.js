@@ -45,10 +45,10 @@ test('Account menu rows never overlap and owner returns to Studio without signin
  await expect(page.locator('.studio-website-shortcut')).toBeVisible();await page.locator('.studio-website-shortcut').click();await expect(page).toHaveURL(/#\/$/);await expect(page.locator('#accountLink')).toHaveAttribute('href','#/admin/overview');await page.locator('#accountLink').click();await expect(page.locator('.studio-topbar')).toBeVisible();
 });
 
-test('Six primary workspaces retain old deep links and contextual views',async({page},info)=>{
+test('Four primary workspaces retain old deep links and contextual views',async({page},info)=>{
  await fixture(page);await page.setViewportSize({width:1440,height:900});await page.goto('/#/admin/overview');
  const nav=page.locator('.studio-nav-items');
- await expect(nav.locator(':scope > button[data-studio-tab]')).toHaveCount(6);
+ await expect(nav.locator(':scope > button[data-studio-tab]')).toHaveCount(4);
  await expect(nav.locator('.studio-nav-family')).toHaveCount(0);
  await nav.locator('[data-studio-tab="school"]').click();
  await expect(page.locator('#studio-school')).toBeVisible();
@@ -60,18 +60,18 @@ test('Six primary workspaces retain old deep links and contextual views',async({
  await page.locator('#studio-school [data-studio-view="bundles"]').click();
  await expect(page).toHaveURL(/#\/admin\/bundles$/);
  await page.goto('/#/admin/marketing');await expect(page.locator('#studio-marketing')).toBeVisible();await expect(nav.locator('[data-studio-tab="business"]')).toHaveAttribute('aria-current','page');
- await page.goto('/#/admin/waitlist');await expect(page.locator('#studio-waitlist')).toBeVisible();await expect(nav.locator('[data-studio-tab="website"]')).toHaveAttribute('aria-current','page');
+ await page.goto('/#/admin/waitlist');await expect(page.locator('#studio-waitlist')).toBeVisible();await expect(nav.locator('[aria-current=page]')).toHaveCount(0);
  await page.goto('/#/admin/payments');await expect(page.locator('#studio-payments')).toBeVisible();
  await expect(nav.locator('[data-studio-tab="business"]')).toHaveAttribute('aria-current','page');
- await nav.locator('[data-studio-tab="system"]').click();
+ await page.locator('.studio-profile-menu summary').click();await page.locator('[data-studio-profile-settings]').click();
  const settings=page.locator('#studio-system');
  await expect(settings.locator('.studio-settings-tabs')).toHaveCount(0);
  await expect(settings.locator('#studioGeneralForm')).toBeVisible();
  await expect(settings.locator('[data-owner-settings="services"]')).toHaveCount(0);
  await expect(settings.locator('[data-owner-settings="mfa"] summary')).toBeVisible();
- await page.setViewportSize({width:390,height:844});await page.locator('.studio-mobile-nav-toggle').click();
- await expect(nav).toBeVisible();await expect(nav.locator(':scope > button[data-studio-tab]')).toHaveCount(6);
- await page.screenshot({path:info.outputPath('studio-six-workspaces-390.png'),animations:'disabled'});
+ await page.setViewportSize({width:390,height:844});
+ await expect(nav).toBeVisible();await expect(nav.locator(':scope > button[data-studio-tab]')).toHaveCount(4);
+ await page.screenshot({path:info.outputPath('studio-four-workspaces-390.png'),animations:'disabled'});
  await nav.locator('[data-studio-tab="students"]').click();
  await expect(page.locator('#studio-students')).toBeVisible();
  await expect(page.locator('#studio-students .studio-space-tabs > button')).toHaveCount(4);
@@ -229,11 +229,11 @@ for(const lang of ['en','uk','es']){
    await expect(page.locator('html')).toHaveAttribute('lang',lang);
    const fits=await tabs.locator('button').evaluateAll(buttons=>{
     const nav=buttons[0].parentElement.getBoundingClientRect();
-    return buttons.length===4&&buttons.every(button=>{
+    return buttons.length===(group==='students'?4:3)&&buttons.every(button=>{
      const box=button.getBoundingClientRect();
      return box.width>0&&box.height>=44&&box.left>=nav.left-1&&box.right<=nav.right+1;
     });
-   });
+   },group);
    expect(fits,group+' / '+lang).toBe(true);
   }
  });
@@ -251,7 +251,7 @@ test('Studio secondary navigation retains keyboard focus in the active view',asy
  await expect(current).toHaveAttribute('aria-current','page');
  await expect(current).toBeFocused();
  await page.keyboard.press('Tab');
- await expect(page.locator('#studio-payments [data-studio-view="analytics"]')).toBeFocused();
+ await expect(page.locator('#studio-payments [data-studio-view="marketing"]')).toBeFocused();
 });
 
 
@@ -265,12 +265,12 @@ test('Studio uses student cabinet colors and readable primary navigation',async(
  await expect(nav).toHaveCSS('color','rgb(207, 0, 60)');
  await expect(nav).toHaveCSS('box-shadow','none');
  await expect(nav).toHaveCSS('font-size','14px');
- await expect(page.locator('#studio-overview .studio-kpis')).toHaveCSS('border-top-color','rgb(229, 229, 232)');
+ await expect(page.locator('#studio-overview .studio-kpis')).toHaveCSS('border-top-width','0px');
  await page.setViewportSize({width:320,height:844});
- await expect(page.locator('.studio-mobile-nav-toggle')).toBeVisible();
- await page.locator('.studio-mobile-nav-toggle').click();
+ await expect(page.locator('.studio-mobile-nav-toggle')).toHaveCount(0);
+ 
  await expect(nav).toBeVisible();
  expect((await nav.boundingBox()).height).toBeGreaterThanOrEqual(44);
- await page.keyboard.press('Escape');
+ await expect(nav).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(322);
 });
