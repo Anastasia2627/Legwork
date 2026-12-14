@@ -227,7 +227,7 @@ for(const lang of ['en','uk','es']){
    const tabs=page.locator('#studio-'+group+'>.studio-space-tabs');
    await expect(tabs).toBeVisible();
    await expect(page.locator('html')).toHaveAttribute('lang',lang);
-   const fits=await tabs.locator('button').evaluateAll(buttons=>{
+   const fits=await tabs.locator('button').evaluateAll((buttons,group)=>{
     const nav=buttons[0].parentElement.getBoundingClientRect();
     return buttons.length===(group==='students'?4:3)&&buttons.every(button=>{
      const box=button.getBoundingClientRect();

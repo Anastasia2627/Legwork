@@ -17,7 +17,7 @@ const loadEditorialEditor=()=>import('./editorial-admin.js?v=20261209-lucide');
 import {studentCertificatesMarkup,adminCertificatesMarkup,verifyCertificateView,bindCertificateWorkspace,copyCertificateLink} from './certificates.js?v=20261214-sy1';
 const renderStudy=(...args)=>import('./learning.js?v=20261214-sy1').then(m=>m.renderStudy(...args));
 import {beginCheckout,resumeCheckout,renderPaymentStatus,orderSelectionMarkup,paymentHistoryMarkup,updatePaymentSelection} from './checkout.js?v=20261213-payment-result1';
-import {mountNotifications} from './notifications.js?v=20261214-studio-nav2';
+import {mountNotifications} from './notifications.js?v=20261214-studio-nav3';
 const $=s=>document.querySelector(s),app=$('#app');
 const readCart=()=>{try{const v=JSON.parse(localStorage.getItem('legwork_cart')||'[]');return Array.isArray(v)?[...new Set(v.filter(Number.isSafeInteger))].slice(0,30):[]}catch{return []}};
 const readBundleCart=()=>{try{const ids=JSON.parse(localStorage.getItem('legwork_bundle_cart')||'[]');return Array.isArray(ids)?[...new Set(ids.filter(Number.isSafeInteger))].slice(0,30):[]}catch{return []}};
@@ -1574,7 +1574,7 @@ function mountStudioAttention(root,user){
  const queueList=attention.querySelector('[data-studio-overview-queues]');
  const renderQueues=(count,items=[])=>{
   queueList.replaceChildren();
-  if(!items.length){const p=document.createElement('p');p.textContent=loc('No current tasks','No hay tareas','Немає поточних завдань');queueList.append(p);return;}
+  if(count===null||!items.length){const p=document.createElement('p');p.textContent=count===null?loc('Could not load tasks','No se pudieron cargar las tareas','Не вдалося завантажити завдання'):loc('No current tasks','No hay tareas','Немає поточних завдань');queueList.append(p);return;}
   for(const item of items){
    const row=document.createElement('button');row.type='button';row.className='studio-overview-queue-row';
    const glyph={homework:'clipboard-check',mentorship:'message-circle',certificates:'award',business:'credit-card',payments:'credit-card',students:'users-round',system:'settings'}[item.group]||'bell';
