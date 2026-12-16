@@ -53,14 +53,14 @@ export async function renderPaymentStatus(id,{api,layout,notice,t=(en,es)=>docum
  if(pending&&lessonId&&polls>0){const hash=location.hash;setTimeout(()=>{if(isCurrent()&&location.hash===hash)renderPaymentStatus(id,{api,layout,notice,t,isCurrent,polls:polls-1}).catch(()=>{})},2500)}
 }
 export function paymentHistoryMarkup(attempts,config){
- const spanish=document.documentElement.lang==='es';
- if(!attempts.length)return '<p class="description">'+(spanish?'Todavía no hay intentos de pago online.':'No online payment attempts yet.')+'</p>';
+ const lang=document.documentElement.lang,loc=(en,es,uk)=>lang==='uk'?uk:lang==='es'?es:en;
+ if(!attempts.length)return '<p class="description">'+loc('No online payment attempts yet.','Todavía no hay intentos de pago online.','Поки немає спроб онлайн-оплати.')+'</p>';
  const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c]));
- const labels={approved:spanish?'CONFIRMADO':'CONFIRMED',declined:spanish?'RECHAZADO':'DECLINED',pending:spanish?'PENDIENTE':'PENDING',review_required:spanish?'EN REVISIÓN':'UNDER REVIEW'};
+ const labels={approved:loc('Confirmed','Confirmado','Підтверджено'),declined:loc('Declined','Rechazado','Відхилено'),pending:loc('Pending','Pendiente','Очікує'),review_required:loc('Under review','En revisión','На перевірці')};
  return '<div class="stack">'+attempts.map(a=>{
   const resumable=a.status==='pending'&&a.order_epoch>0&&Date.now()/1000-a.order_epoch<(a.provider==='stripe'?79200:86400);
-  const guidance=a.status==='review_required'?(spanish?'No vuelvas a pagar hasta que la escuela revise el pago.':'Do not pay again until the school reviews this payment.'):a.status==='pending'&&!resumable?(spanish?'La página de pago ha caducado. Contacta con la escuela antes de volver a pagar.':'The payment page has expired. Contact the school before paying again.'):'';
-  return '<div class="item-row row"><div><b>'+ (spanish?'Pago #':'Payment #')+Number(a.id)+'</b><p class="meta">'+(a.usd_cents/100).toFixed(2)+' USD · '+esc(labels[a.status]||a.status)+'</p>'+(guidance?'<p class="description">'+esc(guidance)+'</p>':'')+'</div><div class="row"><a class="btn btn-small btn-outline" href="#/payment/'+Number(a.id)+'">'+(spanish?'VER ESTADO':'VIEW STATUS')+'</a>'+(resumable&&config?.enabled?'<button type="button" class="btn btn-small btn-red" data-resume-payment="'+Number(a.id)+'">'+(spanish?'CONTINUAR PAGO':'CONTINUE PAYMENT')+'</button>':'')+'</div></div>';
+  const guidance=a.status==='review_required'?loc('Do not pay again until the school reviews this payment.','No vuelvas a pagar hasta que la escuela revise el pago.','Не сплачуйте повторно, доки школа не перевірить платіж.'):a.status==='pending'&&!resumable?loc('The payment page has expired. Contact the school before paying again.','La página de pago ha caducado. Contacta con la escuela antes de volver a pagar.','Термін дії сторінки оплати вичерпано. Зверніться до школи, перш ніж сплачувати повторно.'):'';
+  return '<div class="item-row row"><div><b>'+ loc('Payment #','Pago #','Платіж №')+Number(a.id)+'</b><p class="meta">'+(a.usd_cents/100).toFixed(2)+' USD · '+esc(labels[a.status]||a.status)+'</p>'+(guidance?'<p class="description">'+esc(guidance)+'</p>':'')+'</div><div class="row"><a class="btn btn-small btn-outline" href="#/payment/'+Number(a.id)+'">'+loc('View status','Ver estado','Переглянути статус')+'</a>'+(resumable&&config?.enabled?'<button type="button" class="btn btn-small btn-red" data-resume-payment="'+Number(a.id)+'">'+loc('Continue payment','Continuar pago','Продовжити оплату')+'</button>':'')+'</div></div>';
  }).join('')+'</div>';
 }
 export function orderSelectionMarkup(orders,config,attempts=[],describeOrder=o=>o.kind+' #'+o.item_id){
