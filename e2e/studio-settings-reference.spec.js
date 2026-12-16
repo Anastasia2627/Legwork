@@ -94,6 +94,15 @@ test('Mobile Studio has fixed primary navigation and profile destinations',async
  await expect(page.locator('.studio-mobile-nav-toggle')).toHaveCount(0);
  expect(await nav.evaluate(el=>getComputedStyle(el).position)).toBe('fixed');
  const bounds=await nav.boundingBox();expect(bounds.y+bounds.height).toBeCloseTo(844,0);
+ await expect(nav.locator('.studio-brand')).toBeHidden();
+ await expect(page.locator('.studio-topbar .studio-header-brand')).toBeVisible();
+ expect(bounds.height).toBeLessThanOrEqual(66);
+ for(const width of [320,430,768,850,851,1440]){
+  await page.setViewportSize({width,height:844});
+  if(width<=850){await expect(nav.locator('.studio-brand')).toBeHidden();await expect(page.locator('.studio-topbar .studio-header-brand')).toBeVisible();}
+  else{await expect(nav.locator('.studio-brand')).toBeVisible();await expect(page.locator('.studio-topbar .studio-header-brand')).toBeHidden();}
+ }
+ await page.setViewportSize({width:390,height:844});
  await nav.locator('[data-studio-tab=overview]').click();
  await expect(page.locator('#studio-overview')).toBeVisible();
  await expect(nav.locator('[data-studio-tab=overview]')).toHaveAttribute('aria-current','page');

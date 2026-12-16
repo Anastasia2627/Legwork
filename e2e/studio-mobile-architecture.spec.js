@@ -178,9 +178,11 @@ test('Lesson tools fit on mobile, preserve edit access and only show selection i
  await page.setViewportSize({width:320,height:800});await page.goto('/#/admin/content');
  const section=page.locator('#studio-school'),search=section.getByRole('searchbox',{name:'Пошук уроків'}),filter=section.getByRole('combobox',{name:'Фільтр'}),row=section.locator('#admin-lesson-detail-11'),bulk=section.locator('.studio-bulk-tools'),check=row.locator('.admin-bulk-lesson-check');
  await expect(search).toBeVisible();await expect(check).toBeHidden();
- expect((await search.boundingBox()).y).toBeCloseTo((await filter.boundingBox()).y,0);
- for(const width of [320,390,1440]){
+ for(const width of [320,390,430,1440]){
   await page.setViewportSize({width,height:800});
+  const searchBounds=await search.boundingBox(),filterBounds=await filter.boundingBox();
+  if(width<=600){expect(filterBounds.y).toBeGreaterThanOrEqual(searchBounds.y+searchBounds.height);expect(filterBounds.width).toBeCloseTo(searchBounds.width,0);}
+  else expect(searchBounds.y).toBeCloseTo(filterBounds.y,0);
   expect(await section.evaluate(el=>Math.max(el.scrollWidth-el.clientWidth,document.documentElement.scrollWidth-document.documentElement.clientWidth))).toBeLessThanOrEqual(1);
   const tabs=section.locator('.studio-space-tabs');expect(await tabs.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
  }

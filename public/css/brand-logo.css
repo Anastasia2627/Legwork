@@ -7,7 +7,6 @@
 .site-footer .footer-brand .logo{display:inline-flex;align-items:center}
 .site-footer .footer-brand .brand-logo{width:90px}
 .studio-header-brand .brand-logo{width:54px}
-.admin-workspace #adminMount>.admin-studio-index .studio-brand{display:flex;align-items:center;gap:10px}
 .studio-brand .brand-logo{width:64px}
 .certificate-brand .brand-logo{width:clamp(32px,16cqw,76px)}
 .homework-teacher .brand-logo,.study-teacher-avatar .brand-logo{width:65%;height:auto;aspect-ratio:266/149;object-fit:contain}
