@@ -17,7 +17,7 @@ const loadEditorialEditor=()=>import('./editorial-admin.js?v=20261209-lucide');
 import {studentCertificatesMarkup,adminCertificatesMarkup,verifyCertificateView,bindCertificateWorkspace,copyCertificateLink} from './certificates.js?v=20261214-sy1';
 const renderStudy=(...args)=>import('./learning.js?v=20261214-sy1').then(m=>m.renderStudy(...args));
 import {beginCheckout,resumeCheckout,renderPaymentStatus,orderSelectionMarkup,paymentHistoryMarkup,updatePaymentSelection} from './checkout.js?v=20261216-stripe1';
-import {mountNotifications} from './notifications.js?v=20261214-studio-nav3';
+import {mountNotifications} from './notifications.js?v=20261216-studio-queue1';
 const $=s=>document.querySelector(s),app=$('#app');
 const readCart=()=>{try{const v=JSON.parse(localStorage.getItem('legwork_cart')||'[]');return Array.isArray(v)?[...new Set(v.filter(Number.isSafeInteger))].slice(0,30):[]}catch{return []}};
 const readBundleCart=()=>{try{const ids=JSON.parse(localStorage.getItem('legwork_bundle_cart')||'[]');return Array.isArray(ids)?[...new Set(ids.filter(Number.isSafeInteger))].slice(0,30):[]}catch{return []}};
@@ -1572,6 +1572,14 @@ function mountStudioAttention(root,user){
  attention.innerHTML='<h2>'+esc(loc('To review','Por revisar','На перевірку'))+'</h2><div data-studio-overview-queues aria-live="polite"><p>'+esc(loc('Loading…','Cargando…','Завантаження…'))+'</p></div>';
  overview?.querySelector('.studio-kpis')?.after(attention);
  const queueList=attention.querySelector('[data-studio-overview-queues]');
+ const openWorkQueue=async(group,code)=>{
+  await root._activateStudio?.(group,{focus:true,scroll:true});
+  if(!root.isConnected||state.user!==user||root.dataset.activeGroup!==group)return;
+  if(code==='privacy_requests'){
+   const details=root.querySelector('#studio-students .studio-student-privacy');
+   if(details){details.open=true;const summary=details.querySelector('summary');summary?.scrollIntoView({block:'start'});summary?.focus({preventScroll:true});}
+  }
+ };
  const renderQueues=(count,items=[])=>{
   queueList.replaceChildren();
   if(count===null||!items.length){const p=document.createElement('p');p.textContent=count===null?loc('Could not load tasks','No se pudieron cargar las tareas','Не вдалося завантажити завдання'):loc('No current tasks','No hay tareas','Немає поточних завдань');queueList.append(p);return;}
@@ -1579,10 +1587,10 @@ function mountStudioAttention(root,user){
    const row=document.createElement('button');row.type='button';row.className='studio-overview-queue-row';
    const glyph={homework:'clipboard-check',mentorship:'message-circle',certificates:'award',business:'credit-card',payments:'credit-card',students:'users-round',system:'settings'}[item.group]||'bell';
    row.innerHTML=icon(glyph,20)+'<span>'+esc(item.label)+'</span><strong>'+esc(item.count)+'</strong>'+icon('chevron-right',18);
-   row.onclick=()=>root._activateStudio?.(item.group,{focus:true,scroll:true});queueList.append(row);
+   row.onclick=()=>void openWorkQueue(item.group,item.code);queueList.append(row);
   }
  };
- const center=mountNotifications(nav,{api,lang:state.lang,admin:true,isCurrent:()=>root.isConnected&&state.user===user&&state.tab==='admin',activate:group=>root._activateStudio?.(group,{focus:true,scroll:true}),settings:()=>root._activateStudio?.('system',{focus:true,scroll:true}),attentionSummary:renderQueues});
+ const center=mountNotifications(nav,{api,lang:state.lang,admin:true,isCurrent:()=>root.isConnected&&state.user===user&&state.tab==='admin',activate:openWorkQueue,settings:()=>root._activateStudio?.('system',{focus:true,scroll:true}),attentionSummary:renderQueues});
  if(center){root._reloadStudioAttention=center.load;return center.initial;}
 }
 

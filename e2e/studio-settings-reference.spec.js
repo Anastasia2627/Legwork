@@ -19,6 +19,8 @@ test('Owner settings stay on one page and save only supported account preference
    '/api/admin/email-outbox':{enabled:true,provider:'gmail',registration_open:true,stats:[{status:'failed',n:2}]},
    '/api/admin/mfa/status':{enabled:false},
    '/api/admin/deletion-requests':{requests:[]},
+   '/api/account/notifications':{items:[]},
+   '/api/admin/attention/preferences':{preferences:{orders:true,homework:true,mentorship:true}},
    '/api/admin/attention':{checked_at:new Date().toISOString(),items:['orders_pending','homework_pending','homework_reviewed','mentorship_paid','payment_review','payment_cases','privacy_requests','mail_failed'].map(code=>({code,count:code==='privacy_requests'?1:0}))}
   };
   return Object.hasOwn(data,path)?route.fulfill({json:data[path]}):route.fulfill({status:503,json:{error:'Unavailable in isolated UI fixture'}});
@@ -70,8 +72,11 @@ test('Owner settings stay on one page and save only supported account preference
  expect(reads).not.toContain('/api/admin/deletion-requests');
  expect(reads).not.toContain('/api/admin/email-outbox');
  expect(reads).not.toContain('/api/admin/recovery');
- await page.locator('.studio-attention-toggle').click();
- await page.getByRole('button',{name:'Account closure requests'}).click();
+ await page.locator('.notification-toggle').click();
+ const popup=page.getByRole('dialog',{name:'Notifications'});
+ await expect(popup).toBeVisible();
+ await popup.getByText('Current work queues',{exact:true}).click();
+ await popup.locator('[data-notification-queue=privacy_requests]').click();
  await expect(page).toHaveURL(/#\/admin\/students$/);
  const requests=page.locator('#studio-students .studio-student-privacy');
  await expect(requests).toHaveAttribute('open','');
