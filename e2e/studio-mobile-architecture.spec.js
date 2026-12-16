@@ -317,3 +317,34 @@ test('Waitlist uses the same mobile row layout and keeps consent controls availa
  const box=await menu.locator(':scope > div').boundingBox();expect(box.x).toBeGreaterThanOrEqual(0);expect(box.x+box.width).toBeLessThanOrEqual(320);
  await menu.locator('summary').click();await page.setViewportSize({width:390,height:844});await page.screenshot({path:info.outputPath('waitlist-mobile-390.png'),fullPage:true,animations:'disabled'});
 });
+
+test('Student profile actions and tabs remain fully usable at narrow widths',async({page},info)=>{
+ const student={id:42,name:'Example student with a long name',email:'extra-long-student-address@example.invalid',courses:1,active:true};
+ await fixture(page,{extra:{'/api/admin/students':{total:1,students:[student],has_more:false,metrics:{}},'/api/admin/students/42':{profile:student,courses:[],lessons:[],orders:[],certificates:[],note:{note:'',revision:0}}}});
+ await page.setViewportSize({width:320,height:740});await page.goto('/#/admin/students');
+ const dir=page.locator('[data-student-directory]'),drawer=dir.locator('dialog.studio-student-drawer');
+ await dir.getByRole('button',{name:/Open student/}).click();
+ await expect(drawer.getByText(student.email,{exact:true})).toBeVisible();
+ await page.screenshot({path:info.outputPath('student-profile-320.png'),animations:'disabled'});
+ const copy=drawer.getByRole('button',{name:'Copy email'});
+ await expect(copy).toBeVisible({timeout:1500});
+ await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async value=>document.body.dataset.fixtureClipboard=value}}));
+ await copy.click();
+ await expect(page.locator('body')).toHaveAttribute('data-fixture-clipboard',student.email);
+ for(const width of [320,360,390,430,768,1440]){
+  await page.setViewportSize({width,height:740});
+  for(const control of await drawer.locator('.studio-profile-actions > :is(a,button),[data-profile-tab],[data-drawer-close]').all()){
+   const box=await control.boundingBox();const label=await control.getAttribute('aria-label')||await control.textContent();expect(box.width,label+' at '+width).toBeGreaterThanOrEqual(44);expect(box.height,label+' at '+width).toBeGreaterThanOrEqual(44);
+   expect(box.x).toBeGreaterThanOrEqual(0);expect(box.x+box.width).toBeLessThanOrEqual(width+1);
+  }
+ }
+ await drawer.getByRole('button',{name:'Learning & access'}).click();
+ await expect(drawer.getByRole('button',{name:'Learning & access'})).toHaveAttribute('aria-pressed','true');
+ await drawer.getByRole('button',{name:'Payments'}).click();
+ await expect(drawer.getByRole('button',{name:'Payments'})).toHaveAttribute('aria-pressed','true');
+ await drawer.locator('[data-edit-profile]').click();
+ await expect(dir.locator('.studio-student-modal')).toBeVisible();
+ await dir.locator('.studio-student-modal [data-cancel]').first().click();
+ await drawer.locator('[data-drawer-close]').click();
+ await expect(drawer).toBeHidden();
+});

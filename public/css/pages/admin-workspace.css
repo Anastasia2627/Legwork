@@ -627,3 +627,22 @@ body.is-admin-workspace{--studio-bg:var(--workspace-canvas);--studio-surface:var
  .admin-workspace #studio-waitlist .studio-table-wrap:not(:has(>.studio-responsive-list)){width:100%;overflow-x:auto;overscroll-behavior-inline:contain}
  .admin-workspace #studio-waitlist .studio-marketing-filters input[type=search]{min-width:0;width:0;flex:1 1 0}
 }
+
+/* Student profile: equal direct actions, a quiet overview, and fully visible tabs. */
+.admin-workspace .studio-directory-v5 .studio-student-drawer [data-profile-head]{min-width:0;flex:1}
+.admin-workspace .studio-student-drawer .studio-profile-identity>div{min-width:0}
+.admin-workspace .studio-student-drawer .studio-profile-actions{gap:8px;flex-wrap:wrap}
+.admin-workspace .studio-student-drawer .studio-profile-actions>:is(a,button){display:grid;place-items:center;box-sizing:border-box;flex:0 0 44px;width:44px;min-width:44px;height:44px;min-height:44px;padding:0;border:0;border-radius:10px;background:var(--workspace-canvas,#F5F5F7);color:var(--studio-text,#202124);box-shadow:none}
+.admin-workspace .studio-student-drawer .studio-profile-actions>:is(a,button):hover{background:var(--studio-selected,#FCE9EF);color:var(--studio-red,#CF003C)}
+body.is-admin-workspace #studio-students .studio-directory-v5 dialog.studio-student-drawer .studio-drawer-head>[data-drawer-close]{flex:0 0 44px;min-width:44px;width:44px;min-height:44px;height:44px}
+.admin-workspace .studio-student-drawer .studio-profile-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding-block:4px;border:0;background:var(--workspace-canvas,#F5F5F7);overflow:visible}
+.admin-workspace .studio-student-drawer .studio-profile-tabs button{min-height:44px;min-width:0;white-space:normal;overflow-wrap:anywhere;padding:6px 3px;text-align:center;border:0;border-radius:8px;line-height:1.3}
+.admin-workspace .studio-student-drawer .studio-profile-tabs button[aria-pressed=true]{background:#fff;color:var(--studio-red,#CF003C);box-shadow:0 1px 3px #20212412}
+.admin-workspace .studio-student-drawer .studio-student-fields{gap:14px;padding:16px;background:var(--workspace-canvas,#F5F5F7);border-radius:14px}
+.admin-workspace .studio-student-drawer .studio-student-fields>div{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.admin-workspace .studio-student-drawer .studio-profile-notes>summary{min-height:44px;cursor:pointer;align-content:center}
+@media(max-width:760px){
+ .admin-workspace .studio-directory-v5 .studio-drawer-head{padding:14px 16px 10px;gap:8px}
+ .admin-workspace .studio-student-drawer .studio-profile-tabs{padding-inline:12px}
+ .admin-workspace .studio-student-drawer .studio-student-fields{padding:12px}
+}
