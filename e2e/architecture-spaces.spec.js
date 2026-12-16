@@ -64,6 +64,8 @@ test('Public website account icon opens the real student cabinet for a student',
 
 test('Free lesson uses the same completion and notes controls as purchased lessons',async({page})=>{
  await mock(page,{id:11,name:'Student',role:'student'});
+ await page.route('**/api/account/activity',r=>r.fulfill({json:{ok:true}}));
+ await page.route('**/api/learning/8/materials',r=>r.fulfill({json:{materials:[]}}));
  const lesson={id:8,title:'Free technique (Free Demo)',free:true,kind:'Tutorial',level:'Beginner',duration:12,completed:false,homework_url:'',video_available:true,content:{}};
  let completed=false,writes=0;
  await page.route('**/api/learning/8',r=>r.fulfill({json:{lesson:{...lesson,completed},course:{id:1,title:'Legwork Lab',tier:'none'},syllabus:[{id:8,title:lesson.title,accessible:true,completed}]}}));
@@ -77,9 +79,9 @@ test('Free lesson uses the same completion and notes controls as purchased lesso
  await expect(page.locator('#studyComplete')).toContainText('Completed');
  expect(writes).toBe(1);
  await expect(page.getByRole('tab',{name:'Homework',exact:true})).toHaveCount(0);
- await page.getByRole('tab',{name:'My notes'}).click();
+ await page.getByRole('tab',{name:'Notes',exact:true}).click();
  await expect(page.locator('#studyPrivateNote')).toHaveValue('My private practice notes');
- await expect(page.locator('.study-free-next')).toHaveAttribute('href','#/account?tab=explore');
+ await expect(page.getByRole('link',{name:'My library',exact:true})).toHaveAttribute('href','#/account?tab=lessons');
  await page.reload();
  await expect(page.locator('#studyComplete')).toContainText('Completed');
 });
