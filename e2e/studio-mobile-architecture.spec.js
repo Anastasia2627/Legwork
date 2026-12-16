@@ -279,3 +279,41 @@ test('Studio uses student cabinet colors and readable primary navigation',async(
  await expect(nav).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(322);
 });
+
+test('Student directory keeps all selected data and actions readable on narrow phones',async({page},info)=>{
+ const courses=[{id:1,slug:'legwork-lab',title:'Legwork Lab',active:1,price:16000,guru_price:36000}];
+ const student={id:42,name:'Example student with a long name',email:'long-student-address@example.invalid',courses:1,course_title:'Legwork Lab',accessible_total:10,accessible_completed:4,active:true,last_active:'2026-12-15'};
+ await fixture(page,{courses,extra:{'/api/admin/students':{total:1,students:[student],has_more:false,metrics:{total_students:1,active_students:1,average_progress:40}},'/api/admin/students/42':{profile:student,sessions:0,courses:[],lessons:[],orders:[],certificates:[],note:{note:'',revision:0}}}});
+ await page.setViewportSize({width:390,height:844});await page.goto('/#/admin/students');
+ const dir=page.locator('[data-student-directory]'),row=dir.locator('[data-row-student="42"]'),wrap=dir.locator('.studio-table-wrap');
+ await expect(row).toBeVisible();await expect(row.getByRole('button',{name:/Open student/})).toBeVisible();
+ for(const width of [320,360,390,430,768,850,1024,1440]){
+  await page.setViewportSize({width,height:844});
+  if(width<=850){await expect(row).toHaveCSS('display','grid');await expect(row.locator('.studio-list-fact-label')).toHaveCount(4);await expect(row.locator('.studio-list-fact-label').first()).toBeVisible();await expect.poll(()=>wrap.evaluate(el=>el.scrollWidth-el.clientWidth),{timeout:1000}).toBeLessThanOrEqual(1);}
+  else{await expect(row).toHaveCSS('display','table-row');await expect(row.locator('.studio-list-fact-label').first()).toBeHidden();}
+  await expect(row.getByText(student.email,{exact:true})).toBeVisible();await expect(row.getByText('40%',{exact:true})).toBeVisible();
+ }
+ await page.setViewportSize({width:320,height:844});const menu=row.locator('.studio-student-menu');await menu.locator('summary').click();await expect(row.getByRole('button',{name:'View profile'})).toBeVisible();
+ const box=await menu.locator('.studio-student-menu-actions').boundingBox();expect(box.x).toBeGreaterThanOrEqual(0);expect(box.x+box.width).toBeLessThanOrEqual(320);
+ await row.getByRole('button',{name:'View profile'}).click();await expect(dir.locator('dialog')).toBeVisible();await dir.locator('[data-drawer-close]').click();await expect(dir.locator('dialog')).toBeHidden();
+ await page.setViewportSize({width:390,height:844});if(await menu.getAttribute('open')!==null)await menu.locator('summary').click();
+ await page.screenshot({path:info.outputPath('students-responsive-390.png'),fullPage:true,animations:'disabled'});
+});
+
+test('Waitlist uses the same mobile row layout and keeps consent controls available',async({page},info)=>{
+ await fixture(page,{extra:{'/api/admin/studio/waitlist':{total:1,has_more:false,metrics:{total:1,active:1,withdrawn:0},rows:[{name:'Example subscriber',email:'longer-subscriber-address@example.invalid',purpose:'newsletter',consent_at:'2026-12-15',status:'active'}]}}});
+ await page.setViewportSize({width:390,height:844});await page.goto('/#/admin/waitlist');
+ const view=page.locator('#studioWaitlist'),wrap=view.locator('.studio-table-wrap'),row=wrap.locator('tbody>tr');
+ await expect(row).toBeVisible();
+ for(const width of [320,360,390,430,768,850,1024,1440]){
+  await page.setViewportSize({width,height:844});
+  if(width<=850){await expect(row).toHaveCSS('display','grid');await expect(row.locator('.studio-list-fact-label').first()).toBeVisible();await expect.poll(()=>wrap.evaluate(el=>el.scrollWidth-el.clientWidth),{timeout:1000}).toBeLessThanOrEqual(1);}
+  else {await expect(row).toHaveCSS('display','table-row');await expect(row.locator('.studio-list-fact-label').first()).toBeHidden();}
+  await expect(row.getByText('longer-subscriber-address@example.invalid',{exact:true})).toBeVisible();
+  await expect(row.getByText('Consent recorded',{exact:true})).toBeVisible();
+ }
+ await page.setViewportSize({width:320,height:844});const menu=row.locator('.studio-commerce-menu');await menu.locator('summary').click();
+ await expect(menu.getByRole('button',{name:'Copy email'})).toBeVisible();await expect(menu.getByRole('button',{name:'Withdraw consent'})).toBeVisible();
+ const box=await menu.locator(':scope > div').boundingBox();expect(box.x).toBeGreaterThanOrEqual(0);expect(box.x+box.width).toBeLessThanOrEqual(320);
+ await menu.locator('summary').click();await page.setViewportSize({width:390,height:844});await page.screenshot({path:info.outputPath('waitlist-mobile-390.png'),fullPage:true,animations:'disabled'});
+});

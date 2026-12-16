@@ -17,6 +17,7 @@ test('Student notes stay in the current card, use revisions and prevent accident
  });
  const root=page.locator('#student-fixture'),directory=root.locator('[data-student-directory]');
  await root.getByRole('button',{name:'Open student'}).first().click();
+ await root.locator('summary').filter({hasText:'Private notes'}).click();
  const field=root.locator('[data-note] textarea'),save=root.getByRole('button',{name:'Save note'});
  await expect(field).toBeVisible();
  await expect(save).toBeDisabled();

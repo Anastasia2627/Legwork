@@ -15,6 +15,6 @@ test('waitlist keeps consent management available without campaign actions',asyn
  await expect(view.getByRole('button',{name:'Notify'})).toHaveCount(0);
  await view.locator('.studio-commerce-menu summary').click();
  await view.getByRole('button',{name:'Withdraw consent'}).click();
- await expect(view.getByRole('cell',{name:'Withdrawn',exact:true}).first()).toBeVisible();
+ await expect(view.getByRole('cell',{name:'Withdrawn Consent withdrawn',exact:true})).toBeVisible();
  await expect(view.getByRole('button',{name:'Withdraw consent'})).toHaveCount(0);
 });
