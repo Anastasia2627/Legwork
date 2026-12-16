@@ -98,7 +98,7 @@ test('Mobile Studio has fixed primary navigation and profile destinations',async
  await expect(nav.locator('[data-studio-tab]')).toHaveCount(4);
  await expect(page.locator('.studio-mobile-nav-toggle')).toHaveCount(0);
  expect(await nav.evaluate(el=>getComputedStyle(el).position)).toBe('fixed');
- const bounds=await nav.boundingBox();expect(bounds.y+bounds.height).toBeCloseTo(844,0);
+ const bounds=await nav.boundingBox();expect(bounds.y+bounds.height).toBeCloseTo(832,0);expect(bounds.x).toBeGreaterThanOrEqual(12);expect(bounds.x+bounds.width).toBeLessThanOrEqual(378);
  await expect(nav.locator('.studio-brand')).toBeHidden();
  await expect(page.locator('.studio-topbar .studio-header-brand')).toBeVisible();
  expect(bounds.height).toBeLessThanOrEqual(66);

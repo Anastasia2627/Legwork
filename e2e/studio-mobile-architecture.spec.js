@@ -3,7 +3,7 @@ const routes=['overview','courses','school','homework','certificates','students'
 async function fixture(page,{courses=[],lessons=[],extra={}}={}){
  await page.route('**/api/**',async route=>{
   const url=new URL(route.request().url()),path=url.pathname;
-  const data={'/api/me':{user:{id:900,role:'admin',name:'Owner'},features:{}},'/api/courses':{courses},'/api/lessons':{lessons},'/api/bundles':{bundles:[]},'/api/content':{},'/api/media':{assets:{}},'/api/admin/overview':{counts:{users:0,pending_orders:0,paid_mentorships:0},users:[],orders:[],mentorships:[],courses,lessons},'/api/payments/config':{enabled:false,currency:'USD'},'/api/admin/guru-terms':{courses:courses.map(c=>({...c,guru_students:0,days:180,revision:0}))},'/api/admin/sales/payments':{total:1,has_more:false,metrics:[{received_usd:1500,pending_usd:0}],rows:[{id:1,reference:'TEST-1',name:'Test learner',email:'fixture@example.invalid',usd_cents:1500,provider:'wayforpay',status:'approved',created_at:'2026-01-01'}]},'/api/admin/sales/orders':{total:0,has_more:false,metrics:{total:0,paid:0,pending:0,cancelled:0},rows:[]},'/api/admin/promos':{total:0,has_more:false,metrics:{total:0,active:0,redemptions:0,generated_sales:0},promos:[]},'/api/admin/studio/waitlist':{total:1,has_more:false,metrics:{total:1,active:1,withdrawn:0},rows:[{name:'Test learner',email:'fixture@example.invalid',purpose:'newsletter',consent_at:'2026-01-01',status:'active'}]},'/api/admin/mentorship-queue':{count:0,has_more:false,totals:{awaiting_payment:0,paid:0,answered:0},requests:[]},...extra};
+  const data={'/api/me':{user:{id:900,role:'admin',name:'Owner'},features:{}},'/api/account/notifications':{items:[]},'/api/courses':{courses},'/api/lessons':{lessons},'/api/bundles':{bundles:[]},'/api/content':{},'/api/media':{assets:{}},'/api/admin/overview':{counts:{users:0,pending_orders:0,paid_mentorships:0},users:[],orders:[],mentorships:[],courses,lessons},'/api/payments/config':{enabled:false,currency:'USD'},'/api/admin/guru-terms':{courses:courses.map(c=>({...c,guru_students:0,days:180,revision:0}))},'/api/admin/sales/payments':{total:1,has_more:false,metrics:[{received_usd:1500,pending_usd:0}],rows:[{id:1,reference:'TEST-1',name:'Test learner',email:'fixture@example.invalid',usd_cents:1500,provider:'wayforpay',status:'approved',created_at:'2026-01-01'}]},'/api/admin/sales/orders':{total:0,has_more:false,metrics:{total:0,paid:0,pending:0,cancelled:0},rows:[]},'/api/admin/promos':{total:0,has_more:false,metrics:{total:0,active:0,redemptions:0,generated_sales:0},promos:[]},'/api/admin/studio/waitlist':{total:1,has_more:false,metrics:{total:1,active:1,withdrawn:0},rows:[{name:'Test learner',email:'fixture@example.invalid',purpose:'newsletter',consent_at:'2026-01-01',status:'active'}]},'/api/admin/mentorship-queue':{count:0,has_more:false,totals:{awaiting_payment:0,paid:0,answered:0},requests:[]},...extra};
   return Object.hasOwn(data,path)?route.fulfill({json:data[path]}):route.fulfill({status:503,json:{error:'Unavailable in isolated shell fixture'}});
  });
 }
@@ -16,8 +16,8 @@ test('Studio mobile headers and route shell geometry at supported widths',async(
   for(const width of [320,360,375,390,412,430,768,1440]){
    await page.setViewportSize({width,height:900});
    const top=page.locator('.studio-topbar');await expect(top).toBeVisible();
-   const measure=await page.evaluate(()=>({body:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth,height:document.querySelector('.studio-topbar').getBoundingClientRect().height}));
-   expect(measure.body,route+' at '+width).toBeLessThanOrEqual(measure.viewport+2);
+   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth),{timeout:500,message:route+' at '+width}).toBeLessThanOrEqual(2);
+   const measure=await page.evaluate(()=>({height:document.querySelector('.studio-topbar').getBoundingClientRect().height}));
    if(width<=768){expect(measure.height).toBeCloseTo(56,0);await expect(page.locator('.studio-breadcrumb')).toBeHidden()}
    if([320,360,390,430].includes(width))await page.screenshot({path:info.outputPath('studio-'+route+'-'+width+'.png'),fullPage:true,animations:'disabled'});
   }
@@ -42,7 +42,7 @@ test('Account menu rows never overlap and owner returns to Studio without signin
   if(width===390)await page.screenshot({path:info.outputPath('studio-account-menu-390.png'),animations:'disabled'});
   await page.keyboard.press('Escape');await expect(menu).not.toHaveAttribute('open','');
  }
- await expect(page.locator('.studio-website-shortcut')).toBeVisible();await page.locator('.studio-website-shortcut').click();await expect(page).toHaveURL(/#\/$/);await expect(page.locator('#accountLink')).toHaveAttribute('href','#/admin/overview');await page.locator('#accountLink').click();await expect(page.locator('.studio-topbar')).toBeVisible();
+ await expect(page.locator('.studio-website-shortcut')).toBeVisible();await page.locator('.studio-website-shortcut').click();await expect(page).toHaveURL(/#\/$/);await expect(page.locator('#accountLink')).toHaveAttribute('href','#/account?preview=student&tab=overview');await page.locator('#accountLink').click();await expect(page.locator('.student-preview-notice')).toBeVisible();await page.locator('.student-topbar a[href="#/admin/overview"]').click();await expect(page.locator('.studio-topbar')).toBeVisible();
 });
 
 test('Four primary workspaces retain old deep links and contextual views',async({page},info)=>{

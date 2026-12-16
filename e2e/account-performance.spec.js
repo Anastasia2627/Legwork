@@ -97,13 +97,15 @@ test('Student floating navigation and learning overview fit narrow phone screens
  '/api/me':{user},'/api/dashboard':{enrollments:[],lessonAccess:[],progress:[],mentorships:[],orders:[]},
  '/api/account/achievements':{streak:0,badges:[],completed:0},'/api/account/homework-reviews':{reviews:[]},
  '/api/account/email-status':{verified:true,verification_required:false},
+ '/api/account/notifications':{items:[]},
+ '/api/account/certificates':{certificates:[]},
  '/api/courses':{courses:[]},'/api/lessons':{lessons:[]},'/api/bundles':{bundles:[]},'/api/media':{assets:{}}
  };
  for(const [path,data] of Object.entries(responses))await page.route('**'+path,route=>route.fulfill({json:data}));
  await page.setViewportSize({width:390,height:844});
- await page.goto('/#/account');
- await expect(page.locator('.student-continue')).toBeVisible();
+ await page.goto('/#/account?tab=overview');
  const nav=page.locator('.cabinet-primary-nav');
+ await expect(nav).toBeVisible();
  await expect(nav.getByRole('button',{name:'Overview'})).toHaveAttribute('aria-current','page');
  for(const width of [320,360,390,430]){
   await page.setViewportSize({width,height:844});
@@ -116,4 +118,14 @@ test('Student floating navigation and learning overview fit narrow phone screens
  await expect(page.locator('#studentLibraryMount')).toBeVisible();
  await expect(nav.getByRole('button',{name:'My library'})).toHaveAttribute('aria-current','page');
  await expect(nav.getByRole('button',{name:'My library'}).locator('span')).toBeVisible();
+ for(const tab of ['lessons','achievements']){
+  await nav.locator('[data-tab='+tab+']').click();
+  const label=nav.locator('[data-tab='+tab+'] span');
+  await expect(label).toBeVisible();
+  for(const width of [320,360,390,430]){
+   await page.setViewportSize({width,height:844});
+   await expect.poll(()=>label.evaluate(el=>getComputedStyle(el,'::after').content),{timeout:1000}).toContain(tab==='lessons'?'Library':'Awards');
+   await expect.poll(()=>label.evaluate(el=>el.scrollWidth-el.clientWidth),{timeout:1000}).toBeLessThanOrEqual(1);
+  }
+ }
 });
