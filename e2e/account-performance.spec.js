@@ -122,6 +122,13 @@ test('Student floating navigation and learning overview fit narrow phone screens
   await nav.locator('[data-tab='+tab+']').click();
   const label=nav.locator('[data-tab='+tab+'] span');
   await expect(label).toBeVisible();
+  if(tab==='lessons'){
+   const empty=page.locator('#studentLibraryMount .account-library-empty');await expect(empty).toBeVisible();
+   await expect(empty).toHaveCSS('border-top-width','0px');await expect(empty).toHaveCSS('border-radius','16px');
+  }else{
+   const empty=page.locator('.legwork-medal-grid > .description');await expect(empty).toBeVisible();
+   await expect(empty).toHaveCSS('grid-column-start','1');await expect(empty).toHaveCSS('grid-column-end','-1');
+  }
   for(const width of [320,360,390,430]){
    await page.setViewportSize({width,height:844});
    await expect.poll(()=>label.evaluate(el=>getComputedStyle(el,'::after').content),{timeout:1000}).toContain(tab==='lessons'?'Library':'Awards');

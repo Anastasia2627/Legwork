@@ -2927,7 +2927,12 @@ function updateAdminLessonFilter(){
   group.hidden=![...group.querySelectorAll('.admin-edit-lesson')].some(card=>!card.hidden);
  });
  const noResults=$('#adminLessonNoResults');
- if(noResults){noResults.hidden=shown>0;noResults.querySelector('button').hidden=!search&&status==='all'&&course==='all';}
+ if(noResults){
+  noResults.hidden=shown>0;
+  const filtered=Boolean(search||status!=='all'||course!=='all'),hasProgram=Boolean(state.admin?.courses?.length);
+  noResults.querySelector('p').textContent=!cards.length?(hasProgram?(state.lang==='uk'?'Уроків ще немає. Додайте перший урок.':t('No lessons yet. Add your first lesson.','Todavía no hay clases. Añade la primera clase.')):(state.lang==='uk'?'Створіть програму, щоб додати уроки.':t('Create a program before adding lessons.','Crea un programa antes de añadir clases.'))):(state.lang==='uk'?'Уроків не знайдено':t('No lessons found','No se encontraron clases'));
+  noResults.querySelector('button').hidden=!cards.length||!filtered;
+ }
  const label=$('#adminLessonCount');
  if(label)label.textContent=state.lang==='uk'?'Уроків: '+shown+' із '+cards.length:t('Showing ','Mostrando ')+shown+t(' of ',' de ')+cards.length;
  updateAdminBulkSelection();

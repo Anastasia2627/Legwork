@@ -254,6 +254,7 @@ html:has(.studio-notification-dialog[open]){overflow:hidden}
 .admin-workspace #adminMount #studio-school #adminLessonList{margin-top:0}
 .admin-workspace #adminMount #studio-school #adminLessonNoResults:not([hidden]){display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:12px;border-radius:8px;background:var(--workspace-canvas)}
 .admin-workspace #adminMount #studio-school #adminLessonNoResults p{margin:0}
+.admin-workspace #adminMount #studio-school #adminLessonNoResults button[hidden]{display:none}
 .admin-workspace #adminMount #studio-school:not(:has(.studio-bulk-tools[open])) #adminLessonList .admin-bulk-lesson-check{display:none}
 .admin-workspace #adminMount #studio-school:not(:has(.studio-bulk-tools[open])) #adminLessonList .admin-edit-lesson>summary{grid-template-columns:25px 64px minmax(0,1fr) auto 20px}
 

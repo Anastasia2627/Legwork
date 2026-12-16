@@ -508,7 +508,6 @@ body:has(.ref-mentor-hero) .ref-prices .price-card.featured{border:2px solid var
 .admin-studio-index button{border:1px solid var(--border);background:#fff;border-radius:5px;min-height:36px;padding:8px 11px;font:600 12px var(--font-body);color:var(--ink);cursor:pointer}
 .admin-studio-index button:hover{border-color:var(--ink);background:#f5f5f5}
 .admin-studio-group{min-width:0;scroll-margin-top:155px;margin-bottom:38px;padding:clamp(16px,2.5vw,28px);border:1px solid var(--border);border-radius:7px;background:white}
-.admin-studio-group-title{font:700 clamp(19px,2.5vw,27px)/1.25 var(--font-body)!important;letter-spacing:-.025em;text-transform:none!important;margin:0 0 24px!important;padding-bottom:14px;border-bottom:1px solid var(--border)}
 .admin-studio-group>h3:not(.admin-studio-group-title){font-size:16px;margin:24px 0 12px}
 .admin-studio-group>.stack{min-width:0}
 .admin-studio-group .form{min-width:0}

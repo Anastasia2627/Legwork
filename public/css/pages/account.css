@@ -148,7 +148,11 @@ body.is-student-workspace #app{max-width:none;width:100%;padding:0;margin:0}
 .account-library-lesson small{font:400 12px/1.5 var(--font-body);color:var(--muted)}
 .account-library-open{display:block;margin-top:auto;font:700 11px/1.4 var(--font-body);letter-spacing:.08em}
 .account-library-empty{padding:30px;max-width:580px;border:1px solid var(--border);background:var(--surface,#fff)}
-.account-library-empty p{margin:0 0 16px}
+ .account-library-empty p{margin:0 0 16px}
+#studentLibraryMount .account-library-empty{box-sizing:border-box;max-width:none;padding:20px;background:var(--workspace-canvas);border:0;border-radius:16px;color:var(--text-primary)}
+#studentLibraryMount .account-library-empty .btn{min-height:44px;border-radius:999px;text-transform:none;letter-spacing:0;font:600 14px/1.3 var(--font-body);padding:10px 18px}
+#studentLibraryMount .account-library-empty a.btn{background:var(--text-primary);color:var(--surface);border:0}
+#studentLibraryMount .account-library-empty button.btn{background:var(--surface);border:0;color:var(--text-primary)}
 @media(prefers-reduced-motion:reduce){.account-library-lesson{transition:none}}
 
 /* Actionable missing-content queue: jump straight to the relevant editor. */

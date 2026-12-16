@@ -19,6 +19,7 @@ test('Studio mobile headers and route shell geometry at supported widths',async(
    await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth),{timeout:500,message:route+' at '+width}).toBeLessThanOrEqual(2);
    const measure=await page.evaluate(()=>({height:document.querySelector('.studio-topbar').getBoundingClientRect().height}));
    if(width<=768){expect(measure.height).toBeCloseTo(56,0);await expect(page.locator('.studio-breadcrumb')).toBeHidden()}
+   if(['school','system'].includes(route)&&width===390){const title=page.locator('#studio-'+route+' > .admin-studio-group-title');await expect(title).toBeVisible();await expect(title).toHaveCSS('border-bottom-width','0px');await expect(title).toHaveCSS('font-size','30px');}
    if([320,360,390,430].includes(width))await page.screenshot({path:info.outputPath('studio-'+route+'-'+width+'.png'),fullPage:true,animations:'disabled'});
   }
  }
@@ -131,6 +132,8 @@ test('Single program opens lesson catalog directly and exposes program settings 
  await page.goto('/#/admin/content');
  await expect(page.locator('#studio-school')).toBeVisible();
  await expect(page.locator('#adminLessonCourse')).toBeHidden();
+ await expect(page.locator('#adminLessonNoResults')).toContainText('No lessons yet. Add your first lesson.');
+ await expect(page.locator('#adminLessonClearFilters')).toBeHidden();
  await page.locator('[data-studio-add-lesson]').click();
  const dialog=page.locator('#quickLessonDialog');
  await expect(dialog).toBeVisible();await expect(dialog.locator('[name=course_id]')).toHaveValue('1');await expect(dialog.locator('[name=course_id]')).toBeHidden();
