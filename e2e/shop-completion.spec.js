@@ -715,3 +715,31 @@ test('Phone checkout shows the order and total before the payment action',async(
  expect((await summary.boundingBox()).y).toBeLessThan((await payment.boundingBox()).y);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
 });
+
+test('Stripe checkout presents USD and hands off only to a verified hosted Stripe URL',async({page})=>{
+ await page.route('**/api/**',r=>r.fulfill({json:{}}));
+ await setup(page);
+ const student={id:99,name:'Test student',email:'test@example.org',role:'student'};
+ await page.route('**/api/me',r=>r.fulfill({json:{user:student}}));
+ await page.route('**/api/content',r=>r.fulfill({json:{pages:{},documents:{terms:{en:'Local fixture purchase terms'}}}}));
+ await page.route('**/api/dashboard',r=>r.fulfill({json:{enrollments:[],lessonAccess:[],progress:[],mentorships:[],orders:[]}}));
+ await page.route('**/api/payments/config',r=>r.fulfill({json:{enabled:true,provider:'Stripe',currency:'USD',rate_uah_per_usd:null}}));
+ await page.route('**/api/account/email-status',r=>r.fulfill({json:{verified:true,verification_required:false,delivery_enabled:false}}));
+ await page.route('**/api/orders/batch',r=>r.fulfill({json:{message:'Request saved',orders:[{id:501}]}}));
+ let checkoutCalls=0;
+ await page.route('**/api/payments/checkout',r=>{checkoutCalls++;expect(r.request().postDataJSON().order_ids).toEqual([501]);return r.fulfill({json:{provider:'Stripe',attempt_id:141,url:'https://checkout.stripe.com/c/pay/cs_test_fixture',price:{usd_cents:1599,currency:'USD'}}})});
+ await page.route('https://checkout.stripe.com/**',r=>r.fulfill({contentType:'text/html',body:'<h1>Intercepted test-only Stripe checkout</h1>'}));
+ await page.addInitScript(()=>localStorage.setItem('legwork_cart','[1]'));
+ await page.goto('/#/checkout');
+ await expect(page).toHaveURL(/#\/checkout/);
+ await expect(page.locator('.checkout-payment')).toContainText('Stripe');
+ await expect(page.locator('.checkout-payment')).not.toContainText('UAH');
+ await expect(page.locator('#checkoutTotal')).toHaveText('$15.99');
+ await page.locator('#checkoutTerms').check();
+ await page.locator('#continueCheckout').click();
+ await expect(page.locator('.ui-confirm-dialog')).toContainText('15.99 USD');
+ await page.locator('.ui-confirm-dialog [value="confirm"]').click();
+ await expect(page).toHaveURL('https://checkout.stripe.com/c/pay/cs_test_fixture');
+ await expect(page.getByRole('heading',{name:'Intercepted test-only Stripe checkout'})).toBeVisible();
+ expect(checkoutCalls).toBe(1);
+});

@@ -61,7 +61,7 @@ export const esAdmin = {
   "PAYMENT RECONCILIATION": "CONCILIACIÓN DE PAGOS",
   "VIEW STATUS": "VER ESTADO",
   "No online payment attempts.": "Todavía no hay intentos de pago online.",
-  "Status is verified from WayForPay webhook signatures. A customer return URL never confirms payment. Review refunds and disputes outside this dashboard before revoking access.": "El estado se verifica mediante las firmas de WayForPay. Volver al sitio no confirma el pago. Revisa devoluciones y disputas antes de retirar accesos.",
+  "Status is verified from signed payment provider events. A customer return URL never confirms payment. Review refunds and disputes outside this dashboard before revoking access.": "El estado se verifica mediante eventos firmados del proveedor de pago. Volver al sitio no confirma el pago. Revisa devoluciones y disputas antes de retirar accesos.",
   "LESSON BUNDLES · SHOP": "PACKS DE CLASES · TIENDA",
   "Combine elements, preparation and warm-up into a discounted package. Sold bundle membership becomes immutable.": "Agrupa elementos, preparación y calentamiento en un pack con descuento. No podrás cambiar las clases de un pack ya vendido.",
   "No bundles created yet.": "Todavía no hay packs.",

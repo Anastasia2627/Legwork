@@ -34,7 +34,7 @@ import {initStaff,staffAssignment,staffMfaActive,registerStaffRoutes} from './li
 import {registerPrivateLearningRoutes,homeworkFilePath} from './lib/private-learning.js';
 import {registerBundleRoutes} from './lib/bundles.js';
 import {initMentorshipCommerce,registerMentorshipCommerceRoutes,createMentorshipWithQuote,verifyMentorshipManualPayment,mentorshipPaymentUnderReview} from './lib/mentorship-commerce.js';
-import {initPayments,registerPaymentWebhook,registerPaymentRoutes,unavailablePendingOrder,conflictingPaymentAttempts} from './lib/payments.js';
+import {initPayments,registerPaymentWebhook,registerStripeWebhook,registerPaymentRoutes,unavailablePendingOrder,conflictingPaymentAttempts} from './lib/payments.js';
 import {createMailService,emailPattern} from './lib/mailing.js';
 import {registerResendWebhooks,registerResendSuppressionAdminRoutes} from './lib/resend-webhook.js';
 import {registerCertificateRoutes} from './lib/certificates.js';
@@ -94,6 +94,7 @@ db.prepare("UPDATE users SET name=? WHERE email=? AND role='admin' AND name='Adm
 if(prod&&!process.env.SITE_ORIGIN)throw Error('SITE_ORIGIN must be set to the HTTPS public origin in production');
 if(prod&&(!process.env.SESSION_SECRET||process.env.SESSION_SECRET.length<32||process.env.SESSION_SECRET.startsWith('REPLACE_')))throw Error('Set a unique SESSION_SECRET of at least 32 characters for production');
 app.disable('x-powered-by');app.use(helmet({referrerPolicy:{policy:'strict-origin-when-cross-origin'},contentSecurityPolicy:{directives:{defaultSrc:["'self'"],scriptSrc:["'self'","https://www.youtube.com","https://s.ytimg.com"],styleSrc:["\u0027self\u0027","https://fonts.googleapis.com"],fontSrc:["\u0027self\u0027","https://fonts.gstatic.com"],styleSrcAttr:["\u0027unsafe-inline\u0027"],imgSrc:["'self'","data:","https:"],mediaSrc:["'self'","https:","blob:"],frameSrc:["'self'","https://www.youtube-nocookie.com"],formAction:["'self'","https://secure.wayforpay.com"],connectSrc:["'self'"],objectSrc:["'none'"],frameAncestors:["'none'"],upgradeInsecureRequests:prod?[]:null}}}));app.use((req,res,next)=>{res.setHeader('Permissions-Policy','camera=(), microphone=(), geolocation=(), display-capture=()');next()});app.use('/api/email/resend/webhook',express.raw({type:'application/json',limit:'64kb'}));
+app.post('/api/payments/stripe/webhook',express.raw({type:'application/json',limit:'256kb'}));
 // WayForPay's official SDK decodes the raw serviceUrl body as JSON, even if its
 // sender omits the MIME type or labels it as plain data. Scope that to this route.
 app.post('/api/payments/wayforpay/webhook',express.json({
@@ -130,7 +131,7 @@ const audit=registerSecurityAudit(app,db,{getUser:req=>current(req)});
 app.use('/api',(req,res,next)=>{
  if(['GET','HEAD','OPTIONS'].includes(req.method))return next();
  // Exact signed provider endpoints authenticate their requests independently.
- if(req.method==='POST'&&['/payments/wayforpay/webhook','/email/resend/webhook'].includes(req.path))return next();
+ if(req.method==='POST'&&['/payments/wayforpay/webhook','/payments/stripe/webhook','/email/resend/webhook'].includes(req.path))return next();
  if(req.get('sec-fetch-site')==='cross-site')return res.status(403).json({error:'Invalid origin'});
  const configured=process.env.SITE_ORIGIN;
  let expected,source;
@@ -145,6 +146,7 @@ app.use('/api',(req,res,next)=>{
  next();
 });
 registerPaymentWebhook(app,db,()=>mail);
+registerStripeWebhook(app,db,()=>mail);
 
 const cookie=(t,maxAge=604800)=>'legwork_session='+t+'; Path=/; HttpOnly; SameSite=Lax; Max-Age='+maxAge+(prod?'; Secure':'');
 initStaff(db);

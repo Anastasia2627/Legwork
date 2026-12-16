@@ -133,3 +133,48 @@ The operator reported a successful signed Purchase request using the official te
 ### Additional fail-closed activation rules
 
 Public test merchant identifiers (including `test_merchant`) and the published shared test key fingerprint are rejected in every runtime except isolated NODE_ENV=test. Real checkout requires explicit `WAYFORPAY_CHECKOUT_PAUSED=false`; a missing setting pauses new/resumed checkout without disabling legitimate signed callbacks. Keep `PAYMENT_PROVIDER=disabled` until approved launch. The production read-only monitoring workflow uses `--require-payments-disabled`; remove that pre-launch flag only in the owner-approved payment activation change. No live transactions are performed by monitoring.
+
+## Stripe adapter (USD, disabled by default)
+
+Stripe Checkout implementation uses hosted card checkout and the existing server-side
+order snapshot. A browser return is not payment authorization. The signed Stripe
+webhook checks its raw bytes, timestamp, environment, known reference, session,
+USD amount and the current PaymentIntent/Charge (paid, not refunded or disputed)
+before granting access. Stripe API calls use a stable idempotency key per attempt.
+Expired sessions do not grant access; refund/dispute events flag reconciliation,
+not automatic entitlement removal or refunds. The dashboard distinguishes USD
+Stripe and historical UAH WayForPay charges. No PAN or merchant secret reaches the
+browser. The implementation currently supports card payments, not arbitrary delayed
+payment methods or subscriptions.
+
+### Setup and release gate
+
+- Confirm the Stripe account belongs to the actual legal seller of LEGWORK, its
+  verified business details, website, payout ownership and card payment capability.
+  Confirm the published purchase/refund terms, taxes and receipt process with the seller.
+  Do not mix payments into an unrelated Shopify merchant account without owner/accountant approval.
+- Use a dedicated Stripe sandbox for provider tests, never a real card. Locally set
+  `PAYMENT_PROVIDER=stripe`, `STRIPE_MODE=test`, `STRIPE_CHECKOUT_PAUSED=false`,
+  `STRIPE_SECRET_KEY` (restricted test API key where permitted), `STRIPE_WEBHOOK_SECRET`
+  and `SITE_ORIGIN` in a secure local environment. Test keys are rejected by production.
+  The staging Worker remains payment-disabled. Use an isolated Node DB/test environment.
+- Test the actual hosted Checkout session, signed events, paid/declined/expired
+  cases, return navigation and access; verify the payment ledger and email behavior.
+  The repository's automated tests use a mock provider, not Stripe itself.
+- For future live configuration, store `STRIPE_SECRET_KEY` (restricted live server key)
+  and `STRIPE_WEBHOOK_SECRET` only as Cloudflare Worker secrets, never Git or chat.
+  Configure a Stripe snapshot event destination at
+  `https://legwork-school.vlasiuk-anastasiia15.workers.dev/api/payments/stripe/webhook`
+  for `checkout.session.completed`, `checkout.session.expired`, `charge.refunded`,
+  and `charge.dispute.created`. Configure `STRIPE_MODE=live`,
+  `STRIPE_CHECKOUT_PAUSED=true` and select `PAYMENT_PROVIDER=stripe` only after
+  the verified provider setup. Keep the existing deployment disabled until ready.
+  Check that runtime settings survive Git deployments. Never overwrite a different
+  provider's live configuration or remove credentials with unresolved invoices.
+- In the approved live release, explicitly set `STRIPE_CHECKOUT_PAUSED=false`;
+  pause without removing credentials or disabling signed callbacks if a problem occurs.
+  Monitor provider event retries, charges, refunds/disputes and reconciliation.
+  The local readiness endpoint lists booleans, not evidence of live merchant approval.
+
+Official references: https://docs.stripe.com/checkout/fulfillment.md?ui=full-page
+and https://docs.stripe.com/webhooks and https://docs.stripe.com/get-started/account/set-up.
