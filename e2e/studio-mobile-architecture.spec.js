@@ -348,3 +348,28 @@ test('Student profile actions and tabs remain fully usable at narrow widths',asy
  await drawer.locator('[data-drawer-close]').click();
  await expect(drawer).toBeHidden();
 });
+
+test('Homework and mentorship queues fit narrow phones without losing review actions',async({page},info)=>{
+ const student={name:'Example student with a long name',email:'extra-long-test-address@example.invalid'};
+ const homework={...student,user_id:42,lesson_id:11,course:'Legwork Lab',lesson:'Long lesson title for the review queue',submitted_at:'2026-12-15T10:00:00Z',review_status:'pending',homework_url:'/api/learning/homework-files/42/11/download',assignment:'Practice the sequence'};
+ const mentor={...student,id:51,package:'Deep',created_at:'2026-12-15T10:00:00Z',status:'paid',order_status:'approved',quoted_price_cents:10000};
+ await fixture(page,{extra:{'/api/admin/homework':{count:1,homework:[homework],totals:{pending:1},has_more:false},'/api/admin/mentorship-queue':{count:1,requests:[mentor],totals:{paid:1},has_more:false},'/api/admin/mentorships/51/draft':{draft:{revision:0,feedback:'',recommendations:[]}}}});
+ for(const [route,action,detail,back] of [['homework','Review','Assignment','All submissions'],['mentorship','View details','Teacher feedback','All requests']]){
+  await page.setViewportSize({width:320,height:740});await page.goto('/#/admin/'+route);
+  const panel=page.locator('#studio-'+route),wrap=panel.locator('.studio-table-wrap'),row=wrap.locator('tbody>tr');
+  await expect(row).toBeVisible();await expect(row.getByText(student.email,{exact:true})).toBeVisible();
+  await page.screenshot({path:info.outputPath(route+'-320.png'),animations:'disabled'});
+  for(const width of [320,360,390,430,768,850,1024,1440]){
+   await page.setViewportSize({width,height:740});
+   if(width<=850){await expect(row).toHaveCSS('display','grid');await expect.poll(()=>wrap.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);await expect(row.locator('.studio-list-fact-label').first()).toBeVisible();const identity=await row.getByText(student.email,{exact:true}).boundingBox();const fact=await row.locator('.studio-list-fact-label').first().boundingBox();expect(fact.y).toBeGreaterThanOrEqual(identity.y+identity.height);}
+   else {await expect(row).toHaveCSS('display','table-row');await expect(row.locator('.studio-list-fact-label').first()).toBeHidden();}
+   await expect(row.getByRole('button',{name:action,exact:true})).toBeVisible();
+  }
+  await page.setViewportSize({width:320,height:740});
+  await row.getByRole('button',{name:action,exact:true}).click();
+  await expect(panel.getByText(detail,{exact:true})).toBeVisible();
+  await expect(panel.locator('.studio-mentor-editor')).toBeVisible();
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(2);
+  await panel.getByRole('button',{name:back,exact:true}).click();await expect(row).toBeVisible();
+ }
+});
