@@ -513,3 +513,27 @@
 #app .payment-result .payment-result-actions .btn-outline{border:0;background:#f5f5f7;color:#202124}
 #app .payment-result .payment-result-actions .btn-red{border:0;background:#cf003c;color:white}
 @media(max-width:359px){#app .payment-result-page{padding-inline:16px}#app .payment-result .checkout-totals{padding:12px}#app .payment-result .checkout-totals>div:last-child dd{font-size:19px}}
+
+/* Product and sign-in sheets keep the main action visible while content scrolls. */
+#app .student-purchase-sheet[open]{display:flex;flex-direction:column;overflow:hidden}
+#app .student-purchase-sheet .student-purchase-head{flex:none;margin-bottom:10px}
+#app .student-purchase-sheet .student-purchase-head small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;min-width:0}
+#app .student-purchase-sheet .student-purchase-grip{flex:none}
+#app .student-purchase-body{flex:0 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#dbdce0 transparent}
+#app .student-purchase-body .student-purchase-description:last-child{margin-bottom:8px}
+#app .student-purchase-footer{display:flex;flex:none;align-items:center;gap:12px;padding-top:14px;background:white}
+#app .student-purchase-footer .student-purchase-price{flex:none;margin:0;font-variant-numeric:tabular-nums}
+#app .student-purchase-footer .student-purchase-actions{flex:1;min-width:0;gap:8px}
+#app .student-purchase-footer .student-purchase-actions .btn{min-width:0;padding:8px 12px;text-align:center;white-space:normal;overflow-wrap:anywhere}
+#app .student-purchase-sheet .purchase-auth-actions{flex:none;margin-top:12px}
+@media(max-width:850px){
+ #app .student-purchase-sheet{padding:12px 16px calc(16px + env(safe-area-inset-bottom,0px))}
+ #app .student-purchase-footer{gap:10px}
+ #app .student-purchase-footer .student-purchase-price{font-size:22px}
+ #app .student-purchase-footer .student-purchase-actions.is-free{min-width:0}
+}
+@media(max-height:470px){
+ #app .student-purchase-sheet .student-purchase-head{margin-bottom:6px}
+ #app .student-purchase-sheet .student-purchase-media{margin-bottom:12px}
+ #app .student-purchase-footer{padding-top:10px}
+}

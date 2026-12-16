@@ -1,0 +1,64 @@
+import {test,expect} from '@playwright/test';
+
+const course={id:1,slug:'legwork-lab',title:'Legwork Lab',price:16000,guru_price:36000};
+const paid={id:2,course_id:1,title:'A detailed pole technique for advanced students',price:1500,free:0,playback_ready:true,category:'Legwork',kind:'Element',duration:12,level:'Advanced',description:Array(12).fill('Practice the sequence at your own pace, with careful preparation and a complete breakdown of each movement.').join('\n')};
+const free={...paid,id:24,title:'Free demonstration',price:0,free:1,description:'Try this lesson for free.'};
+const bundle={id:5,title:'Technique collection',price:2700,lesson_ids:[2,24],description:paid.description};
+async function fixture(page,user=null,lang='en'){
+ await page.addInitScript(lang=>localStorage.setItem('legwork_lang',lang),lang);
+ const data={'/api/me':{user},'/api/courses':{courses:[course]},'/api/lessons':{lessons:[paid,free]},'/api/bundles':{bundles:[bundle]},'/api/content':{},'/api/media':{assets:{}},'/api/dashboard':{enrollments:[],lessonAccess:[],progress:[],mentorships:[],orders:[]},'/api/email/config':{enabled:true,registration_open:true}};
+ await page.route('**/api/**',r=>r.fulfill({json:data[new URL(r.request().url()).pathname]||{}}));
+}
+test('Purchase sheet keeps price, purchase and close controls reachable on small phones',async({page},info)=>{
+ await fixture(page);await page.setViewportSize({width:320,height:480});await page.goto('/#/shop');
+ const trigger=page.locator('.public-catalog-card').filter({hasText:paid.title}).locator('h3 a');
+ await trigger.click();const dialog=page.locator('.student-purchase-sheet'),buy=dialog.getByRole('button',{name:'Buy now'}),close=dialog.getByRole('button',{name:'Close'});
+ await expect(page.getByRole('dialog',{name:paid.title})).toBeVisible();await page.screenshot({path:info.outputPath('purchase-320.png'),animations:'disabled'});
+ for(const [width,height] of [[320,480],[360,640],[390,844],[768,740],[1440,900]]){
+  await page.setViewportSize({width,height});
+  await expect(buy).toBeInViewport({ratio:.99});await expect(close).toBeInViewport({ratio:.99});await expect(dialog.locator('.student-purchase-price')).toBeInViewport({ratio:.99});
+  const body=dialog.locator('.student-purchase-body');await body.evaluate(el=>el.scrollTop=el.scrollHeight);
+  await expect(buy).toBeInViewport({ratio:.99});await expect(close).toBeInViewport({ratio:.99});
+  expect(await dialog.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
+ }
+ await page.setViewportSize({width:320,height:480});await buy.click();
+ await expect(dialog.getByRole('heading',{name:'Welcome to LEGWORK'})).toBeVisible();
+ await expect(dialog.getByRole('button',{name:'Create an account'})).toBeInViewport({ratio:.99});
+ await expect(dialog.getByRole('button',{name:'Log in'})).toBeInViewport({ratio:.99});
+ await page.keyboard.press('Escape');await expect(dialog).toHaveCount(0);await expect(trigger).toBeFocused();
+});
+test('Free and paid catalog opening preserves the selected item and purchase actions',async({page})=>{
+ await fixture(page);await page.setViewportSize({width:390,height:844});await page.goto('/#/shop');
+ await page.locator('.public-catalog-card').filter({hasText:paid.title}).locator('h3 a').click();
+ let sheet=page.locator('.student-purchase-sheet');await expect(sheet.locator('.student-purchase-price')).toHaveText('$15');
+ await sheet.getByRole('button',{name:'Add to bag'}).click();await expect(sheet.getByRole('button',{name:'In bag'})).toHaveAttribute('aria-pressed','true');
+ await sheet.getByRole('button',{name:'Close'}).click();
+ await page.locator('.public-catalog-card').filter({hasText:free.title}).locator('h3 a').click();
+ await expect(sheet.locator('.student-purchase-price')).toHaveText('Free');await expect(sheet.locator('[data-purchase-bag]')).toHaveCount(0);
+ await sheet.getByRole('button',{name:'Get free access'}).click();
+ await sheet.getByRole('button',{name:'Log in'}).click();await expect(page.locator('#authForm')).toBeVisible();
+ await expect(page.locator('.auth-continuation')).toContainText('Free demonstration');
+});
+
+test('Bundle purchase from the signed-in catalog uses the same sheet and reaches checkout without submitting an order',async({page})=>{
+ const student={id:42,role:'student',name:'Fixture student',email:'fixture@example.invalid'};
+ await fixture(page,student);let writes=0;
+ page.on('request',r=>{if(r.url().includes('/api/orders')&&r.method()!=='GET')writes++});
+ await page.setViewportSize({width:320,height:480});await page.goto('/#/account?tab=explore');
+ const trigger=page.locator('[data-explore-purchase="bundle:5"]');
+ await trigger.click();const sheet=page.locator('.student-purchase-sheet');
+ await expect(sheet.getByRole('heading',{name:bundle.title})).toBeVisible();
+ await expect(sheet.locator('.student-purchase-price')).toHaveText('$27');
+ const buy=sheet.getByRole('button',{name:'Buy now'});await expect(buy).toBeInViewport({ratio:.99});
+ await buy.click();await expect(page).toHaveURL(/#\/checkout\?buy=bundle:5$/);await expect(page.locator('#checkoutPage')).toBeVisible();
+ expect(writes).toBe(0);
+});
+
+test('Localized free access stays reachable at 320px in Ukrainian',async({page})=>{
+ await fixture(page,null,'uk');await page.setViewportSize({width:320,height:420});await page.goto('/#/shop');
+ await page.locator('.public-catalog-card').filter({hasText:free.title}).locator('h3 a').click();
+ const sheet=page.locator('.student-purchase-sheet');
+ await expect(sheet.getByRole('button',{name:'Отримати безкоштовний доступ'})).toBeInViewport({ratio:.99});
+ await expect(sheet.getByRole('button',{name:'Закрити'})).toBeInViewport({ratio:.99});
+ expect(await sheet.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
+});
