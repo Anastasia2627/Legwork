@@ -4,6 +4,7 @@ export function publicRouteKeys(route,{hasCart=false}={}){
  const clean=String(route||'').split('?')[0];
  let keys;
  if(/^(?:login|register|forgot-password|reset-password\/[^/]+)$/.test(clean))keys=['courses','content','media'];
+ else if(!clean&&!hasCart)keys=['courses','lessons','content','media'];
  else if(/^(?:policy\/|verify-certificate\/|verify-email\/|unsubscribe\/)/.test(clean))keys=['courses','content'];
  else keys=all;
  return hasCart?Array.from(new Set([...keys,'lessons','bundles'])):[...keys];

@@ -61,3 +61,15 @@ test('Direct link to an empty bundle cannot offer an unavailable purchase',async
  await expect(detail.locator('[data-catalog-purchase]')).toHaveCount(0);
  await expect(detail.locator('.bundle-detail-price')).toHaveCount(0);
 });
+
+test('Home without a saved bag renders its free entry before the shop needs bundle data',async({page})=>{
+ let bundleCalls=0,release;const gate=new Promise(resolve=>{release=resolve});
+ await mock(page);
+ await page.route('**/api/bundles',async route=>{bundleCalls++;await gate;return route.fulfill({json:{bundles:[]}})});
+ try{
+  await page.goto('/#/');
+  await expect(page.locator('.funnel-hero h1')).toBeVisible();await expect(page.locator('.funnel-hero [data-funnel-entry=free]')).toHaveAttribute('href','#/lesson/24');expect(bundleCalls).toBe(0);
+  await page.evaluate(()=>location.hash='#/shop');await expect.poll(()=>bundleCalls).toBe(1);await expect(page.locator('[data-skeleton=catalog]')).toBeVisible();
+ }finally{release()}
+ await expect(page.locator('.shop-results-grid .public-catalog-card')).toHaveCount(2);
+});
