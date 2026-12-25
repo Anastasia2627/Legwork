@@ -16,7 +16,7 @@ test('financial drawer preserves the directory context and exact order amounts',
  await expect(dialog).toBeVisible();
  await expect(dialog.getByText('$120.00',{exact:true})).toBeVisible();
  await expect(dialog.getByText('$30.00',{exact:true})).toBeVisible();
- await dialog.getByRole('button',{name:'Payment',exact:true}).click();
+ await dialog.locator('summary').filter({hasText:'Payment details'}).click();
  await expect(dialog.getByText('No online transaction recorded')).toBeVisible();
  await dialog.getByRole('button',{name:'History',exact:true}).click();
  await expect(dialog.getByText('Order created')).toBeVisible();
@@ -36,7 +36,7 @@ test('promo creation keeps form values after failure and sends optional settings
   }}).promos();
  });
  const view=page.locator('#promo-test');
- await view.getByRole('button',{name:'+ Create code',exact:true}).click();
+ await view.getByRole('button',{name:'Create code',exact:true}).click();
  const dialog=view.getByRole('dialog');
  await dialog.locator('[name=code]').fill('FIXTURE10');
  await dialog.getByText('Additional settings',{exact:true}).click();

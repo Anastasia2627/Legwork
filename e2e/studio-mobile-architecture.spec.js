@@ -276,7 +276,9 @@ test('Studio uses student cabinet colors and readable primary navigation',async(
  
  await expect(nav).toBeVisible();
  expect((await nav.boundingBox()).height).toBeGreaterThanOrEqual(44);
- await expect(nav).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
+ await expect(nav).toHaveCSS('background-color','rgb(32, 33, 36)');
+ await expect(nav).toHaveCSS('color','rgb(255, 255, 255)');
+ await expect(nav).toHaveAttribute('aria-current','page');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(322);
 });
 

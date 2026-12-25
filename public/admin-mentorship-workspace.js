@@ -1,6 +1,6 @@
 import {compactStudioToolbar,resetStudioToolbar} from './studio-toolbar.js?v=20261226-module-coherence2';
 import {icon,iconButton} from './ui-icons.js?v=20261213-tag';
-import {skeletonMarkup} from './skeletons.js?v=20261226-explore-skeleton1';
+import {skeletonMarkup} from './skeletons.js?v=20261226-library-skeleton1';
 // Owner-only asynchronous review workspace. No video calls, slots or bookings.
 export async function mountMentorshipWorkspace(root,{state,api,esc,t,notice,askConfirmation}){
  if(root._mentorshipMounted)return;root._mentorshipMounted=true;

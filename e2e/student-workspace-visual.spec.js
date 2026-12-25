@@ -12,18 +12,23 @@ async function inspect(page,info,role){
  await expect(page.locator('body > header.header')).toBeHidden();
  await expect(page.locator('.student-topbar')).toBeVisible();
  await expect(page.locator('.cabinet-primary-nav button')).toHaveCount(5);
- if((page.viewportSize()?.width||1440)<=850){expect(await page.locator('.cabinet-primary-nav').evaluate(el=>getComputedStyle(el).position)).toBe('fixed');const more=page.locator('.student-more-menu');await more.locator('summary').click();await expect(more.locator('[data-tab="homework"]')).toBeVisible();await more.locator('summary').click();}
+ if((page.viewportSize()?.width||1440)<=850){expect(await page.locator('.cabinet-primary-nav').evaluate(el=>getComputedStyle(el).position)).toBe('fixed');const more=page.locator('.student-more-menu');await more.locator('summary').click();await expect(more.locator('[data-tab="achievements"]')).toBeVisible();await expect(more.locator('[data-tab="reviews"]')).toBeVisible();await more.locator('summary').click();}
  const heading=page.locator('#studentLibraryMount h2');
  const style=await heading.evaluate(el=>({family:getComputedStyle(el).fontFamily,size:parseFloat(getComputedStyle(el).fontSize),transform:getComputedStyle(el).textTransform}));
  expect(style.family).toContain('DM Sans');expect(style.size).toBeGreaterThanOrEqual((page.viewportSize()?.width||1440)<=760?24:28);expect(style.size).toBeLessThanOrEqual(32);expect(style.transform).toBe('none');
  await page.screenshot({path:info.outputPath('student-visual-'+role+'-library.png'),fullPage:true});
- await page.locator('.cabinet-nav [data-tab="achievements"]').click();
- await expect(page.locator('.student-stat-strip')).toBeVisible();
- await expect(page.locator('.student-heat-grid')).toBeVisible();
+ const desktopAwards=page.locator('.cabinet-nav [data-tab="achievements"]');
+ if(await desktopAwards.isVisible())await desktopAwards.click();
+ else{await page.locator('.student-more-menu summary').click();await page.locator('.student-more-menu [data-tab="achievements"]').click()}
+ const achievements=page.locator('.student-achievements');
+ await expect(achievements.locator('.overview-metrics .overview-metric')).toHaveCount(2);
+ await expect(achievements.locator('.overview-metrics')).toContainText('Current streak');
+ await expect(achievements.locator('.overview-metrics')).toContainText('Completed lessons');
+ await expect(achievements.locator('#awardCalendar')).toBeVisible();
  await expect(page.locator('.legwork-medal-item')).not.toHaveCount(0);
  await page.locator('.legwork-medal-item').first().click();
  await expect(page.locator('.student-award-dialog')).toBeVisible();
- await page.locator('[data-close-award]').click();
+ await page.locator('.student-award-dialog [data-close-award]').first().click();
  await page.screenshot({path:info.outputPath('student-visual-'+role+'-achievements.png'),fullPage:true});
  await page.locator('.cabinet-nav [data-tab="profile"]').click();
  await expect(page.locator('.student-profile-surface')).toBeVisible();

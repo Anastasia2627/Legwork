@@ -16,6 +16,7 @@ test('Ukrainian Studio translates navigation, directory filters and real empty s
  // The test account uses the real local server; this isolated empty directory
  // response keeps the UI checks stable when other browser tests create learners.
  await page.route('**/api/admin/students?**',route=>route.fulfill({json:{students:[],total:0,metrics:{total_students:0,active_students:0,average_progress:null}}}));
+ await page.route('**/api/admin/certificates',route=>route.fulfill({json:{courses:[],issued:[],metrics:{issued:0,ready:0,revoked:0}}}));
  await owner(page);
  await page.goto('/#/admin/students');
  const students=page.locator('#studio-students');
@@ -28,7 +29,7 @@ test('Ukrainian Studio translates navigation, directory filters and real empty s
  await students.getByRole('button',{name:'Сертифікати',exact:true}).click();
  const certificates=page.locator('#studio-certificates');
  await expect(certificates.getByRole('heading',{name:'Сертифікати'})).toBeVisible();
- await expect(certificates.getByText('Поки немає учениць Guru або виданих сертифікатів.')).toBeVisible();
+ await expect(certificates.getByText('Поки немає учениць або виданих сертифікатів.')).toBeVisible();
  await page.goto('/#/admin/system');
  const settings=page.locator('#studio-system');
  await expect(settings.getByRole('heading',{name:'Сповіщення'})).toBeVisible();

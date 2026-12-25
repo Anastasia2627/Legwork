@@ -1,5 +1,5 @@
 import {icon,iconButton} from './ui-icons.js?v=20261213-tag';
-import {skeletonMarkup} from './skeletons.js?v=20261226-explore-skeleton1';
+import {skeletonMarkup} from './skeletons.js?v=20261226-library-skeleton1';
 // Owner-only Guru review. Reuses the mentorship split layout and existing authorization.
 export async function mountHomeworkWorkspace(root,{api,esc:e,t,state,notice,askConfirmation,courses,lessons}){
  const tr=(en,es)=>e(t(en,es)),labels={pending:t('Awaiting review','Pendiente de revisión'),reviewed:t('Feedback provided','Comentarios enviados'),approved:t('Approved','Aprobada'),all:t('All','Todas')};

@@ -66,6 +66,6 @@ test('Studio certificate empty state is not a horizontally scrollable table', as
  await page.setViewportSize({width:320,height:740});
  await page.goto('/#/admin/certificates');
  const workspace=page.locator('#studioCertificates');
- await expect(workspace.getByText('No Guru students or issued certificates yet.')).toBeVisible();
+ await expect(workspace.getByText('No students or issued certificates yet.')).toBeVisible();
  await expect(workspace.getByRole('table')).toBeHidden();
 });

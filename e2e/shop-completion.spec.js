@@ -303,6 +303,8 @@ test('Catalog shows only server-confirmed lesson ownership, including direct and
  available=false;
  await page.reload();
  await expect(page.locator('.shop-results-grid .public-catalog-price').filter({hasText:'In your library'})).toHaveCount(0);
+ await expect(page.locator('.catalog-access-warning')).toBeVisible();
+ await expect(page.locator('.shop-results-grid [data-cart],[data-cart-bundle]')).toHaveCount(0);
 });
 
 
