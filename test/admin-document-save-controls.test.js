@@ -85,3 +85,19 @@ test('successful response after editor detaches does not redraw or update unrela
  assert.equal(f.preDisabled.disabled,true);
  assert.ok(f.controls.filter(c=>c!==f.preDisabled).every(c=>!c.disabled));
 });
+
+test('detached PUT or readback rejection is silent, attached rejection still reaches the caller error notice',async()=>{
+ for(const detached of [true,false])for(const phase of ['put','readback']){
+  const f=fixture(),pending=f.fire().catch(error=>f.notices.push(error.message));
+  if(detached){f.form.isConnected=false;f.view.isConnected=false}
+  const error=Error('synthetic stale-or-current failure');
+  if(phase==='put')f.put.reject(error);
+  else{f.put.resolve({revision:3});await Promise.resolve();f.readback.reject(error)}
+  await pending;
+  assert.deepEqual(f.notices,detached?[]:['synthetic stale-or-current failure']);
+  assert.deepEqual(f.state.documents,{previous:true});assert.equal(f.redraw(),0);
+  assert.equal(f.inspect().dirty,true);assert.equal(f.inspect().busy,false);
+  assert.equal(f.preDisabled.disabled,true);
+  assert.ok(f.controls.filter(c=>c!==f.preDisabled).every(c=>!c.disabled));
+ }
+});

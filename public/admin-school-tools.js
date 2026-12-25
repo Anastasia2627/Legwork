@@ -203,7 +203,8 @@ export function schoolTools({api,esc,t,money,notice,state,askConfirmation,root})
      if(!view.isConnected||!form.isConnected)return;
      state.documents=fresh.documents||{};dirty=false;
      notice(t('Page text saved','Texto guardado'));if(chosenKey===key&&chosenLang===lang)draw();
-    }finally{busy=false;controls.forEach(control=>control.disabled=false)}
+    }catch(error){if(view.isConnected&&form.isConnected&&editor.querySelector('form')===form)throw error}
+    finally{busy=false;controls.forEach(control=>control.disabled=false)}
    });
   };
   const change=()=>{if(busy){keySelect.value=chosenKey;langSelect.value=chosenLang;return}if(dirty&&!askConfirmation(t('Discard unsaved page text?','¿Descartar cambios sin guardar?'))){keySelect.value=chosenKey;langSelect.value=chosenLang;return}chosenKey=keySelect.value;chosenLang=langSelect.value;draw()};
