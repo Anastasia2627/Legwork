@@ -239,7 +239,9 @@ body:has(.home-hero)>#app{overflow-x:clip}
 .funnel-home .funnel-demo-cover img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:var(--radius-surface)}
 .funnel-home .funnel-demo-cover span{position:absolute;inset:0;display:grid;place-items:center;color:#fff}
 .funnel-home .funnel-demo-cover span svg{padding:12px;box-sizing:content-box;background:#202124bb;border-radius:50%}
-.funnel-home .home-free-invite{background:white;display:block}
+.funnel-home .home-free-invite{background:var(--surface);color:var(--text-primary);display:block}
+/* The legacy dark invitation still sets a white h2; restore the current light section's text. */
+.funnel-home .home-free-invite .home-free-copy :is(h2,h3){color:var(--text-primary)}
 .funnel-home .home-free-invite .funnel-primary{max-width:440px}
 .funnel-home .funnel-note{font-size:13px!important;margin:8px 0 0!important;color:#73757c!important}
 .funnel-home .funnel-review-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}

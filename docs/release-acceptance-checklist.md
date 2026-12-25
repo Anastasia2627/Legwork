@@ -10,6 +10,30 @@ production/commercial readiness have not been certified. Record the exact
 candidate SHA, test run/artifact references, environment, and pass/fail/pending
 for every gate; re-run against a changed candidate.
 
+### Evidence checkpoint — 26 December 2026
+
+- Candidate `1da366f394168f9ea5b538fa4d332610a249d1e3`: release coordinator
+  verified **284/284 native tests** and Cloudflare build; Playwright collected
+  **724 cases in 95 files**. Collection is not execution: browser shards,
+  mobile/device and screen-reader acceptance remain pending.
+- Separately published branch candidate `2da9d180243d94464c1d393bc64fcdbbe35bc67c`:
+  269 native tests verified; [GitHub Verify run 51862993776](https://github.com/Anastasia2627/Legwork/actions/runs/51862993776)
+  was queued at this checkpoint. Older candidate `ef0723cf2631c6b378ef4e83d21823b428b7ebab`
+  had an actual failing Verify run. Neither result proves this candidate's
+  browser acceptance. Main `4a8d9fb376284530f9aaa0fb1e552b6c3caa65a0`
+  is different; current production deployment/availability was not verified.
+- Additional fixture references: [catalog access uncertainty](../e2e/catalog-access-unknown.spec.js),
+  [usage preference](../test/usage-preference.test.js),
+  [library skeleton](../test/library-skeleton.test.js),
+  [public result preview lifecycle](../test/public-result-preview-lifecycle.test.js),
+  and [payment support links](../test/public-payment-support.test.js).
+  These do not certify real playback, assistive technology, or actual payments.
+- Owner decisions remain pending: reconcile Wix/Worker offers and approve
+  contact/refund/terms and consistent checkout acceptance; clarify legacy
+  homework URL persistence for non-Guru learners without changing historic
+  records or entitlements; approve media rights, hosting and payment release.
+
+
 ## 1. Guest → free lesson (P0)
 - [ ] Home/course show an actual ready free lesson, truthful duration if known,
   and account/no-payment context. Missing/unready data shows recovery, not an
