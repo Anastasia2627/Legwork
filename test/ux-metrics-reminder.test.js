@@ -4,9 +4,9 @@ import {DatabaseSync} from 'node:sqlite';
 import {registerUxMetrics} from '../lib/ux-metrics.js';
 import {usageMetrics} from '../public/ux-metrics.js';
 import {reminderDue} from '../public/practice-reminder.js';
-const storage=()=>{let data=new Map();return {getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)}};
+import {memoryStorage} from '../test-support/memory-storage.js';
 test('usage signals are off by default, opt in and deduplicate per session',async()=>{
- const local=storage(),session=storage(),sent=[],metrics=usageMetrics({storage:local,session,send:p=>sent.push(p)});
+ const {storage:local}=memoryStorage(),{storage:session}=memoryStorage(),sent=[],metrics=usageMetrics({storage:local,session,send:p=>sent.push(p)});
  assert.equal(metrics.track('landing'),false);metrics.set(true);assert.equal(metrics.track('landing'),true);assert.equal(metrics.track('landing'),false);
  assert.equal(metrics.track('unknown'),false);await Promise.resolve();assert.deepEqual(sent,[{event:'landing',consent:true}]);
  metrics.set(false);assert.equal(metrics.track('checkout'),false);

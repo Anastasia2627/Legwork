@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {registerPracticeCollections} from '../lib/practice-collections.js';
 import {practiceCollections} from '../public/practice-collections.js';
+import {memoryStorage} from '../test-support/memory-storage.js';
 test('collections isolate accounts, protect against stale writes, and validate input',()=>{
  const db=new DatabaseSync(':memory:');db.transaction=fn=>fn;
  db.exec('CREATE TABLE users(id INTEGER PRIMARY KEY); INSERT INTO users VALUES(1),(2)');
@@ -18,7 +19,7 @@ test('collections isolate accounts, protect against stale writes, and validate i
  assert.deepEqual(request(1,{}),{revision:1,collections});db.close();
 });
 test('device collections keep existing data and import to an empty account',async()=>{
- const map=new Map(),storage={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v)};
+ const {storage}=memoryStorage();
  const local=practiceCollections(storage,'a');assert.equal(local.create('Floorwork'),'ok');
  let account={revision:0,collections:[]};
  const remote=practiceCollections(storage,'a',{current:()=>true,send:async payload=>{if(payload.revision!==undefined){assert.equal(payload.revision,account.revision);account={revision:account.revision+1,collections:payload.collections}}return structuredClone(account)}});
@@ -31,8 +32,7 @@ test('device collections keep existing data and import to an empty account',asyn
 test('a pending deletion before the first sync is not overwritten by the account',async()=>{
  const rows=[{id:1,name:'Remote plan',lessons:[7]}];
  for(const pending of [true,false]){
-  const map=new Map([['k',JSON.stringify({collections:[],syncPending:pending})]]);
-  const storage={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v)};
+  const {map,storage}=memoryStorage([['k',JSON.stringify({collections:[],syncPending:pending})]]);
   const calls=[],states=[];
   const store=practiceCollections(storage,'k',{current:()=>true,send:async data=>{calls.push(data);return {revision:1,collections:rows}}});
   store.subscribe(state=>states.push(state));await store.sync();
