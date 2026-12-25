@@ -22,6 +22,7 @@ import {registerAccountDataRoutes} from './lib/account-data.js';
 import {initLessonSales,registerLessonSales} from './lib/lesson-sales.js';
 import {registerSavedClasses} from './lib/saved-classes.js';
 import {registerPracticeCollections} from './lib/practice-collections.js';
+import {registerUxMetrics} from './lib/ux-metrics.js';
 import {registerLearningRoutes,lessonVideoReadiness,validateLessonContent,publicLessonMetadata} from './lib/learning.js';
 import {registerPlaybackProtection} from './lib/playback-protection.js';
 import {registerSchoolManagement} from './lib/school-management.js';
@@ -693,6 +694,7 @@ initAwardReceipts(db);
 registerLearningRoutes(app,db,{auth,admin});
 registerSavedClasses(app,db,auth);
 registerPracticeCollections(app,db,auth);
+registerUxMetrics(app,db,auth,admin,jsonRateLimit(30,60*1000));
 registerLessonSales(app,db,{auth,admin});
 registerPlaybackProtection(app,db,{auth,admin,access,audit,sessionBinding:req=>{const token=sessionToken(req.headers.cookie);return token?tokenHash(token):null;}});
 app.get('/api/admin/lessons/:id/public-preview',auth,admin,(req,res)=>{

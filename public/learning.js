@@ -574,6 +574,7 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
     const check=root.querySelector('.study-lesson.selected .study-check');if(check){check.replaceChildren(completed?iconElement('check',14):document.createTextNode(String(index+1)));}
     const status=screen.querySelector('.study-current-state');if(status){status.hidden=!completed;status.classList.toggle('is-complete',completed)}
     nextSuggestion.hidden=!completed||!next;
+    if(completed&&Object.hasOwn(patch,'completed'))document.dispatchEvent(new CustomEvent('legwork-ux-metric',{detail:'lesson_completed'}));
     const control=screen.querySelector('#studyComplete');if(control){control.classList.toggle('btn-outline',completed);control.classList.toggle('btn-red',!completed);control.textContent=completed?label('✓ Completed · Undo','✓ Completada · Desmarcar'):label('Mark as completed','Marcar como completada')}
    }
    const message=Object.hasOwn(patch,'homework_url')?label('Homework link saved','Enlace de tarea guardado'):label('Progress saved','Progreso guardado');

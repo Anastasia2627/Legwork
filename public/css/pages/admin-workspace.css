@@ -663,3 +663,7 @@ body.is-admin-workspace #studio-students .studio-directory-v5 dialog.studio-stud
  .admin-workspace #adminMount .studio-mentor-editor>header .studio-mentor-student>div{min-width:0;overflow-wrap:anywhere}
  .admin-workspace #adminMount .studio-homework-assignment{border:0;background:var(--workspace-canvas);border-radius:var(--radius-surface)}
 }
+.ux-metrics-panel{margin-top:16px;padding:16px;border:1px solid var(--border);border-radius:var(--radius-surface);background:var(--surface)}
+.ux-metrics-list{display:grid;gap:8px;margin-top:12px}
+.ux-metrics-list>div{display:flex;justify-content:space-between;gap:16px;padding:8px 0;border-bottom:1px solid var(--border)}
+.ux-metrics-list dd{margin:0;font-weight:700}

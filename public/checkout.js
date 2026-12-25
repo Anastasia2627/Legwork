@@ -43,6 +43,7 @@ export async function renderPaymentStatus(id,{api,layout,notice,t=(en,es)=>docum
  const p=r.payment;
  if(!p||Number(p.id)!==id||!Number.isSafeInteger(p.usd_cents)||!Number.isSafeInteger(p.uah_kopecks)||!['approved','declined','review_required','pending','cancelled'].includes(p.status))throw Error('Payment status is unavailable');
  const paid=p.status==='approved',review=p.status==='review_required',pending=p.status==='pending';
+ if(paid)document.dispatchEvent(new CustomEvent('legwork-ux-metric',{detail:'payment_confirmed_view'}));
  let lessonId=null;try{const key='legwork_direct_payment_'+id;const value=Number(sessionStorage.getItem(key));if(Number.isSafeInteger(value)&&value>0)lessonId=value;if(paid||['declined','cancelled'].includes(p.status))sessionStorage.removeItem(key)}catch{}
  if(paid&&lessonId&&!p.includes_mentorship&&isCurrent()){location.replace('#/study/'+lessonId);return}
  const labels={approved:t('Payment confirmed','Pago confirmado'),declined:t('Payment failed','Pago rechazado'),pending:t('Payment pending','Pago pendiente'),review_required:t('Payment under review','Pago en revisión'),cancelled:t('Payment cancelled','Pago cancelado')};
