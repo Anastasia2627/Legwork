@@ -68,6 +68,7 @@ function common(root,{practice,model,t},heading,description){
 }
 // Controls created after a collection changes also need the active locale.
 const ukrainianCollections={
+ 'The collection you were editing was removed on another device.':'Колекцію, яку ви редагували, видалено на іншому пристрої.',
  'My collections':'Мої колекції',
  'Group available classes for practice. Collections are private to this device.':'Групуйте доступні уроки для практики. Колекції зберігаються лише на цьому пристрої.',
  'Saved on this device':'Збережено на цьому пристрої',
@@ -105,7 +106,7 @@ export function mountCollections(root,options){
   if(collections.some(x=>x.id===selected))picker.value=String(selected);
   const row=collections.find(x=>x.id===Number(picker.value));picker.hidden=!row;content.replaceChildren();
   if(!row){content.append(el('p',{class:'description'},t('Create your first collection.','Crea tu primera colección.')));return}
-  const name=el('input',{id:'collectionRename',class:'field',maxlength:60,required:'','aria-label':t('Collection name','Nombre de la colección')});name.value=row.name;
+  const name=el('input',{id:'collectionRename',class:'field',maxlength:60,required:'','aria-label':t('Collection name','Nombre de la colección')});name.defaultValue=row.name;
   content.append(form([name],el('button',{type:'submit',class:'btn btn-outline btn-small'},t('Rename','Renombrar')),()=>{if(report(store.rename(row.id,name.value))){draw(row.id);picker.focus()}}));
   const select=selectLesson('collectionLesson',new Set(row.lessons)),add=el('button',{type:'submit',class:'btn btn-dark btn-small'},t('Add class','Añadir clase'));add.disabled=select.options.length<=1;
   content.append(form([select],add,()=>{if(report(store.add(row.id,Number(select.value),allowed))){draw(row.id);document.getElementById('collectionLesson')?.focus()}}));
@@ -119,7 +120,23 @@ export function mountCollections(root,options){
  if(store.connected){
   const syncStatus=el('p',{role:'status',class:'description'}),retry=btn(t('Sync collections','Sincronizar colecciones'),()=>void store.sync()),restore=btn(t('Use account version','Usar versión de la cuenta'),()=>{if(window.confirm(t('Use the account version? A local backup will be kept on this device.','¿Usar la versión de la cuenta? Se conservará una copia local.')))store.useRemote()});
   details.append(syncStatus,retry,restore);
-  store.subscribe(state=>{if(!root.isConnected)return;syncStatus.textContent=({syncing:t('Syncing…','Sincronizando…'),synced:t('Synced with your account','Sincronizado con tu cuenta'),error:t('Could not sync. Local changes are retained.','No se pudo sincronizar. Se conservan tus cambios locales.'),conflict:t('Another device has a different version. Your local data is retained.','Otro dispositivo tiene otra versión. Se conservan tus datos locales.')})[state]||'';retry.disabled=state==='syncing';restore.hidden=state!=='conflict';if(state==='synced'&&JSON.stringify(store.snapshot().collections)!==renderedSignature)draw(Number(picker.value))});
+  store.subscribe(state=>{if(!root.isConnected)return;syncStatus.textContent=({syncing:t('Syncing…','Sincronizando…'),synced:t('Synced with your account','Sincronizado con tu cuenta'),error:t('Could not sync. Local changes are retained.','No se pudo sincronizar. Se conservan tus cambios locales.'),conflict:t('Another device has a different version. Your local data is retained.','Otro dispositivo tiene otra versión. Se conservan tus datos locales.')})[state]||'';retry.disabled=state==='syncing';restore.hidden=state!=='conflict';if(state==='synced'&&JSON.stringify(store.snapshot().collections)!==renderedSignature){
+   const selected=Number(picker.value),previousName=content.querySelector('#collectionRename'),previousLesson=content.querySelector('#collectionLesson'),focused=document.activeElement,dirty=previousName&&previousName.value!==previousName.defaultValue;
+   const draft=dirty?previousName.value:null,lesson=previousLesson?.value,selection=previousName&&focused===previousName?[previousName.selectionStart,previousName.selectionEnd]:null;
+   const retained=store.snapshot().collections.some(row=>row.id===selected);
+   draw(selected);
+   if(retained){
+    const name=content.querySelector('#collectionRename'),select=content.querySelector('#collectionLesson');
+    if(name&&draft!==null)name.value=draft;
+    if(select&&lesson&&Array.from(select.options).some(option=>option.value===lesson))select.value=lesson;
+    if(selection&&name){name.focus();name.setSelectionRange(...selection)}
+    else if(focused===previousLesson)select?.focus();
+    else if(focused===picker)picker.focus();
+   }else if(dirty){
+    status.textContent=t('The collection you were editing was removed on another device.','La colección que editabas se eliminó en otro dispositivo.');
+    if(focused===previousName)input.focus();
+   }
+  }});
   void store.sync();
  }
 

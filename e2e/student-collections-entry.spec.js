@@ -53,7 +53,7 @@ for(const [lang,copy] of Object.entries({
  });
 }
 
-test('unchanged sync response preserves a focused collection rename draft',async({page})=>{
+for(const remoteChange of [false,true])test('sync response preserves a focused collection rename draft: '+remoteChange,async({page})=>{
  const collections=[{id:1,name:'Floorwork',lessons:[]}];
  await page.addInitScript(collections=>{
   localStorage.setItem('legwork_lang','en');
@@ -64,11 +64,12 @@ test('unchanged sync response preserves a focused collection rename draft',async
   '/api/dashboard':{enrollments:[],lessonAccess:[],progress:[],mentorships:[],orders:[]}
  }))await page.route('**'+path,r=>r.fulfill({json}));
  let release;const gate=new Promise(resolve=>{release=resolve});
- await page.route('**/api/account/practice-collections',async route=>{await gate;await route.fulfill({json:{collections,revision:1}})});
+ await page.route('**/api/account/practice-collections',async route=>{await gate;await route.fulfill({json:{collections:remoteChange?[...collections,{id:2,name:'Other collection',lessons:[]}]:collections,revision:remoteChange?2:1}})});
  await page.goto('/#/account?tab=lessons');
  await page.locator('summary').filter({hasText:/^My collections$/}).first().click();
  const input=page.locator('#collectionRename');
  try{await expect(input).toHaveValue('Floorwork');await input.fill('My unsaved draft')}finally{release()}
  await expect(page.getByText('Synced with your account',{exact:true})).toBeVisible();
  await expect(input).toHaveValue('My unsaved draft');await expect(input).toBeFocused();
+ if(remoteChange)await expect(page.locator('#collectionPicker option')).toHaveCount(2);
 });

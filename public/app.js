@@ -5,9 +5,9 @@ import {skeletonKind,skeletonMarkup} from './skeletons.js?v=20261209-lazy-sectio
 import {icon,iconButton,studioGlyph} from './ui-icons.js?v=20261213-tag';
 import {workspaceIcon,metricStrip,achievementMarkup,bindStudentWorkspace} from './student-workspace.js?v=20261213-profile1';
 import {loadLanguage,translatePage,translateText} from './i18n-runtime.js?v=20261212-authcopy1';
-import {practiceLibrary} from './practice-library.js?v=20261225-collections4';
+import {practiceLibrary} from './practice-library.js?v=20261225-collections5';
 import {mountPracticeActivity} from './practice-activity.js?v=1';
-import {mountCollections} from './practice-collections.js?v=20261225-collections4';
+import {mountCollections} from './practice-collections.js?v=20261225-collections5';
 import {catalogSearch,exactCatalogFacet,bundlePriceComparison,matchesPracticeBudget,totalListedMinutes,sortCatalogByDuration} from './catalog-search.js?v=20261225-search2';
 import {MEDIA,mediaFigure} from './media.js?v=20261209-credit-text';
 import {EDITORIAL_DEFAULTS} from './editorial-fallback.js';
