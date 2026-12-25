@@ -35,7 +35,9 @@ try{
    if(!page.url().endsWith('#/lesson/24'))throw Error('Landing destination was not preserved');
    if(await page.locator('iframe[src*="youtube"]').count())throw Error('Private player exposed');
    stage='guest registration entry';
-   await page.locator('[data-free-enroll="24"]').click();
+   // The public landing CTA was renamed when the guest journey was simplified.
+   // Scope to visible buttons so responsive duplicate controls do not make the test ambiguous.
+   await page.locator('button[data-landing-unlock="24"]:visible').first().click();
    await page.locator('#authForm input[name=name]').waitFor({state:'visible',timeout:15000});
    if(!page.url().endsWith('#/register'))throw Error('Registration destination not preserved');
    const destination=await page.evaluate(()=>sessionStorage.getItem('legwork_login_return'));
