@@ -99,8 +99,9 @@ export function mountCollections(root,options){
  const {store,status,report,btn,selectLesson,lessonLink,allowed,available,details,form}=common(root,{...options,t},t('My collections','Mis colecciones'),options.practice.collections.connected?t('Group available classes for practice. Collections sync privately with your account.','Agrupa clases disponibles para practicar. Las colecciones se sincronizan con tu cuenta.'):t('Group available classes for practice. Collections are private to this device.','Agrupa clases disponibles para practicar. Las colecciones son privadas de este dispositivo.'));
  const input=el('input',{id:'collectionName',class:'field',maxlength:60,required:'','aria-label':t('New collection name','Nombre de la colección'),placeholder:t('e.g. Floorwork','Ej. Floorwork')});
  const picker=el('select',{id:'collectionPicker',class:'field','aria-label':t('Select collection','Selecciona una colección')}),content=el('div');
+ let renderedSignature;
  const draw=selected=>{
-  const {collections}=store.snapshot();picker.replaceChildren();for(const row of collections)picker.append(el('option',{value:row.id},row.name));
+  const {collections}=store.snapshot();renderedSignature=JSON.stringify(collections);picker.replaceChildren();for(const row of collections)picker.append(el('option',{value:row.id},row.name));
   if(collections.some(x=>x.id===selected))picker.value=String(selected);
   const row=collections.find(x=>x.id===Number(picker.value));picker.hidden=!row;content.replaceChildren();
   if(!row){content.append(el('p',{class:'description'},t('Create your first collection.','Crea tu primera colección.')));return}
@@ -118,7 +119,7 @@ export function mountCollections(root,options){
  if(store.connected){
   const syncStatus=el('p',{role:'status',class:'description'}),retry=btn(t('Sync collections','Sincronizar colecciones'),()=>void store.sync()),restore=btn(t('Use account version','Usar versión de la cuenta'),()=>{if(window.confirm(t('Use the account version? A local backup will be kept on this device.','¿Usar la versión de la cuenta? Se conservará una copia local.')))store.useRemote()});
   details.append(syncStatus,retry,restore);
-  store.subscribe(state=>{if(!root.isConnected)return;syncStatus.textContent=({syncing:t('Syncing…','Sincronizando…'),synced:t('Synced with your account','Sincronizado con tu cuenta'),error:t('Could not sync. Local changes are retained.','No se pudo sincronizar. Se conservan tus cambios locales.'),conflict:t('Another device has a different version. Your local data is retained.','Otro dispositivo tiene otra versión. Se conservan tus datos locales.')})[state]||'';retry.disabled=state==='syncing';restore.hidden=state!=='conflict';if(state==='synced')draw(Number(picker.value))});
+  store.subscribe(state=>{if(!root.isConnected)return;syncStatus.textContent=({syncing:t('Syncing…','Sincronizando…'),synced:t('Synced with your account','Sincronizado con tu cuenta'),error:t('Could not sync. Local changes are retained.','No se pudo sincronizar. Se conservan tus cambios locales.'),conflict:t('Another device has a different version. Your local data is retained.','Otro dispositivo tiene otra versión. Se conservan tus datos locales.')})[state]||'';retry.disabled=state==='syncing';restore.hidden=state!=='conflict';if(state==='synced'&&JSON.stringify(store.snapshot().collections)!==renderedSignature)draw(Number(picker.value))});
   void store.sync();
  }
 

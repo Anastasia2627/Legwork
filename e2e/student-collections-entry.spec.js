@@ -52,3 +52,23 @@ for(const [lang,copy] of Object.entries({
   await expect(progress).toHaveAttribute('aria-valuenow','100');
  });
 }
+
+test('unchanged sync response preserves a focused collection rename draft',async({page})=>{
+ const collections=[{id:1,name:'Floorwork',lessons:[]}];
+ await page.addInitScript(collections=>{
+  localStorage.setItem('legwork_lang','en');
+  localStorage.setItem('legwork_practice_v1_88_collections',JSON.stringify({collections,syncRevision:1,syncPending:false}));
+ },collections);
+ for(const [path,json] of Object.entries({
+  '/api/me':{user:{id:88,role:'student',name:'Test'}},'/api/courses':{courses:[]},'/api/lessons':{lessons:[]},'/api/bundles':{bundles:[]},'/api/content':{content:{}},'/api/media':{assets:{}},
+  '/api/dashboard':{enrollments:[],lessonAccess:[],progress:[],mentorships:[],orders:[]}
+ }))await page.route('**'+path,r=>r.fulfill({json}));
+ let release;const gate=new Promise(resolve=>{release=resolve});
+ await page.route('**/api/account/practice-collections',async route=>{await gate;await route.fulfill({json:{collections,revision:1}})});
+ await page.goto('/#/account?tab=lessons');
+ await page.locator('summary').filter({hasText:/^My collections$/}).first().click();
+ const input=page.locator('#collectionRename');
+ try{await expect(input).toHaveValue('Floorwork');await input.fill('My unsaved draft')}finally{release()}
+ await expect(page.getByText('Synced with your account',{exact:true})).toBeVisible();
+ await expect(input).toHaveValue('My unsaved draft');await expect(input).toBeFocused();
+});
