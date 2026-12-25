@@ -113,23 +113,24 @@ test('Payment controls stay disabled without merchant configuration',async({page
  await expect(page).toHaveURL(/#\/account/);
  await page.goto('/#/course');
  await page.locator('#prices [data-order="course"]').first().click();
- await expect(page).toHaveURL(/#\/account/);
- await expect(page.locator('.cabinet-main')).toContainText('PAYMENT CHECKOUT');
- await expect(page.locator('.cabinet-main')).toContainText('Online checkout is not configured yet');
- await expect(page.locator('#beginPayment')).toHaveCount(0);
- await expect(page.locator('.payment-order-list input')).toBeDisabled();
+ await expect(page).toHaveURL(/#\/account\?tab=orders$/);
+ const pending=page.locator('.purchase-row.is-pending').filter({hasText:'Legwork Lab'});
+ await expect(pending).toContainText('Independent');await expect(pending).toContainText('$160');await expect(pending).toContainText('Awaiting payment');
+ await expect(pending).toContainText('Online payment is currently unavailable.');
+ await expect(page.locator('[data-pay-single],[data-resume-payment],#beginPayment')).toHaveCount(0);
+ const ledger=await page.evaluate(async()=>await (await fetch('/api/payments/mine')).json());expect(ledger.payments).toEqual([]);
 });
 
 test('Forgot password and invalid reset links show safe messages',async({page})=>{
  await page.goto('/#/login');
  await expect(page.locator('a[href="#/forgot-password"]')).toBeVisible();
  await page.locator('a[href="#/forgot-password"]').click();
- await expect(page.locator('h2').first()).toContainText('RESET YOUR PASSWORD');
+ await expect(page.locator('.auth-workspace h1, .auth-minimal h1').first()).toContainText('Reset your password');
  await page.locator('#forgotPasswordForm [name="email"]').fill('unknown-student@example.test');
- const send=page.locator('#forgotPasswordForm button');
- if(await send.isEnabled()){await send.click();await expect(page.locator('#toast')).toContainText('If the address is registered')}else{await expect(page.locator('main')).toContainText('Password reset by email is temporarily unavailable')}
+ const send=page.locator('#forgotPasswordForm button[type=submit]');
+ if(await send.isEnabled()){await send.click();await expect(page.locator('#forgotPasswordForm .auth-recovery-status')).toContainText('If the address is registered')}else{await expect(page.locator('#app')).toContainText('Password reset by email is temporarily unavailable');await expect(send).toBeDisabled()}
  await page.goto('/#/reset-password/invalid');
- await expect(page.locator('main')).toContainText('INVALID RESET LINK');
+ await expect(page.locator('#app h1, #app h2').first()).toContainText('INVALID RESET LINK');
 });
 
 test('Certificate verification and staff issuance controls appear in the interface',async({page})=>{

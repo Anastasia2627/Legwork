@@ -17,6 +17,8 @@ test('Dynamic course uses only its own published program, exact prices and cours
  await page.route('**/api/me',route=>route.fulfill({json:{user:{id:99999,name:'Test student',role:'student'}}}));
  await page.route('**/api/account/notifications',route=>route.fulfill({json:{items:[]}}));
  await page.route('**/api/account/saved-classes',route=>route.fulfill({json:{ids:[]}}));
+ await page.route('**/api/account/practice-collections',route=>route.fulfill({json:{revision:0,collections:[]}}));
+ await page.route('**/api/dashboard',route=>route.fulfill({json:{enrollments:[],lessonAccess:[],progress:[],mentorships:[],orders:[]}}));
  await page.route('**/api/orders',route=>route.fulfill({status:409,json:{error:'Test request intercepted; no real order created'}}));
  await page.goto('/#/courses');
  await expect(page.locator('#app h3 a[href="#/course/wave-lab"]')).toBeVisible();
@@ -29,7 +31,7 @@ test('Dynamic course uses only its own published program, exact prices and cours
  await expect(tiles).toHaveCount(2);
  await expect(tiles.nth(0)).toContainText('Wave first');
  await expect(tiles.nth(1)).toContainText('Wave second');
- await expect(page.locator('.course-hero-actions a[href="#/lesson/99001"]')).toBeVisible();
+ await expect(page.locator('.course-hero-actions a[href="#/study/99001"]')).toBeVisible();
  await expect(page.locator('#prices')).toContainText('$129.99');
  await expect(page.locator('#prices')).toContainText('$279.50');
  await page.locator('.course-hero-actions a[href$="#prices"]').click();
@@ -43,7 +45,8 @@ test('Dynamic course uses only its own published program, exact prices and cours
  await expect(page.locator('#app')).toContainText('Course not available');
  await expect(page.locator('#app button[data-order]')).toHaveCount(0);
  await page.goto('/#/course');
- await expect(page.locator('.course-identity')).toBeVisible();
+ await expect(page.locator('.lab-landing .lab-hero h1')).toContainText(/legwork/i);
+ await expect(page.locator('#app')).not.toContainText('Wave second');
 });
 
 for(const available of [true,false])test('Dynamic course hides partial runtime and uses only playable demos: '+available,async({page})=>{

@@ -1,6 +1,6 @@
-import {compactStudioToolbar,resetStudioToolbar} from './studio-toolbar.js?v=20261208-filter2';
-import {skeletonMarkup} from './skeletons.js?v=20261208-skeleton1';
-import {icon,iconButton} from './ui-icons.js?v=20261209-lucide';
+import {compactStudioToolbar,resetStudioToolbar} from './studio-toolbar.js?v=20261226-module-coherence2';
+import {skeletonMarkup} from './skeletons.js?v=20261226-motion3';
+import {icon,iconButton} from './ui-icons.js?v=20261213-tag';
 // Shared finance and marketing workspaces. No payment credentials or raw callback payloads.
 export function studioCommerce({root,state,api,esc,t,notice,askConfirmation}){
  const tr=(en,es)=>esc(t(en,es)),e=esc,empty=(en,es)=>'<p class="studio-commerce-empty">'+tr(en,es)+'</p>';

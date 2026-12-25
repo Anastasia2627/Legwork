@@ -1,4 +1,4 @@
-import {icon} from './ui-icons.js?v=20261209-lucide';
+import {icon} from './ui-icons.js?v=20261213-tag';
 /**
  * Browser-side handoff to hosted payment providers. This module never sees the merchant secret.
  * User return is informative; ONLY the signed webhook grants purchased content.

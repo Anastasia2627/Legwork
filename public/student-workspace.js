@@ -1,5 +1,5 @@
 // Student workspace presentation; access and earned awards come from the server.
-import {workspaceGlyph,icon} from './ui-icons.js?v=20261209-lucide';
+import {workspaceGlyph,icon} from './ui-icons.js?v=20261213-tag';
 export const workspaceIcon=name=>workspaceGlyph(name);
 const symbols=['star','award','flame','sparkles','heart','trophy'];
 export function medal(id,earned){

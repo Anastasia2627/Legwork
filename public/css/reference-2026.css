@@ -44,7 +44,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 /* 01 / ABOUT — full-width movement, timeline, four reasons, one flagship. */
 .ref-hero.home-hero{position:relative;min-height:clamp(520px,68vh,760px);display:flex;align-items:center;
  background:#e8e8e8;padding:0;overflow:hidden;isolation:isolate}
-.home-hero .ref-wrap{max-width:1240px;display:block;width:100%;margin:0 auto;padding:clamp(60px,9vh,110px) 0;position:relative;z-index:3}
+.home-hero .ref-wrap{display:block;width:100%;margin:0 auto;padding:clamp(60px,9vh,110px) 0;z-index:3}
 .home-hero .hero-copy{width:min(100%,780px);max-width:780px;padding:0;display:block;position:relative;z-index:3}
 .home-hero h1{font:800 clamp(43px,5vw,72px)/.96 var(--font-logo);text-transform:uppercase;
  letter-spacing:.003em;color:#171719;max-width:870px;margin:0 0 25px;overflow-wrap:normal}
@@ -629,7 +629,7 @@ body:has(.ref-mentor-hero) .ref-prices .price-card.featured{border:2px solid var
 .home-book p{margin:0 0 8px;max-width:420px}
 .home-signup-form{display:grid;gap:10px;width:100%;min-width:0}
 .home-signup-line{display:flex;gap:8px;align-items:stretch}
-.home-signup-line .field{min-width:0;flex:1 1 200px;background:#fff;color:var(--ink)}
+.home-signup-line .field{flex:1 1 200px;background:#fff;color:var(--ink)}
 .home-signup-line .btn{flex:none}
 .home-signup-consent{display:flex;align-items:flex-start;gap:8px;font-size:11px;line-height:1.5}
 .home-signup-consent input{width:16px;height:16px;flex:none;margin:1px 0 0;accent-color:var(--ink)}

@@ -1,4 +1,4 @@
-import {icon} from './ui-icons.js?v=20261209-lucide';
+import {icon} from './ui-icons.js?v=20261213-tag';
 const escape=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function mountNotifications(nav,{api,lang='en',admin=false,isCurrent=()=>true,settings,attentionSummary,activate}){
  if(!nav)return;

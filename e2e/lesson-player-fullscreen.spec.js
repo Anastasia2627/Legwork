@@ -5,6 +5,8 @@ async function startLesson(page){
  await page.route('**/api/me',route=>route.fulfill({json:{user:{id:11,role:'student',name:'Test Student'}}}));
  await page.route('**/api/account/activity',route=>route.fulfill({json:{ok:true}}));
  await page.route('**/api/account/notifications',route=>route.fulfill({json:{items:[]}}));
+ await page.route('**/api/account/saved-classes',route=>route.fulfill({json:{ids:[]}}));
+ await page.route('**/api/account/practice-collections',route=>route.fulfill({json:{revision:0,collections:[]}}));
  await page.route('**/api/learning/1/materials',route=>route.fulfill({json:{materials:[]}}));
  await page.route('**/api/learning/1',route=>route.fulfill({json:{lesson,course:{id:1,title:'Legwork Lab',tier:'none'},syllabus:[]}}));
  await page.route('**/api/learning/1/playback',route=>route.fulfill({json:{provider:'youtube',ttl_ms:120000,lease_id:'a'.repeat(32),watermark:'LGW-'+'A'.repeat(20),video_id:'abcdefghijk'}}));

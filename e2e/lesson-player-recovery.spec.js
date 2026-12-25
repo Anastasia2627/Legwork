@@ -7,6 +7,8 @@ test('failed player load releases its lease and allows a fresh explicit Play',as
  await page.route('**/api/me',r=>r.fulfill({json:{user:{id:11,role:'student',name:'Fixture Student'}}}));
  await page.route('**/api/account/activity',r=>r.fulfill({json:{ok:true}}));
  await page.route('**/api/account/notifications',r=>r.fulfill({json:{items:[]}}));
+ await page.route('**/api/account/saved-classes',route=>route.fulfill({json:{ids:[]}}));
+ await page.route('**/api/account/practice-collections',route=>route.fulfill({json:{revision:0,collections:[]}}));
  await page.route('**/api/learning/1/materials',r=>r.fulfill({json:{materials:[]}}));
  await page.route('**/api/learning/1',r=>r.fulfill({json:{lesson,course:{id:1,title:'Legwork Lab',tier:'none'},syllabus:[]}}));
  await page.route('**/api/learning/1/playback',r=>r.fulfill({json:{provider:'youtube',ttl_ms:120000,lease_id:String(++starts).repeat(32),watermark:'LGW-'+'A'.repeat(20),video_id:'abcdefghijk'}}));

@@ -1,4 +1,4 @@
-import {icon} from './ui-icons.js?v=3';
+import {icon} from './ui-icons.js?v=20261213-tag';
 // Keep the existing native form, events and values. Only the presentation changes.
 export function compactStudioToolbar(host,{t,statusAttribute='',defaultSort='newest'}){
  const form=host.querySelector('form');if(!form||form.dataset.compactToolbar)return;

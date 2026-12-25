@@ -1,4 +1,4 @@
-import {icon,iconButton} from './ui-icons.js?v=20261209-lucide';
+import {icon,iconButton} from './ui-icons.js?v=20261213-tag';
 /**
  * Editorial dashboard presentation. Fields remain plain text and are HTML escaped.
  */
