@@ -27,7 +27,9 @@ const dotenvPath=join(directory,'browser.env');
 writeFileSync(dotenvPath,'',{flag:'wx',mode:0o600});
 Object.assign(process.env,{
  DATABASE_PATH:join(directory,'school.sqlite'),MEDIA_UPLOAD_DIR:join(directory,'public-media'),
- DOTENV_CONFIG_PATH:dotenvPath,PAYMENT_PROVIDER:'disabled',SMTP_HOST:'',MAIL_TEST_OUTBOX_PATH:''
+ DOTENV_CONFIG_PATH:dotenvPath,PAYMENT_PROVIDER:'disabled',SMTP_HOST:'',MAIL_TEST_OUTBOX_PATH:'',
+ MARKETING_CAMPAIGNS_ENABLED:'false',TRUST_PROXY_HOPS:'0',SECURITY_AUDIT_RETENTION_DAYS:'180',
+ DEPLOYMENT_STAGE:'node',PUBLIC_INDEXING_ENABLED:'false'
 });
 await import('../server.js');
 for(const [signal,bootAbort] of bootHandlers)process.removeListener(signal,bootAbort);

@@ -25,7 +25,8 @@ test('browser test runs use fresh private databases and never inherit external p
  await writeFile(legacy,'untouched database sentinel');await mkdir(media);await writeFile(join(media,'sentinel'),'untouched media');await writeFile(mail,'untouched mail');
  const envContent='DATABASE_PATH='+legacy+'\nPAYMENT_PROVIDER=wayforpay\n';await writeFile(dotenv,envContent);
  const env={DATABASE_PATH:legacy,MEDIA_UPLOAD_DIR:media,MAIL_TEST_OUTBOX_PATH:mail,DOTENV_CONFIG_PATH:dotenv,DOTENV_CONFIG_OVERRIDE:'true',PAYMENT_PROVIDER:'stripe',
-  STRIPE_MODE:'live',STRIPE_SECRET_KEY:'sk_live_fixture_not_real',SMTP_HOST:'smtp.invalid',SMTP_FROM:'synthetic@example.invalid',SMTP_PORT:'587',SMTP_NO_AUTH:'true'};
+  STRIPE_MODE:'live',STRIPE_SECRET_KEY:'sk_live_fixture_not_real',SMTP_HOST:'smtp.invalid',SMTP_FROM:'synthetic@example.invalid',SMTP_PORT:'587',SMTP_NO_AUTH:'true',
+  MARKETING_CAMPAIGNS_ENABLED:'true',TRUST_PROXY_HOPS:'1',SECURITY_AUDIT_RETENTION_DAYS:'30',DEPLOYMENT_STAGE:'production',PUBLIC_INDEXING_ENABLED:'true'};
  const port=await loopbackPort();
  for(let run=0;run<2;run++){
   const {child,base,errors}=launch(directory,port,env);
@@ -34,6 +35,15 @@ test('browser test runs use fresh private databases and never inherit external p
    assert.ok(await waitForHealth(request),errors());
    assert.equal((await request('/api/payments/config')).body.enabled,false);
    assert.equal((await request('/api/email/config')).body.enabled,false);
+   assert.equal((await request('/api/me')).body.features.campaigns,false);
+   const home=await fetch(base+'/');assert.match(await home.text(),/<meta name="robots" content="noindex,nofollow"/);
+   const admin=await request('/api/auth/login',{method:'POST',data:{email:'Admin',password:'BrowserFixtureAdmin-TestOnly-2026'}});
+   assert.equal(admin.status,200);
+   const operations=await request('/api/admin/operations/status',{cookie:admin.cookie});
+   assert.equal(operations.status,200);assert.equal(operations.body.environment,'node');
+   assert.equal(operations.body.checks.payment_provider_requested,false);assert.equal(operations.body.checks.mail_configured,false);
+   const audit=await request('/api/admin/security-audit',{cookie:admin.cookie});
+   assert.equal(audit.status,200);assert.equal(audit.body.retention_days,180);
    assert.equal((await request('/api/auth/register',{method:'POST',data:{name:'Fixture student',email:'same-fixture@example.invalid',password:'SyntheticPassword-2026!'}})).status,200,'same email must be fresh each run');
    const runFolders=(await readdir(directory)).filter(name=>name.startsWith('legwork-browser-run-'));
    assert.equal(runFolders.length,1);
