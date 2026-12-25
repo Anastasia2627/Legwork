@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test';
 const course={id:1,slug:'legwork-lab',title:'Legwork Lab',description:'Full program',price:16000,guru_price:36000};
 const demo={id:24,course_id:1,slug:'legwork-lab',title:'Lesson 8 · Leg Throw Over the Pole (Free Demo)',free:true,price:0,playback_ready:true,duration:12};
-test.beforeEach(async({page})=>{for(const [p,json] of Object.entries({'/api/courses':{courses:[course]},'/api/lessons':{lessons:[demo]},'/api/bundles':{bundles:[]},'/api/me':{user:null},'/api/email/config':{registration_open:true}}))await page.route('**'+p,r=>r.fulfill({json}));});
+test.beforeEach(async({page})=>{for(const [p,json] of Object.entries({'/api/courses':{courses:[course]},'/api/lessons':{lessons:[demo]},'/api/bundles':{bundles:[]},'/api/me':{user:null},'/api/email/config':{registration_open:true,enabled:true,verification_required:false}}))await page.route('**'+p,r=>r.fulfill({json}));});
 test('Acquisition homepage separates free entry from course purchase',async({page})=>{
  await page.goto('/#/');
  await expect(page.locator('.funnel-hero h1')).toBeVisible();
@@ -11,7 +11,7 @@ test('Acquisition homepage separates free entry from course purchase',async({pag
  await expect(page.locator('#bookSubscribeForm')).toHaveCount(0);
  await page.locator('[data-funnel-entry=free]').click();
  await expect(page.locator('.lesson-landing h1')).toBeVisible();
- await page.locator('[data-free-enroll="24"]').click();
+ await page.locator('.lesson-detail-purchase [data-landing-unlock="24"]').click();
  await expect(page.locator('#authForm input[name=name]')).toBeVisible();
  expect(await page.evaluate(()=>sessionStorage.getItem('legwork_login_return'))).toBe('#/study/24');
 });

@@ -1,4 +1,4 @@
-import {selectStudioNav,openStudioNav} from './helpers/studio-nav.js';
+import {selectStudioNav} from './helpers/studio-nav.js';
 import {test,expect} from '@playwright/test';
 
 test('Bulk editor submits only selected visible lessons and nonblank fields',async({page})=>{
@@ -6,8 +6,8 @@ test('Bulk editor submits only selected visible lessons and nonblank fields',asy
  await page.locator('#authForm [name="email"]').fill('Admin');
  await page.locator('#authForm [name="password"]').fill('LegworkTestAdminPassword-2026-only');
  await page.locator('#authForm button[type="submit"]').click();
- await expect(page).toHaveURL(/account/);
- await page.locator('[data-tab="admin"]').click();
+ await expect(page).toHaveURL(/#\/admin\/overview$/);
+ await expect(page.locator('#adminMount')).toBeVisible();
  await selectStudioNav(page,'[data-studio-tab="school"]');
  const form=page.locator('#adminLessonBulkForm'),checks=page.locator('.admin-edit-lesson:not([hidden]) .admin-bulk-lesson-check');
  await expect(form).toBeVisible();

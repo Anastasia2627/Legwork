@@ -1,17 +1,25 @@
 import {test,expect} from '@playwright/test';
 import {randomUUID} from 'node:crypto';
-test('student library keeps access tabs visible on a 320px viewport',async({page})=>{
+test('student library keeps category tabs and access filters usable on a 320px viewport',async({page})=>{
  await page.setViewportSize({width:320,height:650});
  const signup=await page.request.post('/api/auth/register',{data:{name:'Library UX',email:'library-'+randomUUID()+'@example.com',password:'LibraryTestPass!42',language:'en'}});
  expect(signup.ok()).toBeTruthy();
  await page.goto('/#/account?tab=lessons');
- const segments=page.locator('#studentLibraryMount .student-library-segment');
+ const segments=page.locator('#studentLibraryMount .library-tabs');
  await expect(segments).toBeVisible();
- await expect(segments.locator('[data-library-filter=all]')).toHaveAttribute('aria-pressed','true');
- await segments.locator('[data-library-filter=free]').click();
- await expect(segments.locator('[data-library-filter=free]')).toHaveAttribute('aria-pressed','true');
- await expect(segments.locator('[data-library-filter=free]')).toBeFocused();
- await segments.locator('[data-library-filter=purchased]').click();
- await expect(segments.locator('[data-library-filter=purchased]')).toHaveAttribute('aria-pressed','true');
+ await expect(segments.locator('[data-library-category]')).toHaveCount(5);
+ await expect(segments.locator('[data-library-category=all]')).toHaveAttribute('aria-pressed','true');
+ const classes=segments.locator('[data-library-category=classes]');
+ await classes.click();await expect(classes).toHaveAttribute('aria-pressed','true');await expect(classes).toBeFocused();
+ const saved=segments.locator('[data-library-category=saved]');
+ await saved.click();await expect(saved).toHaveAttribute('aria-pressed','true');
+ await classes.click();
+ const toggle=page.locator('[data-library-filter-open]'),filter=page.locator('#studentLibraryFilterDialog');
+ await toggle.click();await expect(filter).toBeVisible();
+ await filter.locator('[data-library-filter=free]').click();await expect(filter).not.toBeVisible();await expect(toggle).toBeFocused();
+ await toggle.click();await expect(filter.locator('[data-library-filter=free]')).toHaveAttribute('aria-pressed','true');
+ await filter.locator('[data-library-filter=purchased]').click();await expect(filter).not.toBeVisible();
+ await toggle.click();await expect(filter.locator('[data-library-filter=purchased]')).toHaveAttribute('aria-pressed','true');
+ await filter.locator('[data-library-filter-close]').click();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
 });

@@ -31,7 +31,7 @@ test('Ukrainian reload loads only Ukrainian; direct Spanish URL selects Spanish 
 
 test('language changes in student settings load once and restore the English footer',async({page})=>{
  const fixture={id:41,name:'Student',role:'student',email:'test@example.org'};
- const profile={'/api/me':{user:fixture},'/api/dashboard':{enrollments:[],lessonAccess:[],progress:[],mentorships:[],orders:[]},'/api/account/email-status':{verified:true},'/api/account/deletion-request':{request:null},'/api/account/sessions':{active_sessions:1,max_sessions:4},'/api/account/email-preferences':{entries:[]}};
+ const profile={'/api/me':{user:fixture},'/api/dashboard':{enrollments:[],lessonAccess:[],progress:[],mentorships:[],orders:[]},'/api/account/email-status':{verified:true},'/api/account/deletion-request':{request:null},'/api/account/sessions':{active_sessions:1,max_sessions:4},'/api/account/email-preferences':{entries:[]},'/api/account/notifications':{items:[]},'/api/account/saved-classes':{ids:[]},'/api/account/practice-collections':{revision:0,collections:[]}};
  for(const [path,json] of Object.entries(profile))await page.route('**'+path,r=>r.fulfill({json}));
  const paths=trackModules(page);
  await page.goto('/#/account?tab=profile');
@@ -55,7 +55,7 @@ test('if a saved language asset fails, the English interface still loads and the
  await page.addInitScript(()=>localStorage.setItem('legwork_lang','uk'));
  await page.route('**/uk-ui.js*',r=>r.abort());
  await page.goto('/#/login');
- await expect(page.locator('main h1')).toHaveText('WELCOME BACK');
+ await expect(page.locator('main h1')).toHaveText('Welcome back.');
  await expect(page.locator('#toast')).toContainText('Не вдалося завантажити');
  expect(await page.evaluate(()=>localStorage.getItem('legwork_lang'))).toBe('uk');
 });
