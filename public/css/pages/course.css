@@ -222,7 +222,7 @@ figure.course-preview-screen.media-slot figcaption{position:absolute;right:12px;
 .lab-landing .price-card .price{margin:14px 0;font:700 32px/1.2 var(--font-body)}
 .lab-landing .price-card .btn{margin-top:auto;width:100%}
 .lab-landing .course-includes{margin:0 0 20px}.lab-landing .course-includes li{font:400 15px/1.5 var(--font-body)}
-.lab-landing .course-promo-disclosure{margin:14px 0}.lab-landing .course-promo-disclosure summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:#202124;font-size:14px;text-decoration:underline}
+.lab-landing .course-pricing-section .course-promo-disclosure{max-width:930px;margin:14px auto}.lab-landing .course-promo-disclosure summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:#202124;font-size:14px;text-decoration:underline}
 .lab-landing .course-pricing-note{font:400 14px/1.5 var(--font-body);color:#73757c}
 .lab-landing .lab-teacher-row{display:flex;gap:16px;align-items:center}
 .lab-landing .lab-teacher-row .course-author-portrait{width:110px;height:140px;border-radius:var(--radius-surface);object-fit:cover;flex:none}
