@@ -6,7 +6,7 @@ test('Live class search keeps other filters and allows clearing only the search 
  const search=page.locator('#shopSearch');
  await expect(search).toBeVisible();
  await search.fill('Knee Circle');
- await expect(page.locator('.shop-results-grid .lesson-card')).toHaveCount(1);
+ await expect(page.locator('.shop-results-grid .public-catalog-card')).toHaveCount(1);
  await expect(page.locator('.shop-active-chip[data-shop-search-clear="1"]')).toContainText('Knee Circle');
  await expect(page).toHaveURL(/category=Legwork/);
  await expect(page).toHaveURL(/q=Knee/);
@@ -16,12 +16,12 @@ test('Live class search keeps other filters and allows clearing only the search 
  await expect(page).toHaveURL(/category=Legwork/);
  await expect(page).not.toHaveURL(/\bq=/);
  await expect(page.locator('.shop-active-chip[data-shop-search-clear]')).toHaveCount(0);
- await expect(page.locator('.shop-results-grid .lesson-card').first()).toBeVisible();
+ await expect(page.locator('.shop-results-grid .public-catalog-card').first()).toBeVisible();
 
  await page.locator('#shopSearch').fill('Wave');
  await page.locator('#shopSearchApply').click();
  await expect(page).toHaveURL(/q=Wave/);
- await expect(page.locator('.shop-results-grid .lesson-card').first()).toBeVisible();
+ await expect(page.locator('.shop-results-grid .public-catalog-card').first()).toBeVisible();
 });
 
 test('Admin material checklist opens the exact lesson editor without mutating content',async({page})=>{
@@ -29,8 +29,8 @@ test('Admin material checklist opens the exact lesson editor without mutating co
  await page.locator('#authForm [name="email"]').fill('Admin');
  await page.locator('#authForm [name="password"]').fill('LegworkTestAdminPassword-2026-only');
  await page.locator('#authForm button[type="submit"]').click();
- await expect(page).toHaveURL(/#\/account/);
- await page.locator('[data-tab="admin"]').click();
+ await expect(page).toHaveURL(/#\/admin\/overview$/);
+ await expect(page.locator('#adminMount')).toBeVisible();
  await selectStudioNav(page,'[data-studio-tab="school"]');
  const queue=page.locator('.admin-content-readiness');
  await expect(queue).toContainText('Complete your lesson library');
@@ -49,8 +49,8 @@ test('Admin can filter large lesson editor list without saving or losing data',a
  await page.locator('#authForm [name="email"]').fill('Admin');
  await page.locator('#authForm [name="password"]').fill('LegworkTestAdminPassword-2026-only');
  await page.locator('#authForm button[type="submit"]').click();
- await expect(page).toHaveURL(/account/);
- await page.locator('[data-tab="admin"]').click();
+ await expect(page).toHaveURL(/#\/admin\/overview$/);
+ await expect(page.locator('#adminMount')).toBeVisible();
  await selectStudioNav(page,'[data-studio-tab="school"]');
  const input=page.locator('#adminLessonSearch');
  await expect(input).toBeVisible();
@@ -72,8 +72,8 @@ test('Admin stays on the same lesson after saving, with search restored',async({
  await page.locator('#authForm [name="email"]').fill('Admin');
  await page.locator('#authForm [name="password"]').fill('LegworkTestAdminPassword-2026-only');
  await page.locator('#authForm button[type="submit"]').click();
- await expect(page).toHaveURL(/#\/account/);
- await page.locator('[data-tab="admin"]').click();
+ await expect(page).toHaveURL(/#\/admin\/overview$/);
+ await expect(page.locator('#adminMount')).toBeVisible();
  await selectStudioNav(page,'[data-studio-tab="school"]');
  const search=page.locator('#adminLessonSearch');
  await search.fill('Knee Circle');
@@ -99,8 +99,8 @@ test('An unavailable waitlist does not hide course and lesson editors',async({pa
  await page.locator('#authForm [name="email"]').fill('Admin');
  await page.locator('#authForm [name="password"]').fill('LegworkTestAdminPassword-2026-only');
  await page.locator('#authForm button[type="submit"]').click();
- await expect(page).toHaveURL(/#\/account/);
- await page.locator('[data-tab="admin"]').click();
+ await expect(page).toHaveURL(/#\/admin\/overview$/);
+ await expect(page.locator('#adminMount')).toBeVisible();
  await selectStudioNav(page,'[data-studio-tab="school"]');
  await expect(page.locator('#adminLessonSearch')).toBeVisible();
  await expect(page.locator('#adminLessonList .admin-edit-lesson').first()).toBeAttached();
@@ -113,8 +113,8 @@ test('Admin can move a lesson within its course without losing editor context',a
  await page.locator('#authForm [name="email"]').fill('Admin');
  await page.locator('#authForm [name="password"]').fill('LegworkTestAdminPassword-2026-only');
  await page.locator('#authForm button[type="submit"]').click();
- await expect(page).toHaveURL(/#\/account/);
- await page.locator('[data-tab="admin"]').click();
+ await expect(page).toHaveURL(/#\/admin\/overview$/);
+ await expect(page.locator('#adminMount')).toBeVisible();
  await selectStudioNav(page,'[data-studio-tab="school"]');
 
  const course=page.locator('#adminLessonList [data-admin-course-group="1"]');
@@ -159,8 +159,8 @@ test('Course readiness counts whitespace as missing and links empty courses to p
  await page.locator('#authForm [name="email"]').fill('Admin');
  await page.locator('#authForm [name="password"]').fill('LegworkTestAdminPassword-2026-only');
  await page.locator('#authForm button[type="submit"]').click();
- await expect(page).toHaveURL(/account/);
- await page.locator('[data-tab="admin"]').click();
+ await expect(page).toHaveURL(/#\/admin\/overview$/);
+ await expect(page.locator('#adminMount')).toBeVisible();
  await selectStudioNav(page,'[data-studio-tab="school"]');
  const readiness=page.locator('#adminCourseReadiness');
  await expect(readiness).toBeVisible();

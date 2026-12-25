@@ -13,7 +13,7 @@ test('Admin filters structured lessons and saves one public media field without 
   const data={
    '/api/me':{user:{id:900,role:'admin',name:'Test staff'}},
    '/api/courses':{courses},'/api/lessons':{lessons},'/api/bundles':{bundles:[]},
-   '/api/content':{},'/api/media':{assets:{}},
+   '/api/content':{pages:{},documents:{}},'/api/media':{assets:{}},
    '/api/admin/overview':{users:[],orders:[],mentorships:[],courses,lessons},
    '/api/admin/media':{slots:[slot]},'/api/admin/search':{students:[],courses:[],lessons:[{id:712,title:'Unfilled class',published:1,course:'Second program'}],orders:[]}
   };
@@ -24,8 +24,8 @@ test('Admin filters structured lessons and saves one public media field without 
   if(Object.hasOwn(data,path))return route.fulfill({json:data[path]});
   return route.fulfill({status:503,json:{error:'Unavailable in isolated UI fixture'}});
  });
- await page.goto('/#/account');
- await page.locator('[data-tab="admin"]').click();
+ await page.goto('/#/admin/school');
+ await expect(page.locator('#adminMount')).toBeVisible();
  await selectStudioNav(page,'[data-studio-tab="school"]');
  await expect(page.locator('#adminLessonCourse')).toBeVisible();
  await page.locator('#adminLessonCourse').selectOption('701');
@@ -37,6 +37,7 @@ test('Admin filters structured lessons and saves one public media field without 
  await page.locator('#admin-lesson-detail-711 summary').click();
  await page.locator('#admin-lesson-detail-711 [name="title"]').fill('Unsaved working title');
  
+ page.once('dialog',dialog=>dialog.accept());
  await selectStudioNav(page,'[data-studio-tab="website"]');
  await page.locator('[data-website-tab="media"]').click();
  const form=page.locator('[data-media-slot="school_contact"]');
@@ -57,9 +58,9 @@ test('Admin filters structured lessons and saves one public media field without 
  await expect(page.locator('#admin-lesson-detail-712')).toHaveAttribute('open','');
  await expect(page.locator('#adminLessonCourse')).toHaveValue('all');
  await expect(page.locator('#admin-lesson-detail-711 [name="title"]')).toHaveValue('Unsaved working title');
- page.once('dialog',dialog=>dialog.dismiss());await page.locator('[data-tab="profile"]').click();
+ page.once('dialog',dialog=>dialog.dismiss());await page.evaluate(()=>location.hash='#/account?preview=student&tab=profile');
  await expect(page.locator('#admin-lesson-detail-711 [name="title"]')).toHaveValue('Unsaved working title');
- page.once('dialog',dialog=>dialog.accept());await page.locator('[data-tab="profile"]').click();
+ page.once('dialog',dialog=>dialog.accept());await page.evaluate(()=>location.hash='#/account?preview=student&tab=profile');
  await expect(page.locator('#adminMount')).toHaveCount(0);
 });
 
@@ -76,7 +77,7 @@ test('Owner tool finder and promo search retain draft forms and suppress duplica
   const data={'/api/me':{user:{id:900,role:'admin',name:'Owner'}},'/api/courses':{courses:[]},'/api/lessons':{lessons:[]},'/api/bundles':{bundles:[]},'/api/content':{},'/api/media':{assets:{}},'/api/admin/overview':{counts:{users:1234,pending_orders:101,paid_mentorships:0},users:[],orders:[],mentorships:[],courses:[],lessons:[]}};
   return Object.hasOwn(data,path)?route.fulfill({json:data[path]}):route.fulfill({status:503,json:{error:'Unavailable in isolated UI fixture'}});
  });
- await page.goto('/#/account');await page.locator('[data-tab="admin"]').click();
+ await page.goto('/#/admin/overview');await expect(page.locator('#adminMount')).toBeVisible();
  const promo=page.locator('#studioPromoCodes');
  await expect(promo.locator('[data-results]')).toContainText('PRIVATE10');
  await expect(promo.locator('[data-results]')).toContainText('Private account #123');
@@ -111,7 +112,7 @@ test('Owner tool finder and promo search retain draft forms and suppress duplica
  await form.locator('[name="code"]').fill('NEWCODE');await form.locator('[name="value"]').fill('15');
  try{await form.dispatchEvent('submit');await expect.poll(()=>creates).toBe(1);await form.dispatchEvent('submit');await expect(form.locator('[type="submit"]')).toBeDisabled();}finally{release()}
  await expect(dialog).toHaveCount(0);expect(creates).toBe(1);
- await page.reload();await openStudioNav(page);await page.locator('.studio-nav-family').first().locator('summary').click();await selectStudioNav(page,'[data-studio-tab="courses"]');
+ await page.reload();await openStudioNav(page);await selectStudioNav(page,'[data-studio-tab="courses"]');
  await page.locator('[data-studio-add-course]').click();
  await expect(page.locator('#courseForm [name="title"]')).toHaveValue('Unsaved course');
  await expect(page.locator('#courseForm .studio-draft-status')).toContainText('Restored unsaved draft');

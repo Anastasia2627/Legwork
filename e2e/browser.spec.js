@@ -3,24 +3,24 @@ import {test,expect} from '@playwright/test';
 
 test('Public navigation and catalog filters',async({page},info)=>{
  await page.goto('/#/');
- await expect(page.locator('.ref-hero h1')).toContainText('SVITLANA');
+ await expect(page.locator('.funnel-hero h1')).toContainText('SVITLANA');
  await page.goto('/#/course');
  await expect(page.locator('.ref-course-hero h1')).toContainText('LEGWORK');
  await expect(page.locator('#prices .price-card')).toHaveCount(2);
  await page.goto('/#/shop');
  await expect(page.locator('h1')).toContainText('CLASSES');
- await expect(page.locator('.shop-results-grid .lesson-card')).not.toHaveCount(0);
- await expect(page.locator('.lesson-card').nth(1).locator('a').first()).toHaveAttribute('href',/#\/lesson\//);
+ await expect(page.locator('.shop-results-grid .public-catalog-card')).not.toHaveCount(0);
+ await expect(page.locator('.shop-results-grid .public-catalog-card').nth(1).locator('a').first()).toHaveAttribute('href',/#\/lesson\//);
  await page.locator('#shopFiltersToggle').click();
  await page.locator('#shopFilterPanel [data-shop-filter="category"][data-shop-value="Legwork"]').click();
  await expect(page).toHaveURL(/category=Legwork/);
- await expect(page.locator('.lesson-card').first()).toBeVisible();
+ await expect(page.locator('.shop-results-grid .public-catalog-card').first()).toBeVisible();
  await expect(page.locator('#shopFilterPanel')).toHaveClass(/is-open/);
  await page.locator('#shopFiltersClose').click();
  await expect(page.locator('.shop-catalog')).not.toHaveAttribute('inert','');
  await page.locator('#shopSearch').fill('Knee Circle');
  await page.locator('#shopSearch').press('Enter');
- await expect(page.locator('.lesson-card')).toHaveCount(1);
+ await expect(page.locator('.shop-results-grid .public-catalog-card')).toHaveCount(1);
 });
 
 test('Student can register and complete introductory lesson in classroom',async({page},info)=>{
@@ -31,7 +31,8 @@ test('Student can register and complete introductory lesson in classroom',async(
  await page.locator('#authForm [name="password"]').fill('LongRandomTestPassword!2410');
  await page.locator('#authForm button[type="submit"]').click();
  await expect(page).toHaveURL(/#\/account/);
- await expect(page.locator('.cabinet-main h2').first()).toContainText(/test student/i);
+ await expect(page.locator('.cabinet-main h2').first()).toContainText(/hi,? test/i);
+ const me=await page.evaluate(async()=>await (await fetch('/api/me')).json());expect(me.user).toMatchObject({name:'Test Student',role:'student'});
  await page.goto('/#/lesson/1');
  await expect(page).toHaveURL(/#\/study\/1/);
  await expect(page.locator('.study-title')).toContainText('Prestart');
@@ -54,7 +55,9 @@ test('Non-admin student cannot open paid classroom',async({page},info)=>{
  await page.locator('#authForm button[type="submit"]').click();
  await expect(page).toHaveURL(/#\/account/);
  await page.goto('/#/study/2');
- await expect(page.locator('main')).toContainText('This lesson is not included in your access');
+ await expect(page).toHaveURL(/#\/lesson\/2$/);
+ expect(await page.evaluate(async()=>(await fetch('/api/learning/2')).status)).toBe(403);
+ await expect(page.locator('.study-content')).toHaveCount(0);await expect(page.locator('.study-content iframe')).toHaveCount(0);
 });
 
 test('Admin sign-in opens staff dashboard',async({page})=>{
@@ -62,9 +65,9 @@ test('Admin sign-in opens staff dashboard',async({page})=>{
  await page.locator('#authForm [name="email"]').fill('Admin');
  await page.locator('#authForm [name="password"]').fill('LegworkTestAdminPassword-2026-only');
  await page.locator('#authForm button[type="submit"]').click();
- await expect(page).toHaveURL(/#\/account/);
- await page.locator('[data-tab="admin"]').click();
- await selectStudioNav(page,'[data-studio-tab="feedback"]');
+ await expect(page).toHaveURL(/#\/admin\/overview$/);
+ await expect(page.locator('#adminMount')).toBeVisible();
+ await selectStudioNav(page,'[data-studio-tab="homework"]');
  await expect(page.locator('.admin-workspace')).toBeVisible();
  await expect(page.locator('#adminMount')).toContainText('GURU HOMEWORK REVIEW QUEUE');
 });
@@ -76,9 +79,9 @@ test('Admin can publish a bundle, and it appears in the shop and cart',async({pa
  await page.locator('#authForm [name="email"]').fill('Admin');
  await page.locator('#authForm [name="password"]').fill('LegworkTestAdminPassword-2026-only');
  await page.locator('#authForm button[type="submit"]').click();
- await expect(page).toHaveURL(/#\/account/);
- await page.locator('[data-tab="admin"]').click();
- await selectStudioNav(page,'[data-studio-tab="classes"]');
+ await expect(page).toHaveURL(/#\/admin\/overview$/);
+ await expect(page.locator('#adminMount')).toBeVisible();
+ await selectStudioNav(page,'[data-studio-tab="bundles"]');
  await expect(page.locator('#bundleCreateForm')).toBeVisible();
  const form=page.locator('#bundleCreateForm');
  await form.locator('[name="title"]').fill(title);
@@ -91,7 +94,7 @@ test('Admin can publish a bundle, and it appears in the shop and cart',async({pa
  await form.locator('button').click();
  await expect(page.locator('#adminMount')).toContainText(title);
  await page.goto('/#/shop');
- const card=page.locator('.bundle-card').filter({hasText:title}).first();
+ const card=page.locator('.shop-results-grid .public-catalog-card').filter({hasText:title}).first();
  await expect(card).toBeVisible();
  await card.locator('[data-cart-bundle]').click();
  await page.locator('#cartBtn').click();
@@ -136,8 +139,8 @@ test('Certificate verification and staff issuance controls appear in the interfa
  await page.locator('#authForm [name="email"]').fill('Admin');
  await page.locator('#authForm [name="password"]').fill('LegworkTestAdminPassword-2026-only');
  await page.locator('#authForm button[type="submit"]').click();
- await expect(page).toHaveURL(/#\/account/);
- await page.locator('[data-tab="admin"]').click();
+ await expect(page).toHaveURL(/#\/admin\/overview$/);
+ await expect(page.locator('#adminMount')).toBeVisible();
  await selectStudioNav(page,'[data-studio-tab="students"]');
  await expect(page.locator('#adminMount')).toContainText('COURSE CERTIFICATES');
  await expect(page.locator('#adminMount')).toContainText('ISSUED CERTIFICATES');
@@ -151,8 +154,8 @@ test('Admin can edit mentorship copy in English without changing Spanish',async(
  await page.locator('#authForm [name="email"]').fill('Admin');
  await page.locator('#authForm [name="password"]').fill('LegworkTestAdminPassword-2026-only');
  await page.locator('#authForm button[type="submit"]').click();
- await expect(page).toHaveURL(/#\/account/);
- await page.locator('[data-tab="admin"]').click();
+ await expect(page).toHaveURL(/#\/admin\/overview$/);
+ await expect(page.locator('#adminMount')).toBeVisible();
  await selectStudioNav(page,'[data-studio-tab="website"]');
  const editor=page.locator('[data-editor-page="mentorship"][data-editor-lang="en"]');
  await expect(editor).toHaveCount(1);
@@ -213,7 +216,7 @@ test('Spanish sign-in feedback does not reveal authentication details',async({pa
  await page.goto('/es/shop');
  await expect(page.locator('html')).toHaveAttribute('lang','es');
  await page.locator('#accountLink').click();
- await expect(page).toHaveURL(/#\/account$/);
+ await expect(page).toHaveURL(/#\/login$/);
  await expect(page.locator('html')).toHaveAttribute('lang','es');
  await page.locator('#authForm [name="email"]').fill('unknown@example.test');
  await page.locator('#authForm [name="password"]').fill('DefinitelyWrong123456');

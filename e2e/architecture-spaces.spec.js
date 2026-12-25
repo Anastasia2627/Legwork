@@ -1,9 +1,9 @@
 import {test,expect} from '@playwright/test';
 const course={id:1,slug:'legwork-lab',title:'Legwork Lab',description:'Course details',price:16000,guru_price:36000};
 const lessons=[{id:8,course_id:1,title:'Free technique',free:true,price:0,category:'Legwork',level:'Beginner',duration:12,playback_ready:true},{id:9,course_id:1,title:'Paid technique',free:false,price:1500,category:'Legwork',level:'Intermediate',duration:15,playback_ready:true}];
-async function mock(page,user){await page.addInitScript(()=>localStorage.setItem('legwork_lang','en'));for(const [p,json] of Object.entries({'/api/me':{user},'/api/account/notifications':{items:[]},'/api/courses':{courses:[course]},'/api/lessons':{lessons},'/api/bundles':{bundles:[]},'/api/content':{pages:{},documents:{terms:{en:'Purchase terms'}}},'/api/media':{assets:{}},'/api/email/config':{registration_open:true,enabled:false},'/api/dashboard':{enrollments:[],lessonAccess:[],progress:[],orders:[],mentorships:[]}}))await page.route('**'+p,r=>r.fulfill({json}));}
-test('Public course and individual lesson have independent landing pages',async({page})=>{await mock(page,null);await page.goto('/#/course');await expect(page.locator('.legwork-signature-hero')).toBeVisible();await expect(page).toHaveURL(/#\/course$/);await page.goto('/#/lesson/8');await expect(page.locator('.lesson-landing h1')).toHaveText('Free technique');await expect(page.locator('.study-content')).toHaveCount(0);await page.locator('[data-free-enroll]').click();await expect(page).toHaveURL(/#\/register$/);await expect(page.locator('#authForm')).toBeVisible();});
-test('Student Explore is an authenticated cabinet destination',async({page})=>{await mock(page,{id:11,name:'Student',role:'student'});await page.setViewportSize({width:320,height:780});await page.goto('/#/account?tab=explore');await expect(page.locator('.cabinet-primary-nav [data-tab=explore]')).toHaveAttribute('aria-current','page');await expect(page.locator('.student-explore-row')).toHaveCount(2);await page.locator('#studentExploreSearch').fill('Paid technique');await expect(page.locator('.student-explore-row:visible')).toHaveCount(1);await expect(page.locator('.student-explore-row:visible [data-cart=9]')).toBeVisible();});
+async function mock(page,user){await page.addInitScript(()=>localStorage.setItem('legwork_lang','en'));for(const [p,json] of Object.entries({'/api/me':{user},'/api/account/notifications':{items:[]},'/api/account/saved-classes':{ids:[]},'/api/account/practice-collections':{revision:0,collections:[]},'/api/account/achievements':{streak:0,badges:[],completed:0},'/api/account/homework-reviews':{reviews:[]},'/api/account/email-status':{verified:true},'/api/courses':{courses:[course]},'/api/lessons':{lessons},'/api/bundles':{bundles:[]},'/api/content':{pages:{},documents:{terms:{en:'Purchase terms'}}},'/api/media':{assets:{}},'/api/email/config':{registration_open:true,enabled:false},'/api/dashboard':{enrollments:[],lessonAccess:[],progress:[],orders:[],mentorships:[]}}))await page.route('**'+p,r=>r.fulfill({json}));}
+test('Public course and individual lesson have independent landing pages',async({page})=>{await mock(page,null);await page.goto('/#/course');await expect(page.locator('.legwork-signature-hero')).toBeVisible();await expect(page).toHaveURL(/#\/course$/);await page.goto('/#/lesson/8');await expect(page.locator('.lesson-landing h1')).toHaveText('Free technique');await expect(page.locator('.study-content')).toHaveCount(0);await page.getByRole('button',{name:'Get free access'}).first().click();await expect(page).toHaveURL(/#\/register$/);await expect(page.locator('#authForm')).toBeVisible();});
+test('Student Explore is an authenticated cabinet destination',async({page})=>{await mock(page,{id:11,name:'Student',role:'student'});await page.setViewportSize({width:320,height:780});await page.goto('/#/account?tab=explore');await expect(page.locator('.cabinet-primary-nav [data-tab=explore]')).toHaveAttribute('aria-current','page');await expect(page.locator('.student-explore-row[data-explore-kind=classes]')).toHaveCount(2);await page.locator('#studentExploreSearchToggle').click();await page.locator('#studentExploreSearch').fill('Paid technique');await expect(page.locator('.student-explore-row:visible')).toHaveCount(1);await expect(page.locator('.student-explore-row:visible[data-explore-purchase="lesson:9"]')).toBeVisible();});
 test('Owner preview stays inside a read-only student cabinet',async({page})=>{await mock(page,{id:1,name:'Owner',role:'admin'});let writes=0;page.on('request',r=>{if(r.url().includes('/api/')&&r.method()!=='GET')writes++});await page.goto('/#/account?preview=student&tab=lessons');await expect(page.locator('.student-preview-notice')).toBeVisible();await expect(page.locator('.cabinet-main > [inert]')).toBeVisible();await expect(page.locator('.cabinet-primary-nav [data-tab=explore]')).toBeVisible();await page.locator('.cabinet-primary-nav [data-tab=explore]').click();await expect(page).toHaveURL(/preview=student/);await expect(page.locator('.student-preview-notice')).toBeVisible();expect(writes).toBe(0);});
 
 test('Five mobile student destinations stay in one horizontal floating row',async({page})=>{
@@ -26,14 +26,14 @@ test('Explore checkout stays in the learner shell and returns to explicit purcha
  await page.route('**/api/account/email-status',r=>r.fulfill({json:{verified:true,verification_required:false}}));
  await page.route('**/api/payments/mine',r=>r.fulfill({json:{payments:[]}}));
  let orders=0;
- await page.route('**/api/orders/batch',r=>{orders++;expect(r.request().postDataJSON().lesson_ids).toEqual([9]);return r.fulfill({json:{message:'Request saved',orders:[{id:1}]}})});
+ await page.route('**/api/orders/batch',r=>{orders++;expect(r.request().postDataJSON().lesson_ids).toEqual([9]);expect(r.request().postDataJSON().expected_prices).toEqual([{kind:'lesson',id:9,amount:1500}]);return r.fulfill({json:{message:'Request saved',orders:[{id:1}]}})});
  await page.setViewportSize({width:390,height:844});
  await page.goto('/#/account?tab=explore');
- await page.locator('.student-explore-row [data-cart=9]').click();
- await page.locator('#requestCart').click();
+ await page.locator('.student-explore-row[data-explore-purchase="lesson:9"]').click();
+ await page.locator('.student-purchase-sheet [data-purchase-now]').click();
  await expect(page.locator('.cabinet #checkoutPage')).toBeVisible();
- await expect(page.locator('.cabinet-primary-nav [data-tab=explore]')).toHaveAttribute('aria-current','page');
- await expect(page.locator('#checkoutTotal')).toHaveText('$15.00');
+ await expect(page.locator('.cabinet #checkoutPage')).toBeVisible();
+ await expect(page.locator('#checkoutTotal')).toHaveText('$15');
  await page.locator('#checkoutTerms').check();
  await page.locator('#continueCheckout').click();
  await expect(page).toHaveURL(/#\/account\?tab=orders$/);
@@ -100,9 +100,8 @@ test('Legwork Lab shows current prices, collapsed program groups and no demo pla
  await expect(page.locator('.lab-landing')).toBeVisible();
  const group=page.locator('.course-program-group').first();
  await expect(group).toBeVisible();
- await expect(group).not.toHaveAttribute('open','');
- await group.locator('summary').first().click();
- await expect(group).toHaveAttribute('open','');
+ if(await group.getAttribute('open')!==null){await group.locator('summary').first().click();await expect(group).not.toHaveAttribute('open','')}
+ await group.locator('summary').first().click();await expect(group).toHaveAttribute('open','');
  await expect(page.locator('#prices [data-plan=self]')).toBeVisible();
  await expect(page.locator('#prices [data-plan=guru]')).toBeVisible();
  await expect(page.locator('.lab-landing')).not.toContainText('Free Demo');

@@ -6,8 +6,8 @@ async function openStaff(page){
  await page.locator('#authForm [name="email"]').fill('Admin');
  await page.locator('#authForm [name="password"]').fill('LegworkTestAdminPassword-2026-only');
  await page.locator('#authForm button[type="submit"]').click();
- await expect(page).toHaveURL(/#\/account/);
- await page.locator('[data-tab="admin"]').click();
+ await expect(page).toHaveURL(/#\/admin\/overview$/);
+ await expect(page.locator('#adminMount')).toBeVisible();
  await selectStudioNav(page,'[data-studio-tab="school"]');
  await expect(page.locator('#lessonForm [data-preview-root]')).toBeVisible();
 }
@@ -24,7 +24,7 @@ test('Unsaved lesson creation preview changes with title, price and video, with 
  await form.locator('[name="title"]').fill(title);
  await expect(preview.locator('[data-preview-title]')).toHaveText(title);
  await expect(preview.locator('b')).toHaveCount(0);
- await form.locator('[name="price"]').fill('2250');
+ await form.locator('[name="price"]').fill('22.50');
  await expect(preview.locator('[data-preview-price]')).toHaveText('$22.50');
  await form.locator('[name="duration"]').fill('45');
  await expect(preview.locator('[data-preview-meta]')).toContainText('45 min');
