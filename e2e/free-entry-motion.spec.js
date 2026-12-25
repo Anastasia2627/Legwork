@@ -69,3 +69,38 @@ for(const width of [390,1440])test('Home loading hero is image-first and matches
  try{await expect(hero).toBeVisible();before=await hero.boundingBox();const content=await copy.boundingBox();if(width<760)expect(before.y+before.height).toBeLessThanOrEqual(content.y+1);else expect(before.x+before.width).toBeLessThanOrEqual(content.x+1)}finally{release()}
  const image=page.locator('.funnel-hero-photo img').first();await expect(image).toBeVisible();const after=await image.boundingBox();expect(Math.abs(after.width-before.width)).toBeLessThanOrEqual(3);expect(Math.abs(after.height-before.height)).toBeLessThanOrEqual(5);
 });
+
+test('Free invitation headings remain readable on their actual light surface at desktop and phone widths',async({page})=>{
+ await catalogFixture(page);
+ await page.goto('/#/');
+ const section=page.locator('.home-free-invite');
+ for(const width of [1440,390]){
+  await page.setViewportSize({width,height:900});
+  await expect(section.getByRole('heading',{level:2})).toContainText('Your first class is on me.');
+  await expect(section.getByRole('heading',{level:3})).toContainText('Fixture technique');
+  const contrast=await section.locator('.home-free-copy :is(h2,h3)').evaluateAll(headings=>{
+   const rgba=value=>value.match(/[\d.]+/g).map(Number);
+   const luminance=rgb=>rgb.slice(0,3).map(value=>{const channel=value/255;return channel<=0.04045?channel/12.92:((channel+0.055)/1.055)**2.4}).reduce((sum,value,i)=>sum+value*[0.2126,0.7152,0.0722][i],0);
+   return headings.map(heading=>{
+    const foreground=rgba(getComputedStyle(heading).color);
+    let surface=heading;
+    while(surface){
+     const background=rgba(getComputedStyle(surface).backgroundColor);
+     if((background[3]??1)===1){
+      const a=luminance(foreground),b=luminance(background);
+      return {foreground,background:background.slice(0,3),ratio:(Math.max(a,b)+0.05)/(Math.min(a,b)+0.05)};
+     }
+     surface=surface.parentElement;
+    }
+    return null;
+   });
+  });
+  expect(contrast).toHaveLength(2);
+  for(const result of contrast){
+   expect(result).not.toBeNull();
+   expect(result.background).toEqual([255,255,255]);
+   expect(result.foreground[3]??1).toBe(1);
+   expect(result.ratio).toBeGreaterThanOrEqual(4.5);
+  }
+ }
+});
