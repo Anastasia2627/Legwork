@@ -10,6 +10,7 @@ import {practiceLibrary} from './practice-library.js?v=20261225-collections5';
 import {mountPracticeActivity} from './practice-activity.js?v=1';
 import {mountCollections} from './practice-collections.js?v=20261225-collections5';
 import {catalogSearch,exactCatalogFacet,bundlePriceComparison,matchesPracticeBudget,totalListedMinutes,sortCatalogByDuration} from './catalog-search.js?v=20261225-search2';
+import {stripFreeDemoSuffix} from './public-lesson-title.js';
 import {MEDIA,mediaFigure} from './media.js?v=20261209-credit-text';
 import {EDITORIAL_DEFAULTS} from './editorial-fallback.js';
 import {accessibleLessons,learningProgress,courseLearningProgress,studentLearningModel} from './account-progress.js?v=20261126-student-workspace';
@@ -530,7 +531,7 @@ function homeExperienceContent(topic){
 function freeEntryContext(lesson){
  if(!lesson||lesson.playback_ready===false)return '';
  const loc=(en,es,uk)=>esc(state.lang==='uk'?uk:state.lang==='es'?es:en),duration=Number(lesson.duration);
- return '<p id="freeEntryContext" class="meta funnel-note free-entry-context"><strong>'+esc(String(lesson.title||'').replace(/\s*\(Free Demo\)\s*$/i,''))+'</strong>'+(Number.isFinite(duration)&&duration>0?' · '+esc(durationLabel(duration)):'')+(!state.user?'<br>'+loc('Free account required. No payment required.','Necesitas una cuenta gratis. No se requiere pago.','Потрібен безкоштовний акаунт. Без оплати.'):'')+'</p>';
+ return '<p id="freeEntryContext" class="meta funnel-note free-entry-context"><strong>'+esc(stripFreeDemoSuffix(String(lesson.title||'')))+'</strong>'+(Number.isFinite(duration)&&duration>0?' · '+esc(durationLabel(duration)):'')+(!state.user?'<br>'+loc('Free account required. No payment required.','Necesitas una cuenta gratis. No se requiere pago.','Потрібен безкоштовний акаунт. Без оплати.'):'')+'</p>';
 }
 function guruPeriodText(course){
  const days=Number(course?.guru_feedback_days);if(!Number.isSafeInteger(days)||days<=0)return '';
@@ -553,7 +554,7 @@ function home(){
  const reviewKeys=approvedMediaKeys('home_review',6);
  const reviews=reviewKeys.length?'<section class="funnel-section home-reviews-published"><h2>'+loc('From our students','De nuestras alumnas','Від наших учениць')+'</h2><div class="funnel-review-grid">'+reviewKeys.map(key=>'<div class="home-review-frame">'+approvedMedia('home_review',key,'home-review-img')+'</div>').join('')+'</div></section>':'';
  const artwork=demo?lessonArtwork(demo):'';
- const demoBlock=demo?'<section class="funnel-section home-free-invite">'+sectionIndex('01','Discover your movement','Descubre tu movimiento','Відкрий свій рух')+'<div class="home-free-layout"><div class="home-free-visual"><a class="funnel-demo-cover" href="'+demoTarget+'" aria-label="'+freeLabel+'">'+(artwork?'<img data-lesson-artwork src="'+esc(artwork)+'" alt="" loading="lazy" decoding="async">':'')+'<span>'+icon('play',24)+'</span></a></div><div class="home-free-copy"><h2>'+loc('Your first class is on me.','Tu primera clase corre por mi cuenta.','Твій перший урок — у подарунок.')+'</h2><p>'+loc('Experience the teaching method before choosing your program.','Conoce el método de enseñanza antes de elegir tu programa.','Познайомся з методикою викладання перед вибором програми.')+'</p><h3>'+esc(demo.title.replace(/\s*\(Free Demo\)\s*$/i,''))+'</h3>'+publicLessonMetadata(demo)+'<a class="btn btn-outline funnel-free-button" href="'+demoTarget+'">'+loc('Watch free class','Ver clase gratuita','Дивитися безкоштовний урок')+icon('arrow-up-right',18)+'</a>'+(!state.user?'<p class="funnel-note">'+loc('Free account required. No payment required.','Necesitas una cuenta gratis. No se requiere pago.','Потрібен безкоштовний акаунт. Без оплати.')+'</p>':'')+'</div></div></section>':'';
+ const demoBlock=demo?'<section class="funnel-section home-free-invite">'+sectionIndex('01','Discover your movement','Descubre tu movimiento','Відкрий свій рух')+'<div class="home-free-layout"><div class="home-free-visual"><a class="funnel-demo-cover" href="'+demoTarget+'" aria-label="'+freeLabel+'">'+(artwork?'<img data-lesson-artwork src="'+esc(artwork)+'" alt="" loading="lazy" decoding="async">':'')+'<span>'+icon('play',24)+'</span></a></div><div class="home-free-copy"><h2>'+loc('Your first class is on me.','Tu primera clase corre por mi cuenta.','Твій перший урок — у подарунок.')+'</h2><p>'+loc('Experience the teaching method before choosing your program.','Conoce el método de enseñanza antes de elegir tu programa.','Познайомся з методикою викладання перед вибором програми.')+'</p><h3>'+esc(stripFreeDemoSuffix(demo.title))+'</h3>'+publicLessonMetadata(demo)+'<a class="btn btn-outline funnel-free-button" href="'+demoTarget+'">'+loc('Watch free class','Ver clase gratuita','Дивитися безкоштовний урок')+icon('arrow-up-right',18)+'</a>'+(!state.user?'<p class="funnel-note">'+loc('Free account required. No payment required.','Necesitas una cuenta gratis. No se requiere pago.','Потрібен безкоштовний акаунт. Без оплати.')+'</p>':'')+'</div></div></section>':'';
 
  // Previously published default copy is migrated visually; non-default admin edits stay editable.
  const legacy={en:{eyebrow:'SVITLANA YURCHAK · DANCE EDUCATION',headlineTop:'HI THERE! SVITLANA YURCHAK,',headlineAccent:'EXOTIC POLE ARTIST & COACH',intro:'Online exotic pole dance lessons from the basics to advanced technique. Learn to move with confidence and your own style.'},es:{eyebrow:'SVITLANA YURCHAK · EDUCACIÓN EN DANZA',headlineTop:'HOLA, SOY SVITLANA YURCHAK,',headlineAccent:'ARTISTA Y PROFESORA DE EXOTIC POLE',intro:'Aprende exotic pole dance con confianza, técnica y estilo propio.'}};
@@ -661,7 +662,7 @@ function course(){
  const lessonCount=n=>state.lang==='uk'?n+' '+({one:'урок',few:'уроки',many:'уроків',other:'уроку'}[new Intl.PluralRules('uk').select(n)]):n+' '+(n===1?t('lesson','clase'):t('lessons','clases'));
  const freeLesson=featuredFreeLesson(courseLessons);
  const loc=(en,es,uk)=>esc(state.lang==='uk'?uk:state.lang==='es'?es:en);
- const titleOf=l=>esc(String(l.title||'').replace(/\s*\(Free Demo\)\s*$/i,''));
+ const titleOf=l=>esc(stripFreeDemoSuffix(String(l.title||'')));
  const publishedDuration=courseLessons.every(l=>Number(l.duration)>0)?totalListedMinutes(courseLessons):0;
  const countInfo=[courseLessons.length?lessonCount(courseLessons.length):'',publishedDuration?durationLabel(publishedDuration):'',loc('Self-paced','A tu ritmo','У власному темпі')].filter(Boolean).join(' · ');
  const courseCover=courseLessons.find(l=>lessonArtwork(l));
@@ -863,7 +864,7 @@ function publicCatalogCard(item,bundle=false){
  if(!bundle&&item.sale_paused===1)return '';
  const loc=(en,es,uk)=>esc(state.lang==='uk'?uk:state.lang==='es'?es:en),id=Number(item.id),kind=bundle?'bundle':'lesson',free=!bundle&&!!item.free,unavailable=bundle?(!item.lesson_ids.length||item.lesson_ids.some(id=>!state.lessons.some(l=>Number(l.id)===Number(id)&&l.playback_ready!==false))):item.playback_ready===false;
  const owned=state.user?.role==='student'&&(bundle?item.lesson_ids.length>0&&item.lesson_ids.every(id=>{const l=state.lessons.find(l=>Number(l.id)===Number(id));return l&&(l.free||catalogOwned(l))}):catalogOwned(item));
- const title=String(item.title||'').replace(/\s*\(Free Demo\)\s*$/i,''),art=bundle?'':lessonArtwork(item),href='#/'+kind+'/'+id;
+ const title=stripFreeDemoSuffix(String(item.title||'')),art=bundle?'':lessonArtwork(item),href='#/'+kind+'/'+id;
  const media=bundle?bundleArtwork(item):'<span class="public-catalog-fallback ux-class-placeholder"><small>LEGWORK</small><strong>'+esc(title)+'</strong></span>'+(art?'<img data-lesson-artwork src="'+esc(art)+'" alt="" loading="lazy" decoding="async">':'');
  const level=bundle?item.lesson_ids.length+' '+loc('classes','clases','уроків'):'';
  const action=unavailable?'':owned||free?'<a class="public-catalog-action" href="'+href+'" data-catalog-purchase="'+kind+':'+id+'" aria-label="'+loc('Open class','Abrir clase','Відкрити урок')+'">'+icon('play',19)+'</a>':'<button type="button" class="public-catalog-action" '+(bundle?'data-cart-bundle':'data-cart')+'="'+id+'" aria-label="'+loc('Add to bag','Añadir a la cesta','Додати в кошик')+'">'+icon('shopping-bag',19)+'</button>';
@@ -1005,7 +1006,7 @@ function lessonLanding(route){
  const art=lessonArtwork(item),owned=catalogOwned(item),available=item.free||owned,paused=item.sale_paused===1&&!owned,clip=publicClip(item),id=Number(item.id);
  const loc=(en,es,uk)=>esc(state.lang==='uk'?uk:state.lang==='es'?es:en);
  const course=state.courses.find(c=>Number(c.id)===Number(item.course_id));
- const title=item.title.replace(/\s*\(Free Demo\)\s*$/i,'');
+ const title=stripFreeDemoSuffix(item.title);
  if(!paused)practice().visit('recent',id);
  const accessLabel=state.user?loc('Open lesson','Abrir clase','Відкрити урок'):loc('Get free access','Acceso gratuito','Отримати безкоштовний доступ');
  const media=clip?'<video controls playsinline preload="none" '+(art?'poster="'+esc(art)+'" ':'')+'src="'+esc(clip)+'" aria-label="'+loc('Public preview','Vista previa pública','Публічне прев’ю')+'"></video>':'<div class="lesson-landing-cover">'+(art?'<img data-lesson-artwork src="'+esc(art)+'" alt="" decoding="async">':'')+(available&&state.user?'<a class="lesson-landing-play" href="#/study/'+id+'" aria-label="'+accessLabel+'">'+icon('play',26)+'</a>':item.free?'<button class="lesson-landing-play" type="button" data-landing-unlock="'+id+'" aria-label="'+accessLabel+'">'+icon('lock',24)+'</button>':'<span class="lesson-landing-locked" aria-hidden="true">'+icon('lock',24)+'</span>')+'</div>';
