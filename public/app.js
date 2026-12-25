@@ -3385,8 +3385,12 @@ else if(form.dataset.mediaSlot){
   if(!current())return;
   const result=await api('/admin/media/'+encodeURIComponent(key),'PATCH',data);
   if(!current())return;
-  if(result.asset)state.media[key]=result.asset;else delete state.media[key];
-  const row=form.closest('.media-admin-row'),asset=result.asset,preview=form.querySelector('.media-current-preview'),badge=row?.querySelector('[data-media-status]');
+  const row=form.closest('.media-admin-row'),asset=result?.asset;
+  const expected=Object.fromEntries(Object.entries({url:1100,alt:160,credit:150,source_url:1100}).map(([name,max])=>[name,typeof data[name]==='string'?data[name].trim().slice(0,max):'']));
+  const confirmed=result?.ok===true&&result.slot===key&&Object.hasOwn(result,'asset')&&(expected.url?asset&&asset.type===row?.dataset.mediaType&&Object.entries(expected).every(([name,value])=>asset[name]===value):asset===null);
+  if(!confirmed)throw Error(t('We could not confirm that your changes were saved. Check the current status before trying again.','No pudimos confirmar que los cambios se guardaran. Comprueba el estado antes de reintentar.'));
+  if(asset)state.media[key]=asset;else delete state.media[key];
+  const preview=form.querySelector('.media-current-preview'),badge=row?.querySelector('[data-media-status]');
   if(row)row.dataset.mediaFilled=asset?'yes':'no';
   if(badge){badge.textContent=asset?t('Configured','Configurado'):t('Missing','Sin contenido');badge.classList.toggle('is-success',!!asset);badge.classList.toggle('is-neutral',!asset)}
   for(const name of ['url','alt','credit','source_url'])if(form.elements[name])form.elements[name].value=asset?.[name]||'';
