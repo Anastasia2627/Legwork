@@ -75,3 +75,42 @@ test('A concurrent catalog amount update and promo edit refreshes checkout befor
  await expect(page.locator('.checkout-product')).toContainText('$16');await expect(field).toHaveValue('NEW');expect(orders).toBe(0);
  page.once('dialog',d=>d.accept());await submit.click();await expect.poll(()=>orders).toBe(1);
 });
+
+test('An uncertain purchase with unavailable history stays blocked; a found pending request cannot be submitted again',async({page})=>{
+ let orders=0,hosted=0,mode='empty';
+ const pending={id:77,kind:'lesson',item_id:25,status:'pending',amount:1500};
+ await page.addInitScript(()=>{localStorage.setItem('legwork_lang','en');if(!localStorage.getItem('legwork_cart'))localStorage.setItem('legwork_cart','[25]')});
+ await page.route('**/api/**',route=>{
+  const req=route.request(),path=new URL(req.url()).pathname;
+  if(req.method()==='POST'&&path==='/api/orders/batch'){
+   orders++;
+   expect(req.postDataJSON()).toMatchObject({lesson_ids:[25],expected_prices:[{kind:'lesson',id:25,amount:1500}]});
+   mode='unavailable';
+   // The response is ambiguous: the fixture later discloses the committed request.
+   return route.fulfill({status:503,json:{error:'Fixture response unavailable'}});
+  }
+  if(req.method()==='POST'&&path.startsWith('/api/payments/')){hosted++;return route.fulfill({status:409,json:{error:'Unexpected payment write'}})}
+  if(path==='/api/dashboard'&&mode==='unavailable')return route.fulfill({status:503,json:{error:'Fixture history unavailable'}});
+  const data={'/api/me':{user:{id:88,role:'student',name:'Fixture'}},'/api/courses':{courses:[]},'/api/lessons':{lessons:[{id:25,title:'Fixture class',price:1500,free:false,playback_ready:true}]},'/api/bundles':{bundles:[]},'/api/content':{pages:{},documents:{terms:{en:'Fixture terms'}}},'/api/media':{assets:{}},'/api/account/notifications':{items:[]},'/api/account/saved-classes':{ids:[]},'/api/payments/config':{enabled:false},'/api/payments/mine':{payments:[]},'/api/dashboard':{enrollments:[],lessonAccess:[],progress:[],mentorships:[],orders:mode==='found'?[pending]:[]},'/api/account/email-status':{verified:true,verification_required:false}};
+  return Object.hasOwn(data,path)?route.fulfill({json:data[path]}):route.fulfill({status:503,json:{error:'Isolated fixture'}});
+ });
+ await page.goto('/#/checkout');
+ const submit=page.locator('#continueCheckout'),retry=page.locator('#retryCheckoutChecks'),ack=page.locator('#acknowledgeOrderReview');
+ await expect(submit).toBeEnabled();await submit.click();
+ await expect(retry).toBeVisible();await expect(submit).toBeDisabled();await expect(ack).toHaveCount(0);
+ await expect(page.getByText('Your earlier request may already have been received.',{exact:false})).toBeVisible();
+ await submit.dispatchEvent('click');
+ expect(orders).toBe(1);
+ // A full reload must also retain uncertainty even while the history is unreachable.
+ await page.reload();await expect(retry).toBeVisible();await expect(submit).toBeDisabled();await expect(ack).toHaveCount(0);
+ mode='found';await retry.click();
+ await expect(retry).toHaveCount(0);await expect(submit).toBeDisabled();await expect(ack).toHaveCount(0);
+ await submit.dispatchEvent('click');
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('legwork_cart')))).toEqual([25]);
+ await page.getByRole('link',{name:'View purchases',exact:true}).click();
+ await expect(page).toHaveURL(/#\/account\?tab=orders$/);
+ const row=page.locator('.purchase-row.is-pending').filter({has:page.locator('[data-purchase-open="77"]')});
+ await expect(row).toBeVisible();await expect(row).toContainText('Fixture class');await expect(row).toContainText('$15');await expect(row).toContainText('Awaiting payment');
+ await expect(row.locator('[data-pay-single],[data-resume-payment]')).toHaveCount(0);
+ expect({orders,hosted}).toEqual({orders:1,hosted:0});
+});
