@@ -63,14 +63,7 @@ app = "import {registerCloudflareRecoveryRoutes} from '../recovery.js';\n" + app
 const seoStart = app.indexOf('// Public, crawlable paths are deliberately limited to editorial landing pages.');
 if (seoStart === -1) throw new Error('Cloudflare build contract changed: SEO tail');
 app = app.slice(0, seoStart) + `
-app.get('/health', (req, res) => {
-  try {
-    db.prepare('SELECT 1 AS ready').get();
-    return res.set('Cache-Control', 'no-store').json({ ok: true });
-  } catch {
-    return res.status(503).json({ ok: false });
-  }
-});
+registerHealthRoute(app,db);
 app.use((err, req, res, next) => {
   if (res.headersSent) return next(err);
   if (err.type === 'entity.too.large') return res.status(413).json({ error: 'Request body too large' });

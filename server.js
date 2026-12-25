@@ -17,6 +17,7 @@ import {registerRequestRoutes} from './lib/requests.js';
 import {registerMarketingRoutes} from './lib/marketing.js';
 import {registerSiteMediaRoutes} from './lib/site-media.js';
 import {registerPublicCatalogRoutes} from './lib/public-catalog.js';
+import {registerHealthRoute} from './lib/health.js';
 import {createYoutubeThumbnailLoader} from './lib/youtube-thumbnail.js';
 import {registerImageUploads,safePublicImageUrl} from './lib/image-upload.js';
 import {registerAccountDataRoutes} from './lib/account-data.js';
@@ -762,10 +763,7 @@ app.get('/sitemap.xml',(req,res)=>{
  if(!indexForRequest(req))return res.status(404).type('text/plain').set('Cache-Control','no-store').send('Not available before publication');
  res.type('application/xml').set('Cache-Control','public, max-age=300').send(sitemapXml(siteOrigin,publicSeoModel(db,'sitemap').paths));
 });
-app.get('/health',(req,res)=>{
- try{db.prepare('SELECT 1 AS ready').get();res.set('Cache-Control','no-store').json({ok:true})}
- catch{res.status(503).json({ok:false})}
-});
+registerHealthRoute(app,db);
 app.use(express.static('public',{extensions:['html'],index:false,setHeaders:(res,file)=>{
  if(file.endsWith('.html')){res.setHeader('Cache-Control','no-store');res.setHeader('X-Robots-Tag','noindex, nofollow')}
  else if(/\.(?:js|css)$/.test(file))res.setHeader('Cache-Control',prod?'public, max-age=300':'no-store');

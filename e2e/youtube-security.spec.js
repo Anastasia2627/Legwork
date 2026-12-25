@@ -1,6 +1,22 @@
 import {test,expect} from '@playwright/test';
 import {selectStudioNav} from './helpers/studio-nav.js';
 
+// Restore the local disposable fixture even if a playback assertion fails.
+const originalVideo=new WeakMap();
+test.afterEach(async({page})=>{
+ if(!originalVideo.has(page))return;
+ const value=originalVideo.get(page);originalVideo.delete(page);
+ const dismissDirty=dialog=>dialog.accept();page.on('dialog',dismissDirty);
+ try{
+  await page.goto('/#/admin/school');await page.reload();
+  const cleanup=page.locator('[data-lesson-full="2"]'),details=cleanup.locator('xpath=..');
+  await expect(details).toBeAttached();
+  if(!await details.evaluate(el=>el.open))await details.locator('summary').click();
+  const field=cleanup.locator('[name="video_url"]');
+  if(await field.inputValue()!==value){await field.fill(value);await cleanup.locator('button[type="submit"]').click();await expect(page.locator('#toast')).toContainText('Lesson details updated')}
+ }finally{page.off('dialog',dismissDirty)}
+});
+
 test('Only authorized users can load a YouTube iframe for a paid lesson',async({page})=>{
  const id='abcdefghijk';
  await page.addInitScript(()=>{window.YT={Player:class{constructor(_frame,{events}){queueMicrotask(()=>events.onReady({target:this}))}getAvailablePlaybackRates(){return [1]}getCurrentTime(){return 0}getDuration(){return 120}getPlayerState(){return 2}getVolume(){return 100}isMuted(){return false}getPlaybackRate(){return 1}setPlaybackRate(){}destroy(){}}}});
@@ -16,6 +32,7 @@ test('Only authorized users can load a YouTube iframe for a paid lesson',async({
  await selectStudioNav(page,'[data-studio-tab="school"]');
  const editor=page.locator('[data-lesson-full="2"]');
  await editor.locator('xpath=..').locator('summary').click();
+ originalVideo.set(page,await editor.locator('[name="video_url"]').inputValue());
  await editor.locator('[name="video_url"]').fill('https://youtu.be/'+id);
  await editor.locator('button[type="submit"]').click();
  await expect(page.locator('#toast')).toContainText('Lesson details updated');
@@ -36,11 +53,7 @@ test('Only authorized users can load a YouTube iframe for a paid lesson',async({
  await page.evaluate(()=>location.hash='#/admin/overview');
  await stopped;await expect(iframe).toHaveCount(0);
  await expect(page).toHaveURL(/#\/admin\/overview/);
- await selectStudioNav(page,'[data-studio-tab="school"]');
- const cleanup=page.locator('[data-lesson-full="2"]');
- await cleanup.locator('xpath=..').locator('summary').click();
- await cleanup.locator('[name="video_url"]').fill('');
- await cleanup.locator('button[type="submit"]').click();
+
 });
 
 test('Account security is accessible from student profile',async({page},info)=>{
