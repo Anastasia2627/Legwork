@@ -139,7 +139,7 @@ let studyRenderSequence=0,studyRequestSequence=0;
 // tab still gets a distinct ID; no identity is persisted or shared.
 let playbackClientId;
 const documentPlaybackClient=()=>playbackClientId??=(crypto.randomUUID().replaceAll('-',''));
-export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPortrait='',isCurrent=()=>true,focusInitialTab=true}){
+export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPortrait='',isCurrent=()=>true,focusInitialTab=true,beforeReplace=()=>{}}){
  const studyHash=window.location.hash,studyPath='#/study/'+id;
  if(!isCurrent()||studyHash.split('?')[0]!==studyPath)return;
  const wantsHomework=studyHash===studyPath+'?tab=homework';
@@ -148,6 +148,7 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
  let model;
  try{model=await api('/learning/'+encodeURIComponent(id))}catch(error){if(requestCurrent())throw error;return}
  if(!requestCurrent())return;
+ beforeReplace();
  const version=++studyRenderSequence;
  const currentView=()=>version===studyRenderSequence&&isCurrent()&&window.location.hash===studyHash;
  document.querySelector('.study-content')?._releasePlayback?.();
@@ -372,6 +373,7 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
  };
  noteCheck.onclick=checkNote;
  const persistNote=async()=>{
+  if(savingProgress){notice(label('Please wait for the lesson to finish saving.','Espera a que termine de guardarse la clase.'));return}
   if(noteBusy||noteEditor.disabled||uncertainNote||!noteCurrent())return;
   noteBusy=true;noteSave.disabled=true;noteSave.setAttribute('aria-busy','true');const value=noteEditor.value;noteStatus.textContent=label('Saving…','Guardando…');
   try{
@@ -548,9 +550,9 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
  const showAward=award=>{if(!award||!Number.isSafeInteger(award.lesson_id)||!currentView())return;const existing=screen.querySelector('.study-award-notice');existing?.remove();const panel=el('aside',{className:'study-award-notice',role:'status'});panel.innerHTML='<div class="study-award-art">'+medal(award.lesson_id,true)+'</div><div><strong>'+label('Achievement unlocked','Logro desbloqueado')+'</strong><p>'+htmlEscape(award.title)+'</p><small>'+label('Complete the lesson and attach homework.','Completa la clase y adjunta la tarea.')+'</small></div><div class="study-award-actions"><button type="button" class="btn btn-outline btn-small" data-award-expand>'+label('View badge','Ver insignia')+'</button><button type="button" class="btn btn-red btn-small" data-award-close>'+label('Keep going','Sigue adelante')+'</button><a class="btn btn-outline btn-small" href="#/account?tab=achievements">'+label('View achievements','Ver logros')+'</a></div>';(screen.querySelector('.study-controls')||screen.querySelector('.study-title')).after(panel);panel.querySelector('[data-award-expand]').onclick=()=>panel.classList.toggle('is-expanded');panel.querySelector('[data-award-close]').onclick=()=>panel.remove()};
  const refreshAtSamePosition=async(award=null)=>{
   if(!screen.isConnected||!currentView())return;
-  const scroll=window.scrollY,open=document.getElementById('studySidebar')?.classList.contains('open'),activeTab=[...panes].find(([,v])=>!v.pane.hidden)?.[0],unsavedNote=noteEditor.value!==noteBaseline?noteEditor.value:null,previousRevision=noteRevision;
-  let refreshed;
-  try{refreshed=await renderStudy(l.id,{api,layout,notice,lang,practice,teacherPortrait,isCurrent,focusInitialTab:false});}
+  let scroll,open,activeTab,unsavedNote,previousRevision,refreshed;
+  const snapshot=()=>{scroll=window.scrollY;open=document.getElementById('studySidebar')?.classList.contains('open');activeTab=[...panes].find(([,v])=>!v.pane.hidden)?.[0];unsavedNote=noteEditor.value!==noteBaseline?noteEditor.value:null;previousRevision=noteRevision;};
+  try{refreshed=await renderStudy(l.id,{api,layout,notice,lang,practice,teacherPortrait,isCurrent,focusInitialTab:false,beforeReplace:snapshot});}
   catch(error){
    if(!currentView()||!screen.isConnected)return;
    refreshRequired=true;
@@ -570,6 +572,7 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
  screen._showAward=showAward;
  const save=async(patch)=>{
   if(savingProgress||refreshRequired)return;
+  if(noteBusy){notice(label('Please wait for your note to finish saving.','Espera a que termine de guardarse la nota.'));return}
   savingProgress=true;
   const unlock=lockHomework();
   const target=Object.hasOwn(patch,'homework_url')?homeworkStatus:progressStatus;
@@ -627,7 +630,9 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
   const file=document.getElementById('studyUploadFile')?.files?.[0];
   if(!file){notice(label('Choose a file','Selecciona un archivo'));return}
   if(file.size>1024*1024){notice(label('File limit is 1 MiB','Máximo 1 MB'));return}
-  if(savingProgress)return;savingProgress=true;const unlock=lockHomework();
+  if(savingProgress||refreshRequired)return;
+  if(noteBusy){notice(label('Please wait for your note to finish saving.','Espera a que termine de guardarse la nota.'));return}
+  savingProgress=true;const unlock=lockHomework();
   showSaveStatus(homeworkStatus,label('Uploading attachment…','Subiendo archivo…'));
   try{
    const uploaded=await studyWrite(async signal=>{
@@ -644,6 +649,7 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
   }catch(error){showSaveStatus(homeworkStatus,error.message);if(currentView())notice(error.message)}finally{savingProgress=false;unlock()}
  });
  document.getElementById('studyDeleteHomeworkFile')?.addEventListener('click',async()=>{
+  if(noteBusy){notice(label('Please wait for your note to finish saving.','Espera a que termine de guardarse la nota.'));return}
   if(savingProgress||refreshRequired||!window.confirm(label('Remove this submitted private file?','¿Eliminar el archivo enviado?')))return;
   savingProgress=true;const unlock=lockHomework();
   showSaveStatus(homeworkStatus,label('Removing attachment…','Eliminando archivo…'));
