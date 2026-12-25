@@ -19,6 +19,7 @@ import {registerSiteMediaRoutes} from './lib/site-media.js';
 import {createYoutubeThumbnailLoader} from './lib/youtube-thumbnail.js';
 import {registerImageUploads,safePublicImageUrl} from './lib/image-upload.js';
 import {registerAccountDataRoutes} from './lib/account-data.js';
+import {registerSavedClasses} from './lib/saved-classes.js';
 import {registerLearningRoutes,lessonVideoReadiness,validateLessonContent,publicLessonMetadata} from './lib/learning.js';
 import {registerPlaybackProtection} from './lib/playback-protection.js';
 import {registerSchoolManagement} from './lib/school-management.js';
@@ -687,6 +688,7 @@ registerCertificateRoutes(app,db,{auth,admin,mail});
 registerEditorialRoutes(app,db,{auth,admin});
 initAwardReceipts(db);
 registerLearningRoutes(app,db,{auth,admin});
+registerSavedClasses(app,db,auth);
 registerPlaybackProtection(app,db,{auth,admin,access,audit,sessionBinding:req=>{const token=sessionToken(req.headers.cookie);return token?tokenHash(token):null;}});
 app.get('/api/admin/lessons/:id/public-preview',auth,admin,(req,res)=>{
  const id=Number(req.params.id);

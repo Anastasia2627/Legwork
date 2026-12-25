@@ -5,7 +5,7 @@ import {skeletonKind,skeletonMarkup} from './skeletons.js?v=20261209-lazy-sectio
 import {icon,iconButton,studioGlyph} from './ui-icons.js?v=20261213-tag';
 import {workspaceIcon,metricStrip,achievementMarkup,bindStudentWorkspace} from './student-workspace.js?v=20261213-profile1';
 import {loadLanguage,translatePage,translateText} from './i18n-runtime.js?v=20261212-authcopy1';
-import {practiceLibrary} from './practice-library.js?v=stage10';
+import {practiceLibrary} from './practice-library.js?v=20261225-sync';
 import {mountPracticeActivity} from './practice-activity.js?v=1';
 import {mountCollections} from './practice-collections.js?v=2';
 import {catalogSearch,exactCatalogFacet,bundlePriceComparison,matchesPracticeBudget,totalListedMinutes,sortCatalogByDuration} from './catalog-search.js?v=20261212-duration1';
@@ -15,7 +15,7 @@ import {accessibleLessons,learningProgress,courseLearningProgress,studentLearnin
 import {updateAdminLessonPreview,releaseAdminLessonPreviews} from './admin-lesson-preview.js?v=20261208-usd';
 const loadEditorialEditor=()=>import('./editorial-admin.js?v=20261209-lucide');
 import {studentCertificatesMarkup,adminCertificatesMarkup,verifyCertificateView,bindCertificateWorkspace,copyCertificateLink} from './certificates.js?v=20261214-sy1';
-const renderStudy=(...args)=>import('./learning.js?v=20261214-sy1').then(m=>m.renderStudy(...args));
+const renderStudy=(...args)=>import('./learning.js?v=20261225-resume').then(m=>m.renderStudy(...args));
 import {beginCheckout,resumeCheckout,renderPaymentStatus,orderSelectionMarkup,paymentHistoryMarkup,updatePaymentSelection} from './checkout.js?v=20261216-history1';
 import {mountNotifications} from './notifications.js?v=20261216-studio-queue1';
 const $=s=>document.querySelector(s),app=$('#app');
@@ -28,12 +28,22 @@ const t=(en,es)=>state.lang==='es'?es:state.lang==='uk'?translateText(en,'uk'):e
 const editorialLang=()=>state.lang==='es'?'es':'en';
 const durationLabel=(value,full=false)=>Number.isFinite(Number(value))&&Number(value)>0?Number(value)+(full?' '+t('minutes','minutos'):' '+t('min','min')):state.lang==='uk'?'Тривалість не вказано':t('Duration not listed','Duración no indicada');
 let practiceOwner,practiceStore;
-const practice=()=>{const owner=state.user?.id||null;if(!practiceStore||practiceOwner!==owner){practiceOwner=owner;practiceStore=practiceLibrary(owner,localStorage)}return practiceStore};
+const practice=()=>{const owner=state.user?.id||null;if(!practiceStore||practiceOwner!==owner){practiceOwner=owner;practiceStore=practiceLibrary(owner,localStorage,owner?{
+ current:()=>state.user?.id===owner&&practiceOwner===owner,
+ send:changes=>api('/account/saved-classes','POST',{owner,changes},{signal:AbortSignal.timeout?.(15000)}),
+ refresh:()=>{
+  document.querySelectorAll('[data-practice-save]').forEach(b=>savedState(b,practiceStore.has('saved',Number(b.dataset.practiceSave))));
+  document.dispatchEvent(new Event('legwork-saved'));
+ },
+ failed:()=>notice(t('Bookmarks could not sync.','No se pudieron sincronizar los favoritos.','Не вдалося синхронізувати закладки.'))
+}:null)}return practiceStore};
 const saveGlyph=active=>icon('bookmark',18,active);
 const bookmarkLabel=active=>state.lang==='uk'?(active?'Видалити зі збережених':'Зберегти урок'):(active?t('Remove from saved','Quitar de guardadas'):t('Save class','Guardar clase'));
 const savedButton=(id,compact=false)=>{const active=practice().has('saved',Number(id)),label=bookmarkLabel(active);return '<button type="button" class="practice-save'+(compact?' student-save-icon':'')+(active?' is-saved':'')+'" data-practice-save="'+Number(id)+'" aria-pressed="'+active+'" aria-label="'+esc(label)+'" title="'+esc(label)+'">'+(compact?saveGlyph(active):saveGlyph(active)+'<span>'+(active?t('Saved','Guardada'):t('Save','Guardar'))+'</span>')+'</button>'};
 const ratingText=value=>({comfortable:t('Comfortable','Me resulta fácil'),repeat:t('Needs practice','Necesita práctica'),difficult:t('Challenging','Difícil')})[value]||'';
 const savedState=(button,active)=>{button.classList.toggle('is-saved',active);button.setAttribute('aria-pressed',String(active));const label=active?t('Remove from saved','Quitar de guardadas'):t('Save class','Guardar clase');button.setAttribute('aria-label',label);button.title=label;button.innerHTML=button.classList.contains('student-save-icon')?saveGlyph(active):saveGlyph(active)+'<span>'+(active?t('Saved','Guardada'):t('Save','Guardar'))+'</span>'};
+window.addEventListener('online',()=>practiceStore?.sync?.());
+window.addEventListener('focus',()=>practiceStore?.sync?.());
 const practiceRows=(kind,items,study=false)=>practice().list(kind).map(id=>items.find(l=>Number(l.id)===id)).filter(Boolean).slice(0,kind==='saved'||kind==='review'?200:6).map(l=>lessonCard(l,study)).join('');
 const practiceShelf=(title,rows)=>rows?'<section class="practice-shelf"><div class="shop-shelf-title"><h3>'+title+'</h3></div><div class="shop-lesson-rail">'+rows+'</div></section>':'';
 const clearAccountState=()=>{practiceStore=null;practiceOwner=null;if(state.user){for(const id of ['courseForm','lessonForm'])try{sessionStorage.removeItem('legwork_creation_draft_v1_'+state.user.id+'_'+id)}catch{}}state.user=null;state.dashboard=null;state.admin=null;delete state.studentDirectoryPreferences;delete state.commercePreferences;delete state.marketingPreferences;delete state.mentorWorkspace;state.tab='overview';state.libraryCategory='all';state.libraryFilter='all';state.librarySearch='';delete state.homeworkTab;};

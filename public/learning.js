@@ -310,7 +310,7 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
  tools.append(toolkit);if(playbackInfo)tools.append(playbackInfo);
  // Keep the primary learning action close to the current video and title.
  if(controls){tabs.before(controls);const pagination=controls.querySelector('.study-pagination'),position=study.querySelector('.study-lesson-position');if(pagination?.querySelector('a')||position){const navRow=el('div',{className:'study-lesson-nav'});if(position)navRow.append(position);if(pagination?.querySelector('a'))navRow.append(pagination);study.querySelector('.study-lesson-heading').before(navRow)}
- const bookmark=el('button',{type:'button',id:'studyBookmark',className:'study-bookmark','data-no-action-icon':''});const syncBookmark=()=>{const saved=!!practice?.has('saved',Number(l.id));bookmark.setAttribute('aria-pressed',String(saved));bookmark.setAttribute('aria-label',saved?label('Remove saved lesson','Quitar clase guardada'):label('Save lesson','Guardar clase'));bookmark.title=bookmark.getAttribute('aria-label');bookmark.innerHTML=icon('bookmark',22,saved)};syncBookmark();bookmark.onclick=()=>{if(!practice)return;practice.toggle('saved',Number(l.id));syncBookmark();if(practice.listState()==='full')notice(label('Saved list is full. Remove a class first.','La lista está llena. Elimina una clase primero.'))};controls.append(bookmark)}
+ const bookmark=el('button',{type:'button',id:'studyBookmark',className:'study-bookmark','data-no-action-icon':''});const syncBookmark=()=>{const saved=!!practice?.has('saved',Number(l.id));bookmark.setAttribute('aria-pressed',String(saved));bookmark.setAttribute('aria-label',saved?label('Remove saved lesson','Quitar clase guardada'):label('Save lesson','Guardar clase'));bookmark.title=bookmark.getAttribute('aria-label');bookmark.innerHTML=icon('bookmark',22,saved)};syncBookmark();const updateBookmark=()=>{if(bookmark.isConnected)syncBookmark();else document.removeEventListener('legwork-saved',updateBookmark)};document.addEventListener('legwork-saved',updateBookmark);bookmark.onclick=()=>{if(!practice)return;practice.toggle('saved',Number(l.id));syncBookmark();if(practice.listState()==='full')notice(label('Saved list is full. Remove a class first.','La lista está llena. Elimina una clase primero.'))};controls.append(bookmark)}
 
  screen.append(tools);
  let releasePractice=()=>{},practiceMounted=false;
@@ -384,11 +384,18 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
  const setDeadline=(entry,started,ttl)=>{entry.wallDeadline=started.wall+ttl;entry.monoDeadline=started.mono+ttl};
  const isExpired=entry=>Date.now()>=entry.wallDeadline||performance.now()>=entry.monoDeadline;
  const clientId=documentPlaybackClient();
- const release=lease=>fetch('/api/learning/playback/stop',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({lease_id:lease}),keepalive:true}).catch(()=>{});
+ const position=entry=>{
+  if(entry.finished)return 0;
+  try{
+   const t=entry.player?.getCurrentTime(),d=entry.player?.getDuration();
+   if(entry.started && Number.isFinite(t) && t>=0 && d>0)return t>=d-2?0:Math.floor(t);
+  }catch{}
+ };
+ const release=(lease,seconds)=>fetch('/api/learning/playback/stop',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({lease_id:lease,seconds}),keepalive:true}).catch(()=>{});
  const reset=(send=true)=>{
   clearTimeout(timer);timer=null;clearInterval(watchdog);watchdog=null;
   const old=current;current=null;
-  if(old){clearTimeout(old.loadTimer);old.controller?.abort();old.controls?.destroy();try{old.player?.destroy()}catch{}old.host.replaceChildren(old.trigger);old.status?.remove();old.connection?.remove();if(send)release(old.lease)}
+  if(old){const seconds=position(old);clearTimeout(old.loadTimer);old.controller?.abort();old.controls?.destroy();try{old.player?.destroy()}catch{}old.host.replaceChildren(old.trigger);old.status?.remove();old.connection?.remove();if(send)release(old.lease,seconds)}
  };
  const expire=()=>{if(current&&isExpired(current)){reset();notice(label('Playback expired. Start the video again.','La reproducción ha caducado. Inicia el vídeo de nuevo.'))}};
  const onVisibility=()=>{if(document.hidden){pendingStart?.abort();reset()}else expire()};
@@ -429,7 +436,14 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
     if(current!==entry||disposed||!frame.isConnected)return;
     entry.player=new YT.Player(frame,{events:{
      onReady:event=>{if(current===entry){entry.controls.ready(event.target);clearTimeout(entry.loadTimer);status.hidden=true}},
-     onStateChange:event=>{if(current!==entry||event.data!==0)return;reset();trigger.focus({preventScroll:true});notice(label('Video finished. Replay or continue with the lesson.','Vídeo terminado. Repite o continúa con la clase.'))},
+     onStateChange:event=>{if(current!==entry)return;
+      if(event.data===1 && !entry.started){
+       entry.started=true;
+       const at=result.resume_seconds;
+       if(Number.isSafeInteger(at)&&at>=5&&at<event.target.getDuration()-2)event.target.seekTo(at,true);
+      }
+      if(event.data!==0)return;
+      entry.finished=true;reset();trigger.focus({preventScroll:true});notice(label('Video finished. Replay or continue with the lesson.','Vídeo terminado. Repite o continúa con la clase.'))},
      onError:event=>{if(current!==entry)return;const kind=youtubeErrorKind(event.data);
       const message=kind==='missing'?label('This video is private or has been removed. Contact the school.','Este vídeo es privado o se ha eliminado. Contacta con la escuela.'):kind==='embedding'?label('The video owner has disabled playback on this website. Contact the school.','La propietaria del vídeo ha desactivado la reproducción en este sitio. Contacta con la escuela.'):kind==='configuration'?label('The player configuration could not be verified. Reload the lesson.','No se pudo verificar la configuración del reproductor. Recarga la clase.'):label('Video could not play. Try again.','No se pudo reproducir el vídeo. Inténtalo de nuevo.');
       reset();host.after(el('p',{'data-playback-error':'',className:'study-player-status',role:'alert',text:message}));notice(message,'error');
@@ -453,7 +467,7 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
     const heartbeat=new AbortController();entry.controller=heartbeat;
     const requested=stamp();
     try{
-     const result=await timedApi('/learning/playback/heartbeat',{lease_id:entry.lease},heartbeat,10000);
+     const result=await timedApi('/learning/playback/heartbeat',{lease_id:entry.lease,seconds:position(entry)},heartbeat,10000);
      if(current!==entry)return;
      if(isExpired(entry)){expire();return}
      if(result.ok!==true||!validTtl(result.ttl_ms)){stopDenied();return}
