@@ -1074,7 +1074,7 @@ function authPage(register=false){
  }
  const code=new URLSearchParams(location.hash.split('?')[1]||'').get('ref')||'';
  const destination=/^#\/study\/(\d+)$/.exec(loginDestination?.hash||'');
- const freeClass=destination&&state.lessons.find(item=>Number(item.id)===Number(destination[1])&&item.free);
+ const freeClass=destination&&state.lessons.find(item=>Number(item.id)===Number(destination[1])&&item.free&&item.playback_ready!==false);
  const buy=/^#\/checkout\?buy=(lesson|bundle):([1-9]\d*)$/.exec(loginDestination?.hash||''),selectedItem=buy&&(buy[1]==='lesson'?state.lessons:state.bundles).find(item=>Number(item.id)===Number(buy[2]));
  const mentorSelection=/^#\/account\?tab=reviews&package=(Basic|Deep)$/.exec(loginDestination?.hash||'');
  const selectedPlan=resolveCoursePlan(loginDestination);
@@ -1108,6 +1108,7 @@ async function verifyEmailPage(token,isCurrent=()=>true){
   if(!request){request=authApi('/auth/verify-email',{token});verificationRequests.set(token,request)}
   const r=await request;
   if(!current())return;
+  if(r?.ok!==true||typeof r.message!=='string')throw Error(t('The confirmation result could not be verified.','No se pudo comprobar el resultado de confirmación.'));
   const demo=featuredFreeLesson(state.lessons);
   const destination=state.user?.role==='student'?'study':'lesson';
   const selected=verificationReturn(state.user);
@@ -3180,7 +3181,7 @@ else if(form.id==='forgotPasswordForm'){
  if(form.dataset.sending==='true'||state.emailDelivery!==true)return;
  const submit=form.querySelector('button[type=submit]'),error=form.querySelector('.auth-form-error'),status=form.querySelector('.auth-recovery-status');
  form.dataset.sending='true';submit.disabled=true;submit.setAttribute('aria-busy','true');error.hidden=true;status.hidden=true;
- try{const response=await authApi('/auth/forgot-password',{email:data.email,language:editorialLang()});status.textContent=response.message||t('If an account exists, check your email for a reset link.','Si existe una cuenta, revisa tu correo para obtener el enlace.');status.hidden=false;form.reset()}
+ try{const response=await authApi('/auth/forgot-password',{email:data.email,language:editorialLang()});if(response?.ok!==true)throw Error(t('The reset request could not be confirmed. Check your email before trying again.','No se pudo confirmar la solicitud. Revisa tu correo antes de volver a intentarlo.'));if(form.isConnected){status.textContent=response.message||t('If an account exists, check your email for a reset link.','Si existe una cuenta, revisa tu correo para obtener el enlace.');status.hidden=false;form.reset()}}
  catch(e){error.textContent=e.message;error.hidden=false}
  finally{delete form.dataset.sending;submit.disabled=false;submit.removeAttribute('aria-busy')}return
 }
@@ -3188,9 +3189,9 @@ else if(form.id==='resetPasswordForm'){
  if(form.dataset.sending==='true')return;
  const submit=form.querySelector('button[type=submit]'),error=form.querySelector('.auth-form-error');error.hidden=true;
  if(data.password!==data.confirm_password){error.textContent=t('Passwords do not match','Las contraseñas no coinciden');error.hidden=false;form.elements.confirm_password.focus();return}
- const expectedHash=location.hash,token=expectedHash.split('/').pop();
+ const expectedHash=location.hash,expectedUser=state.user,token=expectedHash.split('/').pop();
  form.dataset.sending='true';submit.disabled=true;submit.setAttribute('aria-busy','true');
- try{const response=await authApi('/auth/reset-password',{token,password:data.password});if(location.hash!==expectedHash)return;clearAccountState();location.hash='#/login';await navigate();notice(response.message)}
+ try{const response=await authApi('/auth/reset-password',{token,password:data.password});if(location.hash!==expectedHash||state.user!==expectedUser||!form.isConnected)return;if(response?.ok!==true||typeof response.message!=='string')throw Error(t('The password change could not be confirmed. Try signing in before resetting again.','No se pudo confirmar el cambio. Intenta iniciar sesión antes de restablecer otra vez.'));clearAccountState();location.hash='#/login';await navigate();notice(response.message)}
  catch(e){error.textContent=e.message;error.hidden=false}
  finally{delete form.dataset.sending;submit.disabled=false;submit.removeAttribute('aria-busy')}return
 }
@@ -3579,7 +3580,7 @@ if(button.id==='resendVerification'||button.hasAttribute('data-check-verificatio
  const show=message=>{if(current()&&status){status.textContent=message;status.hidden=false}};
  const controls=[...group.querySelectorAll('button')],prior=controls.map(b=>b.disabled);controls.forEach(b=>b.disabled=true);button.setAttribute('aria-busy','true');
  try{
-  if(button.id==='resendVerification'){await authApi('/auth/resend-verification',{language:editorialLang()});show(t('Confirmation request accepted. Email delivery is not confirmed. Check your inbox and spam folder.','Solicitud de confirmación aceptada. La entrega del correo no está confirmada. Revisa tu bandeja y spam.'))}
+  if(button.id==='resendVerification'){const answer=await authApi('/auth/resend-verification',{language:editorialLang()});if(answer?.ok!==true||typeof answer.message!=='string')throw Error(t('The confirmation request result could not be verified. Check your status before requesting another link.','No pudimos confirmar el resultado de la solicitud. Comprueba el estado antes de solicitar otro enlace.'));if(answer.message==='Email already verified')show(t('This account email is already confirmed.','El correo de esta cuenta ya está confirmado.'));else show(t('Confirmation request accepted. Email delivery is not confirmed. Check your inbox and spam folder.','Solicitud de confirmación aceptada. La entrega del correo no está confirmada. Revisa tu bandeja y spam.'))}
   else{
    const result=await api('/account/email-status');if(!current())return;
    if(typeof result?.verified!=='boolean')throw Error(t('Could not verify the current account status.','No se pudo comprobar el estado de la cuenta.'));
