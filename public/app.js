@@ -20,6 +20,7 @@ import {bindShopSearchComposition} from './shop-search-composition.js';
 import {MEDIA,mediaFigure} from './media.js?v=20261209-credit-text';
 import {EDITORIAL_DEFAULTS} from './editorial-fallback.js';
 import {accessibleLessons,learningProgress,courseLearningProgress,studentLearningModel} from './account-progress.js?v=20261126-student-workspace';
+import {homeworkDisplayLessons,homeworkReviewTimestamp,homeworkStatus} from './student-homework-model.js?v=1';
 import {updateAdminLessonPreview,releaseAdminLessonPreviews} from './admin-lesson-preview.js?v=20261208-usd';
 const loadEditorialEditor=()=>import('./editorial-admin.js?v=20261226-module-coherence2');
 import {studentCertificatesMarkup,adminCertificatesMarkup,verifyCertificateView,bindCertificateWorkspace,copyCertificateLink} from './certificates.js?v=20261226-profile-skeleton1';
@@ -1239,16 +1240,9 @@ function bindStudentMentorship(root){
  const tab=root.querySelector('[data-mentor-tab][aria-pressed="true"]');if(tab)selectTab(tab.dataset.mentorTab);
  root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.mentorTab)selectTab(b.dataset.mentorTab);if(b.hasAttribute('data-mentor-new'))dialog?.showModal();if(b.hasAttribute('data-mentor-close'))leave()});
 }
-function homeworkStatus(progress,review){
- if(!progress?.homework_url)return 'todo';
- if(review?.approved===1||review?.approved===true)return 'completed';
- const reviewed=Date.parse(String(review?.reviewed_at||'').replace(' ','T')+(review?.reviewed_at&&!/Z$|[+-]\d\d:\d\d$/.test(review.reviewed_at)?'Z':''));
- if(review?.feedback&&(!Number.isFinite(progress.homework_submitted_at)||!Number.isFinite(reviewed)||reviewed+999>=progress.homework_submitted_at))return 'todo';
- return 'review';
-}
 function studentHomeworkMarkup(model,reviews,courseNames){
  const loc=(en,es,uk)=>esc(state.lang==='uk'?uk:state.lang==='es'?es:en);
- const eligible=model.purchased.filter(l=>model.enrollments.get(Number(l.course_id))?.tier==='guru'||reviews.some(r=>Number(r.lesson_id)===Number(l.id)));
+ const eligible=homeworkDisplayLessons(model,reviews);
  const byId=new Map(reviews.map(r=>[Number(r.lesson_id),r]));
  const rows=eligible.map(l=>({l,p:model.progress.get(Number(l.id)),review:byId.get(Number(l.id)),e:model.enrollments.get(Number(l.course_id))})).map(x=>({...x,status:homeworkStatus(x.p,x.review)}));
  const tabs=[['todo',loc('To do','Por hacer','До виконання')],['review',loc('In review','En revisión','На перевірці')],['completed',loc('Completed','Completadas','Завершені')]];
@@ -1264,7 +1258,7 @@ function studentHomeworkMarkup(model,reviews,courseNames){
 function bindStudentHomework(root,{model,reviews,isCurrent}){
  if(!root)return;
  const loc=(en,es,uk)=>esc(state.lang==='uk'?uk:state.lang==='es'?es:en);
- const dialog=root.querySelector('#homeworkSheet'),content=root.querySelector('#homeworkSheetContent'),eligible=new Set(model.purchased.filter(l=>model.enrollments.get(Number(l.course_id))?.tier==='guru'||reviews.some(r=>Number(r.lesson_id)===Number(l.id))).map(l=>Number(l.id)));
+ const dialog=root.querySelector('#homeworkSheet'),content=root.querySelector('#homeworkSheetContent'),eligible=new Set(homeworkDisplayLessons(model,reviews).map(l=>Number(l.id)));
  let seq=0,busy=false,trigger=null;
  const dirty=()=>{const form=content.querySelector('#homeworkQuickForm');return !!(form&&(form.elements.video_url.value.trim()||form.elements.practice_file.files?.length))};
  dialog._hasUnsavedHomework=()=>busy||dirty();
@@ -1282,7 +1276,7 @@ function bindStudentHomework(root,{model,reviews,isCurrent}){
    const data=await api('/learning/'+id);if(!current())return;
    const l=data.lesson,c=data.course,review=reviews.find(r=>Number(r.lesson_id)===id),progress=model.progress.get(id),expired=Number.isFinite(c.guru_feedback_expires_at)&&c.guru_feedback_expires_at<=Date.now(),allowed=c.tier==='guru'&&!expired,privateFile=typeof l.homework_url==='string'&&/^\/api\/learning\/homework-files\/[1-9]\d*\/[1-9]\d*\/download$/.test(l.homework_url),link=safeLink(l.homework_url),status=homeworkStatus({...progress,homework_url:l.homework_url},{...review,approved:l.approved,feedback:l.teacher_feedback,reviewed_at:l.reviewed_at});
    const statusLabel=status==='completed'?loc('Approved','Aprobada','Схвалено'):status==='review'?loc('Awaiting review','Pendiente de revisión','Очікує перевірки'):l.homework_url&&(l.teacher_feedback||review?.feedback)?loc('Needs revision','Necesita revisión','Потребує доопрацювання'):loc('Not submitted','Sin entregar','Не надіслано');
-   const reviewedAt=Date.parse(String(l.reviewed_at||review?.reviewed_at||'').replace(' ','T')+((l.reviewed_at||review?.reviewed_at)&&!/Z$|[+-]\d\d:\d\d$/.test(l.reviewed_at||review?.reviewed_at)?'Z':'')),oldFeedback=Number.isFinite(reviewedAt)&&Number.isFinite(progress?.homework_submitted_at)&&reviewedAt+999<progress.homework_submitted_at;
+   const reviewedAt=homeworkReviewTimestamp(l.reviewed_at||review?.reviewed_at),oldFeedback=Number.isFinite(reviewedAt)&&Number.isFinite(progress?.homework_submitted_at)&&reviewedAt+999<progress.homework_submitted_at;
    const deadline=Number.isFinite(c.guru_feedback_expires_at)&&c.guru_feedback_expires_at>Date.now()?loc('Guru submissions until ','Entregas Guru hasta ','Надсилання Guru до ')+esc(new Date(c.guru_feedback_expires_at).toLocaleDateString()):'';
    content.innerHTML=top(l.title)+'<div class="homework-sheet-body"><p class="meta homework-sheet-status">'+statusLabel+'</p>'+(deadline?'<p class="meta homework-sheet-deadline">'+deadline+'</p>':'')+(l.content?.homework?'<div class="homework-instructions"><h3>'+loc('Your assignment','Tu tarea','Ваше завдання')+'</h3><p>'+esc(l.content.homework)+'</p></div>':'')+'<a class="homework-detail-link" href="#/study/'+id+'?tab=homework">'+icon('play',22)+loc('Watch lesson','Ver clase','Переглянути урок')+icon('arrow-up-right',18)+'</a>'+(l.teacher_feedback?'<div class="homework-current-feedback"><strong>'+(oldFeedback?loc('Previous feedback from Svitlana','Comentarios anteriores de Svitlana','Попередній відгук від Світлани'):loc('Feedback from Svitlana','Comentarios de Svitlana','Відгук від Світлани'))+'</strong><p>'+esc(l.teacher_feedback)+'</p></div>':'')+(privateFile?'<a class="homework-detail-link" href="'+esc(l.homework_url)+'" download>'+icon('paperclip',20)+loc('Download submitted file','Descargar archivo enviado','Завантажити надісланий файл')+'</a>':link?'<a class="homework-detail-link" href="'+esc(link)+'" target="_blank" rel="noopener noreferrer">'+icon('link',20)+loc('View submitted video','Ver vídeo enviado','Переглянути надіслане відео')+'</a>':'')+(allowed&&status!=='completed'?'<form id="homeworkQuickForm" class="homework-quick-form"><label>'+loc('Your practice video','Tu vídeo de práctica','Ваше відео практики')+'<input name="video_url" type="url" maxlength="1000" class="field" placeholder="https://" autocomplete="url"></label><label class="homework-file-label">'+icon('paperclip',20)+'<span>'+loc('Attach file','Adjuntar archivo','Додати файл')+'</span><input name="practice_file" type="file" accept="application/pdf,image/jpeg,image/png,image/webp"></label><small>'+loc('Choose a new HTTPS link or one PDF/image up to 1 MiB. A new submission replaces the previous one.','Elige un nuevo enlace HTTPS o un PDF/imagen de hasta 1 MiB. Una nueva entrega sustituye a la anterior.','Оберіть нове HTTPS-посилання або один PDF/зображення до 1 МіБ. Нова робота замінює попередню.')+'</small><p class="homework-save-status" role="status" hidden></p><button type="submit" class="btn btn-red">'+(l.homework_url?loc('Submit revised homework','Enviar tarea corregida','Надіслати виправлену роботу'):loc('Submit homework','Entregar tarea','Надіслати завдання'))+'</button></form>':expired?'<p class="description">'+loc('The Guru submission period has ended.','El plazo de entrega Guru ha terminado.','Термін надсилання Guru завершився.')+'</p>':'')+'</div>';
    const form=content.querySelector('#homeworkQuickForm');if(!form)return;
