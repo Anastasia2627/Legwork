@@ -17,7 +17,7 @@ test('Homework draft survives refused navigation and confirmed attachment needs 
   }
   if(path.endsWith('/notes'))return route.fulfill({json:{note:{body:'',revision:0}}});
   if(path.endsWith('/materials'))return route.fulfill({json:{materials:[]}});
-  const data={'/api/me':{user:{id:88,role:'student',name:'Fixture'}},'/api/courses':{courses:[course]},'/api/lessons':{lessons},'/api/bundles':{bundles:[]},'/api/content':{content:{}},'/api/media':{assets:{}},'/api/account/activity':{ok:true}};
+  const data={'/api/me':{user:{id:88,role:'student',name:'Fixture'}},'/api/courses':{courses:[course]},'/api/lessons':{lessons},'/api/bundles':{bundles:[]},'/api/content':{pages:{},documents:{}},'/api/media':{assets:{}},'/api/account/notifications':{items:[]},'/api/account/saved-classes':{ids:[]},'/api/account/activity':{ok:true}};
   return Object.hasOwn(data,path)?route.fulfill({json:data[path]}):route.fulfill({status:503,json:{error:'Isolated fixture'}});
  });
  await page.goto('/#/study/24?tab=homework');
@@ -63,7 +63,7 @@ test('Quick homework sheet retains unsent submission and prevents editing a pend
  await page.route('**/api/**',async route=>{
   const request=route.request(),path=new URL(request.url()).pathname;
   if(path==='/api/progress/24'&&request.method()==='POST'){writes++;await gate;return route.fulfill({status:409,json:{error:'Fixture rejected'}})}
-  const data={'/api/me':{user:{id:88,role:'student',name:'Fixture'}},'/api/courses':{courses:[course]},'/api/lessons':{lessons:[lesson]},'/api/bundles':{bundles:[]},'/api/content':{content:{}},'/api/media':{assets:{}},'/api/dashboard':{enrollments:[course],lessonAccess:[],progress:[],mentorships:[],orders:[]},'/api/account/homework-reviews':{reviews:[]},'/api/learning/24':{lesson,course,syllabus:[lesson]}};
+  const data={'/api/me':{user:{id:88,role:'student',name:'Fixture'}},'/api/courses':{courses:[course]},'/api/lessons':{lessons:[lesson]},'/api/bundles':{bundles:[]},'/api/content':{pages:{},documents:{}},'/api/media':{assets:{}},'/api/account/notifications':{items:[]},'/api/account/saved-classes':{ids:[]},'/api/dashboard':{enrollments:[course],lessonAccess:[],progress:[],mentorships:[],orders:[]},'/api/account/homework-reviews':{reviews:[]},'/api/learning/24':{lesson,course,syllabus:[lesson]}};
   return Object.hasOwn(data,path)?route.fulfill({json:data[path]}):route.fulfill({status:503,json:{error:'Isolated fixture'}});
  });
  await page.goto('/#/account?tab=homework');

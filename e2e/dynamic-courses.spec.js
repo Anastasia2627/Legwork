@@ -15,6 +15,8 @@ test('Dynamic course uses only its own published program, exact prices and cours
   await route.fulfill({response,json:{...json,lessons:[...json.lessons,...sample]}});
  });
  await page.route('**/api/me',route=>route.fulfill({json:{user:{id:99999,name:'Test student',role:'student'}}}));
+ await page.route('**/api/account/notifications',route=>route.fulfill({json:{items:[]}}));
+ await page.route('**/api/account/saved-classes',route=>route.fulfill({json:{ids:[]}}));
  await page.route('**/api/orders',route=>route.fulfill({status:409,json:{error:'Test request intercepted; no real order created'}}));
  await page.goto('/#/courses');
  await expect(page.locator('#app h3 a[href="#/course/wave-lab"]')).toBeVisible();

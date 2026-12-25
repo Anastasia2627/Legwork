@@ -5,7 +5,7 @@ test('Mobile curriculum keeps focus and background actions isolated until close 
  await page.addInitScript(()=>localStorage.setItem('legwork_lang','en'));
  await page.route('**/api/**',route=>{
   const path=new URL(route.request().url()).pathname;
-  const data={'/api/me':{user:{id:88,role:'student',name:'Fixture'}},'/api/courses':{courses:[course]},'/api/lessons':{lessons},'/api/bundles':{bundles:[]},'/api/content':{content:{}},'/api/media':{assets:{}},'/api/account/activity':{ok:true},'/api/learning/24':{lesson:lessons[0],course,syllabus:lessons}};
+  const data={'/api/me':{user:{id:88,role:'student',name:'Fixture'}},'/api/courses':{courses:[course]},'/api/lessons':{lessons},'/api/bundles':{bundles:[]},'/api/content':{pages:{},documents:{}},'/api/media':{assets:{}},'/api/account/notifications':{items:[]},'/api/account/saved-classes':{ids:[]},'/api/account/activity':{ok:true},'/api/learning/24':{lesson:lessons[0],course,syllabus:lessons}};
   return Object.hasOwn(data,path)?route.fulfill({json:data[path]}):route.fulfill({status:503,json:{error:'Isolated fixture'}});
  });
  await page.goto('/#/study/24');

@@ -7,7 +7,7 @@ async function mock(page,{lessonsAvailable=()=>true,bundlesAvailable=()=>true}={
  await page.route('**/api/**',route=>{
   const path=new URL(route.request().url()).pathname;
   if(path==='/api/lessons'&&!lessonsAvailable()||path==='/api/bundles'&&!bundlesAvailable())return route.fulfill({status:503,json:{error:'Fixture unavailable'}});
-  const data={'/api/me':{user:null},'/api/courses':{courses:[course]},'/api/lessons':{lessons:[free,paid]},'/api/bundles':{bundles:[]},'/api/content':{content:{}},'/api/media':{assets:{}},'/api/email/config':{registration_open:true,enabled:true}};
+  const data={'/api/me':{user:null},'/api/courses':{courses:[course]},'/api/lessons':{lessons:[free,paid]},'/api/bundles':{bundles:[]},'/api/content':{pages:{},documents:{}},'/api/media':{assets:{}},'/api/account/notifications':{items:[]},'/api/account/saved-classes':{ids:[]},'/api/email/config':{registration_open:true,enabled:true}};
   return Object.hasOwn(data,path)?route.fulfill({json:data[path]}):route.fulfill({status:503,json:{error:'Isolated fixture'}});
  });
 }
