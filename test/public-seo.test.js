@@ -102,3 +102,44 @@ test('Only an existing publicly approved page image appears in metadata, with es
  assert.ok(html.includes('summary_large_image'));assert.ok(html.includes('noindex,nofollow'));
  for(const path of ['/shop','/courses','/course/wave-lab']){const result=renderPublicSeo(template,publicSeoModel(posterDb,path),origin,false);assert.ok(!result.includes('property="og:image"'));assert.ok(!result.includes('token=secret'))}
 });
+
+test('Static SEO navigation and sitemap preserve order, labels and translation boundaries',()=>{
+ const englishLinks=[
+  {path:'/',title:'Home'},
+  {path:'/courses',title:'All courses'},
+  {path:'/shop',title:'Classes'},
+  {path:'/mentorship',title:'Mentorship'},
+ ];
+ const spanishLinks=[
+  {path:'/es',title:'Inicio'},
+  {path:'/es/courses',title:'Cursos'},
+  {path:'/es/shop',title:'Clases'},
+  {path:'/es/mentorship',title:'Mentoría'},
+ ];
+ const staticSitemap=['/','/courses','/shop','/mentorship'];
+ const spanishSitemap=['/es','/es/mentorship','/es/shop','/es/courses'];
+ const wave={path:'/course/wave-lab',title:courses[1].title};
+ const flagship={path:'/course',title:courses[0].title};
+ const noFlagship={prepare(sql){if(sql.includes('FROM courses c'))return {all:()=>[courses[1]]};return db.prepare(sql)}};
+ const noCourses={prepare(sql){if(sql.includes('FROM courses c'))return {all:()=>[]};return db.prepare(sql)}};
+ for(const [fixture,enCourseLinks,esCourseLinks,sitemap] of [
+  [db,[flagship,wave],[{...flagship,path:'/es/course'},wave],[...staticSitemap,'/course','/course/wave-lab',...spanishSitemap,'/es/course']],
+  [noFlagship,[wave],[wave],[...staticSitemap,'/course/wave-lab',...spanishSitemap]],
+  [noCourses,[],[],[...staticSitemap,...spanishSitemap]],
+ ]){
+  assert.deepEqual(publicSeoModel(fixture,'sitemap'),{paths:sitemap});
+  for(const path of staticSitemap){
+   const spanish=path==='/'?'/es':'/es'+path;
+   const en=publicSeoModel(fixture,path),es=publicSeoModel(fixture,spanish);
+   assert.deepEqual(en.links,[...englishLinks,...enCourseLinks]);
+   assert.deepEqual(es.links,[...spanishLinks,...esCourseLinks]);
+   assert.deepEqual(en.alternates,{en:path,es:spanish});
+   assert.deepEqual(es.alternates,en.alternates);
+  }
+ }
+ assert.equal(publicSeoModel(noFlagship,'/course'),null);
+ assert.equal(publicSeoModel(noCourses,'/es/course'),null);
+ assert.deepEqual(publicSeoModel(db,'/es/course').alternates,{en:'/course',es:'/es/course'});
+ assert.equal(publicSeoModel(db,'/course/wave-lab').alternates,null);
+ assert.equal(publicSeoModel(db,'/es/course/wave-lab'),null);
+});
