@@ -4,18 +4,11 @@ import {spawn} from 'node:child_process';
 import {mkdtemp,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
-import net from 'node:net';
+import {loopbackPort,jsonRequest,waitForHealth} from '../test-support/loopback-http.js';
 
-async function port(){
- return new Promise((resolve,reject)=>{
-  const socket=net.createServer();
-  socket.once('error',reject);
-  socket.listen(0,'127.0.0.1',()=>{const value=socket.address().port;socket.close(()=>resolve(value))});
- });
-}
 test('Admin reorders lessons atomically inside a course, without changing access or revealing videos',async()=>{
  const dir=await mkdtemp(path.join(tmpdir(),'legwork-order-'));
- const number=await port(),base='http://127.0.0.1:'+number;
+ const number=await loopbackPort(),base='http://127.0.0.1:'+number;
  const adminPassword='test-only-course-order-password-2026';
  const child=spawn(process.execPath,['server.js'],{
   cwd:process.cwd(),
@@ -24,19 +17,9 @@ test('Admin reorders lessons atomically inside a course, without changing access
   stdio:['ignore','pipe','pipe']
  });
  let stderr='';child.stderr.on('data',d=>stderr+=d.toString());
- const request=async(route,{method='GET',cookie,data}={})=>{
-  const r=await fetch(base+route,{method,headers:{
-   ...(cookie?{Cookie:cookie}:{}),...(data?{'Content-Type':'application/json'}:{})
-  },body:data?JSON.stringify(data):undefined});
-  let body;try{body=await r.json()}catch{body=null}
-  return {status:r.status,body,cookie:r.headers.get('set-cookie')?.split(';')[0]};
- };
+ const request=jsonRequest(base);
  try{
-  let ready=false;
-  for(let i=0;i<80;i++){
-   try{if((await request('/health')).status===200){ready=true;break}}catch{}
-   await new Promise(done=>setTimeout(done,100));
-  }
+  const ready=await waitForHealth(request);
   assert.ok(ready,stderr);
   const adminLogin=await request('/api/auth/login',{method:'POST',data:{email:'Admin',password:adminPassword}});
   assert.equal(adminLogin.status,200);const admin=adminLogin.cookie;
