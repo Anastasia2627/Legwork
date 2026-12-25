@@ -5,13 +5,14 @@ test('Homework draft survives refused navigation and confirmed attachment needs 
  const lessons=[lesson(24),lesson(25)];
  let writes=0,reads=0,saved=false,release;
  const gate=new Promise(resolve=>{release=resolve});
+ let releaseRead;const readGate=new Promise(resolve=>{releaseRead=resolve});
  await page.addInitScript(()=>localStorage.setItem('legwork_lang','en'));
  await page.route('**/api/**',async route=>{
   const request=route.request(),path=new URL(request.url()).pathname;
   if(path==='/api/learning/24/homework-file'&&request.method()==='POST'){writes++;await gate;saved=true;return route.fulfill({json:{ok:true,homework_url:'/api/learning/homework-files/24'}})}
   if(path==='/api/learning/24'||path==='/api/learning/25'){
    const id=Number(path.split('/').pop());
-   if(id===24){reads++;if(saved&&reads===2)return route.fulfill({status:503,json:{error:'Fixture read failure'}})}
+   if(id===24){reads++;if(saved&&reads===2)return route.fulfill({status:503,json:{error:'Fixture read failure'}});if(saved&&reads===3)await readGate}
    return route.fulfill({json:{lesson:{...lesson(id),homework_url:id===24&&saved?'/api/learning/homework-files/24':''},course,syllabus:lessons}});
   }
   if(path.endsWith('/notes'))return route.fulfill({json:{note:{body:'',revision:0}}});
@@ -38,6 +39,13 @@ test('Homework draft survives refused navigation and confirmed attachment needs 
  await expect(retry).toBeVisible();
  await expect(submit).toBeDisabled();
  await retry.click();
+ try{
+  await expect.poll(()=>reads).toBe(3);
+  await page.locator('#study-tab-button-notes').click();
+  await page.locator('#studyPrivateNote').fill('Latest draft while reload waits');
+ }finally{releaseRead()}
+ await expect(page.locator('#studyPrivateNote')).toHaveValue('Latest draft while reload waits');
+ await page.locator('#study-tab-button-homework').click();
  await expect(page.locator('.study-private-attachment')).toBeVisible();
  expect(writes).toBe(1);
  await file.setInputFiles({name:'other.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4\nfixture 2')});
