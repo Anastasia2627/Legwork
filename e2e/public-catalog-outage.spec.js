@@ -34,3 +34,19 @@ test('Saved bag remains intact while catalog is unavailable and returns after re
  await expect(body).toContainText('Fixture paid class');
  expect(await page.evaluate(()=>localStorage.getItem('legwork_cart'))).toBe('[25]');
 });
+
+test('A stalled bundle read does not block free lesson detail or the saved bag panel',async({page})=>{
+ let release;const gate=new Promise(resolve=>{release=resolve});
+ await mock(page);
+ await page.addInitScript(()=>localStorage.setItem('legwork_cart','[25]'));
+ await page.route('**/api/bundles',async route=>{await gate;return route.fulfill({status:503,json:{error:'Fixture delayed failure'}})});
+ try{
+  await page.goto('/#/lesson/24');
+  await expect(page.getByRole('heading',{name:'Fixture free class'})).toBeVisible({timeout:3000});
+  await page.locator('#cartBtn').click();
+  await expect(page.locator('#cartRetryCatalog')).toBeVisible({timeout:2000});
+  await expect(page.locator('#cartRemoveUnavailable')).toHaveCount(0);
+  expect(await page.evaluate(()=>localStorage.getItem('legwork_cart'))).toBe('[25]');
+ }finally{release()}
+ await expect(page.locator('#cartRetryCatalog')).toBeEnabled();
+});
