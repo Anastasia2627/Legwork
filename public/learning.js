@@ -410,7 +410,8 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
  const expire=()=>{if(current&&isExpired(current)){reset();notice(label('Playback expired. Start the video again.','La reproducción ha caducado. Inicia el vídeo de nuevo.'))}};
  const onVisibility=()=>{if(document.hidden){pendingStart?.abort();reset()}else expire()};
  const onPageHide=e=>{pendingStart?.abort();reset();if(!e.persisted)cleanup()};
- const cleanup=()=>{if(disposed)return;disposed=true;releasePracticeMode();releasePractice();pendingStart?.abort();reset();window.removeEventListener('hashchange',onHashChange);window.removeEventListener('pagehide',onPageHide);document.removeEventListener('visibilitychange',onVisibility)};
+ let releaseSyllabus=()=>{};
+ const cleanup=()=>{if(disposed)return;disposed=true;releaseSyllabus();releasePracticeMode();releasePractice();pendingStart?.abort();reset();window.removeEventListener('hashchange',onHashChange);window.removeEventListener('pagehide',onPageHide);document.removeEventListener('visibilitychange',onVisibility)};
  const onHashChange=()=>{if(window.location.hash!==studyHash)cleanup()};window.addEventListener('hashchange',onHashChange);window.addEventListener('pagehide',onPageHide);document.addEventListener('visibilitychange',onVisibility);
  if(screen)screen._releasePlayback=cleanup;
  const start=async(host,clip,title,trigger)=>{
@@ -566,7 +567,7 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
   if(!refreshed?.isConnected||!isCurrent()||window.location.hash!==studyHash)return;
   if(award)refreshed?._showAward?.(award);if(activeTab)refreshed?.querySelector('#study-tab-button-'+activeTab)?.click();if(unsavedNote!==null)refreshed?._restoreNoteDraft?.(unsavedNote,previousRevision);
   if(!isCurrent()||window.location.hash!==studyHash)return;
-  if(open){document.getElementById('studySidebar')?.classList.add('open');document.getElementById('toggleSyllabus')?.setAttribute('aria-expanded','true')}
+  if(open)refreshed._setSyllabusOpen?.(true,{focus:false});
   window.scrollTo({top:scroll,behavior:'instant'});
  };
  screen._showAward=showAward;
@@ -605,16 +606,50 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
   finally{savingProgress=false;unlock()}
  };
  const syllabusToggle=document.getElementById('toggleSyllabus'),sidebar=document.getElementById('studySidebar');
- const desktop=matchMedia('(min-width: 851px)');const initialOpen=desktop.matches;syllabusToggle?.setAttribute('aria-expanded',String(initialOpen));if(initialOpen)sidebar?.classList.add('open');
- syllabusToggle?.addEventListener('click',()=>{
-  const open=sidebar?.classList.toggle('open')||false;shell.classList.toggle('syllabus-collapsed',!open);
-  syllabusToggle.setAttribute('aria-expanded',String(open));
-  if(open){if(!desktop.matches)sidebar.querySelector('[data-study-syllabus-close]')?.focus({preventScroll:true});sidebar.querySelector('.study-lesson.selected')?.scrollIntoView({block:'nearest'})}
- });
- const closeSyllabus=()=>{sidebar?.classList.remove('open');shell.classList.add('syllabus-collapsed');syllabusToggle?.setAttribute('aria-expanded','false');syllabusToggle?.focus({preventScroll:true});if(!desktop.matches)syllabusToggle?.scrollIntoView({block:'nearest'});};
- if(sidebar){const shade=el('button',{type:'button',className:'study-syllabus-shade',tabindex:'-1','aria-label':label('Close curriculum','Cerrar programa')});sidebar.before(shade);shade.onclick=closeSyllabus;}
- sidebar?.querySelector('[data-study-syllabus-close]')?.addEventListener('click',closeSyllabus);
- sidebar?.addEventListener('keydown',event=>{if(event.key==='Escape'&&sidebar.classList.contains('open')){event.preventDefault();closeSyllabus();}});
+ if(sidebar&&syllabusToggle){
+  const desktop=matchMedia('(min-width: 851px)'),closeButton=sidebar.querySelector('[data-study-syllabus-close]');
+  const shade=el('button',{type:'button',className:'study-syllabus-shade',tabindex:'-1','aria-hidden':'true','aria-label':label('Close curriculum','Cerrar programa')});sidebar.before(shade);
+  const title=sidebar.querySelector('.study-sidebar-title h3');title.id='studySyllabusTitle';
+  let modal=false,covered=[];
+  const unlock=()=>{
+   if(!modal)return;
+   modal=false;for(const [node,prior] of covered)node.inert=prior;covered=[];
+   sidebar.removeAttribute('role');sidebar.removeAttribute('aria-modal');sidebar.removeAttribute('aria-labelledby');
+  };
+  const lock=()=>{
+   if(modal)return;
+   modal=true;sidebar.setAttribute('role','dialog');sidebar.setAttribute('aria-modal','true');sidebar.setAttribute('aria-labelledby',title.id);
+   covered=[...shell.children].filter(node=>node!==sidebar&&node!==shade).map(node=>[node,node.inert]);
+   for(const [node] of covered)node.inert=true;
+   if(!sidebar.contains(document.activeElement))closeButton.focus({preventScroll:true});
+  };
+  const setOpen=(open,{focus=true}={})=>{
+   sidebar.classList.toggle('open',open);shell.classList.toggle('syllabus-collapsed',!open);
+   sidebar.inert=!open;syllabusToggle.setAttribute('aria-expanded',String(open));
+   if(open&&!desktop.matches){lock();if(focus)closeButton.focus({preventScroll:true})}
+   else{const wasModal=modal;unlock();if(focus&&(!open||wasModal))syllabusToggle.focus({preventScroll:true})}
+   if(open&&focus)sidebar.querySelector('.study-lesson.selected')?.scrollIntoView({block:'nearest'});
+  };
+  screen._setSyllabusOpen=setOpen;
+  syllabusToggle.addEventListener('click',()=>setOpen(!sidebar.classList.contains('open')));
+  closeButton.addEventListener('click',()=>setOpen(false));
+  shade.onclick=()=>setOpen(false);
+  const keydown=event=>{
+   if(!sidebar.classList.contains('open'))return;
+   if(event.key==='Escape'&&(modal||sidebar.contains(document.activeElement))){event.preventDefault();setOpen(false);return}
+   if(!modal||event.key!=='Tab')return;
+   const targets=[...sidebar.querySelectorAll('a[href],button:not([disabled]),[tabindex]:not([tabindex="-1"])')].filter(node=>node.getClientRects().length&&!node.closest('[inert]'));
+   if(!targets.length){event.preventDefault();return}
+   const first=targets[0],last=targets.at(-1),active=document.activeElement;
+   if(event.shiftKey&&(active===first||!sidebar.contains(active))){event.preventDefault();last.focus()}
+   else if(!event.shiftKey&&(active===last||!sidebar.contains(active))){event.preventDefault();first.focus()}
+  };
+  const keepFocus=event=>{if(modal&&!sidebar.contains(event.target))closeButton.focus({preventScroll:true})};
+  const resize=()=>{const open=sidebar.classList.contains('open');const wasModal=modal;setOpen(open,{focus:false});if(wasModal&&desktop.matches&&document.activeElement===closeButton)syllabusToggle.focus({preventScroll:true})};
+  document.addEventListener('keydown',keydown);document.addEventListener('focusin',keepFocus);desktop.addEventListener('change',resize);
+  releaseSyllabus=()=>{unlock();document.removeEventListener('keydown',keydown);document.removeEventListener('focusin',keepFocus);desktop.removeEventListener('change',resize)};
+  setOpen(desktop.matches,{focus:false});
+ }
  document.getElementById('studyComplete')?.addEventListener('click',()=>save({completed:!l.completed}).catch(e=>{if(currentView())notice(e.message)}));
  document.getElementById('studyHomeworkForm')?.addEventListener('submit',event=>{
   event.preventDefault();event.stopPropagation();
