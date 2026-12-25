@@ -246,6 +246,9 @@ body:has(.home-hero)>#app{overflow-x:clip}
 .funnel-home .funnel-review-grid img{display:block;width:100%;height:auto;max-height:380px;object-fit:contain}
 .funnel-home .funnel-final{padding:40px var(--funnel-gutter);background:#202124;color:#fff}
 .funnel-home .funnel-final .funnel-primary{max-width:440px}
+/* On the dark CTA surface the global red focus ring is under 3:1 contrast. */
+.funnel-home .funnel-final .funnel-primary:focus-visible{outline-color:var(--surface)}
+@media(forced-colors:active){.funnel-home .funnel-final .funnel-primary:focus-visible{outline-color:Highlight}}
 body:has(.funnel-home) .footer-signup{display:none}
 .about-portrait{margin:16px 0;max-width:400px}.about-portrait img{display:block;width:100%;height:auto}
 @media(max-width:760px){

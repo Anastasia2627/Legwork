@@ -1,7 +1,9 @@
 import {test,expect} from '@playwright/test';
+import {selectStudioNav} from './helpers/studio-nav.js';
 
 test('Only authorized users can load a YouTube iframe for a paid lesson',async({page})=>{
- const id='dQw4w9WgXcQ';
+ const id='abcdefghijk';
+ await page.addInitScript(()=>{window.YT={Player:class{constructor(_frame,{events}){queueMicrotask(()=>events.onReady({target:this}))}getAvailablePlaybackRates(){return [1]}getCurrentTime(){return 0}getDuration(){return 120}getPlayerState(){return 2}getVolume(){return 100}isMuted(){return false}getPlaybackRate(){return 1}setPlaybackRate(){}destroy(){}}}});
  // The access test exercises the real school server, not external YouTube availability.
  await page.route('https://www.youtube-nocookie.com/**',r=>r.fulfill({contentType:'text/html',body:'<html><body>Embedded player fixture</body></html>'}));
  await page.goto('/#/study/2');
@@ -10,26 +12,31 @@ test('Only authorized users can load a YouTube iframe for a paid lesson',async({
  await page.locator('#authForm [name="email"]').fill('Admin');
  await page.locator('#authForm [name="password"]').fill('LegworkTestAdminPassword-2026-only');
  await page.locator('#authForm button[type="submit"]').click();
- await expect(page).toHaveURL(/#\/account/);
- await page.locator('[data-tab="admin"]').click();
- await page.locator('[data-studio-tab="school"]').click();
+ await expect(page).toHaveURL(/#\/admin\/overview/);
+ await selectStudioNav(page,'[data-studio-tab="school"]');
  const editor=page.locator('[data-lesson-full="2"]');
  await editor.locator('xpath=..').locator('summary').click();
  await editor.locator('[name="video_url"]').fill('https://youtu.be/'+id);
  await editor.locator('button[type="submit"]').click();
  await expect(page.locator('#toast')).toContainText('Lesson details updated');
  await page.goto('/#/study/2');
- await page.locator('#studyVideoHost button').click();
+ const grant=page.waitForResponse(r=>r.url().endsWith('/api/learning/2/playback')&&r.request().method()==='POST');
+ await page.locator('#studyVideoHost .study-play-button').click();
+ const authorization=await (await grant).json();
+ expect(authorization.video_id).toBe(id);
+ expect(authorization.lease_id).toMatch(/^[a-f0-9]{32}$/);
+ expect(authorization.watermark).toMatch(/^LGW-[A-F0-9]{20}$/);
  const iframe=page.locator('#studyVideoHost iframe');
  await expect(iframe).toHaveCount(1);
- await expect(iframe).toHaveAttribute('src','https://www.youtube-nocookie.com/embed/'+id+'?rel=0&playsinline=1&autoplay=1');
+ const url=new URL(await iframe.getAttribute('src'));
+ expect(url.origin).toBe('https://www.youtube-nocookie.com');expect(url.pathname).toBe('/embed/'+id);
+ expect(Object.fromEntries(url.searchParams)).toMatchObject({rel:'0',playsinline:'1',autoplay:'1',enablejsapi:'1',controls:'0'});
  await expect(iframe).toHaveAttribute('referrerpolicy','strict-origin-when-cross-origin');
- await expect(page.locator('.study-playback-marker')).toContainText(/LGW-[A-F0-9]{20}/);
- await page.locator('.study-playback-marker').getByRole('button',{name:'Stop video',exact:true}).click();
- await expect(iframe).toHaveCount(0);
- await page.goto('/#/account');
- await page.locator('[data-tab="admin"]').click();
- await page.locator('[data-studio-tab="school"]').click();
+ const stopped=page.waitForRequest(r=>r.url().endsWith('/api/learning/playback/stop')&&r.method()==='POST');
+ await page.evaluate(()=>location.hash='#/admin/overview');
+ await stopped;await expect(iframe).toHaveCount(0);
+ await expect(page).toHaveURL(/#\/admin\/overview/);
+ await selectStudioNav(page,'[data-studio-tab="school"]');
  const cleanup=page.locator('[data-lesson-full="2"]');
  await cleanup.locator('xpath=..').locator('summary').click();
  await cleanup.locator('[name="video_url"]').fill('');
@@ -44,10 +51,13 @@ test('Account security is accessible from student profile',async({page},info)=>{
  await page.locator('#authForm [name="password"]').fill('StrongUniqueSessionPassword-2026');
  await page.locator('#authForm button[type="submit"]').click();
  await expect(page).toHaveURL(/#\/account/);
- await page.locator('.cabinet-nav [data-tab="profile"]').click();
+ await page.goto('/#/account?tab=profile');
+ const openSessions=async()=>{await page.locator('[data-profile-dialog="studentSecurityDialog"]').click();await page.locator('[data-profile-dialog="studentSessionsDialog"]').click()};
+ await openSessions();
  await expect(page.locator('#revokeSessionsForm')).toBeVisible();
  await page.locator('#revokeSessionsForm [name="password"]').fill('StrongUniqueSessionPassword-2026');
  await page.locator('#revokeSessionsForm button[type="submit"]').click();
  await expect(page.locator('#toast')).toContainText('Other devices have been signed out');
+ await openSessions();
  await expect(page.locator('#revokeSessionsForm')).toBeVisible();
 });

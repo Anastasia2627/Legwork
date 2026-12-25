@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
+import {stopTestServer} from '../test-support/stop-test-server.js';
 import {mkdtemp,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import net from 'node:net';
@@ -49,12 +50,12 @@ test('Staff can manage non-sensitive public media slots, private users cannot',a
   assert.equal(publicMedia.data.assets.home_timeline_1.alt,valid.alt);
   assert.equal(publicMedia.data.assets.home_timeline_1.credit,valid.credit);
   assert.ok(!publicMedia.data.assets.private_lesson);
-  child.kill('SIGTERM');await new Promise(resolve=>setTimeout(resolve,120));child=null;
+  await stopTestServer(child);child=null;
   await start();
   const afterRestart=await request(base,'/api/media');
   assert.equal(afterRestart.data.assets.home_timeline_1.url,valid.url,'Public media must persist across restarts');
   const again=await request(base,'/api/auth/login',{method:'POST',data:{email:'Admin',password:env.ADMIN_PASSWORD}});
   assert.equal((await request(base,uri,{method:'PATCH',cookie:again.cookie,data:{url:'',alt:'',credit:'',source_url:''}})).status,200);
   assert.equal((await request(base,'/api/media')).data.assets.home_timeline_1,undefined,'Clearing a slot restores its fallback');
- }finally{child?.kill('SIGTERM');await new Promise(resolve=>setTimeout(resolve,120));await rm(dir,{recursive:true,force:true})}
+ }finally{try{await stopTestServer(child)}finally{await rm(dir,{recursive:true,force:true})}}
 },{timeout:45000});

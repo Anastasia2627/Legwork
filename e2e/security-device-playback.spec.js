@@ -15,12 +15,14 @@ test('mobile and desktop: private video API denies unauthorized access and sessi
  const sessions=await page.request.get('/api/account/sessions');expect(sessions.headers()['cache-control']).toContain('no-store');
  const sessionData=await sessions.json(),current=sessionData.devices.find(d=>d.current);expect(current).toBeTruthy();expect(current.token_hash).toBeUndefined();expect(current.session_hash).toBeUndefined();
  const wrong=await page.request.post('/api/account/sessions/manage',{data:{id:current.id,action:'trust',password:'wrong'}});expect(wrong.status()).toBe(403);
- await page.goto('/#/account?tab=profile');await expect(page.locator('[data-profile-dialog="studentSessionsDialog"]')).toBeVisible();await page.locator('[data-profile-dialog="studentSessionsDialog"]').click();
+ await page.goto('/#/account?tab=profile');
+ const openSessions=async()=>{await page.locator('[data-profile-dialog="studentSecurityDialog"]').click();await page.locator('[data-profile-dialog="studentSessionsDialog"]').click()};
+ await openSessions();
  const dialog=page.locator('#studentSessionsDialog');await expect(dialog).toBeVisible();
  const choices=dialog.locator('[data-device-choice]');await expect(choices).toHaveCount(1);
  await choices.first().selectOption('trust');await dialog.locator('#manageDeviceForm input[name=password]').fill(password);await dialog.locator('#manageDeviceForm button[type=submit]').click();
  await expect.poll(async()=>{const r=await page.request.get('/api/account/sessions');return (await r.json()).devices.find(d=>d.current)?.trusted}).toBe(1);
- await page.locator('[data-profile-dialog="studentSessionsDialog"]').click();await expect(dialog).toBeVisible();
+ await openSessions();await expect(dialog).toBeVisible();
  const geometry=await dialog.evaluate(el=>({width:el.getBoundingClientRect().width,viewport:document.documentElement.clientWidth,body:document.documentElement.scrollWidth}));
  expect(geometry.width).toBeLessThanOrEqual(geometry.viewport+1);expect(geometry.body).toBeLessThanOrEqual(geometry.viewport+2);
 });

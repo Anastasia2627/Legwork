@@ -6,7 +6,7 @@ test('Classroom resource tabs remain visible at narrow widths in every language'
   const page=await browser.newPage({viewport:{width:320,height:800},isMobile:true,hasTouch:true});
   try{
    await page.addInitScript(lang=>localStorage.setItem('legwork_lang',lang),language);
-   for(const [path,json] of Object.entries({'/api/me':{user:{id:11,role:'student',name:'Test Student'}},'/api/account/activity':{ok:true},'/api/learning/1':{lesson,course:{id:1,title:'Legwork Lab',tier:'guru'},syllabus:[{id:1,title:lesson.title,duration:15,kind:'Tutorial',accessible:true,completed:false}]},'/api/learning/1/materials':{materials:[]},'/api/learning/1/notes':{note:{revision:0,body:''}}}))await page.route('**'+path,r=>r.fulfill({json}));
+   for(const [path,json] of Object.entries({'/api/me':{user:{id:11,role:'student',name:'Test Student'}},'/api/account/activity':{ok:true},'/api/account/notifications':{items:[]},'/api/account/saved-classes':{ids:[]},'/api/account/practice-collections':{revision:0,collections:[]},'/api/learning/1':{lesson,course:{id:1,title:'Legwork Lab',tier:'guru'},syllabus:[{id:1,title:lesson.title,duration:15,kind:'Tutorial',accessible:true,completed:false}]},'/api/learning/1/materials':{materials:[]},'/api/learning/1/notes':{note:{revision:0,body:''}}}))await page.route('**'+path,r=>r.fulfill({json}));
    await page.goto('/#/study/1');
    const tabs=page.getByRole('tablist'),buttons=tabs.getByRole('tab');
    await expect(buttons).toHaveCount(4);

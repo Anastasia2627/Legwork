@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
+import {stopTestServer} from '../test-support/stop-test-server.js';
 import {mkdtemp,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import net from 'node:net';
@@ -54,5 +55,5 @@ test('Image upload validates bytes, strips metadata and only serves approved pub
   assert.equal(cover.status,200,'Previously uploaded images can be assigned as covers');
   assert.equal((await fetch(base+url)).status,200,'Referenced lesson covers are public');
   assert.equal((await json(base,'/api/admin/lessons/1/full',{method:'PATCH',cookie:auth.cookie,data:{cover_url:'/media/../../secrets'}})).status,400);
- }finally{server.kill('SIGTERM');await new Promise(resolve=>setTimeout(resolve,140));await rm(dir,{recursive:true,force:true})}
+ }finally{try{await stopTestServer(server)}finally{await rm(dir,{recursive:true,force:true})}}
 },{timeout:60000});

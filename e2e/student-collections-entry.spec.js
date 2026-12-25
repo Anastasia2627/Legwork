@@ -16,6 +16,7 @@ for(const [lang,copy] of Object.entries({
    '/api/me':{user},'/api/courses':{courses:[course]},'/api/lessons':{lessons:[purchased,free]},'/api/bundles':{bundles:[]},'/api/content':{pages:{},documents:{}},'/api/media':{assets:{}},'/api/account/notifications':{items:[]},'/api/account/saved-classes':{ids:[]},
    '/api/dashboard':{enrollments:[],lessonAccess:[purchased.id],progress:[{lesson_id:purchased.id,completed:true}],mentorships:[],orders:[]}
   }))await page.route('**'+path,r=>r.fulfill({json}));
+  await page.route('**/api/account/practice-collections',r=>r.fulfill({status:503,json:{error:'Device-only fixture'}}));
   await page.goto('/#/account?tab=lessons');
   const root=page.locator('#practiceCollectionsMount'),summary=page.locator('summary').filter({hasText:new RegExp('^'+copy.title+'$')});
   const progress=page.locator('#studentLibraryMount .library-lesson-row').filter({hasText:purchased.title}).locator('.library-lesson-state.is-done');

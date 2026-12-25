@@ -4,10 +4,10 @@ async function studentFixture(page){
  const user={id:88,role:'student',name:'Test Student'};
  const course={id:1,title:'Legwork Lab',slug:'legwork-lab',description:'Practice',price:16000,guru_price:48000};
  const lesson=(id,title)=>({id,title,course_id:1,kind:'Tutorial',level:'Beginner',duration:15,completed:true,homework_url:'',free:false,video_available:true,content:{}});
- const current=lesson(1,'First class'),reviewed=lesson(2,'Second class'),locked=lesson(3,'Locked class');
+ const current=lesson(1,'First class'),reviewed=lesson(2,'Second class'),locked={...lesson(3,'Locked class'),course_id:2};
  const review={lesson_id:2,title:reviewed.title,approved:true,feedback:'Keep your leg straight.',reviewed_at:'2026-12-11'};
  for(const [path,json] of Object.entries({
-  '/api/me':{user},'/api/account/activity':{ok:true},'/api/courses':{courses:[course]},'/api/lessons':{lessons:[current,reviewed,locked]},'/api/bundles':{bundles:[]},'/api/content':{content:{}},'/api/media':{assets:{}},
+  '/api/me':{user},'/api/account/activity':{ok:true},'/api/courses':{courses:[course]},'/api/lessons':{lessons:[current,reviewed,locked]},'/api/bundles':{bundles:[]},'/api/content':{pages:{},documents:{}},'/api/account/notifications':{items:[]},'/api/account/saved-classes':{ids:[]},'/api/account/practice-collections':{revision:0,collections:[]},'/api/media':{assets:{}},
   '/api/dashboard':{enrollments:[{...course,tier:'guru'}],lessonAccess:[],progress:[{lesson_id:1,completed:true,homework_url:''},{lesson_id:2,completed:true,homework_url:'https://example.org/reviewed'}],mentorships:[],orders:[]},
   '/api/account/achievements':{streak:0,badges:[],completed:2},'/api/account/homework-reviews':{reviews:[review]},'/api/account/email-status':{verified:true,verification_required:false}
  }))await page.route('**'+path,r=>r.fulfill({json}));
@@ -30,13 +30,15 @@ test('Dashboard, pending homework and feedback links open and focus the assignme
   await expect(page.locator('#homeworkUrl')).toBeVisible();
  };
  await page.goto('/#/account?tab=overview');
- await page.getByRole('link',{name:/Homework to submit/}).click();
+ await page.locator('a[href="#/study/1?tab=homework"]').click();
  await check(1,current.title);
  await page.goto('/#/account?tab=homework');
- await page.locator('.student-homework-row').filter({hasText:current.title}).getByRole('link',{name:'Open lesson'}).click();
+ await page.locator('.homework-row[data-homework-id="1"]').click();
+ await page.locator('#homeworkSheet .homework-detail-link[href="#/study/1?tab=homework"]').click();
  await check(1,current.title);
  await page.goto('/#/account?tab=homework');
- await page.locator('.student-feedback-card').getByRole('link',{name:/Open lesson/}).click();
+ await page.locator('.homework-feedback-card[data-homework-id="2"]').click();
+ await page.locator('#homeworkSheet .homework-detail-link[href="#/study/2?tab=homework"]').click();
  await check(2,reviewed.title);
  await expect(page.locator('.study-feedback')).toContainText(review.feedback);
 });
@@ -47,13 +49,15 @@ test('Homework entry keeps the access gate, default tab and unsaved draft guard'
  page.on('request',request=>{if(new URL(request.url()).pathname.endsWith('/playback'))playbackRequests.push(request.url());});
  await page.route('**/api/progress/1',route=>route.fulfill({json:{ok:true,completed:true,homework_url:route.request().postDataJSON().homework_url}}));
  await page.goto('/#/study/3?tab=homework');
- await expect(page.getByRole('dialog',{name:'Locked class'})).toBeVisible();
+ await expect(page).toHaveURL(/#\/lesson\/3$/);
+ await expect(page.locator('.lesson-detail-purchase h1')).toHaveText('Locked class');
+ await expect(page.locator('.study-content,iframe')).toHaveCount(0);
  await expect(page.locator('#homeworkUrl')).toHaveCount(0);
  await page.goto('/#/study/4?tab=homework');
- await expect(page.getByRole('tab',{name:'Overview'})).toHaveAttribute('aria-selected','true');
+ await expect(page.getByRole('tab',{name:'Lesson'})).toHaveAttribute('aria-selected','true');
  await expect(page.getByRole('tab',{name:'Homework'})).toHaveCount(0);
  await page.goto('/#/study/1');
- await expect(page.getByRole('tab',{name:'Overview'})).toHaveAttribute('aria-selected','true');
+ await expect(page.getByRole('tab',{name:'Lesson'})).toHaveAttribute('aria-selected','true');
  await page.goto('/#/study/1?tab=homework');
  const input=page.locator('#homeworkUrl');
  await input.fill('https://example.org/heights');

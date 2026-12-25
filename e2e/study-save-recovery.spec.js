@@ -1,9 +1,13 @@
 import {test,expect} from '@playwright/test';
+test.beforeEach(async({page})=>page.addInitScript(()=>{window.YT={Player:class{constructor(_frame,{events}){queueMicrotask(()=>events.onReady({target:this}))}getAvailablePlaybackRates(){return [1]}getCurrentTime(){return 0}getDuration(){return 120}getPlayerState(){return 2}getVolume(){return 100}isMuted(){return false}getPlaybackRate(){return 1}setPlaybackRate(){}destroy(){}}}}));
 
 test('Failed or stalled homework saves preserve the draft and never retry automatically',async({page})=>{
  const lesson={id:1,title:'Study recovery',kind:'Warm-up',level:'Beginner',duration:15,completed:false,homework_url:'',video_available:true,content:{}};
  await page.route('**/api/me',route=>route.fulfill({json:{user:{id:11,role:'student',name:'Test Student'}}}));
  await page.route('**/api/account/activity',route=>route.fulfill({json:{ok:true}}));
+ await page.route('**/api/account/notifications',route=>route.fulfill({json:{items:[]}}));
+ await page.route('**/api/account/saved-classes',route=>route.fulfill({json:{ids:[]}}));
+ await page.route('**/api/account/practice-collections',route=>route.fulfill({json:{revision:0,collections:[]}}));
  await page.route('**/api/learning/1',route=>route.fulfill({json:{lesson,course:{id:1,title:'Legwork Lab',tier:'guru'},syllabus:[{id:1,title:lesson.title,duration:15,kind:'Warm-up',accessible:true,completed:false}]}}));
  await page.route('**/api/learning/1/materials',route=>route.fulfill({json:{materials:[]}}));
  await page.route('**/api/learning/1/playback',route=>route.fulfill({json:{provider:'youtube',ttl_ms:120000,lease_id:'a'.repeat(32),watermark:'LGW-'+'A'.repeat(20),video_id:'abcdefghijk'}}));
@@ -47,6 +51,9 @@ test('An interrupted private note save checks the server before retrying and ret
  await page.addInitScript(()=>localStorage.setItem('legwork_lang','en'));
  await page.route('**/api/me',route=>route.fulfill({json:{user:{id:11,role:'student',name:'Test Student'}}}));
  await page.route('**/api/account/activity',route=>route.fulfill({json:{ok:true}}));
+ await page.route('**/api/account/notifications',route=>route.fulfill({json:{items:[]}}));
+ await page.route('**/api/account/saved-classes',route=>route.fulfill({json:{ids:[]}}));
+ await page.route('**/api/account/practice-collections',route=>route.fulfill({json:{revision:0,collections:[]}}));
  await page.route('**/api/learning/1',route=>route.fulfill({json:{lesson,course:{id:1,title:'Legwork Lab',tier:'guru'},syllabus:[{id:1,title:lesson.title,duration:15,kind:'Warm-up',accessible:true,completed:false}]}}));
  let note={body:'Original',revision:1},writes=0,reads=0,release,started;
  const gate=new Promise(resolve=>release=resolve),seen=new Promise(resolve=>started=resolve);
@@ -60,7 +67,7 @@ test('An interrupted private note save checks the server before retrying and ret
  });
  try{
   await page.goto('/#/study/1');
-  await page.getByRole('tab',{name:'My notes'}).click();
+  await page.getByRole('tab',{name:'Notes'}).click();
   const field=page.locator('#studyPrivateNote'),pane=page.locator('#study-tab-notes'),save=pane.getByRole('button',{name:'Save note',exact:true}),check=pane.getByRole('button',{name:'Check saved note'});
   await expect(field).toHaveValue('Original');
   await expect(check).toBeHidden();
