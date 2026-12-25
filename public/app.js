@@ -1,5 +1,6 @@
 import {publicRouteKeys,chooseResumeLesson} from './ux-routing.js?v=20261226-home1';
 import {catalogSeo,seoImageSlot,approvedSeoImage} from './catalog-seo.js?v=20261226-seo1';
+import {courseRoute,findCourseByRoute,orderPublicCourses,courseEntryRoute as catalogEntryRoute,publicRoutePath as catalogRoutePath,isLocalizedPublicRoute,orderedCourseLessons} from './catalog-navigation.js?v=1';
 import {headerMarkup,headerIcon,schoolBrand} from './workspace-header.js?v=20261214-sy1';
 import {apiErrorMessage} from './error-messages.js?v=20261209-playback';
 import {skeletonKind,skeletonMarkup} from './skeletons.js?v=20261226-motion3';
@@ -10,6 +11,7 @@ import {practiceLibrary} from './practice-library.js?v=20261225-collections5';
 import {mountPracticeActivity} from './practice-activity.js?v=1';
 import {mountCollections} from './practice-collections.js?v=20261225-collections5';
 import {catalogSearch,exactCatalogFacet,bundlePriceComparison,matchesPracticeBudget,totalListedMinutes,sortCatalogByDuration} from './catalog-search.js?v=20261225-search2';
+import {catalogFacetOptions} from './catalog-facet-options.js';
 import {MEDIA,mediaFigure} from './media.js?v=20261209-credit-text';
 import {EDITORIAL_DEFAULTS} from './editorial-fallback.js';
 import {accessibleLessons,learningProgress,courseLearningProgress,studentLearningModel} from './account-progress.js?v=20261126-student-workspace';
@@ -161,15 +163,13 @@ function askReason(message){
 const notice=(m,kind='info')=>{const el=$('#toast'),message=translateText(String(m??''),state.lang);if(!message)return;const tone=['success','error','info'].includes(kind)?kind:'info';if(el.dataset.message===message&&el.style.display==='flex')return;el.dataset.message=message;el.dataset.tone=tone;el.setAttribute('aria-live',tone==='error'?'assertive':'polite');el.innerHTML=icon(tone==='success'?'circle-check':tone==='error'?'circle-alert':'info')+'<span>'+esc(message)+'</span>'+iconButton('x',t('Close','Cerrar'),'data-dismiss-toast');el.style.display='flex';const dismiss=()=>{clearTimeout(notice.timer);el.style.display='none';delete el.dataset.message};el.querySelector('[data-dismiss-toast]').onclick=dismiss;clearTimeout(notice.timer);notice.timer=setTimeout(dismiss,tone==='error'?10000:4500)};
 const btn=(label,route,style='btn-red')=>'<a class="btn '+style+'" href="#/'+route+'">'+label+'</a>';
 const card=(title,body,tag='')=>'<div class="card"><div class="card-body">'+(tag?'<p class="eyebrow">'+tag+'</p>':'')+'<h3>'+esc(title)+'</h3><p>'+body+'</p></div></div>';
-const visual=(label,type='dark')=>'<div class="visual '+type+'"><b>'+esc(label)+'</b></div>';
 const faq=(arr)=>'<div class="faq">'+arr.map(([q,a])=>'<details><summary>'+esc(q)+'</summary><p>'+esc(a)+'</p></details>').join('')+'</div>';
 const editableFaq=(page,defaults)=>{const custom=state.documents?.['faq-'+page]?.[editorialLang()];return Array.isArray(custom)?'<div data-no-i18n>'+faq(custom)+'</div>':faq(defaults)};
 const getId=(route)=>Number(route.split('/')[1]);
-const courseRoute=c=>c.slug==='legwork-lab'?'course':'course/'+encodeURIComponent(c.slug);
-const courseByRoute=route=>state.courses.find(c=>courseRoute(c)===route||(c.slug==='legwork-lab'&&route==='course/legwork-lab'));
+const courseByRoute=route=>findCourseByRoute(state.courses,route);
 const courseMoney=c=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',minimumFractionDigits:c%100===0?0:2,maximumFractionDigits:2}).format(c/100);
-const orderedPublicCourses=()=>[...state.courses].sort((a,b)=>Number(b.slug==='legwork-lab')-Number(a.slug==='legwork-lab')||Number(a.id)-Number(b.id));
-const courseEntryRoute=()=>state.courses.length===1?courseRoute(state.courses[0]):'courses';
+const orderedPublicCourses=()=>orderPublicCourses(state.courses);
+const courseEntryRoute=()=>catalogEntryRoute(state.courses);
 function syncCourseNavigation(){
  const popup=$('#coursesPopup'),toggle=$('#courseMenuToggle'),items=orderedPublicCourses(),route=courseEntryRoute();
  for(const a of [document.querySelector('#nav [data-i18n="courses"]'),document.querySelector('.footer-links a:nth-child(2)')])if(a){a.href='#/'+route;a.hidden=false;if(a.closest('.header-course-menu'))a.closest('.header-course-menu').hidden=false;if(items.length===1)a.textContent=items[0].title;}
@@ -179,22 +179,9 @@ function syncCourseNavigation(){
  if(popup&&popup.dataset.rendered!==markup){popup.innerHTML=markup;popup.dataset.rendered=markup}
  const start=document.querySelector('.header-cta');if(start)start.href='#/'+route;
 }
-function courseLockup(name,color='',signature=false){return '<span class="legwork-lockup '+esc(color)+(signature?' course-identity':'')+'" role="img" aria-label="'+esc((name==='LEGWORK'?'Legwork':name)+' Like a Boss')+'"><span aria-hidden="true" class="lockup-legwork">'+esc(name)+'</span><span aria-hidden="true" class="lockup-like">LIKE A</span><span aria-hidden="true" class="lockup-boss">BOSS</span></span>'}
 function legworkLockup(title,signature=false){
  const name=String(title||'Legwork Lab'),parts=name.trim().split(/\s+/),last=parts.length>1?parts.pop():null;
  return '<span class="legwork-lockup'+(signature?' course-identity':'')+'" role="img" aria-label="'+esc(name)+'"><span aria-hidden="true" class="lockup-legwork">'+esc(parts.join(' ').toUpperCase())+'</span>'+(last?'<span aria-hidden="true" class="lockup-boss">'+esc(last.toUpperCase())+'</span>':'')+'</span>';
-}
-function homeCoursePrograms(){
- const courses=orderedPublicCourses();
- if(!courses.length)return '<p class="description">'+t('No courses are on sale right now. Explore the class library or check your account.','No hay cursos a la venta. Explora las clases o consulta tu cuenta.')+'</p>'+btn(t('Explore classes','Explorar clases'),'shop','btn-outline');
- const [primary,...others]=courses;
- const featured=primary.slug==='legwork-lab';
- const cover=featured?publicPromo('home_course_video','home_course_poster','home-program-media','',true):'';
- const main='<a class="home-program-primary'+(cover?' has-program-media':'')+'" href="#/'+(courses.length===1?courseEntryRoute():courseRoute(primary))+'">'+cover+'<span class="program-top">'+(featured?t('THE SIGNATURE COURSE','EL CURSO PRINCIPAL'):t('ONLINE COURSE','CURSO ONLINE'))+'</span><strong class="program-name">'+(featured?legworkLockup(primary.title):esc(primary.title))+'</strong><span class="program-bottom"><small>'+esc(primary.description||'')+'</small><span class="program-cta">'+t('View course','Ver curso')+'</span></span></a>';
- const planned=[['wave-lab','WAVE','course-color-wave'],['split-lab','SPLIT','course-color-split'],['high-heels','HIGH HEELS','course-color-heels']].filter(([slug])=>!courses.some(c=>c.slug===slug));
- const upcoming=planned.length?'<details class="home-upcoming"><summary>'+(state.lang==='uk'?'Майбутні курси':t('Upcoming courses','Próximos cursos'))+'</summary><div class="home-upcoming-list">'+planned.map(([,name,color])=>'<div class="home-upcoming-item">'+courseLockup(name,color)+'</div>').join('')+'</div></details>':'';
- const cards=others.map(c=>'<a class="home-program-link" href="#/'+courseRoute(c)+'"><h3>'+esc(c.title)+'</h3><small>'+t('From','Desde')+' '+courseMoney(c.price)+'</small></a>').join('');
- return '<div class="home-program-grid'+(cards?'':' is-single')+'">'+main+(cards?'<div class="home-program-links">'+cards+'</div>':'')+'</div>'+upcoming;
 }
 async function refreshPublicCatalog(){
  const [courses,lessons,bundles]=await Promise.all([api('/courses'),api('/lessons'),api('/bundles')]);
@@ -244,14 +231,7 @@ const editorial=(page,key)=>{
  return esc(outdated[editorialLang()]?.[page]?.[key]?.[value]??value)
 };
 const currentRoute=()=>location.hash.startsWith('#/')?location.hash.slice(2):location.pathname.replace(/^\/es(?=\/|$)/,'').replace(/^\//,'');
-const localizedRoutes=new Set(['','course','mentorship','shop','courses']);
-const publicRoutePath=(route,lang=state.lang)=>{
- if(route==='course/legwork-lab')route='course';
- if(route==='course'&&!courseByRoute('course'))return null;
- if(!['','course','courses','shop','mentorship'].includes(route)&&!(route.startsWith('course/')&&courseByRoute(route)))return null;
- const base='/'+route;
- return lang==='es'&&localizedRoutes.has(route)?(base==='/'?'/es':'/es'+base):base;
-};
+const publicRoutePath=(route,lang=state.lang)=>catalogRoutePath(state.courses,route,lang);
 const indexPermission=document.querySelector('meta[name="robots"]')?.dataset.indexEnabled==='true';
 const seoOrigin=(()=>{try{return new URL(document.querySelector('link[rel="canonical"]')?.href||location.origin).origin}catch{return location.origin}})();
 const syncPublicLinks=()=>{
@@ -282,7 +262,7 @@ const refreshMeta=()=>{
  else setMeta('meta[name="robots"]',{name:'robots'},'noindex,nofollow');
  for(const node of document.querySelectorAll('link[rel="alternate"][hreflang]'))node.remove();
  const normalized=route==='course/legwork-lab'?'course':route;
- if(path&&localizedRoutes.has(normalized))for(const lang of ['en','es','x-default']){
+ if(path&&isLocalizedPublicRoute(normalized))for(const lang of ['en','es','x-default']){
   const node=document.createElement('link');node.rel='alternate';node.hreflang=lang;node.href=seoOrigin+publicRoutePath(normalized,lang==='es'?'es':'en');document.head.append(node);
  }
  for(const [prop,value] of Object.entries({'og:title':document.title,'og:description':description.slice(0,170),'og:url':path?seoOrigin+path:'','og:locale':path?.startsWith('/es')?'es_ES':'en_US'}))setMeta('meta[property="'+prop+'"]',{property:prop},value);
@@ -632,7 +612,7 @@ function courseDirectory(){
 function dynamicCourse(route){
  const c=courseByRoute(route);
  if(!c)return layout(publicState(t('Course not available','Curso no disponible'),t('This course is not currently on sale. Already enrolled? Open your library.','Este curso no está a la venta. Si ya tienes acceso, abre tu biblioteca.'),btn(t('Browse courses','Ver cursos'),'courses','btn-dark')+btn(t('My account','Mi cuenta'),'account','btn-outline')));
- const lessons=state.lessons.filter(l=>Number(l.course_id)===Number(c.id)).sort((a,b)=>Number(a.sort_order)-Number(b.sort_order)||Number(a.id)-Number(b.id));
+ const lessons=orderedCourseLessons(state.lessons,c.id);
  const free=lessons.find(l=>l.playback_ready!==false&&(l.free===1||l.free===true)),cover=lessonArtwork(lessons.find(l=>lessonArtwork(l)));
  const duration=totalListedMinutes(lessons);
  const target='#/'+courseRoute(c)+'#prices';
@@ -655,7 +635,7 @@ function course(){
   [t('Handstand and shoulder mount technique','Técnica de vertical y shouldermount'),t('Build precision and strength progressively.','Desarrolla precisión y fuerza de manera progresiva.')],
   [t('Core control and your own flow','Control del core y tu propio flow'),t('Develop strength and turn elements into fluid combinations.','Desarrolla fuerza y conecta los elementos en combinaciones fluidas.')]
  ];
- const courseLessons=state.lessons.filter(l=>Number(l.course_id)===Number(c.id)).sort((a,b)=>Number(a.sort_order)-Number(b.sort_order)||Number(a.id)-Number(b.id));
+ const courseLessons=orderedCourseLessons(state.lessons,c.id);
  const groupOf=l=>l.curriculum_group==='prestart'||(l.curriculum_group==='unassigned'&&/^prestart\b/i.test(l.title||''))?'prestart':'tutorial';
  const groups=[['prestart',state.lang==='uk'?'Підготовка':t('Prestart','Preparación')],['tutorial',state.lang==='uk'?'Основна програма':t('Main program','Programa principal')]];
  const lessonCount=n=>state.lang==='uk'?n+' '+({one:'урок',few:'уроки',many:'уроків',other:'уроку'}[new Intl.PluralRules('uk').select(n)]):n+' '+(n===1?t('lesson','clase'):t('lessons','clases'));
@@ -770,10 +750,6 @@ function bundleArtwork(bundle){
 function bundleComparison(bundle){
  return bundlePriceComparison(bundle,state.lessons,{owns:catalogOwned});
 }
-function bundleCard(bundle){
- const comparison=bundleComparison(bundle);
- return '<article class="card bundle-card"><a href="#/bundle/'+bundle.id+'" class="bundle-cover" aria-label="'+esc(t('View ','Ver ')+bundle.title)+'">'+bundleArtwork(bundle)+'</a><div class="card-body"><h3><a href="#/bundle/'+bundle.id+'">'+esc(bundle.title)+'</a></h3><p class="bundle-lessons">'+bundle.lesson_ids.length+' '+(bundle.lesson_ids.length===1?t('lesson','clase'):t('lessons','clases'))+' · '+esc(translateText(bundle.direction,state.lang))+'</p><div class="row"><span>'+(comparison?.savings>0?'<s class="meta" title="'+t('Current individual prices','Precios individuales actuales')+'">'+money(comparison.separate)+'</s> ':'')+'<b class="price">'+money(bundle.price)+'</b></span><button type="button" class="btn btn-dark btn-small" data-cart-bundle="'+bundle.id+'">Add to bag</button></div></div></article>';
-}
 function bundlePage(route){
  const id=Number(route.split('/')[1]),b=state.bundles.find(x=>x.id===id);
  if(!b)return layout(publicState(t('Bundle unavailable','Paquete no disponible'),t('This bundle is no longer available.','Este paquete ya no está disponible.'),btn(t('Back to classes','Volver a clases'),'shop','btn-dark')));
@@ -880,12 +856,7 @@ function shop(){
  const selected=(key,value)=>q.getAll(key).includes(value),facet=(key,value)=>!q.getAll(key).some(Boolean)||q.getAll(key).includes(value);
  const query={search:q.get('q')||'',category:q.get('category')||'',level:q.get('level')||'',kind:q.get('kind')||'',teacher:q.get('teacher')||'',equipment:q.get('equipment')||'',focus:q.get('focus')||'',duration:q.get('duration')||'',free:q.get('free')==='1'?'1':'',cost:q.get('cost')==='paid'?'paid':''};
  const sellingLessons=state.lessons.filter(l=>l.sale_paused!==1);
- const directionOrder=['Legwork','Waving','Warm-up','Floor work'];
- const directionRank=value=>directionOrder.includes(value)?directionOrder.indexOf(value):directionOrder.length;
- const categories=[...new Set([...sellingLessons.map(l=>l.category),...state.bundles.map(b=>b.direction)].filter(Boolean))].sort((a,b)=>directionRank(a)-directionRank(b)||a.localeCompare(b,state.lang));
- const teachers=[...new Set(sellingLessons.map(l=>l.teacher).filter(Boolean))];
- const equipment=[...new Set(sellingLessons.map(l=>l.equipment).filter(Boolean))];
- const focuses=[...new Set(sellingLessons.flatMap(l=>(l.focus||'').split(',').map(v=>v.trim())).filter(Boolean))];
+ const {categories,teachers,equipment,focuses,kinds,levels}=catalogFacetOptions(sellingLessons,state.bundles,state.lang);
  const readyLessons=sellingLessons.filter(l=>l.playback_ready!==false),filterHint=[readyLessons.some(l=>String(l.level||'').trim())?t('Level','Nivel'):'',readyLessons.some(l=>String(l.equipment||'').trim())?t('Equipment','Equipo'):'',t('Duration','Duración')].filter(Boolean).join(' · ');
  const sortOptions={recommended:t('Recommended','Recomendado'),price_low:t('Price: low to high','Precio: menor a mayor'),price_high:t('Price: high to low','Precio: mayor a menor'),duration:t('Shortest classes','Clases más cortas'),title:t('Title A–Z','Título A–Z')};
  const sort=Object.hasOwn(sortOptions,q.get('sort'))?q.get('sort'):'recommended';
@@ -902,9 +873,9 @@ function shop(){
  const sidebar=
   '<aside class="shop-sidebar" id="shopFilterPanel" hidden inert aria-label="Filter classes"><div class="shop-filter-panel-head"><strong>'+t('Filters','Filtros')+'</strong><button id="shopFiltersClose" type="button" aria-label="Close filters">'+icon('x',20)+'</button></div><div class="shop-filter-options">'+
   filterGroup(t('Direction','Disciplina'),'category',categories)+
-  filterGroup(t('Lesson type','Tipo de clase'),'kind',[...new Set([...sellingLessons.map(l=>l.kind).filter(Boolean),...(state.bundles.length?['Bundle']:[])])])+
+  filterGroup(t('Lesson type','Tipo de clase'),'kind',kinds)+
   filterGroup(t('Equipment','Equipo'),'equipment',equipment)+
-  filterGroup(t('Level','Nivel'),'level',[...new Set(sellingLessons.map(l=>l.level).filter(Boolean))])+
+  filterGroup(t('Level','Nivel'),'level',levels)+
   filterGroup(t('Training focus','Enfoque de entrenamiento'),'focus',focuses)+
   (teachers.length>1||query.teacher?filterGroup(t('Teacher','Docente'),'teacher',teachers):'')+
   filterGroup(t('Max. duration','Duración máxima'),'duration',['10','15','20','30','45','60'])+
@@ -1074,7 +1045,7 @@ function authPage(register=false){
  }
  const code=new URLSearchParams(location.hash.split('?')[1]||'').get('ref')||'';
  const destination=/^#\/study\/(\d+)$/.exec(loginDestination?.hash||'');
- const freeClass=destination&&state.lessons.find(item=>Number(item.id)===Number(destination[1])&&item.free);
+ const freeClass=destination&&state.lessons.find(item=>Number(item.id)===Number(destination[1])&&item.free&&item.playback_ready!==false);
  const buy=/^#\/checkout\?buy=(lesson|bundle):([1-9]\d*)$/.exec(loginDestination?.hash||''),selectedItem=buy&&(buy[1]==='lesson'?state.lessons:state.bundles).find(item=>Number(item.id)===Number(buy[2]));
  const mentorSelection=/^#\/account\?tab=reviews&package=(Basic|Deep)$/.exec(loginDestination?.hash||'');
  const selectedPlan=resolveCoursePlan(loginDestination);
@@ -1108,6 +1079,7 @@ async function verifyEmailPage(token,isCurrent=()=>true){
   if(!request){request=authApi('/auth/verify-email',{token});verificationRequests.set(token,request)}
   const r=await request;
   if(!current())return;
+  if(r?.ok!==true||typeof r.message!=='string')throw Error(t('The confirmation result could not be verified.','No se pudo comprobar el resultado de confirmación.'));
   const demo=featuredFreeLesson(state.lessons);
   const destination=state.user?.role==='student'?'study':'lesson';
   const selected=verificationReturn(state.user);
@@ -3180,7 +3152,7 @@ else if(form.id==='forgotPasswordForm'){
  if(form.dataset.sending==='true'||state.emailDelivery!==true)return;
  const submit=form.querySelector('button[type=submit]'),error=form.querySelector('.auth-form-error'),status=form.querySelector('.auth-recovery-status');
  form.dataset.sending='true';submit.disabled=true;submit.setAttribute('aria-busy','true');error.hidden=true;status.hidden=true;
- try{const response=await authApi('/auth/forgot-password',{email:data.email,language:editorialLang()});status.textContent=response.message||t('If an account exists, check your email for a reset link.','Si existe una cuenta, revisa tu correo para obtener el enlace.');status.hidden=false;form.reset()}
+ try{const response=await authApi('/auth/forgot-password',{email:data.email,language:editorialLang()});if(response?.ok!==true)throw Error(t('The reset request could not be confirmed. Check your email before trying again.','No se pudo confirmar la solicitud. Revisa tu correo antes de volver a intentarlo.'));if(form.isConnected){status.textContent=response.message||t('If an account exists, check your email for a reset link.','Si existe una cuenta, revisa tu correo para obtener el enlace.');status.hidden=false;form.reset()}}
  catch(e){error.textContent=e.message;error.hidden=false}
  finally{delete form.dataset.sending;submit.disabled=false;submit.removeAttribute('aria-busy')}return
 }
@@ -3188,9 +3160,9 @@ else if(form.id==='resetPasswordForm'){
  if(form.dataset.sending==='true')return;
  const submit=form.querySelector('button[type=submit]'),error=form.querySelector('.auth-form-error');error.hidden=true;
  if(data.password!==data.confirm_password){error.textContent=t('Passwords do not match','Las contraseñas no coinciden');error.hidden=false;form.elements.confirm_password.focus();return}
- const expectedHash=location.hash,token=expectedHash.split('/').pop();
+ const expectedHash=location.hash,expectedUser=state.user,token=expectedHash.split('/').pop();
  form.dataset.sending='true';submit.disabled=true;submit.setAttribute('aria-busy','true');
- try{const response=await authApi('/auth/reset-password',{token,password:data.password});if(location.hash!==expectedHash)return;clearAccountState();location.hash='#/login';await navigate();notice(response.message)}
+ try{const response=await authApi('/auth/reset-password',{token,password:data.password});if(location.hash!==expectedHash||state.user!==expectedUser||!form.isConnected)return;if(response?.ok!==true||typeof response.message!=='string')throw Error(t('The password change could not be confirmed. Try signing in before resetting again.','No se pudo confirmar el cambio. Intenta iniciar sesión antes de restablecer otra vez.'));clearAccountState();location.hash='#/login';await navigate();notice(response.message)}
  catch(e){error.textContent=e.message;error.hidden=false}
  finally{delete form.dataset.sending;submit.disabled=false;submit.removeAttribute('aria-busy')}return
 }
@@ -3579,7 +3551,7 @@ if(button.id==='resendVerification'||button.hasAttribute('data-check-verificatio
  const show=message=>{if(current()&&status){status.textContent=message;status.hidden=false}};
  const controls=[...group.querySelectorAll('button')],prior=controls.map(b=>b.disabled);controls.forEach(b=>b.disabled=true);button.setAttribute('aria-busy','true');
  try{
-  if(button.id==='resendVerification'){await authApi('/auth/resend-verification',{language:editorialLang()});show(t('Confirmation request accepted. Email delivery is not confirmed. Check your inbox and spam folder.','Solicitud de confirmación aceptada. La entrega del correo no está confirmada. Revisa tu bandeja y spam.'))}
+  if(button.id==='resendVerification'){const answer=await authApi('/auth/resend-verification',{language:editorialLang()});if(answer?.ok!==true||typeof answer.message!=='string')throw Error(t('The confirmation request result could not be verified. Check your status before requesting another link.','No pudimos confirmar el resultado de la solicitud. Comprueba el estado antes de solicitar otro enlace.'));if(answer.message==='Email already verified')show(t('This account email is already confirmed.','El correo de esta cuenta ya está confirmado.'));else show(t('Confirmation request accepted. Email delivery is not confirmed. Check your inbox and spam folder.','Solicitud de confirmación aceptada. La entrega del correo no está confirmada. Revisa tu bandeja y spam.'))}
   else{
    const result=await api('/account/email-status');if(!current())return;
    if(typeof result?.verified!=='boolean')throw Error(t('Could not verify the current account status.','No se pudo comprobar el estado de la cuenta.'));
@@ -3810,7 +3782,7 @@ async function selectLanguage(next){
  const route=fullRoute.split(/[?#]/)[0];
  if(next==='uk'){if(!location.hash.startsWith('#/'))history.replaceState({...history.state,ukFromPublic:true},'','/#/'+fullRoute);navigate();return}
  const path=publicRoutePath(route);
- if(path&&localizedRoutes.has(route)&&(!location.hash.startsWith('#/')||indexPermission||(previous==='uk'&&history.state?.ukFromPublic))){location.assign(path);return}
+ if(path&&isLocalizedPublicRoute(route)&&(!location.hash.startsWith('#/')||indexPermission||(previous==='uk'&&history.state?.ukFromPublic))){location.assign(path);return}
  navigate();
 }
 

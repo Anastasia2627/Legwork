@@ -11,10 +11,11 @@ test('public fallback text matches backend CMS defaults for EN and ES',()=>{
  assert.deepEqual(publicFallback,serverDefaults);
 });
 
-test('homepage retains real studio story and learning benefits without empty review cards',()=>{
- for(const term of ['home-journey','home-method-grid','home-program-grid','home-recognition','home_review_']){
-  assert.ok(source.includes(term),'Missing home section: '+term);
- }
+test('public school retains its actual course path, studio story and learning benefits without empty review cards',()=>{
+ const home=source.slice(source.indexOf('function home(){'),source.indexOf('function aboutPage(){'));
+ const about=source.slice(source.indexOf('function aboutPage(){'),source.indexOf('function featuredFreeLesson(lessons){'));
+ for(const term of ['funnel-hero','home-courses','home-program-primary','funnel-teacher','home-reviews-published'])assert.ok(home.includes(term),'Missing home section: '+term);
+ for(const term of ['home-journey','home-method-grid','home-recognition'])assert.ok(about.includes(term),'Missing teacher story section: '+term);
  // A gallery position is available only if an approved still or clip is configured.
  assert.match(source,/const approvedMediaKeys=.*\.filter\(i=>state\.media\?\.\[prefix\+'_'\+i\]\?\.url\|\|state\.media\?\.\[prefix\+'_video_'\+i\]\?\.url\)/);
  assert.ok(source.includes("approvedMediaKeys('home_review',6)"));
@@ -35,9 +36,12 @@ test('a failed public API request cannot replace the entire school with a connec
 
 test('signup is independent of mail and respects an explicit registration pause',()=>{
  assert.match(source,/api\('\/email\/config'\)/);
- assert.match(source,/state\.registrationOpen=data\.registration_open===true/);
+ assert.match(source,/state\.registrationOpen=typeof data\?\.registration_open==='boolean'\?data\.registration_open:null/);
+ assert.match(source,/\[state\.registrationOpen,state\.emailDelivery,state\.emailVerificationRequired\]\.includes\(null\)/);
  assert.match(source,/await loadOptionalPublic\('registration'\)/);
- assert.match(source,/register&&state\.registrationOpen===false/);
+ assert.match(source,/register&&state\.registrationOpen!==true/);
+ assert.match(source,/state\.registrationOpen===false\?t\('New accounts are temporarily unavailable/);
+ assert.ok(source.includes('We could not verify whether registration is available.'));
  assert.ok(!source.includes('REGISTRATION IS NOT OPEN YET'));
  assert.ok(source.includes('auth-form-error'));
 });

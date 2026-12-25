@@ -66,7 +66,7 @@ test('Production opt-in sitemap contains only public pages and uses the configur
   const robots=await proxyGet(service.url+'/robots.txt',headers);assert.match(await robots.text(),/Sitemap: https:\/\/legwork\.example\/sitemap\.xml/);
   const catalog=await proxyGet(service.url+'/shop',headers);const html=await catalog.text();
   assert.match(html,/<meta name="robots" content="index,follow"/);
-  assert.match(html,/<title>Online Dance Classes &amp; Bundles \| Legwork<\/title>/);
+  assert.match(html,/<title>Online Pole Dance Classes &amp; Bundles \| Legwork<\/title>/);
   assert.match(html,/<meta property="og:url" content="https:\/\/legwork\.example\/shop"/);
  }finally{service?.child.kill('SIGTERM');await rm(dir,{recursive:true,force:true})}
 },{timeout:30000});

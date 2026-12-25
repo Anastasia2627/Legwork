@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {memoryStorage} from '../test-support/memory-storage.js';
 import {localDay,recentDays,activitySummary,practiceActivity,normalizeActivity} from '../public/practice-activity.js';
 const at=(y,m,d)=>new Date(y,m-1,d,12);
 test('Calendar uses local calendar dates across months and daylight-saving changes',()=>{
@@ -8,7 +9,7 @@ test('Calendar uses local calendar dates across months and daylight-saving chang
  assert.equal(localDay(at(2026,12,7)),'2026-12-07');
 });
 test('Activity counts distinct opened/completed lessons and finished timers separately',()=>{
- const map=new Map(),storage={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v)};let now=at(2026,12,6);
+ const {storage}=memoryStorage();let now=at(2026,12,6);
  const a=practiceActivity(storage,'a',()=>now);a.record('opened',1);a.record('opened',1);a.record('timer',1);a.record('completed',1);
  now=at(2026,12,7);a.record('opened',1);a.record('opened',2);a.record('timer',1);
  const s=activitySummary(a.read(),now);assert.equal(s.opened,2);assert.equal(s.completed,1);assert.equal(s.timers,2);
