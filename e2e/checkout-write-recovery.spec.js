@@ -22,7 +22,7 @@ for(const reloadEarly of [false,true])test('A pending purchase request retains t
   await expect(submit).toBeEnabled();expect(writes).toBe(1);
  }finally{release()}
 });
-test('A stalled hosted-payment request cannot issue a second provider call before account review',async({page})=>{
+for(const reloadEarly of [false,true])test('A pending hosted-payment request requires account review; early reload '+reloadEarly,async({page})=>{
  let calls=0,release;const gate=new Promise(resolve=>{release=resolve});
  await page.addInitScript(()=>localStorage.setItem('legwork_lang','en'));
  await page.route('**/api/**',async route=>{
@@ -35,7 +35,7 @@ test('A stalled hosted-payment request cannot issue a second provider call befor
  await page.clock.install();
  try{
   await pay.click();await expect.poll(()=>calls).toBe(1);
-  await page.clock.fastForward(31000);
+  if(reloadEarly)await page.reload();else await page.clock.fastForward(31000);
   await expect(page.locator('[data-acknowledge-payment-review]')).toBeVisible();
   await expect(page.locator('[data-pay-single="77"]')).toHaveCount(0);
   await page.reload();await expect(page.locator('[data-acknowledge-payment-review]')).toBeVisible();

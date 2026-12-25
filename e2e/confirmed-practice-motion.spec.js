@@ -16,8 +16,8 @@ for(const reduced of [false,true])test('Only successful progress changes animate
  const fixture=await mockGuru(page);await page.goto('/#/study/24');
  const bar=page.locator('#studySidebar [role=progressbar]'),complete=page.locator('#studyComplete');
  await expect(bar).toHaveAttribute('aria-valuenow','0');expect(await page.evaluate(()=>window.progressAnimations)).toHaveLength(0);
- await complete.click();await expect(bar).toHaveAttribute('aria-valuenow','50');
- await complete.click();await expect(bar).toHaveAttribute('aria-valuenow','0');
+ await complete.click();await expect(bar).toHaveAttribute('aria-valuenow','50');await expect(page.locator('.study-next-suggestion a')).toHaveAttribute('href','#/study/25');
+ await complete.click();await expect(bar).toHaveAttribute('aria-valuenow','0');await expect(page.locator('.study-next-suggestion')).toBeHidden();
  const animations=await page.evaluate(()=>window.progressAnimations);expect(animations).toHaveLength(reduced?0:2);
  if(!reduced){expect(animations[0].keyframes).toEqual([{transform:'scaleX(0)'},{transform:'scaleX(0.5)'}]);expect(animations[1].keyframes[1]).toEqual({transform:'scaleX(0)'});const interrupted=Number(animations[1].keyframes[0].transform.match(/scaleX\(([^)]+)\)/)[1]);expect(interrupted).toBeGreaterThanOrEqual(0);expect(interrupted).toBeLessThanOrEqual(0.5)}
  fixture.fail();await complete.click();await expect.poll(()=>fixture.writes()).toBe(3);await expect(bar).toHaveAttribute('aria-valuenow','0');expect(await page.evaluate(()=>window.progressAnimations)).toHaveLength(reduced?0:2);

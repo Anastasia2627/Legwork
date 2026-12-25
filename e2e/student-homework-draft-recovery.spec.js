@@ -86,3 +86,20 @@ test('Quick homework sheet retains unsent submission and prevents editing a pend
  page.once('dialog',dialog=>dialog.accept());
  await page.keyboard.press('Escape');await expect(sheet).toBeHidden();expect(writes).toBe(1);
 });
+
+test('Guru retains an unsaved homework URL while confirming lesson completion',async({page})=>{
+ const course={id:1,title:'Fixture',tier:'guru'},lesson={id:24,course_id:1,title:'Fixture lesson',accessible:true,completed:false,free:false,content:{},duration:12,homework_url:''};
+ let completed=false,writes=0;
+ await page.addInitScript(()=>localStorage.setItem('legwork_lang','en'));
+ await page.route('**/api/**',async route=>{
+  const request=route.request(),path=new URL(request.url()).pathname;
+  if(path==='/api/progress/24'&&request.method()==='POST'){writes++;expect(Object.keys(request.postDataJSON())).toEqual(['completed']);completed=request.postDataJSON().completed;return route.fulfill({json:{ok:true,completed,homework_url:''}})}
+  const data={'/api/me':{user:{id:88,role:'student',name:'Fixture'}},'/api/account/activity':{ok:true},'/api/account/saved-classes':{ids:[]},'/api/learning/24':{lesson:{...lesson,completed},course,syllabus:[{...lesson,completed}]},'/api/learning/24/notes':{note:{body:'',revision:0}}};
+  return Object.hasOwn(data,path)?route.fulfill({json:data[path]}):route.fulfill({status:503,json:{error:'Isolated fixture'}});
+ });
+ await page.goto('/#/study/24?tab=homework');
+ const input=page.locator('#homeworkUrl'),complete=page.locator('#studyComplete');
+ await input.fill('https://example.test/unsaved-draft');
+ await complete.click();await expect(complete).toContainText('Completed');await expect(input).toHaveValue('https://example.test/unsaved-draft');
+ await complete.click();await expect(complete).toContainText('Mark as completed');await expect(input).toHaveValue('https://example.test/unsaved-draft');expect(writes).toBe(2);
+});

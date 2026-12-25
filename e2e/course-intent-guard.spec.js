@@ -35,3 +35,12 @@ test('A delayed quote cannot cause an order after leaving the selected course',a
  try{const response=page.waitForResponse(resp=>resp.url().endsWith('/api/discounts/quote'));release();await response}catch{}
  await expect(page).toHaveURL(/#\/account\?tab=explore$/);expect(fixture.orders()).toBe(0);
 });
+
+test('Expired or invalid stored plan is not restored or submitted',async({page})=>{
+ const fixture=await routes(page);
+ await page.addInitScript(()=>{sessionStorage.setItem('legwork_login_return','#/course/fixture-program#prices');sessionStorage.setItem('legwork_login_plan',JSON.stringify({hash:'#/course/fixture-program#prices',id:17,plan:'guru',expires:Date.now()-1}))});
+ await page.goto('/#/login');await expect(page.locator('.auth-continuation')).toHaveCount(0);
+ await page.locator('#authForm [name=email]').fill('fixture@example.test');await page.locator('#authForm [name=password]').fill('FixturePassword123!');
+ await page.locator('#authForm [type=submit]').click();await expect(page).toHaveURL(/#\/course\/fixture-program#prices$/);
+ await expect(page.locator('.price-card.is-resumed-plan')).toHaveCount(0);expect(fixture.orders()).toBe(0);
+});
