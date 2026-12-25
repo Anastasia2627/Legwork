@@ -28,3 +28,15 @@ for(const direct of [true,false])for(const unavailable of ['/api/payments/config
  expect(orders).toBe(0);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
 });
+
+test('Empty direct bundle remains blocked even after known checkout checks',async({page})=>{
+ let orders=0;
+ await page.route('**/api/**',route=>{
+  const path=new URL(route.request().url()).pathname;
+  if(path==='/api/orders/batch'){orders++;return route.fulfill({status:409,json:{error:'Isolated fixture'}})}
+  const data={'/api/me':{user:{id:88,role:'student',name:'Fixture'}},'/api/courses':{courses:[]},'/api/lessons':{lessons:[]},'/api/bundles':{bundles:[{id:90,title:'Empty bundle',price:2500,lesson_ids:[]}]},'/api/content':{pages:{},documents:{terms:{en:'Fixture purchase terms'}}},'/api/media':{assets:{}},'/api/account/notifications':{items:[]},'/api/account/saved-classes':{ids:[]},'/api/payments/config':{enabled:false,currency:'USD'},'/api/dashboard':{enrollments:[],lessonAccess:[],progress:[],mentorships:[],orders:[]},'/api/account/email-status':{verified:true,verification_required:false}};
+  return Object.hasOwn(data,path)?route.fulfill({json:data[path]}):route.fulfill({status:503,json:{error:'Isolated fixture'}});
+ });
+ await page.goto('/#/checkout?buy=bundle:90');
+ const submit=page.locator('#continueCheckout');await expect(submit).toBeDisabled();await submit.dispatchEvent('click');expect(orders).toBe(0);
+});
