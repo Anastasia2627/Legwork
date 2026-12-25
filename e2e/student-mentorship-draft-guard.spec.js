@@ -29,3 +29,29 @@ for(const modal of [false,true])test('Mentorship '+(modal?'dialog':'first reques
  await page.evaluate(()=>location.hash='#/account?tab=lessons');await expect(page).toHaveURL(/#\/account\?tab=lessons$/);
  expect(writes).toBe(1);
 });
+
+test('Unknown mentorship POST result times out without enabling a repeat submission',async({page})=>{
+ let writes=0,release;const gate=new Promise(resolve=>{release=resolve});
+ await page.addInitScript(()=>localStorage.setItem('legwork_lang','en'));
+ await page.route('**/api/**',async route=>{
+  const request=route.request(),path=new URL(request.url()).pathname;
+  if(path==='/api/mentorships'&&request.method()==='POST'){writes++;await gate;try{await route.fulfill({json:{message:'Fixture received'}})}catch{}return}
+  const data={'/api/me':{user:{id:88,role:'student',name:'Fixture'}},'/api/courses':{courses:[]},'/api/lessons':{lessons:[]},'/api/bundles':{bundles:[]},'/api/content':{pages:{},documents:{}},'/api/media':{assets:{}},'/api/account/notifications':{items:[]},'/api/account/saved-classes':{ids:[]},'/api/dashboard':{enrollments:[],lessonAccess:[],progress:[],mentorships:[],orders:[]},'/api/mentorship/offers':{offers:[]}};
+  return Object.hasOwn(data,path)?route.fulfill({json:data[path]}):route.fulfill({status:503,json:{error:'Isolated fixture'}});
+ });
+ await page.goto('/#/account?tab=reviews');
+ const form=page.locator('#studentMentorshipForm'),input=form.locator('[name=video_url]'),submit=form.locator('[type=submit]');
+ await input.fill('https://example.test/uncertain');
+ await page.clock.install();
+ try{
+  await submit.click();await expect.poll(()=>writes).toBe(1);
+  await page.clock.fastForward(31000);
+  await expect(form).toContainText('could not confirm whether your mentorship request was received');
+  await expect(submit).toBeDisabled();await expect(input).toHaveValue('https://example.test/uncertain');
+  await form.dispatchEvent('submit');expect(writes).toBe(1);
+  page.once('dialog',dialog=>dialog.accept());
+  await form.getByRole('button',{name:'Refresh requests'}).click();
+  await expect(page.locator('#studentMentorshipForm [name=video_url]')).toHaveValue('');
+  expect(writes).toBe(1);
+ }finally{release()}
+});

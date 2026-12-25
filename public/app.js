@@ -1157,11 +1157,14 @@ function bindStudentMentorship(root){
  const dirty=()=>snapshot()!==baseline;
  const pending=()=>form.dataset.sending==='true';
  const reset=()=>{form.reset();form.elements.package.value=baselinePackage;sync();baseline=snapshot()};
- form._hasUnsavedMentorshipRequest=()=>pending()||dirty();
+ form._hasUnsavedMentorshipRequest=()=>pending()||form.dataset.resultUncertain==='true'||dirty();
  form._markMentorshipSubmitted=()=>{baselinePackage=form.elements.package.value;baseline=snapshot()};
  const leave=()=>{
   if(pending()){notice(t('Please wait for your mentorship request to finish.','Espera a que termine tu solicitud de mentoría.'));return false}
-  if(dirty()&&!askConfirmation(t('Discard your unsent mentorship request?','¿Descartar tu solicitud de mentoría sin enviar?')))return false;
+  if(form.dataset.resultUncertain==='true'){
+   if(!askConfirmation(t('The request may already have been received. Leave this draft and check your requests before submitting again?','Es posible que ya se haya recibido la solicitud. ¿Salir del borrador y revisar tus solicitudes antes de volver a enviar?')))return false;
+   delete form.dataset.resultUncertain;
+  }else if(dirty()&&!askConfirmation(t('Discard your unsent mentorship request?','¿Descartar tu solicitud de mentoría sin enviar?')))return false;
   reset();if(dialog?.open)dialog.close();return true;
  };
  form._confirmMentorshipLeave=leave;
@@ -3113,11 +3116,23 @@ else if(form.id==='resetPasswordForm'){
 }
 else if(form.id==='authForm'){if(form.dataset.sending==='true')return;const submit=form.querySelector('button[type=submit]'),error=form.querySelector('.auth-form-error');form.dataset.sending='true';submit.disabled=true;submit.setAttribute('aria-busy','true');error.hidden=true;const authHash=location.hash,authUser=state.user;let r;try{r=await authApi('/auth/'+data.mode,{...data,language:editorialLang()});}catch(e){if(form.isConnected){error.textContent=e.message;error.hidden=false;if(/authenticator|recovery code|two.factor|2fa|autenticador|autenticaci[oó]n|автентифікац|код відновлення/i.test(e.rawMessage||e.message))form.querySelector('.auth-otp-disclosure')?.setAttribute('open','');error.scrollIntoView({block:'nearest'});notice(e.message,'error')}return}finally{delete form.dataset.sending;submit.disabled=false;submit.removeAttribute('aria-busy')}if(!r?.user||!Number.isSafeInteger(r.user.id)||!['student','admin'].includes(r.user.role)){if(form.isConnected){error.textContent=t('The sign-in response was incomplete. Try again.','La respuesta de inicio de sesión está incompleta. Inténtalo de nuevo.');error.hidden=false}return}if(state.user!==authUser)return;const stayed=location.hash===authHash&&form.isConnected;clearAccountState();state.user=r.user;rememberLoginReturn(null);if(!stayed){loginDestination=null;mentorshipDraft=null;selectedCoursePlan=null;try{sessionStorage.removeItem('legwork_return_to_bag')}catch{}await navigate();return}if(r.user?.role==='admin'){const requested=loginDestination?.hash||'',studentTarget=/^#\/account\?tab=(overview|lessons|explore|homework|reviews|achievements|orders|profile)$/.exec(requested);const destination=studioRoute(requested)?requested:studentTarget?'#/account?preview=student&tab='+studentTarget[1]:'#/admin/overview';loginDestination=null;mentorshipDraft=null;selectedCoursePlan=null;sessionStorage.removeItem('legwork_return_to_bag');if(location.hash===destination)await navigate();else location.hash=destination;return}if(loginDestination){const destination=loginDestination;loginDestination=null;if(data.mode==='register'&&state.emailVerificationRequired===true&&purchaseReturnValid(destination.hash))saveVerificationReturn(state.user,destination.hash);if(destination.plan)selectedCoursePlan=destination.plan;if(location.hash===destination.hash)await navigate();else location.hash=destination.hash;return}if(mentorshipDraft){location.hash='#/mentorship#request';return}if(sessionStorage.getItem('legwork_return_to_bag')==='1'){sessionStorage.removeItem('legwork_return_to_bag');location.hash='#/shop';returnToBag=true;return}if(location.hash==='#/account')await navigate();else location.hash='#/account'}
 else if(form.id==='studentMentorshipForm'){
- if(!state.user||state.user.role!=='student'||form.dataset.sending==='true')return;
+ if(!state.user||state.user.role!=='student'||form.dataset.sending==='true'||form.dataset.resultUncertain==='true')return;
  try{const u=new URL(data.video_url);if(u.protocol!=='https:'||u.username||u.password)throw Error()}catch{notice(t('Enter a valid HTTPS video link.','Introduce un enlace HTTPS válido.'),'error');return}
  const user=state.user,hash=location.hash,controls=[...form.querySelectorAll('input,textarea,select,button')],prior=controls.map(control=>control.disabled);form.dataset.sending='true';controls.forEach(control=>control.disabled=true);form.setAttribute('aria-busy','true');
- const unlock=()=>{delete form.dataset.sending;controls.forEach((control,i)=>control.disabled=prior[i]);form.removeAttribute('aria-busy')};
- try{const result=await api('/mentorships','POST',data);if(state.user!==user)return;notice(result.message);if(location.hash!==hash||!form.isConnected)return;unlock();form._markMentorshipSubmitted?.();form.closest('dialog')?.close();if(result.quote&&Number.isSafeInteger(result.order_id)){location.hash='#/account?tab=orders'}else await account()}finally{unlock()}return
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),30000);
+ const unlock=()=>{delete form.dataset.sending;controls.forEach((control,i)=>control.disabled=form.dataset.resultUncertain==='true'&&control.type==='submit'||prior[i]);form.removeAttribute('aria-busy')};
+ try{const result=await api('/mentorships','POST',data,{signal:controller.signal});if(state.user!==user)return;notice(result.message);if(location.hash!==hash||!form.isConnected)return;unlock();form._markMentorshipSubmitted?.();form.closest('dialog')?.close();if(result.quote&&Number.isSafeInteger(result.order_id)){location.hash='#/account?tab=orders'}else await account()}
+ catch(error){
+  if(controller.signal.aborted||!Number.isInteger(error.status)||error.status>=500){
+   if(form.isConnected&&state.user===user&&location.hash===hash){
+    form.dataset.resultUncertain='true';
+    const panel=document.createElement('div');panel.className='notice';panel.setAttribute('role','status');
+    const message=document.createElement('p');message.textContent=t('We could not confirm whether your mentorship request was received. Check your requests before submitting again.','No pudimos confirmar si se recibió tu solicitud. Revisa tus solicitudes antes de volver a enviar.');
+    const check=document.createElement('button');check.type='button';check.className='btn btn-outline btn-small';check.textContent=t('Refresh requests','Actualizar solicitudes');
+    check.onclick=()=>{if(form._confirmMentorshipLeave?.())void account()};panel.append(message,check);form.append(panel);
+   }
+  }else throw error;
+ }finally{clearTimeout(timer);unlock()}return
 }
 else if((form.id==='subscribeForm'||form.id==='footerSubscribeForm'||form.id==='bookSubscribeForm')){const r=await api('/subscribe','POST',{email:data.email,purpose:data.purpose,consent:form.elements.consent?.checked===true});notice(r.message);form.reset();if(data.purpose==='free-lesson'){const free=state.lessons.find(l=>l.free);if(free){const current=$('#freeLessonNext');current?.remove();form.insertAdjacentHTML('afterend','<p id="freeLessonNext" role="status" class="free-lesson-next"><a href="#/lesson/'+free.id+'">Open your free lesson →</a></p>')}}}
 else if(form.id==='unsubscribeForm'){const result=await api('/subscriptions/unsubscribe','POST',{token:data.token});layout(section('EMAIL PREFERENCES','<p>'+esc(result.message)+'</p>'+btn('Return to the school',''),'','','muted-section'));notice(result.message);return}
