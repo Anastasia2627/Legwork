@@ -2815,6 +2815,7 @@ const retainPromo=value=>{try{if(value)sessionStorage.setItem('legwork_checkout_
 const checkoutActive=()=>currentRoute().split('?')[0]==='checkout'&&!!$('#checkoutPage');
 const directCheckout=()=>{const m=(new URLSearchParams(location.hash.split('?')[1]||'').get('buy')||'').match(/^(lesson|bundle):([1-9]\d*)$/);if(!m||!Number.isSafeInteger(Number(m[2])))return null;return {kind:m[1],id:Number(m[2])}};
 const checkoutRefs=()=>{const direct=directCheckout();if(!direct&&new URLSearchParams(location.hash.split('?')[1]||'').has('buy'))return [];if(direct)return [{...direct,item:(direct.kind==='lesson'?state.lessons:state.bundles).find(x=>Number(x.id)===direct.id)}];return [...state.cart.map(id=>({kind:'lesson',id,item:state.lessons.find(l=>l.id===id)})),...state.bundleCart.map(id=>({kind:'bundle',id,item:state.bundles.find(b=>b.id===id)}))]}
+const validCheckoutConfig=config=>config?.enabled===false||config?.enabled===true&&(config.provider==='Stripe'&&config.currency==='USD'||config.provider==='WayForPay'&&config.currency==='UAH'&&typeof config.rate_uah_per_usd==='string'&&/^\d+\.\d{2}$/.test(config.rate_uah_per_usd)&&Number.isFinite(Number(config.rate_uah_per_usd))&&Number(config.rate_uah_per_usd)>0);
 let checkoutRenderSequence=0;
 async function checkoutPage(isCurrent=()=>true,preserved=null){
  if(!state.user){beginLogin({hash:location.hash||'#/checkout'});return}
@@ -2826,7 +2827,7 @@ async function checkoutPage(isCurrent=()=>true,preserved=null){
  let config=null,dashboard=null,email=null;
  const results=await Promise.allSettled([api('/payments/config'),api('/dashboard'),api('/account/email-status')]);
  if(!current()||!checkoutActive())return;
- if(results[0].status==='fulfilled'&&typeof results[0].value?.enabled==='boolean')config=results[0].value;
+ if(results[0].status==='fulfilled'&&validCheckoutConfig(results[0].value))config=results[0].value;
  if(results[1].status==='fulfilled'&&Array.isArray(results[1].value?.enrollments)&&Array.isArray(results[1].value?.lessonAccess)){dashboard=results[1].value;state.dashboard=dashboard;state.catalogAccess=null}
  if(results[2].status==='fulfilled'&&typeof results[2].value?.verified==='boolean'&&typeof results[2].value?.verification_required==='boolean')email=results[2].value;
  const checksKnown=!!config&&!!dashboard&&!!email;
@@ -3571,7 +3572,7 @@ if(button.id==='cartContinueShopping'){closeCart();return}
 if(button.id==='editCheckoutBag'){showCart();return}
 if(button.id==='requestCart'){if(button.disabled||!publicLoaded.has('lessons')||!publicLoaded.has('bundles'))return;retainPromo($('#bagPromoCode')?.value.trim()||'');closeCart(false);if(location.hash==='#/checkout')await navigate();else location.hash='#/checkout';return}
 if(button.id==='continueCheckout'){
- if(cartRequestPending||!state.checkoutReady||typeof state.checkoutConfig?.enabled!=='boolean'||!checkoutActive()||($('#checkoutTerms')&&!$('#checkoutTerms').checked))return;
+ if(cartRequestPending||!state.checkoutReady||!validCheckoutConfig(state.checkoutConfig)||!checkoutActive()||($('#checkoutTerms')&&!$('#checkoutTerms').checked))return;
  cartUndo=null;$('#cartUndo')?.closest('.cart-unavailable')?.remove();
  if(!state.user){loginDestination=null;mentorshipDraft=null;sessionStorage.setItem('legwork_return_to_bag','1');location.hash='#/login';notice('Log in to request purchase');return}
  if(button.disabled)return;
