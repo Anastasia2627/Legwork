@@ -60,3 +60,10 @@ test('shortest-first lists measured durations before unknowns, including complet
  for(const row of [{duration:-1},{duration:undefined},{duration:'x'},undefined])assert.equal(totalListedMinutes([{duration:3},row]),null);
  assert.equal(totalListedMinutes([{duration:2},{duration:3}]),5);
 });
+
+test('mixed-script catalog spelling is searchable without rewriting tags or Cyrillic words',()=>{
+ assert.ok(catalogSearch('Kneecircles')('Parterre Kneecirсles'));
+ assert.ok(catalogSearch('Kneecirсles')('Kneecircles'));
+ assert.equal(catalogSearch('cop')('сор'),false);
+ assert.equal(catalogSearch('#kneecircles')('Kneecirсles','kneecirсles'),false);
+});
