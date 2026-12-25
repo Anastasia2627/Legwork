@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&display=swap');
+/* Barlow Condensed is loaded once by public/index.html. */
 
 /* About / Home: proportions and section order follow 1. Главная — обо мне.pdf */
 .home-hero,.home-section,.home-free-strip{--home-display:'Barlow Condensed','Arial Narrow',Impact,sans-serif}
@@ -366,7 +366,7 @@ body:has(.funnel-home) .footer-signup{display:none}
 #app .about-public .home-book .field::placeholder{color:#202124;opacity:1}
 #app .about-public .home-book .btn{background:#cf003c;color:#fff;border:0}
 #app .about-public .home-book .home-signup-consent{color:#202124}
-@media(max-width:900px){#app .about-public .home-journey{grid-template-columns:repeat(2,minmax(0,1fr))}#app .about-public .home-method-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:900px){#app .about-public .home-journey,#app .about-public .home-method-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){
  #app .about-public-intro>.section-inner{grid-template-columns:minmax(0,1fr);gap:18px}
  #app .about-public .about-portrait img{max-height:420px;object-fit:contain}

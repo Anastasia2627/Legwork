@@ -4,23 +4,23 @@ This project is a **single Express / SQLite application**, not a collection of s
 
 ## Stylesheet organization
 
-The page currently loads these files in order:
+The shared HTML entry point (`public/index.html`) is the source of truth for stylesheet order. Public SSR pages reuse this template. The current cascade is:
 
-- `public/styles.css`: original functional and layout styles. Existing form, drawer, study and admin behaviors rely on some of these selectors. Treat as **legacy** and migrate remaining rules carefully rather than deleting without testing.
-- `public/learning.css`, `public/accessibility.css`: learning view and accessibility.
-- `public/css/core.css`: design tokens, typography, header, buttons, spacing, shared containers.
-- `public/css/components.css`: reusable lesson cards, bundle covers, media frames and pricing.
-- `public/css/pages/home.css`: About, story, course spotlight, awards and home hero.
-- `public/css/pages/course.css`: Legwork Lab hero, course structure, outcomes and free lesson.
-- `public/css/pages/shop.css`: library layout, filters, search, shelves and product grids.
-- `public/css/pages/mentorship.css`: mentoring introduction, packages, feedback and request form.
-- `public/css/pages/account.css`: student/admin dashboard layouts and progress visuals.
+1. `public/css/tokens.css`: canonical design tokens and compatibility aliases.
+2. `public/styles.css`: original functional and layout styles. Existing form, drawer, study and admin behaviors rely on these selectors. Treat as **legacy**; migrate rules carefully rather than removing without testing.
+3. `public/learning.css`, `public/accessibility.css`: protected learning view and accessibility.
+4. `public/css/core.css`, `public/css/components.css`: shared typography, navigation, controls, containers and reusable cards/media.
+5. `public/css/pages/home.css`, `course.css`, `shop.css`, `mentorship.css`, `account.css`, `admin-workspace.css`: page-owned compositions.
+6. `public/css/premium.css`, `reference-2026.css`, `mobile.css`: existing design and responsive overrides. Check these later rules before deduplicating earlier styles.
+7. `public/css/action-icons.css`, `skeletons.css`, `practice-motion.css`, `workspace-header.css`, `studio-soft-workspace.css`, `forms.css`, `brand-logo.css`: feature-specific, final cascade layers.
+
+Keep the cascade order unless a separately tested migration proves equivalence. When adjacent selectors in the same media query share identical declarations, a comma-separated selector list preserves each selector's own specificity. Do not use `:is()` as a mechanical replacement because it can increase specificity.
 
 When changing an element, edit its owning stylesheet. Do not append another general 'design override' file. Avoid !important except for documented legacy compatibility.
 
 **Rounded minimalism:** use the canonical tokens in `public/css/tokens.css`: 8 px for compact UI, 12 px for inputs, buttons and tabs, 16 px for cards, media and panels, 20 px for dialogs and drawers, and the pill token for status pills and grips. Keep circular avatars, progress indicators, checkmarks, joined edges and brand/certificate artwork intentional. Prefer white surfaces, the neutral workspace canvas, understated borders and the existing LEGWORK red accent. Use the same tokens in public, student and Studio interfaces; update stylesheet cache versions when changing them.
 
-**Type scale:** two families only — Archivo Black for logo, major hero/display and course lockups, DM Sans for body, section headings, card headings, menus and forms. Body 15 px with 1.6 line height. A section heading should not compete with the main hero headline.
+**Typography:** preserve the existing Archivo Black display, DM Sans interface/body and Barlow Condensed logo/editorial roles. The Google Fonts stylesheet is loaded once from `public/index.html`; page styles reference those families without separate remote `@import` rules. The entry point also currently requests Instrument Serif; do not add new webfonts casually. Use the existing typography scale and keep section headings subordinate to the hero headline.
 
 ## Real photo handling
 

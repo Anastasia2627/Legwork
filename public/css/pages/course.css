@@ -62,7 +62,7 @@
 }
 @media(max-width:700px){
  .ref-course-hero{padding:35px 5% 45px}
- .course-hero-layout{grid-template-columns:minmax(0,1fr);gap:24px}
+ .course-hero-layout{gap:24px}
  .ref-course-hero h1{font-size:clamp(32px,8vw,45px);margin-bottom:28px}
  .course-hero-copy>p{font-size:16px}
  .course-photo .media-photo{height:clamp(250px,68vw,380px)}
@@ -76,7 +76,7 @@
  .course-preview-head{margin:0 0 14px;justify-content:flex-start}
  .course-pricing-section .ref-prices{grid-template-columns:1fr}
 }
-@media(max-width:420px){.course-skills{grid-template-columns:1fr}.course-lesson-row{grid-template-columns:27px 1fr;gap:8px 10px}.course-lesson-meta{grid-column:2}.course-lesson-row strong{font-size:16px}.course-faq .faq summary{font-size:16px}}
+@media(max-width:420px){.course-skills{grid-template-columns:1fr}.course-lesson-row{grid-template-columns:27px 1fr;gap:8px 10px}.course-lesson-meta{grid-column:2}.course-lesson-row strong,.course-faq .faq summary{font-size:16px}}
 
 
 /* The course uses a large display lockup, ruled outcomes and a continuous step rail. */

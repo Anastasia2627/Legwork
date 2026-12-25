@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&display=swap');
+/* Barlow Condensed is loaded once by public/index.html. */
 
 /* Classes / Shop — closely follows the supplied wireframe.
    Deliberately a catalog with open shelves, not a wall of promotional cards. */
@@ -333,8 +333,7 @@
 
 /* UX: visible active destinations and touch-friendly compact filter chips. */
 .shop-category-links a{min-height:40px;max-width:100%}
-.shop-category-links a[aria-current="page"]{background:var(--brand-primary,#cf003c);color:#fff}
-.shop-category-links .catalog-free-start a[aria-current="page"]{background:var(--brand-primary,#cf003c);color:#fff}
+.shop-category-links a[aria-current="page"],.shop-category-links .catalog-free-start a[aria-current="page"]{background:var(--brand-primary,#cf003c);color:#fff}
 .shop-results-grid .lesson-card .row{min-width:0;gap:6px;align-items:center}
 .shop-results-grid .lesson-catalog-price{min-width:0;overflow-wrap:anywhere}
 .shop-results-grid .lesson-library-status{font-size:11px;line-height:1.25;white-space:normal}
@@ -413,8 +412,8 @@
 #app .public-catalog .shop-filter-panel-head button{border:0;background:transparent;border-radius:50%;min-width:44px;min-height:44px}
 #app .public-catalog .shop-filter-footer .btn{border-radius:var(--radius-control);font-weight:500;text-transform:none}
 @media(max-width:1000px){#app .public-catalog .shop-results-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:760px){#app .public-catalog .shop-results-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 12px}#app .public-catalog .public-catalog-copy h3{font-size:14px}#app .public-catalog .public-catalog-price{font-size:14px}#app .public-catalog .shop-sidebar.is-open{position:fixed;inset:auto 0 0;width:100%;max-width:none;height:auto;max-height:90dvh;border-radius:var(--radius-dialog) var(--radius-dialog) 0 0;padding:20px 18px calc(16px + env(safe-area-inset-bottom,0px));background:white;transform:none}#app .public-catalog .shop-category-links{gap:20px}}
-@media(max-width:359px){#app .public-catalog{padding-inline:12px}#app .public-catalog-heading{padding-inline:12px}#app .public-catalog .shop-results-grid{gap:18px 10px}#app .public-catalog .shop-category-links{gap:14px}#app .public-catalog .public-catalog-level{font-size:10px}#app .public-catalog .public-catalog-action{width:36px;min-width:36px;height:36px}}
+@media(max-width:760px){#app .public-catalog .shop-results-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 12px}#app .public-catalog .public-catalog-copy h3,#app .public-catalog .public-catalog-price{font-size:14px}#app .public-catalog .shop-sidebar.is-open{position:fixed;inset:auto 0 0;width:100%;max-width:none;height:auto;max-height:90dvh;border-radius:var(--radius-dialog) var(--radius-dialog) 0 0;padding:20px 18px calc(16px + env(safe-area-inset-bottom,0px));background:white;transform:none}#app .public-catalog .shop-category-links{gap:20px}}
+@media(max-width:359px){#app .public-catalog,#app .public-catalog-heading{padding-inline:12px}#app .public-catalog .shop-results-grid{gap:18px 10px}#app .public-catalog .shop-category-links{gap:14px}#app .public-catalog .public-catalog-level{font-size:10px}#app .public-catalog .public-catalog-action{width:36px;min-width:36px;height:36px}}
 /* Shared product and auth selection sheet (public and student app). */
 #app .student-purchase-sheet{font-family:var(--font-body,system-ui)}
 #app .student-purchase-sheet .student-purchase-media{width:100%;height:auto;aspect-ratio:16/9;min-height:0;flex:none}
