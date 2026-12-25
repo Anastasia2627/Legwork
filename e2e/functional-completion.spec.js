@@ -35,39 +35,51 @@ test('Student can cancel a pending order from the account and request again',asy
  await pending.locator('[data-purchase-open]').click();await expect(sheet.locator('[data-cancel-order="'+nextOrder+'"]')).toBeVisible();
 });
 
-test('Administrator can replace and clear public home media without editing source',async({page})=>{
+test('Administrator can replace and clear public story media without editing source',async({page})=>{
+ await page.route('https://**',route=>route.request().url()==='https://fixture.example.test/story.jpg'?route.fulfill({contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jlh8AAAAASUVORK5CYII=','base64')}):route.abort());
  await page.goto('/#/login');
+ expect(['localhost','127.0.0.1','[::1]']).toContain(new URL(page.url()).hostname);
  await page.locator('#authForm [name="email"]').fill('Admin');
  await page.locator('#authForm [name="password"]').fill('LegworkTestAdminPassword-2026-only');
  await page.locator('#authForm button[type="submit"]').click();
- await expect(page).toHaveURL(/#\/account/);
- await page.locator('.cabinet-nav [data-tab="admin"]').click();
- await selectStudioNav(page,'[data-studio-tab="website"]');
- const group=page.locator('details.media-admin-row').filter({has:page.locator('[data-media-slot="home_timeline_1"]')});
- await expect(group).toHaveCount(1);
- await group.locator('summary').click();
- const form=group.locator('[data-media-slot="home_timeline_1"]');
- await form.locator('[name="url"]').fill('https://example.org/approved-home-timeline.jpg');
- await form.locator('[name="alt"]').fill('An exotic pole dancer practising');
- await form.locator('[name="credit"]').fill('School archive');
- await form.locator('button[type="submit"]').click();
- await expect(page.locator('#toast')).toContainText('Media updated');
- await page.goto('/#/');
- await expect(page.locator('.home-story img.home-journey-img').first()).toHaveAttribute('src','https://example.org/approved-home-timeline.jpg');
- await page.goto('/#/account');
- await page.locator('.cabinet-nav [data-tab="admin"]').click();
- await selectStudioNav(page,'[data-studio-tab="website"]');
- const groupAgain=page.locator('details.media-admin-row').filter({has:page.locator('[data-media-slot="home_timeline_1"]')});
- await groupAgain.locator('summary').click();
- const clearForm=groupAgain.locator('[data-media-slot="home_timeline_1"]');
- await clearForm.locator('[name="url"]').fill('');
- await clearForm.locator('[name="alt"]').fill('');
- await clearForm.locator('[name="credit"]').fill('');
- await clearForm.locator('[name="source_url"]').fill('');
- await clearForm.locator('button[type="submit"]').click();
- await expect(page.locator('#toast')).toContainText('Media updated');
- await page.goto('/#/');
- await expect(page.locator('.home-story img.home-journey-img')).toHaveCount(0);
+ await expect(page).toHaveURL(/#\/admin\/overview$/);
+ const key='home_timeline_1',target='https://fixture.example.test/story.jpg';
+ const read=async()=>{
+  const response=await page.request.get('/api/admin/media');expect(response.ok()).toBeTruthy();
+  const slot=(await response.json()).slots.find(asset=>asset.key===key);expect(slot).toBeTruthy();
+  return Object.fromEntries(['url','alt','credit','source_url'].map(name=>[name,slot[name]||'']));
+ };
+ const original=await read();
+ const openEditor=async()=>{
+  await page.goto('/#/admin/website');await expect(page.locator('#adminMount')).toBeVisible();
+  const mobile=page.locator('[data-website-select]');
+  if(await mobile.isVisible())await mobile.selectOption('media');else await page.locator('[data-website-tab="media"]').click();
+  const group=page.locator('details.media-admin-row').filter({has:page.locator('[data-media-slot="'+key+'"]')});
+  await expect(group).toHaveCount(1);await group.locator('summary').click();
+  return group.locator('[data-media-slot="'+key+'"]');
+ };
+ try{
+  const form=await openEditor();
+  await form.locator('[name="url"]').fill(target);await form.locator('[name="alt"]').fill('Fixture story image');
+  const write=page.waitForResponse(res=>res.url().endsWith('/api/admin/media/'+key)&&res.request().method()==='PATCH');
+  await form.locator('[type="submit"]').click();expect((await write).ok()).toBeTruthy();
+  await expect(form.locator('.media-save-result')).toHaveText('Saved');
+  expect(await read()).toMatchObject({url:target,alt:'Fixture story image'});
+  await page.goto('/#/about');
+  const first=page.locator('.home-story .home-journey-item').first();
+  await expect(first.locator('img.home-journey-img')).toHaveAttribute('src',target);
+  const clearForm=await openEditor();
+  await clearForm.locator('[data-clear-media]').click();
+  const clear=page.waitForResponse(res=>res.url().endsWith('/api/admin/media/'+key)&&res.request().method()==='PATCH');
+  await page.locator('.ui-confirm-dialog button[value="confirm"]').click();expect((await clear).ok()).toBeTruthy();
+  await expect(clearForm.locator('.media-save-result')).toHaveText('Saved');
+  expect(await read()).toEqual({url:'',alt:'',credit:'',source_url:''});
+  await page.goto('/#/about');await expect(first.locator('img.home-journey-img')).toHaveCount(0);
+ }finally{
+  const restored=await page.request.patch('/api/admin/media/'+key,{data:original});
+  expect(restored.ok(),'Restore exact test fixture media slot').toBeTruthy();
+  expect(await read()).toEqual(original);
+ }
 });
 
 test('Staff content readiness links to a single full lesson editor',async({page})=>{

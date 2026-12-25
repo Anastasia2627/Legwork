@@ -1,45 +1,62 @@
 import {test,expect} from '@playwright/test';
 
-test('review request keeps its buttons and focused step in view without sideways scrolling',async({page},testInfo)=>{
- if(testInfo.project.name.includes('mobile'))await page.setViewportSize({width:320,height:620});
- await page.goto('/#/mentorship');
- const form=page.locator('#mentorshipForm');
- const next=form.locator('.mentor-wizard-nav .btn-red');
- const back=form.getByRole('button',{name:'Back'});
- const active=page.locator('.mentor-request-stages [aria-current=step]');
- const fits=()=>page.evaluate(()=>{
-  const nav=document.querySelector('.mentor-wizard-nav').getBoundingClientRect();
-  return nav.right<=document.documentElement.clientWidth+1&&document.documentElement.scrollWidth<=document.documentElement.clientWidth+1;
+const offers=[{package:'Basic',published:true,price_usd_cents:2500,turnaround_business_days:7},{package:'Deep',published:true,price_usd_cents:4000,turnaround_business_days:10}];
+async function fixture(page,{student=false}={}){
+ let user=student?{id:88,role:'student',name:'Fixture'}:null,writes=0,payments=0;
+ await page.addInitScript(()=>localStorage.setItem('legwork_lang','en'));
+ await page.route('https://fixture.example.test/**',route=>route.fulfill({status:404,body:''}));
+ await page.route('**/api/**',route=>{
+  const req=route.request(),path=new URL(req.url()).pathname;
+  if(path==='/api/mentorships'&&req.method()==='POST'){writes++;return route.fulfill({json:{message:'Fixture request recorded'}})}
+  if((path.startsWith('/api/orders')||path.startsWith('/api/payments'))&&req.method()!=='GET'){payments++;return route.fulfill({status:409,json:{error:'Unexpected commerce write'}})}
+  const data={'/api/me':{user},'/api/courses':{courses:[]},'/api/lessons':{lessons:[]},'/api/bundles':{bundles:[]},'/api/content':{pages:{},documents:{}},'/api/media':{assets:{}},'/api/email/config':{registration_open:true,enabled:true,verification_required:false},'/api/mentorship/offers':{offers},'/api/dashboard':{enrollments:[],lessonAccess:[],progress:[],orders:[],mentorships:[]},'/api/account/notifications':{items:[]},'/api/account/saved-classes':{ids:[]},'/api/account/practice-collections':{revision:0,collections:[]}};
+  return Object.hasOwn(data,path)?route.fulfill({json:data[path]}):route.fulfill({status:503,json:{error:'Isolated fixture'}});
  });
- await next.click();
- await expect(active).toHaveText('2 Video');
+ return {writes:()=>writes,payments:()=>payments,signIn:()=>{user={id:88,role:'student',name:'Fixture'}}};
+}
+
+test('review request fields and controls stay reachable without sideways scrolling',async({page},testInfo)=>{
+ if(testInfo.project.name.includes('mobile'))await page.setViewportSize({width:320,height:620});
+ const f=await fixture(page,{student:true});
+ await page.goto('/#/mentorship');
+ await page.locator('[data-mentor-entry=Deep]').click();
+ await expect(page).toHaveURL(/#\/account\?tab=reviews&package=Deep$/);
+ const form=page.locator('#studentMentorshipForm'),deep=form.locator('[name=package][value=Deep]'),basic=form.locator('[name=package][value=Basic]'),url=form.locator('[name=video_url]'),goals=form.locator('[name=goals]'),submit=form.locator('[type=submit]');
+ await expect(deep).toBeChecked();await expect(form.locator('.mentor-deep-fields')).toBeVisible();
+ const fits=()=>page.evaluate(()=>{
+  const form=document.querySelector('#studentMentorshipForm').getBoundingClientRect();
+  return form.right<=document.documentElement.clientWidth+1&&document.documentElement.scrollWidth<=document.documentElement.clientWidth+1;
+ });
  await expect.poll(fits).toBe(true);
- await expect(back).toBeInViewport();
- await expect(next).toBeInViewport();
- await form.locator('[name=video_url]').fill('https://example.org/video');
- await next.click();
- await expect(active).toHaveText('3 About you');
- await next.press('Enter');
- await expect(active).toHaveText('4 Review');
- const heading=form.locator('#mentor-step-heading-3');
- await expect(heading).toBeFocused();
- await expect(heading).toBeInViewport();
- await expect(form.getByRole('button',{name:'Log in to continue'})).toBeVisible();
- await back.click();
- await expect(form.locator('#mentor-step-heading-2')).toBeFocused();
+ await url.fill('http://fixture.example.test/video');await goals.fill('Fixture goals');
+ await submit.click();await expect(form.locator('#mentorFormError')).toBeVisible();await expect(url).toBeFocused();await expect(url).toBeInViewport();
+ expect(f.writes()).toBe(0);
+ await url.fill('https://fixture.example.test/video');
+ await form.locator('[name=experience]').fill('Fixture experience');
+ await basic.check();await expect(form.locator('.mentor-deep-fields')).not.toBeVisible();
+ await deep.check();await expect(form.locator('.mentor-deep-fields')).toBeVisible();
+ await expect(form.locator('[name=experience]')).toHaveValue('Fixture experience');
+ await expect(url).toHaveValue('https://fixture.example.test/video');await expect(goals).toHaveValue('Fixture goals');
+ await submit.scrollIntoViewIfNeeded();await expect(submit).toBeInViewport();await expect(submit).toBeEnabled();
  await expect.poll(fits).toBe(true);
+ expect(f.writes()).toBe(0);expect(f.payments()).toBe(0);
 });
 
 test('Mentorship package selection shows current terms before requesting a review',async({page})=>{
  await page.setViewportSize({width:320,height:780});
- await page.addInitScript(()=>localStorage.setItem('legwork_lang','en'));
- await page.route('**/api/mentorship/offers',r=>r.fulfill({json:{offers:[{package:'Basic',published:true,price_usd_cents:2500,turnaround_business_days:7},{package:'Deep',published:true,price_usd_cents:4000,turnaround_business_days:10}]}}));
+ const f=await fixture(page);
  await page.goto('/#/mentorship');
- const form=page.locator('#mentorshipForm'),offer=form.locator('.mentor-selected-offer');
- await expect(offer).toContainText('$25.00 USD');
- await expect(offer).toContainText('7 business days');
- await form.locator('.mentor-plan-toggle [data-package=Deep]').click();
- await expect(offer).toContainText('$40.00 USD');
- await expect(offer).toContainText('10 business days');
+ const basic=page.locator('.mentor-public-plan').filter({has:page.getByRole('heading',{name:'Basic',exact:true})}),deep=page.locator('.mentor-public-plan').filter({has:page.getByRole('heading',{name:'Deep',exact:true})});
+ await expect(basic).toContainText('$25');await expect(basic).toContainText('7 business days after payment');
+ await expect(deep).toContainText('$40');await expect(deep).toContainText('10 business days after payment');
+ await deep.locator('[data-mentor-entry=Deep]').click();await expect(page).toHaveURL(/#\/register$/);
+ expect(f.writes()).toBe(0);expect(f.payments()).toBe(0);
+ f.signIn();await page.goto('/#/mentorship');await page.reload();
+ await deep.locator('[data-mentor-entry=Deep]').click();
+ const form=page.locator('#studentMentorshipForm');
+ await expect(form.locator('[name=package][value=Deep]')).toBeChecked();
+ await expect(form.locator('.mentor-package-option').filter({has:form.locator('[value=Basic]')}).locator('.mentor-plan-price')).toHaveText('$25 USD · 7 business days after payment');
+ await expect(form.locator('.mentor-package-option').filter({has:form.locator('[value=Deep]')}).locator('.mentor-plan-price')).toHaveText('$40 USD · 10 business days after payment');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
+ expect(f.writes()).toBe(0);expect(f.payments()).toBe(0);
 });
