@@ -16,16 +16,20 @@ export async function verifyStudentDemo(page,{base,email,password,observeAutopla
  try{
   await page.goto(base+demoPath,{waitUntil:'domcontentloaded',timeout:25000});
   const returnedToDemo=url=>url.origin===base&&url.hash==='#/study/24';
-  await page.waitForURL(returnedToDemo,{timeout:25000});
-  const form=page.locator('#authForm');
+  stage='guest registration to existing student login';
+  await page.waitForURL(url=>url.origin===base&&url.hash==='#/register',{timeout:25000});
+  const registration=page.locator('#authForm');
+  await registration.locator('input[name=name]').waitFor({state:'visible',timeout:15000});
+  await registration.locator('a[href="#/login"]').click();
+  await page.waitForURL(url=>url.origin===base&&url.hash==='#/login',{timeout:15000});
+  const form=page.locator('#authForm').filter({hasNot:page.locator('input[name=name]')});
   await form.waitFor({state:'visible',timeout:25000});
   stage='student login';
   await form.locator('input[name=email]').fill(email);
   await form.locator('input[name=password]').fill(password);
   loginAttempted=true;
   await form.locator('button[type=submit]').click();
-  // The hash is already the canonical demo URL before login; the classroom
-  // itself must replace the authentication form before the session is accepted.
+  // Require the actual classroom and the intended demo after existing-student login.
   await page.locator('.study-content .study-title').waitFor({state:'visible',timeout:25000});
   await page.waitForURL(returnedToDemo,{timeout:25000});
   stage='verified student and paid access boundary';

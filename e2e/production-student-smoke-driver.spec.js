@@ -6,7 +6,8 @@ for(const advancing of [true,false]){
   const course={id:1,slug:'legwork-lab',title:'Legwork Lab',price:16000,guru_price:48000};
   const free={id:24,course_id:1,title:'Lesson 8 (Free Demo)',free:true,kind:'Tutorial',duration:15,video_available:true,homework_url:'',completed:false,content:{}};
   const paid={...free,id:25,title:'Locked paid lesson',free:false,playback_ready:true,price:1500};
-  let user=null,loginCalls=0,logoutCalls=0,paidChecks=0;
+  let user=null,loginCalls=0,logoutCalls=0,paidChecks=0,signupCalls=0;
+  await page.route('**/api/auth/register',r=>{signupCalls++;return r.fulfill({status:400,json:{error:'Fixture does not register accounts'}})});
   for(const [path,json] of Object.entries({'/api/courses':{courses:[course]},'/api/lessons':{lessons:[free,paid]},'/api/bundles':{bundles:[]},'/api/media':{assets:{}},'/api/account/email-status':{verified:true},'/api/account/activity':{ok:true},'/api/learning/24/materials':{materials:[]}})){
    await page.route('**'+path,r=>r.fulfill({json}));
   }
@@ -36,6 +37,6 @@ for(const advancing of [true,false]){
   },advancing);
   const result=await verifyStudentDemo(page,{base:baseURL,email:'fixture@example.test',password:'FixtureOnlyPassword!',observeAutoplay:300,playbackTimeout:advancing?5000:1600});
   expect(result).toEqual({ok:advancing,stage:'actual video progression'});
-  expect({loginCalls,logoutCalls,paidChecks}).toEqual({loginCalls:1,logoutCalls:1,paidChecks:1});
+  expect({loginCalls,logoutCalls,paidChecks,signupCalls}).toEqual({loginCalls:1,logoutCalls:1,paidChecks:1,signupCalls:0});
  });
 }
