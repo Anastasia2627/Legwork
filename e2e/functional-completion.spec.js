@@ -53,6 +53,7 @@ test('Administrator can replace and clear public story media without editing sou
  const openEditor=async()=>{
   await page.goto('/#/admin/website');await expect(page.locator('#adminMount')).toBeVisible();
   const mobile=page.locator('[data-website-select]');
+  await expect(mobile).toBeAttached();
   if(await mobile.isVisible())await mobile.selectOption('media');else await page.locator('[data-website-tab="media"]').click();
   const group=page.locator('details.media-admin-row').filter({has:page.locator('[data-media-slot="'+key+'"]')});
   await expect(group).toHaveCount(1);await group.locator('summary').click();

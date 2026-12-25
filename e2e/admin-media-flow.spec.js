@@ -39,6 +39,7 @@ test('Admin filters structured lessons and saves one public media field without 
  
  page.once('dialog',dialog=>dialog.accept());
  await selectStudioNav(page,'[data-studio-tab="website"]');
+ await expect(page.locator('[data-website-select]')).toBeAttached();
  if(await page.locator('[data-website-select]').isVisible())await page.locator('[data-website-select]').selectOption('media');else await page.locator('[data-website-tab="media"]').click();
  const form=page.locator('[data-media-slot="school_contact"]');
  await expect(form).toBeAttached();
@@ -140,6 +141,7 @@ test('Media save updates the actual status badge, preserves a failed draft, and 
  await page.goto('/#/admin/website');
  await expect(page.locator('#adminMount')).toBeVisible();
  const mobile=page.locator('[data-website-select]');
+ await expect(mobile).toBeAttached();
  if(await mobile.isVisible())await mobile.selectOption('media');else await page.locator('[data-website-tab="media"]').click();
  const form=page.locator('[data-media-slot="school_contact"]'),row=page.locator('.media-admin-row').filter({has:form});
  await row.locator('summary').click();

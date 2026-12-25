@@ -55,8 +55,8 @@ test('Mentorship package selection shows current terms before requesting a revie
  await deep.locator('[data-mentor-entry=Deep]').click();
  const form=page.locator('#studentMentorshipForm');
  await expect(form.locator('[name=package][value=Deep]')).toBeChecked();
- await expect(form.locator('.mentor-package-option').filter({has:form.locator('[value=Basic]')}).locator('.mentor-plan-price')).toHaveText('$25 USD · 7 business days after payment');
- await expect(form.locator('.mentor-package-option').filter({has:form.locator('[value=Deep]')}).locator('.mentor-plan-price')).toHaveText('$40 USD · 10 business days after payment');
+ await expect(form.locator('.mentor-package-option').filter({has:page.locator('[name=package][value=Basic]')}).locator('.mentor-plan-price')).toHaveText('$25 USD · 7 business days after payment');
+ await expect(form.locator('.mentor-package-option').filter({has:page.locator('[name=package][value=Deep]')}).locator('.mentor-plan-price')).toHaveText('$40 USD · 10 business days after payment');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
  expect(f.writes()).toBe(0);expect(f.payments()).toBe(0);
 });
