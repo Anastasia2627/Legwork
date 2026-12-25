@@ -134,7 +134,7 @@ function mountLessonControls(host,frame,label,lang){
  };
 }
 
-let studyRenderSequence=0;
+let studyRenderSequence=0,studyRequestSequence=0;
 // One in-memory client identity per document, not per lesson render. A new
 // tab still gets a distinct ID; no identity is persisted or shared.
 let playbackClientId;
@@ -143,12 +143,14 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
  const studyHash=window.location.hash,studyPath='#/study/'+id;
  if(!isCurrent()||studyHash.split('?')[0]!==studyPath)return;
  const wantsHomework=studyHash===studyPath+'?tab=homework';
+ const request=++studyRequestSequence;
+ const requestCurrent=()=>request===studyRequestSequence&&isCurrent()&&window.location.hash===studyHash;
+ let model;
+ try{model=await api('/learning/'+encodeURIComponent(id))}catch(error){if(requestCurrent())throw error;return}
+ if(!requestCurrent())return;
  const version=++studyRenderSequence;
  const currentView=()=>version===studyRenderSequence&&isCurrent()&&window.location.hash===studyHash;
  document.querySelector('.study-content')?._releasePlayback?.();
- let model;
- try{model=await api('/learning/'+encodeURIComponent(id))}catch(error){if(currentView())throw error;return}
- if(!currentView())return;
  const l=model.lesson,course=model.course,lessons=model.syllabus;
  const showSyllabus=course.tier!=='none'&&lessons.length>1;
  const guru=course.tier==='guru';
@@ -380,7 +382,7 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
   }catch(error){if(noteCurrent()){uncertainNote={value};noteStatus.textContent=uncertainMessage();noteCheck.hidden=false}}
   finally{noteBusy=false;if(noteCurrent()){noteSave.disabled=!!uncertainNote;noteSave.removeAttribute('aria-busy')}}
  };
- noteSave.onclick=persistNote;screen._hasUnsavedStudy=()=>noteBusy||!!uncertainNote||(!noteEditor.disabled&&noteEditor.value!==noteBaseline)||Boolean(screen.querySelector('#homeworkUrl')&&screen.querySelector('#homeworkUrl').value.trim()!==(l.homework_url?.startsWith('/api/learning/homework-files/')?'':l.homework_url||''));
+ noteSave.onclick=persistNote;screen._hasPendingStudyWrite=()=>savingProgress||noteBusy;screen._hasUnsavedStudy=()=>savingProgress||Boolean(screen.querySelector('#studyUploadFile')?.files?.length)||noteBusy||!!uncertainNote||(!noteEditor.disabled&&noteEditor.value!==noteBaseline)||Boolean(screen.querySelector('#homeworkUrl')&&screen.querySelector('#homeworkUrl').value.trim()!==(l.homework_url?.startsWith('/api/learning/homework-files/')?'':l.homework_url||''));
  const releasePracticeMode=mountPracticeMode(screen,{label,toolkit});
  const playButton=(title)=>el('button',{type:'button',className:'study-play-button','aria-label':label('Play ','Reproducir ')+title},[iconElement('play',18),el('span',{text:label('Play video','Reproducir vídeo')})]);
  let current=null,busy=false,disposed=false,timer=null,watchdog=null,pendingStart=null;
@@ -519,7 +521,7 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
  else{mainHost.classList.add('is-unavailable');mainHost.append(el('div',{className:'study-video-empty'},[el('p',{text:label('This lesson has no playable video right now. Try again later or contact the school if the problem continues.','Esta clase no tiene un vídeo disponible ahora. Inténtalo más tarde o contacta con la escuela si el problema continúa.')}),el('button',{className:'btn btn-outline btn-small',type:'button',text:label('Try again','Reintentar')})]));mainHost.querySelector('button').onclick=()=>renderStudy(l.id,{api,layout,notice,lang,practice,teacherPortrait,isCurrent}).catch(error=>notice(error.message,'error'));}
 
  if(hasStructured)document.querySelector('.study-content')?.classList.add('has-structured-content');
- let savingProgress=false;
+ let savingProgress=false,refreshRequired=false;
  // A lost response does not prove a write failed. Bound the wait, retain the
  // draft and never automatically repeat a homework or completion mutation.
  const studyWrite=async(run,timeout=18000)=>{
@@ -538,23 +540,36 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
  const showSaveStatus=(node,message)=>{if(!currentView()||!node.isConnected)return;node.textContent=message;node.hidden=!message};
  const lockHomework=()=>{
   const controls=[...screen.querySelectorAll('#studyComplete,#studyHomeworkForm button[type="submit"],#studyFileUploadForm button[type="submit"],#studyDeleteHomeworkFile')];
-  const prior=controls.map(button=>button.disabled);
-  controls.forEach(button=>{button.disabled=true;button.setAttribute('aria-busy','true')});
-  return ()=>controls.forEach((button,i)=>{button.disabled=prior[i];button.removeAttribute('aria-busy')});
+  const fields=[...screen.querySelectorAll('#studyUploadFile,#homeworkUrl')];
+  const locked=[...controls,...fields],prior=locked.map(control=>control.disabled);
+  locked.forEach(control=>{control.disabled=true;control.setAttribute('aria-busy','true')});
+  return ()=>locked.forEach((control,i)=>{control.disabled=refreshRequired||prior[i];control.removeAttribute('aria-busy')});
  };
  const showAward=award=>{if(!award||!Number.isSafeInteger(award.lesson_id)||!currentView())return;const existing=screen.querySelector('.study-award-notice');existing?.remove();const panel=el('aside',{className:'study-award-notice',role:'status'});panel.innerHTML='<div class="study-award-art">'+medal(award.lesson_id,true)+'</div><div><strong>'+label('Achievement unlocked','Logro desbloqueado')+'</strong><p>'+htmlEscape(award.title)+'</p><small>'+label('Complete the lesson and attach homework.','Completa la clase y adjunta la tarea.')+'</small></div><div class="study-award-actions"><button type="button" class="btn btn-outline btn-small" data-award-expand>'+label('View badge','Ver insignia')+'</button><button type="button" class="btn btn-red btn-small" data-award-close>'+label('Keep going','Sigue adelante')+'</button><a class="btn btn-outline btn-small" href="#/account?tab=achievements">'+label('View achievements','Ver logros')+'</a></div>';(screen.querySelector('.study-controls')||screen.querySelector('.study-title')).after(panel);panel.querySelector('[data-award-expand]').onclick=()=>panel.classList.toggle('is-expanded');panel.querySelector('[data-award-close]').onclick=()=>panel.remove()};
  const refreshAtSamePosition=async(award=null)=>{
   if(!screen.isConnected||!currentView())return;
   const scroll=window.scrollY,open=document.getElementById('studySidebar')?.classList.contains('open'),activeTab=[...panes].find(([,v])=>!v.pane.hidden)?.[0],unsavedNote=noteEditor.value!==noteBaseline?noteEditor.value:null,previousRevision=noteRevision;
-  await renderStudy(l.id,{api,layout,notice,lang,practice,teacherPortrait,isCurrent,focusInitialTab:false});
-  const refreshed=document.querySelector('.study-content');if(award)refreshed?._showAward?.(award);if(activeTab)refreshed?.querySelector('#study-tab-button-'+activeTab)?.click();if(unsavedNote!==null)refreshed?._restoreNoteDraft?.(unsavedNote,previousRevision);
+  let refreshed;
+  try{refreshed=await renderStudy(l.id,{api,layout,notice,lang,practice,teacherPortrait,isCurrent,focusInitialTab:false});}
+  catch(error){
+   if(!currentView()||!screen.isConnected)return;
+   refreshRequired=true;
+   const existing=screen.querySelector('#studyRefreshRequired');if(existing)existing.remove();
+   const panel=el('div',{id:'studyRefreshRequired',className:'notice',role:'status'});
+   panel.append(el('p',{text:label('Your changes were saved, but the lesson could not be updated. Reload this lesson before submitting again.','Los cambios se guardaron, pero no se pudo actualizar la clase. Recarga la clase antes de volver a enviar.')}));
+   const retry=el('button',{type:'button',className:'btn btn-outline btn-small',text:label('Reload lesson','Recargar clase')});panel.append(retry);homeworkStatus.after(panel);
+   retry.onclick=async()=>{if(savingProgress)return;savingProgress=true;retry.disabled=true;try{await refreshAtSamePosition(award)}finally{savingProgress=false;if(retry.isConnected)retry.disabled=false}};
+   return;
+  }
+  if(!refreshed?.isConnected||!isCurrent()||window.location.hash!==studyHash)return;
+  if(award)refreshed?._showAward?.(award);if(activeTab)refreshed?.querySelector('#study-tab-button-'+activeTab)?.click();if(unsavedNote!==null)refreshed?._restoreNoteDraft?.(unsavedNote,previousRevision);
   if(!isCurrent()||window.location.hash!==studyHash)return;
   if(open){document.getElementById('studySidebar')?.classList.add('open');document.getElementById('toggleSyllabus')?.setAttribute('aria-expanded','true')}
   window.scrollTo({top:scroll,behavior:'instant'});
  };
  screen._showAward=showAward;
  const save=async(patch)=>{
-  if(savingProgress)return;
+  if(savingProgress||refreshRequired)return;
   savingProgress=true;
   const unlock=lockHomework();
   const target=Object.hasOwn(patch,'homework_url')?homeworkStatus:progressStatus;
@@ -581,8 +596,8 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
     const control=screen.querySelector('#studyComplete');if(control){control.classList.toggle('btn-outline',completed);control.classList.toggle('btn-red',!completed);control.textContent=completed?label('✓ Completed · Undo','✓ Completada · Desmarcar'):label('Mark as completed','Marcar como completada')}
    }
    const message=Object.hasOwn(patch,'homework_url')?label('Homework link saved','Enlace de tarea guardado'):label('Progress saved','Progreso guardado');
-   showSaveStatus(target,message);
-   if(currentView()){notice(message);showAward(result.achievement)}
+   if(!refreshRequired)showSaveStatus(target,message);
+   if(currentView()&&!refreshRequired){notice(message);showAward(result.achievement)}
   }catch(error){showSaveStatus(target,error.message);if(currentView())notice(error.message)}
   finally{savingProgress=false;unlock()}
  };
@@ -623,21 +638,23 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
     if(result.ok!==true||typeof result.homework_url!=='string')throw Error(label('Upload could not be confirmed. Check your lesson before uploading again.','No se pudo confirmar la subida. Comprueba tu clase antes de volver a subir el archivo.'));
     return result;
    },30000);
+   if(currentView()){const input=screen.querySelector('#studyUploadFile');if(input)input.value='';}
    await refreshAtSamePosition(uploaded.achievement);
-   if(currentView())notice(label('Private homework attachment saved','Archivo privado guardado'));
+   if(currentView()&&!refreshRequired)notice(label('Private homework attachment saved','Archivo privado guardado'));
   }catch(error){showSaveStatus(homeworkStatus,error.message);if(currentView())notice(error.message)}finally{savingProgress=false;unlock()}
  });
  document.getElementById('studyDeleteHomeworkFile')?.addEventListener('click',async()=>{
-  if(savingProgress||!window.confirm(label('Remove this submitted private file?','¿Eliminar el archivo enviado?')))return;
+  if(savingProgress||refreshRequired||!window.confirm(label('Remove this submitted private file?','¿Eliminar el archivo enviado?')))return;
   savingProgress=true;const unlock=lockHomework();
   showSaveStatus(homeworkStatus,label('Removing attachment…','Eliminando archivo…'));
   try{
    const result=await studyWrite(signal=>api('/learning/'+l.id+'/homework-file','DELETE',undefined,{signal}));
    if(result?.ok!==true)throw Error(label('Removal could not be confirmed. Check your lesson before trying again.','No se pudo confirmar la eliminación. Comprueba tu clase antes de volver a intentarlo.'));
    await refreshAtSamePosition();
-   if(currentView())notice(label('Private attachment removed','Archivo privado eliminado'));
+   if(currentView()&&!refreshRequired)notice(label('Private attachment removed','Archivo privado eliminado'));
   }catch(error){showSaveStatus(homeworkStatus,error.message);if(currentView())notice(error.message)}finally{savingProgress=false;unlock()}
  });
 
- try{await api('/account/activity','POST',{lesson_id:l.id})}catch{/* Viewing is still permitted when activity tracking is unavailable. */}
+ void api('/account/activity','POST',{lesson_id:l.id}).catch(()=>{/* Viewing is still permitted when activity tracking is unavailable. */});
+ return currentView()&&screen.isConnected?screen:null;
 }

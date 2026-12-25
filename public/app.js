@@ -15,7 +15,7 @@ import {accessibleLessons,learningProgress,courseLearningProgress,studentLearnin
 import {updateAdminLessonPreview,releaseAdminLessonPreviews} from './admin-lesson-preview.js?v=20261208-usd';
 const loadEditorialEditor=()=>import('./editorial-admin.js?v=20261209-lucide');
 import {studentCertificatesMarkup,adminCertificatesMarkup,verifyCertificateView,bindCertificateWorkspace,copyCertificateLink} from './certificates.js?v=20261225-self';
-const renderStudy=(...args)=>import('./learning.js?v=20261225-player-recovery1').then(m=>m.renderStudy(...args));
+const renderStudy=(...args)=>import('./learning.js?v=20261225-student-drafts1').then(m=>m.renderStudy(...args));
 import {beginCheckout,resumeCheckout,renderPaymentStatus,orderSelectionMarkup,paymentHistoryMarkup,updatePaymentSelection} from './checkout.js?v=20261225-ux3';
 import {usageMetrics} from './ux-metrics.js?v=1';
 import {mountPracticeReminder} from './practice-reminder.js?v=1';
@@ -1592,7 +1592,8 @@ function mountEditorWarnings(root){
 }
 function markEditorSaved(form,snapshot=editorSnapshot(form)){editorBaselines.set(form,snapshot);updateEditorDirty(form)}
 function confirmEditorLeave(root=$('#adminMount')){
- const dirty=dirtyAdminEditors(root);if(document.querySelector('.study-content')?._hasUnsavedStudy?.()&&!askConfirmation(t('Leave without saving lesson changes?','¿Salir sin guardar los cambios de la clase?')))return false;if(!dirty.length)return true;
+ const study=document.querySelector('.study-content');if(study?._hasPendingStudyWrite?.()){notice(t('Please wait for your lesson changes to finish saving.','Espera a que se guarden los cambios de la clase.'));return false}
+ const dirty=dirtyAdminEditors(root);if(study?._hasUnsavedStudy?.()&&!askConfirmation(t('Leave without saving lesson changes?','¿Salir sin guardar los cambios de la clase?')))return false;if(!dirty.length)return true;
  return askConfirmation(t('You have unsaved changes in the studio, including course content, student notes or feedback. Leave without saving?','Tienes cambios sin guardar en el estudio, incluido contenido, notas o comentarios. ¿Salir sin guardar?'));
 }
 window.addEventListener('beforeunload',event=>{if(document.querySelector('#quickLessonDialog[open]')?._hasPendingQuickLesson?.()||dirtyAdminEditors().length||document.querySelector('.study-content')?._hasUnsavedStudy?.()){event.preventDefault();event.returnValue=''}});
