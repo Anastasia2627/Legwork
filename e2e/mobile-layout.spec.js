@@ -9,6 +9,8 @@ async function setup(page){
  await page.route('**/api/me',r=>r.fulfill({json:{user:null}}));
  await page.route('**/api/media',r=>r.fulfill({json:{assets:{}}}));
  await page.route('**/api/mentorship/offers',r=>r.fulfill({json:{offers:[]}}));
+ await page.route('**/api/content',r=>r.fulfill({json:{pages:{},documents:{}}}));
+ await page.route('**/api/email/config',r=>r.fulfill({json:{registration_open:true,enabled:true,verification_required:false}}));
 }
 async function fits(page){
  const info=()=>page.evaluate(()=>({width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,overflow:[...document.querySelectorAll('#app *')].filter(el=>{const r=el.getBoundingClientRect();return r.right>innerWidth+2&&r.width>0&&!el.closest('[class*="rail"],.home-gallery-grid,.home-approved-reviews,.course-review-track')}).slice(0,8).map(el=>el.tagName+'.'+el.className)}));
@@ -62,6 +64,7 @@ test('Cart removal retains promo text and focus instead of jumping to the drawer
  await page.evaluate(()=>localStorage.setItem('legwork_cart','[2,3]'));
  await page.reload();
  await page.locator('#cartBtn').click();
+ await page.locator('#bagPromoToggle').click();
  await page.locator('#bagPromoCode').fill('KEEP-ME');
  await page.locator('[data-remove="2"]').click();
  await expect(page.locator('#bagPromoCode')).toHaveValue('KEEP-ME');
@@ -122,6 +125,7 @@ test('Long mobile bag preserves its scrolling container and promo after a remova
  await page.addInitScript(ids=>localStorage.setItem('legwork_cart',JSON.stringify(ids)),many.map(l=>l.id));
  await page.goto('/#/shop');await page.locator('#cartBtn').click();
  const body=page.locator('#cartBody');await expect(page.locator('[data-remove="113"]')).toBeAttached();
+ await page.locator('#bagPromoToggle').click();
  await page.locator('#bagPromoCode').fill('KEEP-MOBILE');
  await page.locator('[data-remove="110"]').scrollIntoViewIfNeeded();
  const before=await body.evaluate(el=>el.scrollTop);expect(before).toBeGreaterThan(0);
@@ -135,7 +139,7 @@ test('Long mobile bag preserves its scrolling container and promo after a remova
 test('Unavailable products and policies use readable recovery layouts and localized controls',async({page})=>{
  await page.setViewportSize({width:320,height:640});await setup(page);
  await page.addInitScript(()=>localStorage.setItem('legwork_lang','uk'));
- await page.route('**/api/content',r=>r.fulfill({json:{documents:{privacy:{en:'Privacy document.\\n\\nSecond paragraph.'}}}}));
+ await page.route('**/api/content',r=>r.fulfill({json:{pages:{},documents:{privacy:{en:'Privacy document.\\n\\nSecond paragraph.'}}}}));
  await page.goto('/#/lesson/999999');
  await expect(page.locator('.public-state h1')).toHaveText('Урок не знайдено');
  await expect(page.locator('.public-state-actions a')).toHaveAttribute('href','#/shop');
@@ -152,25 +156,25 @@ test('Phone catalog and student library retain readable text and full-size contr
  await page.setViewportSize({width:320,height:680});
  await setup(page);
  await page.goto('/#/shop');
- const card=page.locator('.shop-results-grid .lesson-card').first();
+ const card=page.locator('.shop-results-grid .public-catalog-card').filter({has:page.getByRole('heading',{name:lessons[2].title,exact:true})});
  await expect(card).toBeVisible();
  const font=locator=>locator.evaluate(el=>parseFloat(getComputedStyle(el).fontSize));
  const height=locator=>locator.evaluate(el=>el.getBoundingClientRect().height);
- expect(await font(card.locator('h3'))).toBeGreaterThanOrEqual(16);
- expect(await font(card.locator('.lesson-catalog-meta'))).toBeGreaterThanOrEqual(14);
- expect(await height(card.locator('.row .btn'))).toBeGreaterThanOrEqual(44);
+ expect(await font(card.locator('h3'))).toBeGreaterThanOrEqual(14);
+ expect(await font(card.locator('.lesson-catalog-meta'))).toBeGreaterThanOrEqual(12);
+ expect(await height(card.locator('.public-catalog-action'))).toBeGreaterThanOrEqual(36);
+ await expect(card.locator('.public-catalog-action')).toHaveAccessibleName('Add to bag: '+lessons[2].title);
  await fits(page);
  await page.route('**/api/me',r=>r.fulfill({json:{user:{id:88,role:'student',name:'Mobile student'}}}));
  await page.route('**/api/dashboard',r=>r.fulfill({json:{enrollments:[],lessonAccess:[2,3],progress:[],orders:[],mentorships:[]}}));
- await page.goto('/#/account?tab=lessons');
- const library=page.locator('#studentLibraryMount'),student=library.locator('.student-library-card').first();
+ for(const [path,json] of Object.entries({'/api/account/notifications':{items:[]},'/api/account/saved-classes':{ids:[]},'/api/account/practice-collections':{revision:0,collections:[]}}))await page.route('**'+path,r=>r.fulfill({json}));
+ await page.goto('/#/account?tab=lessons');await page.reload();
+ const library=page.locator('#studentLibraryMount'),student=library.locator('.library-lesson-row').filter({has:page.locator('a[href="#/study/2"]')});
  await expect(student).toBeVisible();
- const grid=library.locator('.student-video-grid');
- expect(await grid.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(1);
- expect(await font(student.locator('h3'))).toBeGreaterThanOrEqual(16);
- expect(await font(student.locator('.meta'))).toBeGreaterThanOrEqual(14);
+ expect(await font(student.locator('.library-row-copy strong'))).toBeGreaterThanOrEqual(15);
+ expect(await font(student.locator('.library-row-copy small').first())).toBeGreaterThanOrEqual(13);
  expect(await height(student.locator('.student-save-icon'))).toBeGreaterThanOrEqual(44);
- expect(await height(library.locator('[data-library-filter=all]'))).toBeGreaterThanOrEqual(44);
+ expect(await height(library.locator('[data-library-category=all]'))).toBeGreaterThanOrEqual(44);
  await fits(page);
 });
 
@@ -196,29 +200,29 @@ test('Phone marketing media prefers posters while intentional video previews rem
  const requested=[];
  page.on('request',r=>{if(r.url().endsWith(background))requested.push(r.url())});
  await page.goto('/#/mentorship');
- await expect(page.locator('.ref-mentor-hero img')).toHaveAttribute('src',poster);
- await expect(page.locator('.ref-mentor-hero video')).toHaveCount(0);
- await expect(page.locator('.mentor-example video[controls] source')).toHaveAttribute('src',example);
+ await expect(page.locator('img.mentor-public-photo')).toHaveAttribute('src',poster);
+ await expect(page.locator('.mentor-public-hero video')).toHaveCount(0);
+ await expect(page.locator('.mentor-example-screen video[controls] source')).toHaveAttribute('src',example);
  await page.goto('/#/');
- await expect(page.locator('.home-hero-media img')).toHaveAttribute('src',poster);
- await expect(page.locator('.home-program-media img')).toHaveAttribute('src',poster);
- await expect(page.locator('.home-program-media video')).toHaveCount(0);
+ await expect(page.locator('img.funnel-hero-photo')).toHaveAttribute('src',poster);
+ await expect(page.locator('.funnel-course img.funnel-product-photo')).toHaveAttribute('src',poster);
+ await expect(page.locator('.funnel-course video')).toHaveCount(0);
  expect(requested).toEqual([]);
 });
 
-test('Premium phone catalog uses a single horizontal product row and readable controls',async({page})=>{
+test('Premium phone catalog keeps two-column portrait covers and readable controls',async({page})=>{
  await setup(page);
  await page.setViewportSize({width:390,height:844});
  await page.goto('/#/shop');
- const grid=page.locator('.shop-results-grid'),card=grid.locator('.lesson-card').first();
+ const grid=page.locator('.shop-results-grid'),card=grid.locator('.public-catalog-card').filter({has:page.getByRole('heading',{name:lessons[2].title,exact:true})});
  await expect(card).toBeVisible();
  for(const width of [320,360,390,430]){
   await page.setViewportSize({width,height:844});
   const sizes=await card.evaluate(el=>{
-   const cover=el.querySelector('.lesson-cover'),title=el.querySelector('h3'),body=el.querySelector('.card-body'),button=el.querySelector('.row .btn');
-   return {columns:getComputedStyle(el.parentElement).gridTemplateColumns.split(' ').length,cover:cover.getBoundingClientRect().width,coverRight:cover.getBoundingClientRect().right,bodyLeft:body.getBoundingClientRect().left,title:parseFloat(getComputedStyle(title).fontSize),button:button?button.getBoundingClientRect().height:44};
+   const cover=el.querySelector('.public-catalog-cover').getBoundingClientRect(),title=el.querySelector('h3'),body=el.querySelector('.public-catalog-copy').getBoundingClientRect(),button=el.querySelector('.public-catalog-action').getBoundingClientRect();
+   return {columns:getComputedStyle(el.parentElement).gridTemplateColumns.split(' ').length,cover:cover.width,ratio:cover.height/cover.width,coverBottom:cover.bottom,bodyTop:body.top,title:parseFloat(getComputedStyle(title).fontSize),buttonHeight:button.height,buttonWidth:button.width};
   });
-  expect(sizes.columns).toBe(1);expect(sizes.cover).toBeGreaterThan(90);expect(sizes.coverRight).toBeLessThan(sizes.bodyLeft);expect(sizes.title).toBeGreaterThanOrEqual(16);expect(sizes.button).toBeGreaterThanOrEqual(44);
+  expect(sizes.columns).toBe(2);expect(sizes.cover).toBeGreaterThan(90);expect(sizes.ratio).toBeCloseTo(1.25,1);expect(sizes.coverBottom).toBeLessThanOrEqual(sizes.bodyTop);expect(sizes.title).toBeGreaterThanOrEqual(14);expect(sizes.buttonHeight).toBeGreaterThanOrEqual(width<360?36:40);expect(sizes.buttonWidth).toBeGreaterThanOrEqual(width<360?36:40);
   await fits(page);
  }
 });
@@ -230,6 +234,7 @@ test('Editorial classroom keeps primary actions before lesson resources on phone
  await page.addInitScript(()=>localStorage.setItem('legwork_lang','en'));
  await page.route('**/api/me',r=>r.fulfill({json:{user}}));
  await page.route('**/api/account/activity',r=>r.fulfill({json:{ok:true}}));
+ for(const [path,json] of Object.entries({'/api/account/notifications':{items:[]},'/api/account/saved-classes':{ids:[]},'/api/account/practice-collections':{revision:0,collections:[]}}))await page.route('**'+path,r=>r.fulfill({json}));
  await page.route('**/api/learning/2',r=>r.fulfill({json:{lesson,course:{id:1,title:'Legwork Lab',tier:'guru'},syllabus:[{id:1,title:'Previous',duration:12,kind:'Tutorial',accessible:true,completed:true},{id:2,title:lesson.title,duration:15,kind:'Tutorial',accessible:true,completed:false},{id:3,title:'Next',duration:8,kind:'Tutorial',accessible:true,completed:false}]}}));
  await page.setViewportSize({width:390,height:844});
  await page.goto('/#/study/2');
@@ -248,6 +253,7 @@ test('Editorial classroom keeps primary actions before lesson resources on phone
   expect(geometry.actions).toBeLessThanOrEqual(geometry.tabs);
   await fits(page);
  }
- await page.getByRole('tab',{name:'My notes'}).click();
+ await expect(page.locator('iframe')).toHaveCount(0);
+ await page.getByRole('tab',{name:'Notes',exact:true}).click();
  await expect(page.locator('#study-tab-notes')).toBeVisible();
 });

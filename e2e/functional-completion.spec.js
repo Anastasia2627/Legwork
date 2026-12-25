@@ -11,8 +11,12 @@ test('Student can cancel a pending order from the account and request again',asy
  await expect(page).toHaveURL(/#\/account/);
  await page.goto('/#/course');
  await page.locator('#prices [data-order="course"]').first().click();
- await expect(page).toHaveURL(/#\/account/);
- const cancel=page.locator('[data-cancel-order]').first();
+ await expect(page).toHaveURL(/#\/account\?tab=orders$/);
+ const pending=page.locator('.purchase-row.is-pending'),open=pending.locator('[data-purchase-open]');
+ await expect(open).toHaveCount(1);
+ const oldOrder=await open.getAttribute('data-purchase-open');
+ await open.click();
+ const sheet=page.locator('#purchaseDetailSheet'),cancel=sheet.locator('[data-cancel-order="'+oldOrder+'"]');
  await expect(cancel).toBeVisible();
  await cancel.click();
  await expect(page.locator('.ui-confirm-dialog')).toBeVisible();
@@ -20,12 +24,15 @@ test('Student can cancel a pending order from the account and request again',asy
  await expect(cancel).toBeVisible();
  await cancel.click();
  await page.locator('.ui-confirm-dialog button[value="confirm"]').click();
- await expect(page.locator('.account-order-row')).toContainText(/cancelled/i);
- await expect(page.locator('[data-cancel-order]')).toHaveCount(0);
+ const cancelled=page.locator('.purchase-row[data-purchase-category=cancelled]').filter({has:page.locator('[data-purchase-open="'+oldOrder+'"]')});
+ await expect(cancelled).toContainText(/cancelled/i);
+ await expect(page.locator('[data-cancel-order="'+oldOrder+'"]')).toHaveCount(0);
  await page.goto('/#/course');
  await page.locator('#prices [data-order="course"]').first().click();
- await expect(page).toHaveURL(/#\/account/);
- await expect(page.locator('[data-cancel-order]')).toHaveCount(1);
+ await expect(page).toHaveURL(/#\/account\?tab=orders$/);
+ await expect(pending).toHaveCount(1);
+ const nextOrder=await pending.locator('[data-purchase-open]').getAttribute('data-purchase-open');expect(nextOrder).not.toBe(oldOrder);
+ await pending.locator('[data-purchase-open]').click();await expect(sheet.locator('[data-cancel-order="'+nextOrder+'"]')).toBeVisible();
 });
 
 test('Administrator can replace and clear public home media without editing source',async({page})=>{

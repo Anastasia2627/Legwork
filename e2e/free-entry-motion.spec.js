@@ -67,7 +67,7 @@ for(const width of [390,1440])test('Home loading hero is image-first and matches
  await page.goto('/#/',{waitUntil:'domcontentloaded'});
  const hero=page.locator('.sk-layout-home .sk-hero'),copy=page.locator('.sk-layout-home .sk-home-copy');let before;
  try{await expect(hero).toBeVisible();before=await hero.boundingBox();const content=await copy.boundingBox();if(width<760)expect(before.y+before.height).toBeLessThanOrEqual(content.y+1);else expect(before.x+before.width).toBeLessThanOrEqual(content.x+1)}finally{release()}
- const image=page.locator('.funnel-hero-photo img').first();await expect(image).toBeVisible();const after=await image.boundingBox();expect(Math.abs(after.width-before.width)).toBeLessThanOrEqual(3);expect(Math.abs(after.height-before.height)).toBeLessThanOrEqual(5);
+ const image=page.locator('img.funnel-hero-photo, .funnel-hero-photo img').first();await expect(image).toBeVisible();const after=await image.boundingBox();expect(Math.abs(after.width-before.width)).toBeLessThanOrEqual(3);expect(Math.abs(after.height-before.height)).toBeLessThanOrEqual(5);
 });
 
 test('Free invitation headings remain readable on their actual light surface at desktop and phone widths',async({page})=>{
