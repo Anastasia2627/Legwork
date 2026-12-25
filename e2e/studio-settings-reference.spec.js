@@ -117,6 +117,55 @@ test('Mobile Studio has fixed primary navigation and profile destinations',async
  await page.locator('.studio-profile-menu summary').click();
  await page.locator('[data-studio-profile-settings]').click();
  await expect(page.locator('#studio-system')).toBeVisible();
+
  await expect(nav).toBeVisible();
  await expect(page.locator('.studio-breadcrumb')).toHaveCount(0);
+ const name=page.locator('#studioGeneralForm [name=name]');
+ await name.fill('Unsaved settings');
+ page.once('dialog',dialog=>dialog.dismiss());
+ await page.goBack(); 
+ await expect(page).toHaveURL(/#\/admin\/system$/);
+ await expect(name).toHaveValue('Unsaved settings');await expect(name).toBeFocused();
+ page.once('dialog',dialog=>dialog.accept());
+ await nav.locator('[data-studio-tab=overview]').click();
+ await expect(page).toHaveURL(/#\/admin\/overview$/);
+ await expect(page.locator('#studio-overview')).toBeVisible();
+ await page.locator('.studio-profile-menu summary').click();
+ await page.locator('[data-studio-profile-settings]').click();
+ await expect(name).toHaveValue('Owner');
+
+});
+
+test('Quick lesson navigation protects unsaved draft and locks controls during pending create',async({page})=>{
+ const course={id:1,title:'Fixture course',slug:'fixture-course',active:1,price:16000,guru_price:48000};
+ let writes=0,release;const gate=new Promise(resolve=>{release=resolve});
+ await page.route('**/api/**',async route=>{
+  const request=route.request(),path=new URL(request.url()).pathname;
+  if(path==='/api/admin/lessons'&&request.method()==='POST'){writes++;await gate;return route.fulfill({status:409,json:{error:'Fixture write rejected'}})}
+  const data={'/api/me':{user:{id:900,role:'admin',name:'Owner'},features:{}},'/api/courses':{courses:[course]},'/api/lessons':{lessons:[]},'/api/bundles':{bundles:[]},'/api/content':{},'/api/media':{assets:{}},'/api/admin/overview':{counts:{users:0,pending_orders:0,paid_mentorships:0},users:[],orders:[],mentorships:[],courses:[course],lessons:[]},'/api/admin/lesson-cover-preview':{image:null}};
+  return Object.hasOwn(data,path)?route.fulfill({json:data[path]}):route.fulfill({status:503,json:{error:'Isolated fixture'}});
+ });
+ await page.goto('/#/admin/overview');
+ await page.evaluate(()=>location.hash='#/admin/school');
+ const add=page.locator('#studio-school [data-studio-add-lesson]');
+ await add.click();
+ const dialog=page.locator('#quickLessonDialog'),title=dialog.locator('[name=title]');
+ await title.fill('Draft title');
+ await dialog.locator('[name=video_url]').fill('https://example.test/video');
+ page.once('dialog',d=>d.dismiss());
+ await page.goBack();
+ await expect(page).toHaveURL(/#\/admin\/school$/);await expect(dialog).toBeVisible();await expect(title).toHaveValue('Draft title');expect(writes).toBe(0);
+ await dialog.locator('[name=free]').check();
+ await dialog.locator('[type=submit]').click();
+ try{
+  await expect.poll(()=>writes).toBe(1);
+  await expect(title).toBeDisabled();await expect(dialog.locator('[name=video_url]')).toBeDisabled();
+  await page.evaluate(()=>location.hash='#/admin/overview');
+  await expect(page).toHaveURL(/#\/admin\/school$/);await expect(dialog).toBeVisible();
+ }finally{release()}
+ await expect(title).toBeEnabled();await expect(title).toHaveValue('Draft title');await expect(dialog.locator('[name=price]')).toBeDisabled();
+ page.once('dialog',d=>d.accept());
+ await page.evaluate(()=>location.hash='#/admin/overview');
+ await expect(dialog).toHaveCount(0);await expect(page.locator('#studio-overview')).toBeVisible();
+ expect(writes).toBe(1);
 });
