@@ -912,7 +912,7 @@ function shop(){
  const bundleStart=state.bundles.length?'<a href="#/shop?kind=Bundle" '+(selected('kind','Bundle')?'aria-current="page"':'')+'>'+t('Bundles','Paquetes')+'</a>':'';
  const recent=active?[]:practice().list('recent').map(id=>sellingLessons.find(l=>Number(l.id)===id&&l.playback_ready!==false)).filter(Boolean).slice(0,4);
  const recentShelf=recent.length?'<section class="ux-recent"><h2>'+t('Recently viewed','Vistas recientemente')+'</h2><div class="ux-saved-grid">'+recent.map(l=>publicCatalogCard(l)).join('')+'</div></section>':'';
- const beginner=sellingLessons.find(l=>/^(beginner|basic)$/i.test(String(l.level||'')))?.level;
+ const beginner=sellingLessons.find(l=>l.playback_ready!==false&&/^(beginner|basic)$/i.test(String(l.level||'')))?.level;
  const quickStart=active||!beginner?'':'<a class="ux-beginner-link" href="#/shop?level='+encodeURIComponent(beginner)+'">'+t('For beginners','Para principiantes')+'</a>';
  const sortControl='<label class="shop-sort-label"><span class="sr-only">'+t('Sort by','Ordenar por')+'</span><select id="shopSort" class="field">'+Object.entries(sortOptions).map(([key,label])=>'<option value="'+key+'"'+(sort===key?' selected':'')+'>'+esc(label)+'</option>').join('')+'</select></label>';
  layout(

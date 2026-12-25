@@ -67,3 +67,18 @@ test('Phone library keeps paid progress independent of free previews and opens s
  await toggle.click();await expect(input).toBeHidden();await expect(root.locator('.student-library-card')).toHaveCount(2);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
 });
+
+test('beginner shortcut only points to a level with an available lesson',async({page})=>{
+ await mockCatalog(page);
+ let lessons=[{...lesson,playback_ready:false},other];
+ await page.route('**/api/lessons',r=>r.fulfill({json:{lessons}}));
+ await page.goto('/#/shop');
+ await expect(page.locator('.shop-results-grid')).toBeVisible();
+ const shortcut=page.getByRole('link',{name:'For beginners',exact:true});
+ await expect(shortcut).toHaveCount(0);
+ lessons=[...lessons,{...lesson,id:204,level:'Basic',title:'Ready basic lesson'}];
+ await page.reload();
+ await expect(shortcut).toHaveAttribute('href','#/shop?level=Basic');
+ await shortcut.click();
+ await expect(page.locator('.shop-results-grid .lesson-card').filter({hasText:'Ready basic lesson'})).toBeVisible();
+});
