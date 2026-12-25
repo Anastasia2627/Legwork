@@ -25,7 +25,7 @@ const loadEditorialEditor=()=>import('./editorial-admin.js?v=20261226-module-coh
 import {studentCertificatesMarkup,adminCertificatesMarkup,verifyCertificateView,bindCertificateWorkspace,copyCertificateLink} from './certificates.js?v=20261226-module-coherence2';
 const renderStudy=(...args)=>import('./learning.js?v=20261226-module-coherence2').then(m=>m.renderStudy(...args));
 import {beginCheckout,resumeCheckout,renderPaymentStatus,orderSelectionMarkup,paymentHistoryMarkup,updatePaymentSelection} from './checkout.js?v=20261226-payment-support1';
-import {usageMetrics} from './ux-metrics.js?v=1';
+import {usageMetrics} from './ux-metrics.js?v=20261226-consent2';
 import {mountPracticeReminder} from './practice-reminder.js?v=1';
 import {mountNotifications} from './notifications.js?v=20261226-module-coherence2';
 const $=s=>document.querySelector(s),app=$('#app');
@@ -39,12 +39,13 @@ const t=(en,es)=>state.lang==='es'?es:state.lang==='uk'?translateText(en,'uk'):e
 const publicLoc=(en,es,uk)=>esc(explicitCopy(state.lang,en,es,uk));
 const ux=usageMetrics({storage:localStorage,session:sessionStorage,send:payload=>api('/ux/metric','POST',payload,{signal:AbortSignal.timeout?.(5000)})});
 function syncUsagePreference(){
- const footer=document.querySelector('.site-footer');if(!footer)return;
- let button=footer.querySelector('[data-ux-consent]');
- if(!button){button=document.createElement('button');button.type='button';button.className='ux-consent-button';button.dataset.uxConsent='1';footer.append(button)}
+ const footer=document.querySelector('.site-footer');
+ if(footer&&!footer.querySelector('[data-ux-consent]')){const button=document.createElement('button');button.type='button';button.className='ux-consent-button';button.dataset.uxConsent='1';footer.append(button)}
  const loc=(en,es,uk)=>state.lang==='uk'?uk:state.lang==='es'?es:en;
- button.textContent=ux.allowed()?loc('Usage analytics: on · turn off','Estadísticas de uso: activadas · desactivar','Аналітика використання: увімкнено · вимкнути'):loc('Share anonymous usage counts (optional)','Compartir estadísticas anónimas (opcional)','Ділитися анонімними лічильниками використання (необов’язково)');
- button.onclick=()=>{const enabled=!ux.allowed();if(enabled&&!window.confirm(loc('Share optional aggregate page and learning-action counts? No names, emails or payment IDs are included. You can switch this off here.','¿Compartir recuentos agregados de uso? No incluyen nombres, correos ni identificadores de pago. Puedes desactivarlos aquí.','Ділитися узагальненими лічильниками використання? Без імен, пошти чи ідентифікаторів оплат. Це можна вимкнути тут.')))return;if(ux.set(enabled)){syncUsagePreference();if(enabled)trackRoute()}};
+ for(const button of document.querySelectorAll('[data-ux-consent]')){
+  button.textContent=ux.allowed()?loc('Usage analytics: on · turn off','Estadísticas de uso: activadas · desactivar','Аналітика використання: увімкнено · вимкнути'):loc('Usage analytics: off · turn on (optional)','Estadísticas de uso: desactivadas · activar (opcional)','Аналітика використання: вимкнено · увімкнути (необов’язково)');
+  button.onclick=()=>{const enabled=!ux.allowed();if(enabled&&!window.confirm(loc('Share optional aggregate page and learning-action counts? No names, emails or payment IDs are included. You can switch this off here.','¿Compartir recuentos agregados de uso? No incluyen nombres, correos ni identificadores de pago. Puedes desactivarlos aquí.','Ділитися узагальненими лічильниками використання? Без імен, пошти чи ідентифікаторів оплат. Це можна вимкнути тут.')))return;if(ux.set(enabled)){syncUsagePreference();if(enabled)trackRoute()}};
+ }
 }
 function trackRoute(){
  if(state.user?.role==='admin'||document.body.classList.contains('is-admin-workspace'))return;
@@ -1624,6 +1625,7 @@ if(tab==='profile'){
  profileAction(loc('Notifications','Notificaciones','Сповіщення'),'studentEmailDialog','email',emailStatus&&!emailStatus.verified?loc('Email not verified','Correo no verificado','Пошта не підтверджена'):'')+
  profileAction(loc('Security','Seguridad','Безпека'),'studentSecurityDialog','security')+
  setting(loc('Language','Idioma','Мова'),'','<select id="studentLanguage" class="field" aria-label="'+loc('Language','Idioma','Мова')+'">'+[['en','English'],['es','Español'],['uk','Українська']].map(([k,l])=>'<option value="'+k+'" '+(state.lang===k?'selected':'')+'>'+l+'</option>').join('')+'</select>','language')+
+ (state.user.role==='student'?setting(loc('Usage analytics','Estadísticas de uso','Аналітика використання'),loc('Optional anonymous usage counts in this browser.','Recuentos anónimos de uso opcionales en este navegador.','Необов’язкові анонімні лічильники використання в цьому браузері.'),'<button type="button" class="btn btn-outline btn-small" data-ux-consent="1">'+loc('Usage analytics preference','Preferencia de estadísticas de uso','Налаштування аналітики використання')+'</button>','privacy'):'')+
  profileAction(loc('Privacy & personal data','Privacidad y datos personales','Конфіденційність і персональні дані'),'studentPrivacyDialog','privacy')+
  '</div><div class="profile-signout"><button type="button" class="btn btn-outline" id="logout">'+icon('log-out',20)+loc('Log out','Cerrar sesión','Вийти')+'</button></div></div>'+
  dialog('studentSecurityDialog',loc('Security','Seguridad','Безпека'),profileAction(loc('Change password','Cambiar contraseña','Змінити пароль'),'studentPasswordDialog','security')+profileAction(loc('Active sessions','Sesiones activas','Активні сеанси'),'studentSessionsDialog','sessions',Number.isSafeInteger(sessionStatus.active_sessions)?String(sessionStatus.active_sessions)+' '+loc('active devices','dispositivos activos','активних пристроїв'):'')+profileAction(loc('Privacy & account closure','Privacidad y cierre de cuenta','Конфіденційність і закриття акаунта'),'studentPrivacyDialog','privacy'))+

@@ -1,14 +1,16 @@
 import {test,expect} from '@playwright/test';
 
 const course={id:1,slug:'legwork-lab',title:'Legwork Lab',description:'Technique program',price:16000,guru_price:36000};
-const row=(id,title,free)=>({id,slug:course.slug,course_id:1,title,free,price:free?0:1500,duration:12,kind:'Element',category:'Legwork',level:'Beginner',sort_order:id});
-const prestart=row(1,'Prestart · The basics',1), paid=row(8,'Leg Throw Over the Pole',0), demo=row(24,'Lesson 8 · Leg Throw Over the Pole (Free Demo)',1);
+const row=(id,title,free)=>({id,slug:course.slug,course_id:1,title,free,price:free?0:1500,duration:12,kind:'Element',category:'Legwork',level:'Beginner',sort_order:id,playback_ready:true});
+const prestart={...row(1,'Prestart · The basics',1),curriculum_group:'prestart'}, paid=row(8,'Leg Throw Over the Pole',0), demo=row(24,'Lesson 8 · Leg Throw Over the Pole (Free Demo)',1);
 
 test('Homepage and course feature lesson 8 while Prestart stays free and the original keeps its purchase gate',async({page})=>{
- for(const [path,json] of Object.entries({'/api/me':{user:null},'/api/courses':{courses:[course]},'/api/lessons':{lessons:[prestart,paid,demo]},'/api/bundles':{bundles:[]},'/api/media':{assets:{}},'/api/content':{pages:{},documents:{}},'/api/email/config':{enabled:true,registration_open:true,verification_required:false},'/api/account/notifications':{items:[]},'/api/account/saved-classes':{ids:[]},'/api/account/practice-collections':{revision:0,collections:[]}}))
+ let user=null;
+ await page.route('**/api/me',r=>r.fulfill({json:{user}}));
+ for(const [path,json] of Object.entries({'/api/courses':{courses:[course]},'/api/lessons':{lessons:[prestart,paid,demo]},'/api/bundles':{bundles:[]},'/api/media':{assets:{}},'/api/content':{pages:{},documents:{}},'/api/email/config':{enabled:true,registration_open:true,verification_required:false},'/api/account/notifications':{items:[]},'/api/account/saved-classes':{ids:[]},'/api/account/practice-collections':{revision:0,collections:[]}}))
   await page.route('**'+path,r=>r.fulfill({json}));
  await page.route('**/api/dashboard',r=>r.fulfill({json:{enrollments:[],lessonAccess:[],progress:[],orders:[],mentorships:[]}}));
- await page.route('**/api/auth/login',r=>r.fulfill({json:{user:{id:99,name:'Test student',role:'student'}}}));
+ await page.route('**/api/auth/login',r=>{user={id:99,name:'Test student',role:'student'};return r.fulfill({json:{user}})});
  let orders=0;
  await page.route('**/api/orders**',r=>{orders++;return r.fulfill({json:{}})});
  await page.route('**/api/learning/24',r=>r.fulfill({json:{lesson:{...demo,free:true,completed:false,homework_url:'',content:{tutorials:[{title:paid.title}]}},course:{...course,tier:'none'},syllabus:[{...demo,accessible:true,completed:false},{...paid,accessible:false,completed:false}]}}));
@@ -33,7 +35,9 @@ test('Homepage and course feature lesson 8 while Prestart stays free and the ori
  await page.goto('/#/course');
  await expect(page).toHaveURL(/#\/course$/);
  await expect(page.locator('.course-hero-actions a[href="#/study/24"]')).toBeVisible();
- const prestartRow=page.locator('.course-curriculum-lesson').filter({hasText:prestart.title});
+ const prestartGroup=page.locator('#courseProgramAccordion [data-accordion-group="prestart"]');
+ await prestartGroup.locator(':scope > summary').click();
+ const prestartRow=prestartGroup.locator('.course-curriculum-lesson').filter({hasText:prestart.title});
  await prestartRow.locator('summary').click();
  await expect(prestartRow.locator('a[href="#/study/1"]')).toBeVisible();
  await page.goto('/#/lesson/8');
