@@ -196,3 +196,12 @@ Existing course/lesson editors detect changed fields and selected files; new les
 
 ## Publication review and catalog history
 Single-course and single-lesson publication buttons now fetch saved metadata and checks from an admin-only endpoint, show prices, visibility, counts and missing materials, and require a separate confirmation. Unsaved editor fields block the preview. A keyed revision prevents publication after reviewed saved data changes; existing API clients that omit the revision retain their existing explicit-confirmation contract. The current legacy URL validation rules are unchanged; valid URL format is not playback verification. Catalog history filters successful course/lesson actions from the existing retained security log, including newly distinguished creation, publication, archive, restore and reorder actions. It shows current titles, not historical field snapshots, and does not support restoration. Bulk publication keeps its original workflow.
+
+
+## Pause individual lesson sales
+
+A published paid lesson has an independent sale flag. Admin Studio can pause and restore standalone sales and affected bundles. New individual orders, checkout batches, promo quotes, recommendations, and pending-order eligibility checks respect the flag. Course purchases, published curriculum, study access, existing enrollments, certificate requirements, and approved orders are unchanged. Bundles are automatically listed again only when every component is eligible.
+
+The operation is reversible and requires explicit administrator confirmation. Pending individual or related bundle orders and unresolved provider attempts must be reconciled before sales can be paused. Free previews are managed separately. The migration defaults every existing lesson to available for sale and preserves all existing data. Changes appear in the catalog activity history.
+
+The isolated SQLite regression test checks confirmation, draft/free rejection, pending orders, provider review, restoration, and preservation of purchased access. Full integration, browser, and staging verification remain necessary.
