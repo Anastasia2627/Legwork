@@ -15,7 +15,7 @@ import {accessibleLessons,learningProgress,courseLearningProgress,studentLearnin
 import {updateAdminLessonPreview,releaseAdminLessonPreviews} from './admin-lesson-preview.js?v=20261208-usd';
 const loadEditorialEditor=()=>import('./editorial-admin.js?v=20261209-lucide');
 import {studentCertificatesMarkup,adminCertificatesMarkup,verifyCertificateView,bindCertificateWorkspace,copyCertificateLink} from './certificates.js?v=20261225-self';
-const renderStudy=(...args)=>import('./learning.js?v=20261225-ux3').then(m=>m.renderStudy(...args));
+const renderStudy=(...args)=>import('./learning.js?v=20261225-player-recovery1').then(m=>m.renderStudy(...args));
 import {beginCheckout,resumeCheckout,renderPaymentStatus,orderSelectionMarkup,paymentHistoryMarkup,updatePaymentSelection} from './checkout.js?v=20261225-ux3';
 import {usageMetrics} from './ux-metrics.js?v=1';
 import {mountPracticeReminder} from './practice-reminder.js?v=1';
