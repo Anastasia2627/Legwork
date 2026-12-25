@@ -426,10 +426,13 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
    const loaded=()=>{/* API readiness, not iframe load, enables the controls. */};
    const showLoadRetry=message=>{
     if(current!==entry)return;
-    clearTimeout(entry.loadTimer);status.hidden=false;
-    const retry=el('button',{type:'button',className:'btn btn-small btn-outline','data-no-action-icon':'',text:label('Try again','Reintentar')});
-    retry.onclick=()=>{if(current!==entry)return;reset();trigger.focus({preventScroll:true});void start(host,clip,title,trigger)};
-    status.replaceChildren(el('span',{text:message}),document.createTextNode(' '),retry);
+    // A failed player must not keep its lease alive or trap focus in disabled controls.
+    // Restore the original, explicit Play action; a new click requests a fresh lease.
+    const restoreFocus=host.contains(document.activeElement);
+    reset();
+    const hint=label('Press Play to try again.','Pulsa Reproducir para intentarlo de nuevo.');
+    host.after(el('p',{'data-playback-error':'',className:'study-player-status',role:'alert',text:message+' '+hint}));
+    if(restoreFocus||document.activeElement===document.body)trigger.focus({preventScroll:true});
    };
    frame.addEventListener('load',loaded,{once:true});
    frame.addEventListener('error',()=>showLoadRetry(label('The player could not load.','No se pudo cargar el reproductor.')),{once:true});
