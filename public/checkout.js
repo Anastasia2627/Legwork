@@ -4,12 +4,23 @@ import {icon} from './ui-icons.js?v=20261209-lucide';
  * User return is informative; ONLY the signed webhook grants purchased content.
  */
 const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c]));
+async function requestHostedIntent(api,path,payload){
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),30000);
+ try{return await api(path,'POST',payload,{signal:controller.signal})}
+ catch(error){
+  if(controller.signal.aborted||!Number.isInteger(error.status)||error.status>=500){
+   const lang=document.documentElement.lang,message=lang==='es'?'No se pudo confirmar la solicitud de pago. Revisa tus compras y estados de pago antes de intentarlo otra vez.':lang==='uk'?'Не вдалося підтвердити платіжний запит. Перевірте покупки та статуси платежів перед повторною спробою.':'We could not confirm the payment request. Review your purchases and payment statuses before trying again.';
+   const uncertain=Error(message);uncertain.paymentUncertain=true;throw uncertain;
+  }
+  throw error;
+ }finally{clearTimeout(timer)}
+}
 export async function beginCheckout(orderIds,{api,isCurrent=()=>true,confirmAction,directLessonId=null}){
- const result=await api('/payments/checkout','POST',{order_ids:orderIds,language:document.documentElement.lang});
+ const result=await requestHostedIntent(api,'/payments/checkout',{order_ids:orderIds,language:document.documentElement.lang});
  return isCurrent()&&await submitHostedPayment(result,{isCurrent,confirmAction,directLessonId});
 }
 export async function resumeCheckout(attemptId,{api,isCurrent=()=>true,confirmAction}){
- const result=await api('/payments/continue','POST',{attempt_id:attemptId,language:document.documentElement.lang});
+ const result=await requestHostedIntent(api,'/payments/continue',{attempt_id:attemptId,language:document.documentElement.lang});
  return isCurrent()&&await submitHostedPayment(result,{isCurrent,confirmAction});
 }
 async function submitHostedPayment(result,{isCurrent,confirmAction,directLessonId=null}){
