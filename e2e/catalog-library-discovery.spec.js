@@ -96,3 +96,14 @@ test('Explore distinguishes owned, unavailable, and purchasable bundles',async({
  await expect(row(303)).toHaveAttribute('data-explore-purchase','bundle:303');
  await expect(page.locator('h3').filter({hasText:/^Intro$/}).first()).toBeVisible();
 });
+
+test('restored bag uses ownership already loaded for this catalog session',async({page})=>{
+ await mockCatalog(page,true);
+ await page.addInitScript(()=>localStorage.setItem('legwork_cart','[202]'));
+ await page.goto('/#/shop');
+ await expect(page.locator('.shop-results-grid')).toBeVisible();
+ await page.locator('#cartBtn').click();
+ await expect(page.locator('#cartRemoveOwned')).toBeVisible();
+ await page.locator('#cartRemoveOwned').click();
+ await expect(page.locator('#cartBody')).toContainText('Your bag is empty.');
+});

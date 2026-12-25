@@ -5,10 +5,10 @@ import {skeletonKind,skeletonMarkup} from './skeletons.js?v=20261209-lazy-sectio
 import {icon,iconButton,studioGlyph} from './ui-icons.js?v=20261213-tag';
 import {workspaceIcon,metricStrip,achievementMarkup,bindStudentWorkspace} from './student-workspace.js?v=20261213-profile1';
 import {loadLanguage,translatePage,translateText} from './i18n-runtime.js?v=20261212-authcopy1';
-import {practiceLibrary} from './practice-library.js?v=20261225-ux2';
+import {practiceLibrary} from './practice-library.js?v=20261225-collections4';
 import {mountPracticeActivity} from './practice-activity.js?v=1';
-import {mountCollections} from './practice-collections.js?v=20261225-ux2';
-import {catalogSearch,exactCatalogFacet,bundlePriceComparison,matchesPracticeBudget,totalListedMinutes,sortCatalogByDuration} from './catalog-search.js?v=20261212-duration1';
+import {mountCollections} from './practice-collections.js?v=20261225-collections4';
+import {catalogSearch,exactCatalogFacet,bundlePriceComparison,matchesPracticeBudget,totalListedMinutes,sortCatalogByDuration} from './catalog-search.js?v=20261225-search2';
 import {MEDIA,mediaFigure} from './media.js?v=20261209-credit-text';
 import {EDITORIAL_DEFAULTS} from './editorial-fallback.js';
 import {accessibleLessons,learningProgress,courseLearningProgress,studentLearningModel} from './account-progress.js?v=20261126-student-workspace';
@@ -2773,7 +2773,7 @@ function cartOwnership(){
  const d=state.user&&state.dashboard;
  const courses=new Set((d?.enrollments||[]).map(c=>Number(c.id)));
  const lessons=new Set((d?.lessonAccess||[]).map(Number));
- const owns=l=>!!l&&(l.free===1||l.free===true||courses.has(Number(l.course_id))||lessons.has(Number(l.id)));
+ const owns=l=>!!l&&(l.free===1||l.free===true||catalogOwned(l)||courses.has(Number(l.course_id))||lessons.has(Number(l.id)));
  const ownedBundle=b=>b.lesson_ids.length>0&&b.lesson_ids.every(id=>owns(state.lessons.find(l=>Number(l.id)===Number(id))));
  return {owns,ownedBundle};
 }
