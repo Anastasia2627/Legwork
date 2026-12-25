@@ -219,6 +219,12 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
  '</article></div>';
  layout(container);
  const study=document.querySelector('.study-content');
+ const nextSuggestion=el('div',{className:'study-next-suggestion',role:'status'});
+ nextSuggestion.hidden=!l.completed||!next;
+ if(next){
+  nextSuggestion.append(el('a',{className:'btn btn-red',href:'#/study/'+Number(next.id),text:label('Continue to next lesson','Continuar a la siguiente clase')}));
+  study.querySelector('.study-controls')?.after(nextSuggestion);
+ }
  const shell=study.closest('.study-shell');
  // Optional PDF notes must never delay the classroom or its player.
  const materialState=study?.querySelector('.study-material-state');
@@ -567,6 +573,7 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
     root.querySelectorAll('[role="progressbar"]').forEach(node=>{node.setAttribute('aria-valuenow',String(pct));const bar=node.querySelector('i');if(bar)bar.style.width=pct+'%'});
     const check=root.querySelector('.study-lesson.selected .study-check');if(check){check.replaceChildren(completed?iconElement('check',14):document.createTextNode(String(index+1)));}
     const status=screen.querySelector('.study-current-state');if(status){status.hidden=!completed;status.classList.toggle('is-complete',completed)}
+    nextSuggestion.hidden=!completed||!next;
     const control=screen.querySelector('#studyComplete');if(control){control.classList.toggle('btn-outline',completed);control.classList.toggle('btn-red',!completed);control.textContent=completed?label('✓ Completed · Undo','✓ Completada · Desmarcar'):label('Mark as completed','Marcar como completada')}
    }
    const message=Object.hasOwn(patch,'homework_url')?label('Homework link saved','Enlace de tarea guardado'):label('Progress saved','Progreso guardado');

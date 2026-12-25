@@ -470,3 +470,8 @@ body.is-student-workspace #app{max-width:none;width:100%;padding:0;margin:0}
 }
 
 .student-library-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 16px}.student-library-heading h2{margin:0;min-width:0}.student-library-heading-actions{display:flex;align-items:center;gap:4px;flex:none}.student-library-search-toggle,.student-completed-mark{display:none}.student-library-progress-label{display:flex;align-items:baseline;justify-content:space-between;gap:10px;font-size:14px;line-height:1.4;margin-bottom:6px}.student-library-progress-label>span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums}.student-library-progress-label strong{font-weight:700}
+
+.ux-certificate-progress-list{display:grid;gap:12px;margin-block:24px}
+.ux-certificate-progress{display:grid;gap:8px;border:1px solid var(--border);border-radius:var(--radius-surface);padding:16px;background:var(--surface)}
+.ux-certificate-progress p,.ux-certificate-progress small{margin:0;color:var(--text-readable);font-size:13px}
+.ux-certificate-progress progress{width:100%;height:8px;accent-color:var(--brand-primary)}

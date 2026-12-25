@@ -301,3 +301,9 @@ figure.course-preview-screen.media-slot figcaption{position:absolute;right:12px;
  #app .lab-landing .price-card .price{font-size:20px}
 }
 @media(max-width:359px){#app .lab-landing .lab-lesson-thumb{flex-basis:58px;width:58px}#app .lab-landing .lab-lesson-duration{font-size:11px}#app .lab-landing .course-pricing-section .price-card{padding:15px}}
+
+/* Branded cover fallback, not a synthetic preview of the course. */
+#app .lab-landing .ux-course-placeholder{display:flex;flex-direction:column;justify-content:flex-end;gap:14px;padding:clamp(24px,5vw,56px);min-height:clamp(220px,32vw,400px);background:var(--workspace-canvas);color:var(--text-primary)}
+#app .lab-landing .ux-course-placeholder span{color:var(--brand-primary);font-weight:800;letter-spacing:.08em}
+#app .lab-landing .ux-course-placeholder strong{font:700 clamp(32px,4.5vw,64px)/1.1 var(--font-body)}
+#app .lab-landing .ux-course-placeholder small{color:var(--text-readable)}

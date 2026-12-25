@@ -295,3 +295,6 @@ html.lgw-player-scroll-lock,html.lgw-player-scroll-lock body{overflow:hidden;ove
 .study-free-next strong{font:600 16px/1.4 var(--font-body)}
 .study-free-next small{font:400 14px/1.4 var(--font-body);color:var(--text-readable)}
 .study-free-next svg{flex:none}
+
+.study-next-suggestion:not([hidden]){display:flex;justify-content:flex-end;margin-block:12px}
+.study-next-suggestion .btn{min-height:44px;border-radius:var(--radius-control)}
