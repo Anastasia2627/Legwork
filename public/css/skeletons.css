@@ -2,7 +2,7 @@
 .route-skeleton{--sk-base:var(--border);--sk-glow:var(--workspace-canvas);max-width:1240px;margin:0 auto;padding:28px 24px 48px;min-width:0;width:100%;min-height:42vh;box-sizing:border-box}
 .route-skeleton .sk-content,.route-skeleton .sk-stack,.route-skeleton .sk-form{display:grid;gap:12px;min-width:0}
 .route-skeleton .sk-content{gap:20px}
-.route-skeleton i{display:block;min-width:0;border-radius:var(--radius-control);background:linear-gradient(100deg,var(--sk-base) 25%,var(--sk-glow) 48%,var(--sk-base) 70%);background-size:240% 100%;animation:legwork-shimmer 1.55s ease-in-out infinite}
+.route-skeleton i{display:block;min-width:0;border-radius:var(--radius-control);background:linear-gradient(100deg,var(--sk-base) 25%,var(--sk-glow) 48%,var(--sk-base) 70%);background-size:240% 100%;animation:legwork-shimmer 1.55s ease-in-out 2 forwards}
 @keyframes legwork-shimmer{0%{background-position:100% 0}100%{background-position:-100% 0}}
 .route-skeleton .sk-line{height:12px}.route-skeleton .sk-full{width:100%}.route-skeleton .sk-medium{width:66%}.route-skeleton .sk-short{width:40%}
 .route-skeleton .sk-title{height:30px;width:min(270px,70%)}
@@ -72,3 +72,29 @@
  min-block-size:100vh;
  min-block-size:100svh;
 }
+
+/* Match only the route surfaces that the loader is replacing. */
+.route-skeleton.sk-layout-catalog{max-width:none;padding:clamp(20px,4vw,48px) clamp(16px,5vw,64px) 36px}
+.sk-layout-catalog .sk-content{max-width:1200px;margin:0 auto}
+.sk-layout-catalog .sk-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:28px 18px}
+.sk-layout-catalog .sk-tile>.sk-media{aspect-ratio:4/5;border-radius:var(--radius-surface)}
+.sk-layout-catalog .sk-tile{gap:9px}
+.route-skeleton.sk-layout-home{max-width:1280px;padding:clamp(30px,4vw,60px) clamp(18px,5vw,64px)}
+.sk-layout-home .sk-home{grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,5vw,64px);align-items:center}
+.sk-layout-home .sk-hero{aspect-ratio:4/5;max-height:650px;border-radius:var(--radius-surface)}
+.sk-layout-home .sk-home-copy{display:grid;gap:18px;min-width:0;max-width:540px}
+.sk-layout-home .sk-home-copy>.sk-title{height:clamp(40px,5.4vw,76px);width:100%}
+.sk-layout-home .sk-button{width:min(440px,100%);min-height:48px}
+.sk-layout-checkout .sk-checkout{display:grid;gap:16px;max-width:680px;margin:0 auto;width:100%}
+.sk-layout-checkout .sk-checkout-block{display:grid;gap:12px;border:1px solid var(--border);border-radius:var(--radius-surface);padding:16px}
+.sk-layout-checkout .sk-checkout-promo{min-height:48px;align-content:center}
+.sk-layout-checkout .sk-row>.sk-square{width:56px;height:70px}
+@media(max-width:1000px){.sk-layout-catalog .sk-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:760px){
+ .sk-layout-catalog .sk-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 12px}
+ .route-skeleton.sk-layout-home{padding:0 clamp(18px,5vw,64px) 30px}
+ .sk-layout-home .sk-home{grid-template-columns:minmax(0,1fr);gap:20px;align-items:stretch}
+ .sk-layout-home .sk-hero{aspect-ratio:4/5;max-height:420px}
+ .sk-layout-home .sk-home-copy>.sk-title{height:clamp(32px,9.8vw,52px)}
+}
+@media(max-width:359px){.route-skeleton.sk-layout-catalog{padding-inline:12px}.sk-layout-catalog .sk-grid{gap:18px 10px}.sk-layout-home .sk-home-copy>.sk-title{height:31px}}

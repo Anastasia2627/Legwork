@@ -2,7 +2,7 @@ import {loadYouTubeApi,youtubeEmbedUrl,youtubeErrorKind,YOUTUBE_FRAME_SANDBOX} f
 import {apiErrorMessage} from './error-messages.js?v=20261209-playback';
 import {headerMarkup,headerIcon,schoolBrand} from './workspace-header.js?v=20261214-sy1';
 import {icon,iconElement} from './ui-icons.js?v=20261209-lucide';
-import {skeletonMarkup} from './skeletons.js?v=20261209-lazy-sections';
+import {skeletonMarkup} from './skeletons.js?v=20261226-motion1';
 import {medal} from './student-workspace.js?v=20261209-lucide';
 import {translateText} from './i18n-runtime.js?v=20261212-authcopy1';
 /**
@@ -223,11 +223,17 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
  layout(container);
  const study=document.querySelector('.study-content');
  const nextSuggestion=el('div',{className:'study-next-suggestion',role:'status'});
- nextSuggestion.hidden=!l.completed||!next;
+ nextSuggestion.hidden=!l.completed||(!next&&!freeLesson);
  if(next){
   nextSuggestion.append(el('a',{className:'btn btn-red',href:'#/study/'+Number(next.id),text:label('Continue to next lesson','Continuar a la siguiente clase')}));
-  study.querySelector('.study-controls')?.after(nextSuggestion);
+ }else if(freeLesson){
+  nextSuggestion.append(el('p',{className:'description',text:label('Nice work. Explore the full program when you are ready.','Buen trabajo. Explora el programa completo cuando quieras.')}));
+  nextSuggestion.append(el('a',{className:'btn btn-outline',href:'#/courses',text:label('Explore courses','Explorar cursos')}));
+  const review=el('button',{type:'button',className:'btn btn-outline',text:label('Return to video','Volver al vídeo')});
+  review.onclick=()=>{const video=study.querySelector('.study-primary-video'),target=video?.querySelector('button:not([disabled]),input:not([disabled])');if(target)target.focus({preventScroll:true});video?.scrollIntoView({block:'center',behavior:'instant'})};
+  if(study.querySelector('.study-primary-video'))nextSuggestion.append(review);
  }
+ if(next||freeLesson)study.querySelector('.study-controls')?.after(nextSuggestion);
  const shell=study.closest('.study-shell');
  // Optional PDF notes must never delay the classroom or its player.
  const materialState=study?.querySelector('.study-material-state');
@@ -595,7 +601,7 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
     root.querySelectorAll('[role="progressbar"]').forEach(node=>{node.setAttribute('aria-valuenow',String(pct));const bar=node.querySelector('i');if(bar)bar.style.width=pct+'%'});
     const check=root.querySelector('.study-lesson.selected .study-check');if(check){check.replaceChildren(completed?iconElement('check',14):document.createTextNode(String(index+1)));}
     const status=screen.querySelector('.study-current-state');if(status){status.hidden=!completed;status.classList.toggle('is-complete',completed)}
-    nextSuggestion.hidden=!completed||!next;
+    nextSuggestion.hidden=!completed||(!next&&!freeLesson);
     if(completed&&Object.hasOwn(patch,'completed'))document.dispatchEvent(new CustomEvent('legwork-ux-metric',{detail:'lesson_completed'}));
     const control=screen.querySelector('#studyComplete');if(control){control.classList.toggle('btn-outline',completed);control.classList.toggle('btn-red',!completed);control.textContent=completed?label('✓ Completed · Undo','✓ Completada · Desmarcar'):label('Mark as completed','Marcar como completada')}
    }

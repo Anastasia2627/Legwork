@@ -9,7 +9,7 @@ const grid=()=>'<div class="sk-grid">'+Array.from({length:6},tile).join('')+'</d
 const detail=()=>'<div class="sk-detail"><i class="sk-media"></i><div class="sk-stack">'+title()+line('medium')+lines(4)+'<i class="sk-control sk-button"></i></div></div>';
 const dashboard=()=>title()+'<div class="sk-metrics">'+Array.from({length:4},()=>'<div class="sk-metric">'+line('short')+title()+'</div>').join('')+'</div><div class="sk-detail"><i class="sk-chart"></i>'+rows(3)+'</div>'+rows(3);
 const shapes={
- home:()=>'<div class="sk-home">'+title()+title()+lines(2)+'<i class="sk-control sk-button"></i><i class="sk-hero"></i></div>',
+ home:()=>'<div class="sk-home"><i class="sk-hero"></i><div class="sk-home-copy">'+line('short')+title()+title()+lines(2)+'<i class="sk-control sk-button"></i>'+line('medium')+'</div></div>',
  catalog:()=>title()+'<div class="sk-toolbar"><i class="sk-control"></i><i class="sk-square"></i></div>'+grid(),
  courses:()=>title()+grid(),
  course:()=>detail()+'<div class="sk-metrics">'+Array.from({length:2},()=>'<div class="sk-metric">'+title()+lines(3)+'<i class="sk-control"></i></div>').join('')+'</div>',
@@ -18,7 +18,7 @@ const shapes={
  auth:form,
  policy:()=>title()+lines(7)+lines(6),
  study:()=>'<div class="sk-study"><div><i class="sk-media"></i>'+line('short')+title()+line('short')+'<div class="sk-toolbar sk-study-tabs">'+line('short')+line('short')+line('short')+'</div>'+title()+lines(4)+'</div><aside>'+rows(5)+'</aside></div>',
- checkout:()=>title()+'<div class="sk-detail">'+form()+rows(4)+'</div>',
+ checkout:()=>'<div class="sk-checkout"><div class="sk-checkout-block">'+title()+rows(2)+'</div><div class="sk-checkout-block sk-checkout-promo">'+line('medium')+'</div><div class="sk-checkout-block">'+title()+rows(1)+'</div><div class="sk-checkout-block">'+lines(2)+title()+'</div><i class="sk-control"></i></div>',
  status:()=>'<div class="sk-status"><i class="sk-square"></i>'+title()+lines(3)+'</div>',
  overview:dashboard,
  lessons:()=>'<div class="sk-library-desktop">'+title()+'<div class="sk-toolbar"><i class="sk-control"></i><i class="sk-square"></i></div>'+grid()+'</div><div class="sk-library-mobile">'+title()+'<i class="sk-library-segment"></i><div class="sk-library-search">'+line('short')+'</div>'+line('short')+'<div class="sk-library-course"><i class="sk-media"></i>'+lines(3)+'</div>'+line('short')+grid()+'</div>',
