@@ -44,3 +44,28 @@ test('Expired or invalid stored plan is not restored or submitted',async({page})
  await page.locator('#authForm [type=submit]').click();await expect(page).toHaveURL(/#\/course\/fixture-program#prices$/);
  await expect(page.locator('.price-card.is-resumed-plan')).toHaveCount(0);expect(fixture.orders()).toBe(0);
 });
+
+test('An updated displayed course price needs a second explicit click, not an order at stale terms',async({page})=>{
+ const fixture=await routes(page,{signedIn:true});let price=48000;
+ await page.route('**/api/courses',route=>route.fulfill({json:{courses:[{...course,guru_price:price}]}}));
+ await page.goto('/#/course/fixture-program#prices');const guru=page.locator('#prices [data-plan=guru]');
+ await expect(page.locator('.price-card.featured .price')).toContainText('$480');
+ price=49000;await guru.click();
+ await expect(page.locator('.price-card.featured .price')).toContainText('$490');expect(fixture.orders()).toBe(0);
+ await guru.click();await expect(page).toHaveURL(/#\/account\?tab=orders$/);expect(fixture.orders()).toBe(1);
+});
+test('Unable to revalidate a published course is a read-only retry, with no purchase request',async({page})=>{
+ const fixture=await routes(page,{signedIn:true});let ready=true;
+ await page.route('**/api/courses',route=>ready?route.fulfill({json:{courses:[course]}}):route.fulfill({status:503,json:{error:'Fixture unavailable'}}));
+ await page.goto('/#/course/fixture-program#prices');
+ ready=false;await page.locator('#prices [data-plan=guru]').click();
+ await expect(page.locator('#app')).toContainText('Current program offers unavailable');expect(fixture.orders()).toBe(0);
+ ready=true;await page.locator('[data-route-retry]').click();await expect(page.locator('#prices [data-plan=guru]')).toBeVisible();expect(fixture.orders()).toBe(0);
+});
+test('A program removed while signing in cannot restore a stale offer or send an order',async({page})=>{
+ const fixture=await routes(page);let published=true;
+ await page.route('**/api/courses',route=>route.fulfill({json:{courses:published?[course]:[]}}));
+ await page.goto('/#/course/fixture-program#prices');await page.locator('#prices [data-plan=guru]').click();await expect(page.locator('.auth-continuation')).toContainText('Fixture program · Guru');
+ published=false;await page.locator('#authForm [name=email]').fill('fixture@example.test');await page.locator('#authForm [name=password]').fill('FixturePassword123!');await page.locator('#authForm [type=submit]').click();
+ await expect(page.locator('#app')).toContainText('Course not available');await expect(page.locator('[data-order=course]')).toHaveCount(0);expect(fixture.orders()).toBe(0);
+});
