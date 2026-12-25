@@ -46,3 +46,35 @@ test('Homework draft survives refused navigation and confirmed attachment needs 
  await expect(page.locator('.study-title')).toContainText('Fixture lesson 25');
  expect(writes).toBe(1);
 });
+
+test('Quick homework sheet retains unsent submission and prevents editing a pending request',async({page})=>{
+ const course={id:1,title:'Fixture course',slug:'fixture',tier:'guru'};
+ const lesson={id:24,course_id:1,title:'Fixture lesson',duration:12,homework_url:'',content:{homework:'Practice'},free:false,completed:false};
+ let writes=0,release;const gate=new Promise(resolve=>{release=resolve});
+ await page.addInitScript(()=>localStorage.setItem('legwork_lang','en'));
+ await page.route('**/api/**',async route=>{
+  const request=route.request(),path=new URL(request.url()).pathname;
+  if(path==='/api/progress/24'&&request.method()==='POST'){writes++;await gate;return route.fulfill({status:409,json:{error:'Fixture rejected'}})}
+  const data={'/api/me':{user:{id:88,role:'student',name:'Fixture'}},'/api/courses':{courses:[course]},'/api/lessons':{lessons:[lesson]},'/api/bundles':{bundles:[]},'/api/content':{content:{}},'/api/media':{assets:{}},'/api/dashboard':{enrollments:[course],lessonAccess:[],progress:[],mentorships:[],orders:[]},'/api/account/homework-reviews':{reviews:[]},'/api/learning/24':{lesson,course,syllabus:[lesson]}};
+  return Object.hasOwn(data,path)?route.fulfill({json:data[path]}):route.fulfill({status:503,json:{error:'Isolated fixture'}});
+ });
+ await page.goto('/#/account?tab=homework');
+ await page.locator('[data-homework-id="24"]').click();
+ const sheet=page.locator('#homeworkSheet'),input=sheet.locator('[name=video_url]'),file=sheet.locator('[name=practice_file]'),submit=sheet.locator('[type=submit]');
+ await input.fill('https://example.test/draft');
+ page.once('dialog',dialog=>dialog.dismiss());
+ await sheet.locator('[data-homework-close]').click();
+ await expect(input).toHaveValue('https://example.test/draft');
+ page.once('dialog',dialog=>dialog.dismiss());
+ await page.evaluate(()=>location.hash='#/account?tab=lessons');
+ await expect(page).toHaveURL(/#\/account\?tab=homework$/);await expect(sheet).toBeVisible();
+ await submit.click();
+ try{
+  await expect.poll(()=>writes).toBe(1);await expect(input).toBeDisabled();await expect(file).toBeDisabled();
+  await page.evaluate(()=>location.hash='#/account?tab=lessons');
+  await expect(page).toHaveURL(/#\/account\?tab=homework$/);
+ }finally{release()}
+ await expect(input).toBeEnabled();await expect(file).toBeEnabled();await expect(input).toHaveValue('https://example.test/draft');
+ page.once('dialog',dialog=>dialog.accept());
+ await page.keyboard.press('Escape');await expect(sheet).toBeHidden();expect(writes).toBe(1);
+});
