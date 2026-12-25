@@ -42,6 +42,7 @@ test('Public curriculum preview mounts only for an open lesson and group and sto
  await expect.poll(()=>page.evaluate(()=>window.fixturePreviewPauses)).toBe(2);
  await group.locator(':scope > summary').click();
  await expect(video).toHaveAttribute('src',media);
+ if(await page.locator('#menuBtn').isVisible())await page.locator('#menuBtn').click();
  await page.locator('#nav [data-i18n="classes"]').click();
  await expect(page).toHaveURL(/#\/shop$/);
  await expect(video).toHaveCount(0);
@@ -99,6 +100,7 @@ test('Public outcome preview stays inert until disclosure, retires errors on clo
  await expect(video).toHaveAttribute('src',media);
  await expect(feedback).toHaveCount(0);
  const retired=await video.elementHandle();
+ if(await page.locator('#menuBtn').isVisible())await page.locator('#menuBtn').click();
  await page.locator('#nav [data-i18n="classes"]').click();
  await expect(page).toHaveURL(/#\/shop$/);
  await expect(video).toHaveCount(0);

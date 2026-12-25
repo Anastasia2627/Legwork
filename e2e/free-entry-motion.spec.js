@@ -76,6 +76,8 @@ test('Free invitation headings remain readable on their actual light surface at 
  const section=page.locator('.home-free-invite');
  for(const width of [1440,390]){
   await page.setViewportSize({width,height:900});
+  await expect(section.getByRole('heading',{level:2})).toBeVisible();
+  await expect(section.getByRole('heading',{level:3})).toBeVisible();
   await expect(section.getByRole('heading',{level:2})).toContainText('Your first class is on me.');
   await expect(section.getByRole('heading',{level:3})).toContainText('Fixture technique');
   const contrast=await section.locator('.home-free-copy :is(h2,h3)').evaluateAll(headings=>{
