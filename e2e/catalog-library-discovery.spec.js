@@ -82,3 +82,17 @@ test('beginner shortcut only points to a level with an available lesson',async({
  await shortcut.click();
  await expect(page.locator('.shop-results-grid .lesson-card').filter({hasText:'Ready basic lesson'})).toBeVisible();
 });
+
+test('Explore distinguishes owned, unavailable, and purchasable bundles',async({page})=>{
+ await mockCatalog(page,true);
+ const unlocked={...other,id:204,title:'Unowned class'};
+ await page.route('**/api/lessons',r=>r.fulfill({json:{lessons:[{...lesson,title:'Intro (Free Demo)'},other,unknown,unlocked]}}));
+ const bundles=[[301,[201,202]],[302,[203]],[303,[204]],[304,[]]].map(([id,lesson_ids])=>({id,title:'Bundle '+id,price:2500,lesson_ids}));
+ await page.route('**/api/bundles',r=>r.fulfill({json:{bundles}}));
+ await page.goto('/#/account?tab=explore');
+ const row=id=>page.locator('.student-explore-row').filter({has:page.getByRole('heading',{name:'Bundle '+id,exact:true})});
+ await expect(row(301)).toContainText('In your library');await expect(row(301)).toHaveAttribute('href','#/account?tab=lessons');
+ for(const id of [302,304]){await expect(row(id)).toContainText('Video not available yet');await expect(row(id)).not.toHaveAttribute('aria-haspopup','dialog')}
+ await expect(row(303)).toHaveAttribute('data-explore-purchase','bundle:303');
+ await expect(page.locator('h3').filter({hasText:/^Intro$/}).first()).toBeVisible();
+});
