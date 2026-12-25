@@ -13,7 +13,9 @@ for(const modal of [false,true])test('Mentorship '+(modal?'dialog':'first reques
  await page.goto('/#/account?tab=reviews');
  if(modal)await page.locator('[data-mentor-new]').click();
  const form=page.locator('#studentMentorshipForm'),input=form.locator('[name=video_url]'),goals=form.locator('[name=goals]');
- await input.fill('https://example.test/new');await goals.fill('Fixture goals');
+ await input.fill('http://example.test/new');await goals.fill('Fixture goals');
+ await form.locator('[type=submit]').click();await expect(form.locator('#mentorFormError')).toBeVisible();await expect(input).toHaveAttribute('aria-invalid','true');await expect(input).toBeFocused();expect(writes).toBe(0);
+ await input.fill('https://example.test/new');await expect(form.locator('#mentorFormError')).toBeHidden();
  if(modal){page.once('dialog',d=>d.dismiss());await page.locator('[data-mentor-close]').click();await expect(form).toBeVisible()}
  page.once('dialog',d=>d.dismiss());
  await page.evaluate(()=>location.hash='#/account?tab=lessons');await expect(page).toHaveURL(/#\/account\?tab=reviews$/);

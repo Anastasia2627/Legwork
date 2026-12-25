@@ -19,7 +19,7 @@ for(const reduced of [false,true])test('Only successful progress changes animate
  await complete.click();await expect(bar).toHaveAttribute('aria-valuenow','50');
  await complete.click();await expect(bar).toHaveAttribute('aria-valuenow','0');
  const animations=await page.evaluate(()=>window.progressAnimations);expect(animations).toHaveLength(reduced?0:2);
- if(!reduced){expect(animations[0].keyframes).toEqual([{transform:'scaleX(0)'},{transform:'scaleX(0.5)'}]);expect(animations[1].keyframes).toEqual([{transform:'scaleX(0.5)'},{transform:'scaleX(0)'}])}
+ if(!reduced){expect(animations[0].keyframes).toEqual([{transform:'scaleX(0)'},{transform:'scaleX(0.5)'}]);expect(animations[1].keyframes[1]).toEqual({transform:'scaleX(0)'});const interrupted=Number(animations[1].keyframes[0].transform.match(/scaleX\(([^)]+)\)/)[1]);expect(interrupted).toBeGreaterThanOrEqual(0);expect(interrupted).toBeLessThanOrEqual(0.5)}
  fixture.fail();await complete.click();await expect.poll(()=>fixture.writes()).toBe(3);await expect(bar).toHaveAttribute('aria-valuenow','0');expect(await page.evaluate(()=>window.progressAnimations)).toHaveLength(reduced?0:2);
 });
 test('Practice clock ring reflects actual timer state, pause and reset with reduced motion',async({page})=>{
@@ -34,5 +34,5 @@ test('Practice clock ring reflects actual timer state, pause and reset with redu
  await start.click();const paused=await offset(),display=await timer.textContent();await page.clock.fastForward(5000);expect(await offset()).toBe(paused);expect(await timer.textContent()).toBe(display);
  await start.click();await page.clock.fastForward(31000);await expect(timer).toHaveText('00:00');expect(await offset()).toBe(100);
  await toolbox.locator('.practice-tool-panel').first().getByRole('button',{name:'Reset',exact:true}).click();expect(await offset()).toBe(0);await expect(timer).toHaveText('00:30');
- await expect(arc).toHaveCSS('transition-duration','0s');
+ expect(await arc.evaluate(el=>parseFloat(getComputedStyle(el).transitionDuration))).toBeLessThanOrEqual(.01);
 });

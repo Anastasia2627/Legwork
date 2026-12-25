@@ -8,3 +8,9 @@
 .practice-clock-arc.is-ticking{transition:stroke-dashoffset var(--motion-fast,160ms) ease-out}
 .practice-clock-dial>.practice-time{position:relative;z-index:1;font-variant-numeric:tabular-nums;margin:0;font-size:clamp(23px,5vw,30px)}
 @media(prefers-reduced-motion:reduce){.practice-clock-arc.is-ticking{transition:none}}
+
+.free-entry-action{display:flex;flex-direction:column;gap:6px;min-width:0;max-width:100%}
+.free-entry-context{font:400 14px/1.45 var(--font-body,system-ui);margin:0;overflow-wrap:anywhere;color:var(--text-readable)}
+
+.study-shell.is-practice-mode .study-toolkit-mount .practice-clock-dial{width:min(180px,100%)}
+.study-shell.is-practice-mode .study-toolkit-mount .practice-clock-dial>.practice-time{font-size:clamp(28px,7vw,46px)}

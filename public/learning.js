@@ -600,8 +600,9 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
     root.querySelectorAll('[data-study-progress-label]').forEach(node=>node.textContent=finished+' / '+accessible.length+' '+label('lessons completed','clases completadas'));
     root.querySelectorAll('[role="progressbar"]').forEach(node=>{
      const prior=Number(node.getAttribute('aria-valuenow')),bar=node.querySelector('i');node.setAttribute('aria-valuenow',String(pct));if(!bar||prior===pct)return;
+     let from=prior/100;if(bar._studyProgressMotion?.playState==='running'){try{const scale=new DOMMatrixReadOnly(getComputedStyle(bar).transform).a;if(Number.isFinite(scale))from=Math.max(0,Math.min(1,scale))}catch{}}
      bar._studyProgressMotion?.cancel();bar.style.width='100%';bar.style.transformOrigin='left center';bar.style.transform='scaleX('+pct/100+')';
-     if(Object.hasOwn(patch,'completed')&&Number.isFinite(prior)&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&typeof bar.animate==='function')bar._studyProgressMotion=bar.animate([{transform:'scaleX('+prior/100+')'},{transform:'scaleX('+pct/100+')'}],{duration:180,easing:'ease-out'});
+     if(Object.hasOwn(patch,'completed')&&Number.isFinite(prior)&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&typeof bar.animate==='function')bar._studyProgressMotion=bar.animate([{transform:'scaleX('+from+')'},{transform:'scaleX('+pct/100+')'}],{duration:180,easing:'ease-out'});
     });
     const check=root.querySelector('.study-lesson.selected .study-check');if(check){check.replaceChildren(completed?iconElement('check',14):document.createTextNode(String(index+1)));}
     const status=screen.querySelector('.study-current-state');if(status){status.hidden=!completed;status.classList.toggle('is-complete',completed)}
