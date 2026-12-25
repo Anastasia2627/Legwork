@@ -2931,7 +2931,7 @@ let navigationSequence=0;
 const publicLoaded=new Set(),publicPending=new Map();
 const publicKeys=['courses','lessons','bundles','content','media'];
 const publicDataReady=()=>publicKeys.every(key=>publicLoaded.has(key));
-const routePublicKeys=route=>publicRouteKeys(route,{hasCart:state.cart.length+state.bundleCart.length>0||purchaseReturnValid(loginDestination?.hash)});
+const routePublicKeys=route=>publicRouteKeys(route,{hasCart:state.cart.length+state.bundleCart.length>0||purchaseReturnValid(loginDestination?.hash)}).filter(key=>!/^lesson\/\d+$/.test(route)||key!=='bundles');
 function loadPublicKey(key){
  if(publicLoaded.has(key))return Promise.resolve(true);
  if(publicPending.has(key))return publicPending.get(key);
@@ -2952,6 +2952,7 @@ function loadPublicKey(key){
 }
 async function ensurePublicData(route=null){
  const keys=route===null?publicKeys:routePublicKeys(route);
+ if(/^lesson\/\d+$/.test(route))void loadPublicKey('bundles');
  await Promise.all(keys.map(loadPublicKey));
  if(keys.includes('lessons')||keys.includes('bundles'))state.catalogFailed=!publicLoaded.has('lessons')||!publicLoaded.has('bundles');
 }
@@ -3589,7 +3590,7 @@ $('#nav').addEventListener('click',e=>{
  if(mobileOpen&&!e.defaultPrevented&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey)$('#app').focus({preventScroll:true});
 });
 document.addEventListener('click',e=>{if($('#nav').classList.contains('open')&&!e.target.closest('.header'))setMobileMenu(false);if(!e.target.closest('.header-course-menu')){$('.header-course-menu')?.classList.remove('is-open');$('#courseMenuToggle')?.setAttribute('aria-expanded','false')}});
-$('#cartBtn').onclick=async()=>{const route=location.hash,button=$('#cartBtn');if(state.cart.length+state.bundleCart.length&&(!publicLoaded.has('lessons')||!publicLoaded.has('bundles'))){button.setAttribute('aria-busy','true');try{await ensurePublicData('shop');if(route!==location.hash)return;}finally{button.removeAttribute('aria-busy')}}showCart()};$('#closeCart').onclick=()=>closeCart();$('#shade').onclick=()=>closeCart();
+$('#cartBtn').onclick=async()=>{const route=location.hash;showCart();if(state.cart.length+state.bundleCart.length&&(!publicLoaded.has('lessons')||!publicLoaded.has('bundles'))){const retry=$('#cartRetryCatalog');if(retry)retry.disabled=true;try{await ensurePublicData('shop');if(route===location.hash&&$('#cartDrawer').classList.contains('open'))showCart()}finally{if(retry?.isConnected)retry.disabled=false}}};$('#closeCart').onclick=()=>closeCart();$('#shade').onclick=()=>closeCart();
 document.addEventListener('keydown',e=>{
  const drawer=$('#cartDrawer');
  if(e.key==='Escape'){
