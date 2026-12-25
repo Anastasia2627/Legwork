@@ -50,3 +50,14 @@ test('A stalled bundle read does not block free lesson detail or the saved bag p
  }finally{release()}
  await expect(page.locator('#cartRetryCatalog')).toBeEnabled();
 });
+
+test('Direct link to an empty bundle cannot offer an unavailable purchase',async({page})=>{
+ await mock(page);
+ await page.route('**/api/bundles',route=>route.fulfill({json:{bundles:[{id:90,title:'Empty fixture bundle',price:2500,lesson_ids:[]}]}}));
+ await page.goto('/#/bundle/90');
+ const detail=page.locator('.bundle-detail .lesson-detail-purchase');
+ await expect(detail.getByRole('heading',{name:'Empty fixture bundle'})).toBeVisible();
+ await expect(detail.locator('.notice')).toContainText('unavailable');
+ await expect(detail.locator('[data-catalog-purchase]')).toHaveCount(0);
+ await expect(detail.locator('.bundle-detail-price')).toHaveCount(0);
+});
