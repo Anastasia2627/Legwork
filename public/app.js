@@ -568,11 +568,11 @@ function home(){
  '<section class="funnel-section funnel-teacher">'+portrait+'<div>'+sectionIndex(demo?'03':'02','Meet your teacher','Conoce a tu profesora','Познайомся з викладачкою')+'<h2>'+loc('Hi, I’m Svitlana.','Hola, soy Svitlana.','Привіт, я Світлана.')+'</h2><p>'+loc('Svitlana Yurchak — exotic pole artist, coach and creator of the Flexi Legs technique.','Svitlana Yurchak — artista de exotic pole, profesora y creadora de la técnica Flexi Legs.','Світлана Юрчак — артистка exotic pole, тренерка та авторка техніки Flexi Legs.')+'</p><a class="funnel-text-link" href="#/about">'+loc('My story','Mi historia','Моя історія')+icon('arrow-up-right',18)+'</a></div></section>'+
  '<section class="funnel-section funnel-faq"><h2>'+loc('Frequently asked questions','Preguntas frecuentes','Поширені запитання')+'</h2>'+editableFaq('home',[
  ['Do I need dance experience to start?','No. Legwork Lab includes introductory technique, and each individual class lists its level.'],
- ['Can I try a class before buying?','Yes. A selected class is free after creating a school account.'],
+ ['Can I try a class before buying?',demo?(state.lang==='uk'?'Так. Обраний безкоштовний урок доступний після входу або створення акаунта, без оплати.':state.lang==='es'?'Sí. La clase gratuita seleccionada está disponible al iniciar sesión o crear una cuenta, sin pago.':'Yes. The selected free class is available after signing in or creating an account, with no payment required.'):(state.lang==='uk'?'Наразі в каталозі немає доступного безкоштовного уроку. Перегляньте актуальні уроки.':state.lang==='es'?'Actualmente no hay una clase gratuita disponible en el catálogo. Consulta las clases disponibles.':'A free class is not currently listed as available. Explore the catalog for current options.')],
  ['Do I need a pole for every lesson?','No. Individual classes list their equipment and some work with other stable support.'],
  ['Can I buy just one lesson?','Yes. Choose individual classes or active bundles from the Classes library.'],
  ['How does personal feedback work?','The Guru course plan includes homework and teacher feedback; Mentorship offers an individual video review.'],
- ['Will I receive a certificate?','The school issues certificates manually after all lessons are completed. Guru also requires instructor approval of every assignment.']
+ ['Will I receive a certificate?',state.lang==='uk'?'Сертифікат видає школа вручну після завершення всіх опублікованих уроків курсу, на який ви записані. Для Guru також потрібно надіслати всі домашні завдання, отримати відгуки й схвалення школи. Окремий придбаний урок сам собою не дає права на сертифікат.':state.lang==='es'?'La escuela emite certificados manualmente tras completar todas las clases publicadas del curso en el que estás inscrita. Guru también exige entregar todas las tareas, recibir comentarios y obtener su aprobación. Comprar una clase individual no da derecho automáticamente a un certificado.':'The school issues certificates manually after all published lessons in your enrolled course are completed. Guru also requires every homework assignment to be submitted, reviewed and approved. An individual lesson purchase does not automatically qualify for a certificate.']
  ])+'</section><section class="funnel-final"><h2>'+loc('Ready to move?','¿Lista para moverte?','Готова рухатися?')+'</h2><a class="btn btn-red funnel-primary" href="'+demoTarget+'">'+freeLabel+'</a></section></div>');
 }
 function aboutPage(){
@@ -3637,6 +3637,8 @@ if(button.dataset.order){
  }
  if(button.disabled||state.user.role!=='student')return;
  const user=state.user,hash=location.hash,kind=button.dataset.order,ref=kind+':'+id+(kind==='course'?':'+plan:''),current=()=>state.user===user&&location.hash===hash&&button.isConnected;
+ const promoField=$('#coursePromoCode'),requestedCode=promoField?.value.trim()||'',sameCode=()=>$('#coursePromoCode')===promoField&&(promoField?.value.trim()||'')===requestedCode;
+ const codeChanged=()=>{notice(t('Promo code changed. Review it and choose again.','El código promocional cambió. Revísalo y vuelve a elegir.'));return true};
  button.disabled=true;
  try{
   if(commerceReview('order',user)?.refs.includes(ref)){
@@ -3648,18 +3650,19 @@ if(button.dataset.order){
   }
   if(kind==='course'&&plan==='guru'&&course?.guru_feedback_days>0&&!askConfirmation(t('Guru homework submission period: ','Plazo de entregas Guru: ')+course.guru_feedback_days+' '+t('days after access is granted. Confirm purchase request?','días desde el acceso. ¿Confirmar solicitud?')))return;
   if(!current())return;
-  const code=$('#coursePromoCode')?.value.trim()||'';let promo={};
-  if(code){const quote=await api('/discounts/quote','POST',{code,items:[{kind,id,plan}]});if(!current()||!askConfirmation(t('Discount','Descuento')+': '+money(quote.discount)+' · '+t('Total','Total')+': '+money(quote.total))||!current())return;promo={promo_code:quote.code,expected_total:quote.total}}
-  if(!current())return;
+  const code=requestedCode;let promo={};
+  if(code){const quote=await api('/discounts/quote','POST',{code,items:[{kind,id,plan}]});if(!current()||(!sameCode()&&codeChanged())||!askConfirmation(t('Discount','Descuento')+': '+money(quote.discount)+' · '+t('Total','Total')+': '+money(quote.total))||!current())return;promo={promo_code:quote.code,expected_total:quote.total}}
+  if(!current()||(!sameCode()&&codeChanged()))return;
   if(kind==='course'){
    const shown=plan==='guru'?course?.guru_price:course?.price,shownPeriod=Number(course?.guru_feedback_days)||0;
-   const outcome=await refreshCurrentCourseOffers(current);if(!current()||outcome==='stale')return;
+   const outcome=await refreshCurrentCourseOffers(current);if(!current()||outcome==='stale'||(!sameCode()&&codeChanged()))return;
    if(outcome!=='ready'){showCourseOfferUnavailable();return}
    const fresh=state.courses.find(c=>Number(c.id)===id),price=plan==='guru'?fresh?.guru_price:fresh?.price;
    if(!fresh||fresh.slug!==course?.slug||fresh.title!==course?.title||!['self','guru'].includes(plan)||price!==shown||(plan==='guru'&&(Number(fresh.guru_feedback_days)||0)!==shownPeriod)){
     await navigate();if(state.user===user&&location.hash===hash)notice(t('The program has changed. Review its current offer before choosing again.','El programa ha cambiado. Revisa la oferta actual antes de volver a elegir.'));return
    }
   }
+  if(!current()||(!sameCode()&&codeChanged()))return;
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),30000);let result;rememberCommerceReview('order',user,[ref]);
   try{result=await api('/orders','POST',{kind,item_id:id,plan,...(kind==='course'&&plan==='guru'?{expected_guru_days:course?.guru_feedback_days||0}:{}),...promo},{signal:controller.signal});if(!result||typeof result.message!=='string')throw Error('Purchase request not confirmed')}
   catch(error){
@@ -3721,7 +3724,7 @@ if(button.id==='continueCheckout'){
  cartUndo=null;$('#cartUndo')?.closest('.cart-unavailable')?.remove();
  if(!state.user){loginDestination=null;mentorshipDraft=null;sessionStorage.setItem('legwork_return_to_bag','1');location.hash='#/login';notice('Log in to request purchase');return}
  if(button.disabled)return;
- const direct=directCheckout(),checkoutHash=location.hash;if(!direct&&new URLSearchParams(checkoutHash.split('?')[1]||'').has('buy'))return;
+ const direct=directCheckout(),checkoutHash=location.hash,promoField=$('#checkoutPromoCode'),requestedCode=promoField?.value.trim()||'',sameCode=()=>$('#checkoutPromoCode')===promoField&&(promoField?.value.trim()||'')===requestedCode;if(!direct&&new URLSearchParams(checkoutHash.split('?')[1]||'').has('buy'))return;
  const items=direct?(direct.kind==='lesson'?[direct.id]:[]):state.cart.slice(),packages=direct?(direct.kind==='bundle'?[direct.id]:[]):state.bundleCart.slice();
  if(!items.length&&!packages.length){notice('Your bag is empty');return}
  button.disabled=true;cartRequestPending=true;const revision=cartRevision;
@@ -3732,13 +3735,16 @@ if(button.id==='continueCheckout'){
  const partialCounts=packages.map(id=>state.bundles.find(b=>b.id===id)?.lesson_ids.filter(id=>before.owns(state.lessons.find(l=>Number(l.id)===Number(id)))).length||0);
  const [dashboard]=await Promise.all([api('/dashboard'),refreshPublicCatalog()]);
  if(user!==state.user||!checkoutActive()||location.hash!==checkoutHash||(!direct&&(revision!==cartRevision||JSON.stringify(items)!==JSON.stringify(state.cart)||JSON.stringify(packages)!==JSON.stringify(state.bundleCart))))return;
+ if(!sameCode()){notice(t('Promo code changed. Review it and choose again.','El código promocional cambió. Revísalo y vuelve a elegir.'));return}
  state.dashboard=dashboard;state.catalogAccess=null;
  const {owns,ownedBundle}=cartOwnership();
  const changed=prices.some(ref=>{const current=(ref.kind==='lesson'?state.lessons:state.bundles).find(item=>item.id===ref.id);return !current||current.price!==ref.amount||(ref.kind==='lesson'?(current.playback_ready===false||current.sale_paused===1||owns(current)):!bundlePlayable(current)||ownedBundle(current))});
  const ownershipChanged=packages.some((id,i)=>state.bundles.find(b=>b.id===id)?.lesson_ids.filter(id=>owns(state.lessons.find(l=>Number(l.id)===Number(id)))).length!==partialCounts[i]);
- if(changed||ownershipChanged){await checkoutPage();notice(t('Your bag has changed. Review current prices and access before confirming.','Tu cesta ha cambiado. Revisa los precios y el acceso antes de confirmar.'));return}
- const code=$('#checkoutPromoCode')?.value.trim()||'';let promo={};if(code){const quote=await api('/discounts/quote','POST',{code,items:prices});if(user!==state.user||!checkoutActive()||location.hash!==checkoutHash||(!direct&&(revision!==cartRevision||JSON.stringify(items)!==JSON.stringify(state.cart)||JSON.stringify(packages)!==JSON.stringify(state.bundleCart))))return;if(!askConfirmation(t('Discount','Descuento')+': '+money(quote.discount)+' · '+t('Total','Total')+': '+money(quote.total)))return;promo={promo_code:quote.code,expected_total:quote.total}}
+ if(changed||ownershipChanged){await checkoutPage(()=>state.user===user&&location.hash===checkoutHash,{promo:promoField?.value||'',termsChecked:$('#checkoutTerms')?.checked});notice(t('Your bag has changed. Review current prices and access before confirming.','Tu cesta ha cambiado. Revisa los precios y el acceso antes de confirmar.'));return}
+ const code=requestedCode;let promo={};if(code){const quote=await api('/discounts/quote','POST',{code,items:prices});if(user!==state.user||!checkoutActive()||location.hash!==checkoutHash||(!direct&&(revision!==cartRevision||JSON.stringify(items)!==JSON.stringify(state.cart)||JSON.stringify(packages)!==JSON.stringify(state.bundleCart))))return;if(!sameCode()){notice(t('Promo code changed. Review it and choose again.','El código promocional cambió. Revísalo y vuelve a elegir.'));return}if(!askConfirmation(t('Discount','Descuento')+': '+money(quote.discount)+' · '+t('Total','Total')+': '+money(quote.total)))return;promo={promo_code:quote.code,expected_total:quote.total}}
  const online=state.checkoutConfig?.enabled===true;
+ if(user!==state.user||!button.isConnected||!checkoutActive()||location.hash!==checkoutHash||!state.checkoutReady||(!direct&&(revision!==cartRevision||JSON.stringify(items)!==JSON.stringify(state.cart)||JSON.stringify(packages)!==JSON.stringify(state.bundleCart))))return;
+ if(!sameCode()){notice(t('Promo code changed. Review it and choose again.','El código promocional cambió. Revísalo y vuelve a elegir.'));return}
  if($('#checkoutTerms')&&!$('#checkoutTerms').checked)return;
  const writeController=new AbortController(),writeTimeout=setTimeout(()=>writeController.abort(),30000);
  let result;const reviewKeys=prices.map(ref=>ref.kind+':'+ref.id);rememberCommerceReview('order',user,reviewKeys);

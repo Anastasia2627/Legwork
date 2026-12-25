@@ -69,3 +69,14 @@ test('A program removed while signing in cannot restore a stale offer or send an
  published=false;await page.locator('#authForm [name=email]').fill('fixture@example.test');await page.locator('#authForm [name=password]').fill('FixturePassword123!');await page.locator('#authForm [type=submit]').click();
  await expect(page.locator('#app')).toContainText('Course not available');await expect(page.locator('[data-order=course]')).toHaveCount(0);expect(fixture.orders()).toBe(0);
 });
+
+test('Changing a promo during a held quote cannot submit the old course intent',async({page})=>{
+ const fixture=await routes(page,{signedIn:true});let release;const held=new Promise(resolve=>{release=resolve});let quotes=0;
+ await page.route('**/api/discounts/quote',async route=>{const {code}=route.request().postDataJSON();quotes++;if(quotes===1)await held;return route.fulfill({json:{code,discount:100,total:47900}})});
+ await page.goto('/#/course/fixture-program#prices');const field=page.locator('#coursePromoCode'),guru=page.locator('#prices [data-plan=guru]');
+ await field.fill('OLD');await guru.click();await expect.poll(()=>quotes).toBe(1);
+ await field.fill('NEW');release();await expect(guru).toBeEnabled();expect(fixture.orders()).toBe(0);await expect(field).toHaveValue('NEW');
+ page.once('dialog',dialog=>dialog.accept());const request=page.waitForRequest(req=>req.url().endsWith('/api/orders')&&req.method()==='POST');await guru.click();
+ expect((await request).postDataJSON()).toMatchObject({promo_code:'NEW',expected_total:47900});
+ await expect.poll(()=>fixture.orders()).toBe(1);
+});
