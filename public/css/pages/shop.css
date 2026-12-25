@@ -358,6 +358,7 @@
 .lesson-landing .lesson-signin-link{padding:8px 2px;min-height:44px;border:0;background:transparent;color:var(--text-primary,#202124);text-decoration:underline;font:600 14px/1.4 var(--font-body)}
 .lesson-landing .lesson-detail-purchase .btn{min-height:48px;border-radius:var(--radius-control);font-size:16px}
 @media(max-width:760px){
+ .lesson-landing .lesson-breadcrumbs>a{display:inline-flex;align-items:center;min-height:44px}
  .lesson-landing .lesson-detail-layout{display:flex;flex-direction:column;gap:18px}
  .lesson-landing .lesson-detail-layout>*{width:100%;min-width:0}
  .lesson-landing .lesson-detail-purchase{position:static;background:transparent;border:0;box-shadow:none;padding:0}
