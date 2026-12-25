@@ -44,7 +44,6 @@ import {createMailService,emailPattern} from './lib/mailing.js';
 import {registerResendWebhooks,registerResendSuppressionAdminRoutes} from './lib/resend-webhook.js';
 import {registerCertificateRoutes} from './lib/certificates.js';
 import {registerEditorialRoutes} from './lib/editorial.js';
-import {EDITORIAL_DEFAULTS} from './lib/editorial.js';
 import {publicSeoModel,renderPublicSeo,sitemapXml,robotsText,seoIndexAllowed} from './lib/public-seo.js';
 const app=express(),port=Number(process.env.PORT||3000),prod=process.env.NODE_ENV==='production',dbPath=process.env.DATABASE_PATH||'./data/legwork.sqlite';
 const siteOrigin=(()=>{try{const u=new URL(process.env.SITE_ORIGIN||'http://localhost:3000');return u.pathname==='/'&&!u.username&&!u.password&&!u.search&&!u.hash?u.origin:null}catch{return null}})();

@@ -26,7 +26,6 @@ for (const line of [
   "import Database from 'better-sqlite3';\n",
   "import fs from 'node:fs';\n",
   "import path from 'node:path';\n",
-  "import {EDITORIAL_DEFAULTS} from './lib/editorial.js';\n",
 ]) app = change(app, line, '', 'app import ' + line.trim());
 app = app.replaceAll("from './lib/", "from '../../lib/");
 app = change(app, "from '../../lib/mailing.js'", "from './mailing.js'", 'mail module');

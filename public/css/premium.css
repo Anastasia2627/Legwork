@@ -284,7 +284,6 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 }
 @media(max-width:370px){
  .header .logo{font-size:11px}
- .header .logo small{font-size:7px}
  .home-hero h1{font-size:49px}
  .home-hero-media{min-height:315px}
  .home-program-primary .program-bottom{align-items:start;flex-direction:column}

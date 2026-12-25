@@ -241,7 +241,6 @@ body:has(.ref-mentor-hero) .ref-prices .price-card.featured{border:2px solid var
  .home-hero h1{font-size:clamp(43px,8vw,64px);max-width:620px}
  .home-hero .hero-copy{padding:0}
  .home-hero-media{min-height:0}
- .home-hero-media .home-hero-photo,.home-hero-media .home-hero-video{min-height:0}
  .home-hero-media .home-hero-photo:after{background:linear-gradient(90deg,#ebebebed,#ebebeb9e)}
  .home-story-head{display:block}
  .home-story-head .home-intro-lead{margin:8px 0 20px}
