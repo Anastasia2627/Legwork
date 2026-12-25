@@ -1,4 +1,5 @@
 import {publicRouteKeys,chooseResumeLesson} from './ux-routing.js?v=20261211-ux1';
+import {courseRoute,findCourseByRoute,orderPublicCourses,courseEntryRoute as catalogEntryRoute,publicRoutePath as catalogRoutePath,isLocalizedPublicRoute,orderedCourseLessons} from './catalog-navigation.js?v=1';
 import {headerMarkup,headerIcon,schoolBrand} from './workspace-header.js?v=20261214-sy1';
 import {apiErrorMessage} from './error-messages.js?v=20261209-playback';
 import {skeletonKind,skeletonMarkup} from './skeletons.js?v=20261226-motion2';
@@ -160,15 +161,13 @@ function askReason(message){
 const notice=(m,kind='info')=>{const el=$('#toast'),message=translateText(String(m??''),state.lang);if(!message)return;const tone=['success','error','info'].includes(kind)?kind:'info';if(el.dataset.message===message&&el.style.display==='flex')return;el.dataset.message=message;el.dataset.tone=tone;el.setAttribute('aria-live',tone==='error'?'assertive':'polite');el.innerHTML=icon(tone==='success'?'circle-check':tone==='error'?'circle-alert':'info')+'<span>'+esc(message)+'</span>'+iconButton('x',t('Close','Cerrar'),'data-dismiss-toast');el.style.display='flex';const dismiss=()=>{clearTimeout(notice.timer);el.style.display='none';delete el.dataset.message};el.querySelector('[data-dismiss-toast]').onclick=dismiss;clearTimeout(notice.timer);notice.timer=setTimeout(dismiss,tone==='error'?10000:4500)};
 const btn=(label,route,style='btn-red')=>'<a class="btn '+style+'" href="#/'+route+'">'+label+'</a>';
 const card=(title,body,tag='')=>'<div class="card"><div class="card-body">'+(tag?'<p class="eyebrow">'+tag+'</p>':'')+'<h3>'+esc(title)+'</h3><p>'+body+'</p></div></div>';
-const visual=(label,type='dark')=>'<div class="visual '+type+'"><b>'+esc(label)+'</b></div>';
 const faq=(arr)=>'<div class="faq">'+arr.map(([q,a])=>'<details><summary>'+esc(q)+'</summary><p>'+esc(a)+'</p></details>').join('')+'</div>';
 const editableFaq=(page,defaults)=>{const custom=state.documents?.['faq-'+page]?.[editorialLang()];return Array.isArray(custom)?'<div data-no-i18n>'+faq(custom)+'</div>':faq(defaults)};
 const getId=(route)=>Number(route.split('/')[1]);
-const courseRoute=c=>c.slug==='legwork-lab'?'course':'course/'+encodeURIComponent(c.slug);
-const courseByRoute=route=>state.courses.find(c=>courseRoute(c)===route||(c.slug==='legwork-lab'&&route==='course/legwork-lab'));
+const courseByRoute=route=>findCourseByRoute(state.courses,route);
 const courseMoney=c=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',minimumFractionDigits:c%100===0?0:2,maximumFractionDigits:2}).format(c/100);
-const orderedPublicCourses=()=>[...state.courses].sort((a,b)=>Number(b.slug==='legwork-lab')-Number(a.slug==='legwork-lab')||Number(a.id)-Number(b.id));
-const courseEntryRoute=()=>state.courses.length===1?courseRoute(state.courses[0]):'courses';
+const orderedPublicCourses=()=>orderPublicCourses(state.courses);
+const courseEntryRoute=()=>catalogEntryRoute(state.courses);
 function syncCourseNavigation(){
  const popup=$('#coursesPopup'),toggle=$('#courseMenuToggle'),items=orderedPublicCourses(),route=courseEntryRoute();
  for(const a of [document.querySelector('#nav [data-i18n="courses"]'),document.querySelector('.footer-links a:nth-child(2)')])if(a){a.href='#/'+route;a.hidden=false;if(a.closest('.header-course-menu'))a.closest('.header-course-menu').hidden=false;if(items.length===1)a.textContent=items[0].title;}
@@ -178,22 +177,9 @@ function syncCourseNavigation(){
  if(popup&&popup.dataset.rendered!==markup){popup.innerHTML=markup;popup.dataset.rendered=markup}
  const start=document.querySelector('.header-cta');if(start)start.href='#/'+route;
 }
-function courseLockup(name,color='',signature=false){return '<span class="legwork-lockup '+esc(color)+(signature?' course-identity':'')+'" role="img" aria-label="'+esc((name==='LEGWORK'?'Legwork':name)+' Like a Boss')+'"><span aria-hidden="true" class="lockup-legwork">'+esc(name)+'</span><span aria-hidden="true" class="lockup-like">LIKE A</span><span aria-hidden="true" class="lockup-boss">BOSS</span></span>'}
 function legworkLockup(title,signature=false){
  const name=String(title||'Legwork Lab'),parts=name.trim().split(/\s+/),last=parts.length>1?parts.pop():null;
  return '<span class="legwork-lockup'+(signature?' course-identity':'')+'" role="img" aria-label="'+esc(name)+'"><span aria-hidden="true" class="lockup-legwork">'+esc(parts.join(' ').toUpperCase())+'</span>'+(last?'<span aria-hidden="true" class="lockup-boss">'+esc(last.toUpperCase())+'</span>':'')+'</span>';
-}
-function homeCoursePrograms(){
- const courses=orderedPublicCourses();
- if(!courses.length)return '<p class="description">'+t('No courses are on sale right now. Explore the class library or check your account.','No hay cursos a la venta. Explora las clases o consulta tu cuenta.')+'</p>'+btn(t('Explore classes','Explorar clases'),'shop','btn-outline');
- const [primary,...others]=courses;
- const featured=primary.slug==='legwork-lab';
- const cover=featured?publicPromo('home_course_video','home_course_poster','home-program-media','',true):'';
- const main='<a class="home-program-primary'+(cover?' has-program-media':'')+'" href="#/'+(courses.length===1?courseEntryRoute():courseRoute(primary))+'">'+cover+'<span class="program-top">'+(featured?t('THE SIGNATURE COURSE','EL CURSO PRINCIPAL'):t('ONLINE COURSE','CURSO ONLINE'))+'</span><strong class="program-name">'+(featured?legworkLockup(primary.title):esc(primary.title))+'</strong><span class="program-bottom"><small>'+esc(primary.description||'')+'</small><span class="program-cta">'+t('View course','Ver curso')+'</span></span></a>';
- const planned=[['wave-lab','WAVE','course-color-wave'],['split-lab','SPLIT','course-color-split'],['high-heels','HIGH HEELS','course-color-heels']].filter(([slug])=>!courses.some(c=>c.slug===slug));
- const upcoming=planned.length?'<details class="home-upcoming"><summary>'+(state.lang==='uk'?'Майбутні курси':t('Upcoming courses','Próximos cursos'))+'</summary><div class="home-upcoming-list">'+planned.map(([,name,color])=>'<div class="home-upcoming-item">'+courseLockup(name,color)+'</div>').join('')+'</div></details>':'';
- const cards=others.map(c=>'<a class="home-program-link" href="#/'+courseRoute(c)+'"><h3>'+esc(c.title)+'</h3><small>'+t('From','Desde')+' '+courseMoney(c.price)+'</small></a>').join('');
- return '<div class="home-program-grid'+(cards?'':' is-single')+'">'+main+(cards?'<div class="home-program-links">'+cards+'</div>':'')+'</div>'+upcoming;
 }
 async function refreshPublicCatalog(){
  const [courses,lessons,bundles]=await Promise.all([api('/courses'),api('/lessons'),api('/bundles')]);
@@ -243,14 +229,7 @@ const editorial=(page,key)=>{
  return esc(outdated[editorialLang()]?.[page]?.[key]?.[value]??value)
 };
 const currentRoute=()=>location.hash.startsWith('#/')?location.hash.slice(2):location.pathname.replace(/^\/es(?=\/|$)/,'').replace(/^\//,'');
-const localizedRoutes=new Set(['','course','mentorship','shop','courses']);
-const publicRoutePath=(route,lang=state.lang)=>{
- if(route==='course/legwork-lab')route='course';
- if(route==='course'&&!courseByRoute('course'))return null;
- if(!['','course','courses','shop','mentorship'].includes(route)&&!(route.startsWith('course/')&&courseByRoute(route)))return null;
- const base='/'+route;
- return lang==='es'&&localizedRoutes.has(route)?(base==='/'?'/es':'/es'+base):base;
-};
+const publicRoutePath=(route,lang=state.lang)=>catalogRoutePath(state.courses,route,lang);
 const indexPermission=document.querySelector('meta[name="robots"]')?.dataset.indexEnabled==='true';
 const seoOrigin=(()=>{try{return new URL(document.querySelector('link[rel="canonical"]')?.href||location.origin).origin}catch{return location.origin}})();
 const syncPublicLinks=()=>{
@@ -281,7 +260,7 @@ const refreshMeta=()=>{
  else setMeta('meta[name="robots"]',{name:'robots'},'noindex,nofollow');
  for(const node of document.querySelectorAll('link[rel="alternate"][hreflang]'))node.remove();
  const normalized=route==='course/legwork-lab'?'course':route;
- if(path&&localizedRoutes.has(normalized))for(const lang of ['en','es','x-default']){
+ if(path&&isLocalizedPublicRoute(normalized))for(const lang of ['en','es','x-default']){
   const node=document.createElement('link');node.rel='alternate';node.hreflang=lang;node.href=seoOrigin+publicRoutePath(normalized,lang==='es'?'es':'en');document.head.append(node);
  }
  for(const [prop,value] of Object.entries({'og:title':document.title,'og:description':description.slice(0,170),'og:url':path?seoOrigin+path:'','og:locale':path?.startsWith('/es')?'es_ES':'en_US'}))setMeta('meta[property="'+prop+'"]',{property:prop},value);
@@ -628,7 +607,7 @@ function courseDirectory(){
 function dynamicCourse(route){
  const c=courseByRoute(route);
  if(!c)return layout(publicState(t('Course not available','Curso no disponible'),t('This course is not currently on sale. Already enrolled? Open your library.','Este curso no está a la venta. Si ya tienes acceso, abre tu biblioteca.'),btn(t('Browse courses','Ver cursos'),'courses','btn-dark')+btn(t('My account','Mi cuenta'),'account','btn-outline')));
- const lessons=state.lessons.filter(l=>Number(l.course_id)===Number(c.id)).sort((a,b)=>Number(a.sort_order)-Number(b.sort_order)||Number(a.id)-Number(b.id));
+ const lessons=orderedCourseLessons(state.lessons,c.id);
  const free=lessons.find(l=>l.playback_ready!==false&&(l.free===1||l.free===true)),cover=lessonArtwork(lessons.find(l=>lessonArtwork(l)));
  const duration=totalListedMinutes(lessons);
  const target='#/'+courseRoute(c)+'#prices';
@@ -651,7 +630,7 @@ function course(){
   [t('Handstand and shoulder mount technique','Técnica de vertical y shouldermount'),t('Build precision and strength progressively.','Desarrolla precisión y fuerza de manera progresiva.')],
   [t('Core control and your own flow','Control del core y tu propio flow'),t('Develop strength and turn elements into fluid combinations.','Desarrolla fuerza y conecta los elementos en combinaciones fluidas.')]
  ];
- const courseLessons=state.lessons.filter(l=>Number(l.course_id)===Number(c.id)).sort((a,b)=>Number(a.sort_order)-Number(b.sort_order)||Number(a.id)-Number(b.id));
+ const courseLessons=orderedCourseLessons(state.lessons,c.id);
  const groupOf=l=>l.curriculum_group==='prestart'||(l.curriculum_group==='unassigned'&&/^prestart\b/i.test(l.title||''))?'prestart':'tutorial';
  const groups=[['prestart',state.lang==='uk'?'Підготовка':t('Prestart','Preparación')],['tutorial',state.lang==='uk'?'Основна програма':t('Main program','Programa principal')]];
  const lessonCount=n=>state.lang==='uk'?n+' '+({one:'урок',few:'уроки',many:'уроків',other:'уроку'}[new Intl.PluralRules('uk').select(n)]):n+' '+(n===1?t('lesson','clase'):t('lessons','clases'));
@@ -765,10 +744,6 @@ function bundleArtwork(bundle){
 }
 function bundleComparison(bundle){
  return bundlePriceComparison(bundle,state.lessons,{owns:catalogOwned});
-}
-function bundleCard(bundle){
- const comparison=bundleComparison(bundle);
- return '<article class="card bundle-card"><a href="#/bundle/'+bundle.id+'" class="bundle-cover" aria-label="'+esc(t('View ','Ver ')+bundle.title)+'">'+bundleArtwork(bundle)+'</a><div class="card-body"><h3><a href="#/bundle/'+bundle.id+'">'+esc(bundle.title)+'</a></h3><p class="bundle-lessons">'+bundle.lesson_ids.length+' '+(bundle.lesson_ids.length===1?t('lesson','clase'):t('lessons','clases'))+' · '+esc(translateText(bundle.direction,state.lang))+'</p><div class="row"><span>'+(comparison?.savings>0?'<s class="meta" title="'+t('Current individual prices','Precios individuales actuales')+'">'+money(comparison.separate)+'</s> ':'')+'<b class="price">'+money(bundle.price)+'</b></span><button type="button" class="btn btn-dark btn-small" data-cart-bundle="'+bundle.id+'">Add to bag</button></div></div></article>';
 }
 function bundlePage(route){
  const id=Number(route.split('/')[1]),b=state.bundles.find(x=>x.id===id);
@@ -3798,7 +3773,7 @@ async function selectLanguage(next){
  const route=fullRoute.split(/[?#]/)[0];
  if(next==='uk'){if(!location.hash.startsWith('#/'))history.replaceState({...history.state,ukFromPublic:true},'','/#/'+fullRoute);navigate();return}
  const path=publicRoutePath(route);
- if(path&&localizedRoutes.has(route)&&(!location.hash.startsWith('#/')||indexPermission||(previous==='uk'&&history.state?.ukFromPublic))){location.assign(path);return}
+ if(path&&isLocalizedPublicRoute(route)&&(!location.hash.startsWith('#/')||indexPermission||(previous==='uk'&&history.state?.ukFromPublic))){location.assign(path);return}
  navigate();
 }
 
