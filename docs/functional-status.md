@@ -200,8 +200,8 @@ Single-course and single-lesson publication buttons now fetch saved metadata and
 
 ## Pause individual lesson sales
 
-A published paid lesson has an independent sale flag. Admin Studio can pause and restore standalone sales and affected bundles. New individual orders, checkout batches, promo quotes, recommendations, and pending-order eligibility checks respect the flag. Course purchases, published curriculum, study access, existing enrollments, certificate requirements, and approved orders are unchanged. Bundles are automatically listed again only when every component is eligible.
+A published paid lesson has an independent sale flag. Admin Studio can pause and restore standalone sales. New individual orders, standalone items in checkout batches, standalone promo quotes, recommendations, and individual pending-order eligibility checks respect the flag. Course and bundle purchases, published curriculum, study access, existing enrollments, certificate requirements, and approved orders are unchanged.
 
-The operation is reversible and requires explicit administrator confirmation. Pending individual or related bundle orders and unresolved provider attempts must be reconciled before sales can be paused. Free previews are managed separately. The migration defaults every existing lesson to available for sale and preserves all existing data. Changes appear in the catalog activity history.
+The operation is reversible and requires explicit administrator confirmation. Pending individual lesson orders and their unresolved provider attempts must be reconciled before sales can be paused. Free previews are managed separately. The migration defaults every existing lesson to available for sale and preserves all existing data. Changes appear in the catalog activity history.
 
 The isolated SQLite regression test checks confirmation, draft/free rejection, pending orders, provider review, restoration, and preservation of purchased access. Full integration, browser, and staging verification remain necessary.

@@ -661,7 +661,7 @@ app.patch('/api/admin/mentorships/:id',auth,admin,(req,res)=>{
   for(const item of input){
    const available=item.kind==='lesson'
     ?db.prepare('SELECT 1 FROM lessons l JOIN courses c ON c.id=l.course_id WHERE l.id=? AND l.published=1 AND l.sale_paused=0 AND c.active=1').get(item.id)
-    :db.prepare('SELECT 1 FROM bundles b WHERE b.id=? AND b.active=1 AND EXISTS (SELECT 1 FROM bundle_lessons WHERE bundle_id=b.id) AND NOT EXISTS (SELECT 1 FROM bundle_lessons bl JOIN lessons l ON l.id=bl.lesson_id JOIN courses c ON c.id=l.course_id WHERE bl.bundle_id=b.id AND (l.published<>1 OR l.sale_paused<>0 OR c.active<>1))').get(item.id);
+    :db.prepare('SELECT 1 FROM bundles b WHERE b.id=? AND b.active=1 AND EXISTS (SELECT 1 FROM bundle_lessons WHERE bundle_id=b.id) AND NOT EXISTS (SELECT 1 FROM bundle_lessons bl JOIN lessons l ON l.id=bl.lesson_id JOIN courses c ON c.id=l.course_id WHERE bl.bundle_id=b.id AND (l.published<>1 OR c.active<>1))').get(item.id);
    if(!available)return res.status(400).json({error:'A recommended product is not currently published'});
   }
   recommendations=JSON.stringify(input.map(({kind,id})=>({kind,id})));

@@ -21,7 +21,7 @@ test('sale pause preserves course program, existing orders and entitlements',()=
    INSERT INTO courses VALUES(1,1);
    INSERT INTO lessons VALUES(1,1,1,0),(2,1,1,1),(3,1,0,0);
    INSERT INTO bundle_lessons VALUES(1,1),(1,2);
-   INSERT INTO orders VALUES(1,'lesson',1,'approved'),(2,'bundle',1,'pending'),(3,'course',1,'pending');
+   INSERT INTO orders VALUES(1,'lesson',1,'approved'),(2,'bundle',1,'pending'),(3,'course',1,'pending'),(4,'lesson',1,'pending');
    INSERT INTO lesson_access VALUES(1,1);`);
   initLessonSales(db);initLessonSales(db);
   const routes=new Map(),auth=()=>{},admin=()=>{};
@@ -46,7 +46,7 @@ test('sale pause preserves course program, existing orders and entitlements',()=
   assert.equal(call(2).status,409);
   assert.equal(call(3).status,409);
   assert.equal(call(1).body.pending_orders,1);
-  db.exec("UPDATE orders SET status='cancelled' WHERE id=2; INSERT INTO payment_attempts VALUES(1,'review_required'); INSERT INTO payment_attempt_orders VALUES(1,2)");
+  db.exec("UPDATE orders SET status='cancelled' WHERE id=4; INSERT INTO payment_attempts VALUES(1,'review_required'); INSERT INTO payment_attempt_orders VALUES(1,4)");
   assert.equal(call(1).status,409);
   assert.equal(get().sale_paused,0);
   db.exec("UPDATE payment_attempts SET status='declined' WHERE id=1");
@@ -54,12 +54,13 @@ test('sale pause preserves course program, existing orders and entitlements',()=
   assert.equal(call(1).status,200);
   assert.equal(get().published,1);
   assert.equal(get().sale_paused,1);
-  assert.equal(visible(),0);
+  assert.equal(visible(),1);
   assert.equal(unavailablePendingOrder(db,lessonOrder),true);
-  assert.equal(unavailablePendingOrder(db,bundleOrder),true);
+  assert.equal(unavailablePendingOrder(db,bundleOrder),false);
   assert.equal(db.prepare('SELECT COUNT(*) n FROM lesson_access WHERE lesson_id=1').get().n,1);
   assert.equal(db.prepare('SELECT status FROM orders WHERE id=1').get().status,'approved');
   assert.equal(db.prepare('SELECT status FROM orders WHERE id=3').get().status,'pending');
+  assert.equal(db.prepare('SELECT status FROM orders WHERE id=2').get().status,'pending');
   assert.equal(call(1,'restore-sale').body.sale_paused,0);
   assert.equal(visible(),1);
   assert.equal(unavailablePendingOrder(db,lessonOrder),false);
