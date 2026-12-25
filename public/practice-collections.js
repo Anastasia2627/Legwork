@@ -30,7 +30,7 @@ export function practiceCollections(storage,key,remote=null){
     if(pending&&known!==null&&!result.conflict&&result.revision===known+1){if(!persist(memory,result.revision,true)){publish('error');return}}
     publish('pending');return
    }
-   if(result.conflict||(known===null&&local.collections.length&&result.revision!==0)){conflict=result;publish('conflict');return}
+   if(result.conflict||(known===null&&(pending||local.collections.length>0)&&result.revision!==0)){conflict=result;publish('conflict');return}
    if(known===null&&local.collections.length&&result.revision===0){
     if(!persist(local,0,true)){publish('error');return}
     publish('pending');return;

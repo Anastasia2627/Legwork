@@ -27,3 +27,18 @@ test('device collections keep existing data and import to an empty account',asyn
  const second=practiceCollections(storage,'b',{current:()=>true,send:async()=>structuredClone(account)});
  await second.sync();assert.equal(second.snapshot().collections[0].name,'Floorwork');
 });
+
+test('a pending deletion before the first sync is not overwritten by the account',async()=>{
+ const rows=[{id:1,name:'Remote plan',lessons:[7]}];
+ for(const pending of [true,false]){
+  const map=new Map([['k',JSON.stringify({collections:[],syncPending:pending})]]);
+  const storage={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v)};
+  const calls=[],states=[];
+  const store=practiceCollections(storage,'k',{current:()=>true,send:async data=>{calls.push(data);return {revision:1,collections:rows}}});
+  store.subscribe(state=>states.push(state));await store.sync();
+  assert.deepEqual(calls,[{}]);
+  assert.equal(states.at(-1),pending?'conflict':'synced');
+  assert.deepEqual(store.snapshot().collections,pending?[]:rows);
+  assert.equal(JSON.parse(map.get('k')).syncPending,pending);
+ }
+});
