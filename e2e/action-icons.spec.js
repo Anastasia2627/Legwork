@@ -2,19 +2,19 @@ import {test,expect} from '@playwright/test';
 test('Password visibility uses an accessible eye inside the field, without changing submit',async({page})=>{
  await page.goto('/#/login');
  const field=page.locator('#authForm input[name=password]'),toggle=page.locator('.auth-password-toggle');
- await expect(toggle).toHaveAttribute('data-action-icon','eye');
+ await expect(toggle.locator('svg.lucide-eye')).toBeVisible();
  await expect(toggle).toHaveAccessibleName('Show password');
  await field.fill('TestPassword123!');
  await toggle.click();
  await expect(field).toHaveAttribute('type','text');
- await expect(toggle).toHaveAttribute('data-action-icon','eye-off');
+ await expect(toggle.locator('svg.lucide-eye-off')).toBeVisible();
  await expect(toggle).toHaveAccessibleName('Hide password');
  await toggle.click();
  await expect(field).toHaveAttribute('type','password');
  await expect(toggle).toHaveAttribute('data-action-icon','eye');
  await expect(page.locator('#authForm button[type=submit]')).not.toHaveAttribute('data-action-icon',/.+/);
- const geometry=await toggle.evaluate(el=>({size:getComputedStyle(el).fontSize,position:getComputedStyle(el).position,icon:getComputedStyle(el,'::before').maskImage}));
- expect(geometry.size).toBe('0px');expect(geometry.position).toBe('absolute');expect(geometry.icon).toContain('data:image/svg+xml');
+ const geometry=await toggle.evaluate(el=>{const r=el.getBoundingClientRect(),parent=el.parentElement.getBoundingClientRect();return {w:r.width,h:r.height,inside:r.left>=parent.left-1&&r.right<=parent.right+1&&r.top>=parent.top-1&&r.bottom<=parent.bottom+1}});
+ expect(geometry.inside).toBe(true);expect(geometry.w).toBeGreaterThanOrEqual(44);expect(geometry.h).toBeGreaterThanOrEqual(44);
 });
 test('Search icon survives catalog re-render and keeps its accessible name',async({page})=>{
  await page.goto('/#/shop');
@@ -25,7 +25,7 @@ test('Search icon survives catalog re-render and keeps its accessible name',asyn
  await page.locator('#shopSearch').fill('Knee Circle');
  await search.click();
  await expect(page).toHaveURL(/q=Knee/);
- await expect(page.locator('.shop-results-grid .lesson-card')).toHaveCount(1);
+ await expect(page.locator('.shop-results-grid .public-catalog-card')).toHaveCount(1);
  await expect(search.locator('svg.lucide-search')).toHaveAttribute('aria-hidden','true');
  await expect(search).toHaveAccessibleName('Search');
  await page.locator('[data-shop-search-clear]').click();
