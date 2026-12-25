@@ -1,5 +1,14 @@
 import {selectStudioNav,openStudioNav} from './helpers/studio-nav.js';
 import {test,expect} from '@playwright/test';
+import {randomUUID} from 'node:crypto';
+
+const createdFixtureBundles=new WeakMap();
+test.afterEach(async({page})=>{
+ const record=createdFixtureBundles.get(page);if(!record)return;createdFixtureBundles.delete(page);
+ let id=record.id;
+ if(!id){const inventory=await page.request.get('/api/admin/bundles');expect(inventory.ok(),'could not inspect fixture bundle cleanup').toBeTruthy();id=(await inventory.json()).bundles.find(b=>b.slug===record.slug)?.id}
+ if(id){const disabled=await page.request.patch('/api/admin/bundles/'+id,{data:{active:false}});expect(disabled.ok(),'could not deactivate created fixture bundle').toBeTruthy()}
+});
 
 test('Public navigation and catalog filters',async({page},info)=>{
  await page.goto('/#/');
@@ -72,35 +81,57 @@ test('Admin sign-in opens staff dashboard',async({page})=>{
  await expect(page.locator('#adminMount')).toContainText('GURU HOMEWORK REVIEW QUEUE');
 });
 
-test('Admin can publish a bundle, and it appears in the shop and cart',async({page},info)=>{
- const suffix=info.project.name.replace(/[^a-z0-9-]/g,'-');
- const title='Practice bundle '+suffix;
- await page.goto('/#/login');
- await page.locator('#authForm [name="email"]').fill('Admin');
- await page.locator('#authForm [name="password"]').fill('LegworkTestAdminPassword-2026-only');
- await page.locator('#authForm button[type="submit"]').click();
- await expect(page).toHaveURL(/#\/admin\/overview$/);
- await expect(page.locator('#adminMount')).toBeVisible();
- await selectStudioNav(page,'[data-studio-tab="bundles"]');
- await expect(page.locator('#bundleCreateForm')).toBeVisible();
- const form=page.locator('#bundleCreateForm');
- await form.locator('[name="title"]').fill(title);
- await form.locator('[name="slug"]').fill('practice-bundle-'+suffix);
- await form.locator('[name="direction"]').fill('Legwork');
- await form.locator('[name="description"]').fill('Three technique lessons');
- await form.locator('[name="price"]').fill('3200');
- await form.locator('[name="original_price"]').fill('4500');
- await form.locator('[name="lesson_ids"]').selectOption(['4','5','6']);
- await form.locator('button').click();
- await expect(page.locator('#adminMount')).toContainText(title);
- await page.goto('/#/shop');
- const card=page.locator('.shop-results-grid .public-catalog-card').filter({hasText:title}).first();
- await expect(card).toBeVisible();
- await card.locator('[data-cart-bundle]').click();
- await page.locator('#cartBtn').click();
- await expect(page.locator('#cartDrawer')).toHaveClass(/open/);
- await expect(page.locator('#cartBody')).toContainText(title);
- await expect(page.locator('#cartBody')).toContainText('$32');
+test('Admin can publish a bundle with exact amounts; ready public contents add one item to the bag',async({page},info)=>{
+ const suffix=info.project.name.toLowerCase().replace(/[^a-z0-9-]/g,'-')+'-'+randomUUID().slice(0,8),slug='practice-bundle-'+suffix,title='Practice bundle '+suffix,ids=[4,5,6];
+ let createdId=null;
+  await page.goto('/#/login');
+  await page.locator('#authForm [name="email"]').fill('Admin');
+  await page.locator('#authForm [name="password"]').fill('LegworkTestAdminPassword-2026-only');
+  await page.locator('#authForm button[type="submit"]').click();
+  await expect(page).toHaveURL(/#\/admin\/overview$/);
+  createdFixtureBundles.set(page,{slug,id:null});
+  await selectStudioNav(page,'[data-studio-tab="bundles"]');
+  const view=page.locator('#studioBundles');
+  await view.getByRole('button',{name:'Create bundle',exact:true}).click();
+  const dialog=view.getByRole('dialog',{name:'Create bundle'}),form=dialog.locator('form');
+  await form.locator('[name="title"]').fill(title);await form.locator('[name="slug"]').fill(slug);
+  for(const id of ids)await form.locator('input[name="lessons"][value="'+id+'"]').check();
+  await form.locator('[name="price"]').fill('32.00');await form.locator('[name="original"]').fill('45.00');
+  await form.locator('details summary').click();
+  await form.locator('[name="direction"]').fill('Legwork');await form.locator('[name="description"]').fill('Three technique lessons');
+  const saved=page.waitForResponse(r=>r.url().endsWith('/api/admin/bundles')&&r.request().method()==='POST');
+  page.once('dialog',d=>d.accept());
+  await form.getByRole('button',{name:'Create bundle',exact:true}).click();
+  const response=await saved;expect(response.status()).toBe(201);
+  const payload=response.request().postDataJSON();
+  expect(payload).toMatchObject({slug,title,price:3200,original_price:4500});
+  expect([...payload.lesson_ids].sort((a,b)=>a-b)).toEqual(ids);
+  createdId=(await response.json()).id;expect(Number.isSafeInteger(createdId)).toBe(true);
+  createdFixtureBundles.get(page).id=createdId;
+  await expect(view.locator('.studio-bundle-item').filter({hasText:title})).toBeVisible();
+  const published=(await (await page.request.get('/api/bundles')).json()).bundles.find(b=>b.id===createdId);
+  expect(published).toMatchObject({id:createdId,slug,title,price:3200,original_price:4500,lesson_ids:ids});
+  const catalog=(await (await page.request.get('/api/lessons')).json()).lessons;
+  const members=catalog.filter(l=>ids.includes(l.id));expect(members).toHaveLength(ids.length);
+  await page.goto('/#/shop');
+  const card=page.locator('.shop-results-grid .public-catalog-card').filter({has:page.getByRole('heading',{name:title,exact:true})});
+  await expect(card).toBeVisible();
+  if(members.some(l=>l.playback_ready===false)){
+   // The disposable seed has no actual paid media. Preserve the real
+   // unavailable state, then isolate only public readiness for the bag UI.
+   await expect(card.locator('.public-catalog-price')).toHaveText('Not available yet');
+   await expect(card.locator('[data-cart-bundle]')).toHaveCount(0);
+   await page.route('**/api/lessons',async route=>{
+    const original=await route.fetch(),data=await original.json();
+    return route.fulfill({response:original,json:{...data,lessons:data.lessons.map(l=>ids.includes(l.id)?{...l,playback_ready:true}:l)}});
+   });
+   await page.reload();
+  }
+  await card.getByRole('button',{name:'Add to bag: '+title,exact:true}).click();
+  await expect(page.locator('#cartDrawer')).toHaveClass(/open/);
+  await expect(page.locator('#cartBody .cart-item')).toHaveCount(1);
+  await expect(page.locator('#cartBody')).toContainText(title);
+  await expect(page.locator('#cartBody')).toContainText('$32');
 });
 
 test('Payment controls stay disabled without merchant configuration',async({page},info)=>{

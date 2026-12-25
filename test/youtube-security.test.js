@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
+import {stopTestServer} from '../test-support/stop-test-server.js';
 import {mkdtemp,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
@@ -109,5 +110,5 @@ test('Paid YouTube video links stay inside entitled API responses; students cont
   const missing=await req(base,'/api/auth/login',{method:'POST',data:{email:'unknown-user@example.org',password:'wrong-password'}});
   assert.equal(missing.status,401);
   assert.equal((await fetch(base+'/api/learning/2')).headers.get('x-robots-tag'),'noindex, nofollow');
- }finally{server.kill('SIGTERM');await new Promise(r=>setTimeout(r,140));await rm(temp,{recursive:true,force:true})}
+ }finally{try{await stopTestServer(server)}finally{await rm(temp,{recursive:true,force:true})}}
 },{timeout:60000});

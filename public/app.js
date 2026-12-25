@@ -5,7 +5,7 @@ import {approvedPrerequisites} from './lesson-prerequisites.js?v=20261226-prep1'
 import {courseRoute,findCourseByRoute,orderPublicCourses,courseEntryRoute as catalogEntryRoute,publicRoutePath as catalogRoutePath,isLocalizedPublicRoute,orderedCourseLessons} from './catalog-navigation.js?v=1';
 import {headerMarkup,headerIcon,schoolBrand} from './workspace-header.js?v=20261226-module-coherence2';
 import {apiErrorMessage} from './error-messages.js?v=20261209-playback';
-import {skeletonKind,skeletonMarkup} from './skeletons.js?v=20261226-library-skeleton1';
+import {skeletonKind,skeletonMarkup} from './skeletons.js?v=20261226-profile-skeleton1';
 import {icon,iconButton,studioGlyph} from './ui-icons.js?v=20261213-tag';
 import {workspaceIcon,achievementMarkup,bindStudentWorkspace} from './student-workspace.js?v=20261226-module-coherence2';
 import {loadLanguage,translatePage,translateText} from './i18n-runtime.js?v=20261212-authcopy1';
@@ -22,8 +22,8 @@ import {EDITORIAL_DEFAULTS} from './editorial-fallback.js';
 import {accessibleLessons,learningProgress,courseLearningProgress,studentLearningModel} from './account-progress.js?v=20261126-student-workspace';
 import {updateAdminLessonPreview,releaseAdminLessonPreviews} from './admin-lesson-preview.js?v=20261208-usd';
 const loadEditorialEditor=()=>import('./editorial-admin.js?v=20261226-module-coherence2');
-import {studentCertificatesMarkup,adminCertificatesMarkup,verifyCertificateView,bindCertificateWorkspace,copyCertificateLink} from './certificates.js?v=20261226-library-skeleton1';
-const renderStudy=(...args)=>import('./learning.js?v=20261226-library-skeleton1').then(m=>m.renderStudy(...args));
+import {studentCertificatesMarkup,adminCertificatesMarkup,verifyCertificateView,bindCertificateWorkspace,copyCertificateLink} from './certificates.js?v=20261226-profile-skeleton1';
+const renderStudy=(...args)=>import('./learning.js?v=20261226-profile-skeleton1').then(m=>m.renderStudy(...args));
 import {beginCheckout,resumeCheckout,renderPaymentStatus,orderSelectionMarkup,paymentHistoryMarkup,updatePaymentSelection} from './checkout.js?v=20261226-payment-history1';
 import {usageMetrics} from './ux-metrics.js?v=20261226-consent2';
 import {mountPracticeReminder} from './practice-reminder.js?v=1';
@@ -212,7 +212,8 @@ const publicPromo=(videoSlot,posterSlot,className,fallback='',background=false)=
  const hasPoster=poster?.type==='image'&&Boolean(poster.url);
  const phone=matchMedia('(max-width:760px)').matches;
  if(!video?.url||video.type!=='video'||(background&&(constrainedMedia()||(phone&&hasPoster))))return still;
- return '<div class="'+esc(className)+' public-promo"><video '+(background?'data-background-video muted loop playsinline aria-hidden="true"':'controls playsinline aria-label="'+esc(video.alt||t('Course preview','Vista previa del curso'))+'"')+' preload="'+'none'+'" '+(poster?.url?'poster="'+esc(poster.url)+'"':'')+'><source '+(background?'data-src':'src')+'="'+esc(video.url)+'"></video></div>';
+ const deferred=videoSlot==='course_result_video'&&!background;
+ return '<div class="'+esc(className)+' public-promo"><video '+(background?'data-background-video muted loop playsinline aria-hidden="true"':'controls playsinline aria-label="'+esc(video.alt||t('Course preview','Vista previa del curso'))+'"')+' preload="none" '+(deferred?'data-outcome-preview-src="'+esc(video.url)+'" ':'')+(poster?.url?(deferred?'data-outcome-preview-poster':'poster')+'="'+esc(poster.url)+'"':'')+'>'+(deferred?'':'<source '+(background?'data-src':'src')+'="'+esc(video.url)+'">')+'</video></div>';
 };
 const approvedMediaKeys=(prefix,count)=>Array.from({length:count},(_,i)=>i+1).filter(i=>state.media?.[prefix+'_'+i]?.url||state.media?.[prefix+'_video_'+i]?.url);
 const approvedMedia=(prefix,i,className)=>{
@@ -428,11 +429,12 @@ function setupPublicPreviews(){
 // Public marketing media can fail independently of the school API.
 function setupPromoRecovery(){
  for(const video of app.querySelectorAll('.public-promo video, .home-hero-video, video.home-gallery-media, video.home-review-img')){
-  const source=video.querySelector('source'),controls=video.controls;
+  const source=video.querySelector('source'),controls=video.controls,outcome=video.hasAttribute('data-outcome-preview-src');
   let feedback=null;
   const clear=()=>{feedback?.remove();feedback=null};
+  if(outcome)video._resetOutcomeRecovery=clear;
   const fail=()=>{
-   if(!video.isConnected)return;
+   if(!video.isConnected||(outcome&&(!video.hasAttribute('src')||!video.error)))return;
    if(!controls){
     // Keep the poster (if present) and decorative layout; never show a broken player.
     video.pause();video.hidden=true;video.style.display='none';
@@ -446,7 +448,7 @@ function setupPromoRecovery(){
    feedback=document.createElement('div');feedback.className='promo-video-recovery';feedback.setAttribute('role','status');
    const message=document.createElement('span');message.textContent=t('Video unavailable. Try loading it again.','Vídeo no disponible. Intenta cargarlo de nuevo.');
    const retry=document.createElement('button');retry.type='button';retry.className='btn btn-small btn-outline';retry.textContent=t('Retry video','Reintentar vídeo');
-   retry.addEventListener('click',()=>{clear();video.load();video.play().catch(()=>{if(video.error)fail()})});
+   retry.addEventListener('click',()=>{if(outcome&&(!video.hasAttribute('src')||!feedback?.contains(retry)))return;clear();video.load();video.play().catch(()=>{if(video.error)fail()})});
    feedback.append(message,retry);video.after(feedback);
   };
   video.addEventListener('error',fail);
@@ -491,13 +493,15 @@ function captureWebsitePreview(page,lang,values){
 }
 function syncCurriculumPreviews(root,dispose=false){
  if(!root)return;
- for(const video of root.querySelectorAll('[data-curriculum-preview-src]')){
-  const lesson=video.closest('.course-curriculum-lesson'),group=video.closest('.course-curriculum-group');
-  const active=!dispose&&video.isConnected&&lesson?.open&&group?.open;
+ for(const video of root.querySelectorAll('[data-curriculum-preview-src],[data-outcome-preview-src]')){
+  const lesson=video.closest('.course-curriculum-lesson'),group=video.closest('.course-curriculum-group'),outcome=video.hasAttribute('data-outcome-preview-src');
+  const active=!dispose&&video.isConnected&&(outcome?video.closest('.lab-outcome-details')?.open:lesson?.open&&group?.open);
+  const src=outcome?video.dataset.outcomePreviewSrc:video.dataset.curriculumPreviewSrc,poster=outcome?video.dataset.outcomePreviewPoster:video.dataset.curriculumPreviewPoster;
   if(active){
-   if(!video.hasAttribute('src')){video.setAttribute('src',video.dataset.curriculumPreviewSrc);if(video.dataset.curriculumPreviewPoster)video.setAttribute('poster',video.dataset.curriculumPreviewPoster);}
-  }else if(video.hasAttribute('src')){
-   video.pause();video.removeAttribute('src');video.removeAttribute('poster');video.load();
+   if(!video.hasAttribute('src')){if(outcome)video._resetOutcomeRecovery?.();video.setAttribute('src',src);if(poster)video.setAttribute('poster',poster);}
+  }else{
+   if(outcome)video._resetOutcomeRecovery?.();
+   if(video.hasAttribute('src')){video.pause();video.removeAttribute('src');video.removeAttribute('poster');video.load();}
   }
  }
 }
@@ -1654,9 +1658,9 @@ const lessonPreviewMarkup='<section class="admin-lesson-preview" data-preview-ro
  '<p class="admin-preview-image-status" data-preview-image-status role="status"></p>'+
  '<div class="admin-preview-video"><span data-preview-video>No video yet</span><a data-preview-video-link href="#" hidden target="_blank" rel="noopener noreferrer">Check on YouTube ↗</a></div>'+
  '<p class="admin-preview-note">Preview only. Video playback, ownership and access are checked separately. Save the lesson to publish these changes.</p></section>';
-async function commerceTool(name){const root=$('#adminMount'),user=state.user;const {studioCommerce}=await import('./admin-commerce.js?v=20261226-library-skeleton1');if(!root||root!==$('#adminMount')||user!==state.user||state.tab!=='admin')return;return studioCommerce({api,esc,t,money,notice,state,askConfirmation,root})[name]();}
-async function marketingTool(name){const root=$('#adminMount'),user=state.user;const {studioMarketing}=await import('./admin-marketing.js?v=20261226-library-skeleton1');if(!root||root!==$('#adminMount')||user!==state.user||state.tab!=='admin')return;return studioMarketing({api,esc,t,notice,state,askConfirmation,root})[name]();}
-const schoolToolsModule=()=>import('./admin-school-tools.js?v=20261226-library-skeleton1');
+async function commerceTool(name){const root=$('#adminMount'),user=state.user;const {studioCommerce}=await import('./admin-commerce.js?v=20261226-profile-skeleton1');if(!root||root!==$('#adminMount')||user!==state.user||state.tab!=='admin')return;return studioCommerce({api,esc,t,money,notice,state,askConfirmation,root})[name]();}
+async function marketingTool(name){const root=$('#adminMount'),user=state.user;const {studioMarketing}=await import('./admin-marketing.js?v=20261226-profile-skeleton1');if(!root||root!==$('#adminMount')||user!==state.user||state.tab!=='admin')return;return studioMarketing({api,esc,t,notice,state,askConfirmation,root})[name]();}
+const schoolToolsModule=()=>import('./admin-school-tools.js?v=20261226-profile-skeleton1');
 async function schoolTool(name){const root=$('#adminMount'),user=state.user;const {schoolTools}=await schoolToolsModule();if(!root||root!==$('#adminMount')||user!==state.user||state.tab!=='admin')return;return schoolTools({api,esc,t,money,notice,state,askConfirmation,root})[name]();}
 // Existing course/lesson edits and excluded creation fields are never written to browser storage.
 const guardedEditorSelector='form[data-course-edit],form[data-lesson-full],form[data-lesson-material],#lessonForm,form[data-homework-review],form[data-editor-page],#studioGeneralForm,#studioAttentionPreferences';
@@ -2758,7 +2762,7 @@ async function adminExtras(a){
 }
 async function adminHomeworkPanel(a){
  const section=$('#adminMount > #studio-homework');if(!section)return;
- const {mountHomeworkWorkspace}=await import('./admin-homework-workspace.js?v=20261226-library-skeleton1');
+ const {mountHomeworkWorkspace}=await import('./admin-homework-workspace.js?v=20261226-profile-skeleton1');
  if(!section.isConnected)return;
  // A slow homework request must not render outside its own Studio view.
  const panel=document.createElement('section');panel.id='studioHomeworkHeading';section.append(panel);
@@ -2791,7 +2795,7 @@ function mentorRecommendationFields(m){
 }
 async function adminMentorshipQueuePanel(){
  const root=$('#adminMentorshipQueue');if(!root)return;
- const {mountMentorshipWorkspace}=await import('./admin-mentorship-workspace.js?v=20261226-library-skeleton1');
+ const {mountMentorshipWorkspace}=await import('./admin-mentorship-workspace.js?v=20261226-profile-skeleton1');
  if(root!==$('#adminMentorshipQueue'))return;
  await mountMentorshipWorkspace(root,{state,api,esc,t,notice,askConfirmation});
 }
@@ -3817,7 +3821,7 @@ document.addEventListener('change',e=>{
  if(previewForm)updateAdminLessonPreview(previewForm);
  
 });
-document.addEventListener('toggle',e=>{if(e.target?.isConnected&&e.target.matches?.('.course-curriculum-group,.course-curriculum-lesson'))syncCurriculumPreviews(e.target.closest('#courseProgramAccordion'))},true);
+document.addEventListener('toggle',e=>{if(!e.target?.isConnected)return;if(e.target.matches?.('.lab-outcome-details'))syncCurriculumPreviews(e.target);else if(e.target.matches?.('.course-curriculum-group,.course-curriculum-lesson'))syncCurriculumPreviews(e.target.closest('#courseProgramAccordion'))},true);
 document.addEventListener('toggle',e=>{if(e.target?.matches?.('details.admin-edit-lesson')&&e.target.open)updateAdminLessonPreview(e.target.querySelector('form[data-lesson-preview]'))},true);
 document.addEventListener('click',action);
 const pendingSimpleForms=new WeakSet();

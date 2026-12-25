@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
+import {stopTestServer} from '../test-support/stop-test-server.js';
 import {mkdtemp,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import net from 'node:net';
@@ -70,5 +71,5 @@ test('Students export only their own learning data and may request account closu
   assert.equal((await request(base,'/api/account/deletion-request',{cookie:userOne.cookie})).body.request.status,'in_review');
   assert.equal((await request(base,'/api/admin/deletion-requests/'+requestId+'/review',{method:'POST',cookie:admin.cookie,data:{}})).status,409);
   assert.equal((await request(base,'/api/dashboard',{cookie:userOne.cookie})).status,200,'Reviewing is not silent deletion');
- }finally{child.kill('SIGTERM');await new Promise(r=>setTimeout(r,130));await rm(dir,{recursive:true,force:true})}
+ }finally{try{await stopTestServer(child)}finally{await rm(dir,{recursive:true,force:true})}}
 },{timeout:50000});

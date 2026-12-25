@@ -116,3 +116,18 @@
 .sk-layout-explore .sk-explore-chevron{width:12px;height:16px;justify-self:center;border-radius:var(--radius-small)}
 @media(min-width:851px){.sk-layout-explore .sk-explore-rows{gap:16px}.sk-layout-explore .sk-explore-row{grid-template-columns:144px minmax(0,1fr) 20px;gap:18px}}
 @media(max-width:359px){.sk-layout-explore .sk-explore-row{grid-template-columns:88px minmax(0,1fr) 16px;gap:10px}}
+
+/* The profile opens editors in dialogs; the initial surface is identity and settings rows. */
+.route-skeleton.sk-layout-profile{max-width:720px}
+.sk-layout-profile .sk-profile-identity{display:flex;align-items:center;gap:14px;min-width:0}
+.sk-layout-profile .sk-profile-avatar{width:76px;height:76px;flex:none;border-radius:50%}
+.sk-layout-profile .sk-profile-identity>.sk-stack,.sk-layout-profile .sk-profile-row>.sk-stack{flex:1;min-width:0;gap:5px}
+.sk-layout-profile .sk-profile-identity>.sk-stack>.sk-line{max-width:240px}
+.sk-layout-profile .sk-profile-group{display:grid;gap:0;border-top:1px solid var(--border);padding-top:18px;min-width:0}
+.sk-layout-profile .sk-profile-group-title{width:min(108px,45%);height:12px;margin-bottom:8px;border-radius:var(--radius-small)}
+.sk-layout-profile .sk-profile-row{display:flex;align-items:center;gap:12px;min-height:52px;padding:8px 0;min-width:0}
+.sk-layout-profile .sk-profile-icon{width:22px;height:22px;flex:none;border-radius:var(--radius-small)}
+.sk-layout-profile .sk-profile-chevron{width:14px;height:18px;flex:none;border-radius:var(--radius-small)}
+.sk-layout-profile .sk-profile-control{width:min(112px,38%);height:44px;flex:none}
+.sk-layout-profile .sk-profile-signout{display:flex;align-items:center;gap:12px;min-height:48px;border-top:1px solid var(--border);padding-top:8px;min-width:0}
+@media(max-width:359px){.sk-layout-profile .sk-profile-control{width:min(100px,38%)}}
