@@ -21,6 +21,7 @@ const shapes={
  checkout:()=>'<div class="sk-checkout"><div class="sk-checkout-block">'+title()+rows(2)+'</div><div class="sk-checkout-block sk-checkout-promo">'+line('medium')+'</div><div class="sk-checkout-block sk-checkout-method">'+title()+rows(1)+'</div><div class="sk-checkout-block">'+lines(2)+title()+'</div><i class="sk-control"></i></div>',
  status:()=>'<div class="sk-status"><i class="sk-square"></i>'+title()+lines(3)+'</div>',
  overview:dashboard,
+ explore:()=>'<div class="sk-explore-head">'+title()+'<div class="sk-explore-icons"><i class="sk-square"></i><i class="sk-square"></i></div></div><div class="sk-explore-tabs">'+Array.from({length:5},()=>line('short')).join('')+'</div><div class="sk-explore-rows">'+Array.from({length:5},()=>'<div class="sk-explore-row"><i class="sk-media"></i>'+lines(3)+'<i class="sk-explore-chevron"></i></div>').join('')+'</div>',
  lessons:()=>'<div class="sk-library-desktop">'+title()+'<div class="sk-toolbar"><i class="sk-control"></i><i class="sk-square"></i></div>'+grid()+'</div><div class="sk-library-mobile">'+title()+'<i class="sk-library-segment"></i><div class="sk-library-search">'+line('short')+'</div>'+line('short')+'<div class="sk-library-course"><i class="sk-media"></i>'+lines(3)+'</div>'+line('short')+grid()+'</div>',
  achievements:()=>title()+'<div class="sk-metrics">'+Array.from({length:6},()=>'<div class="sk-metric"><i class="sk-medal"></i>'+line('medium')+'</div>').join('')+'</div>',
  profile:()=>title()+form()+rows(3),

@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
+import {stopTestServer} from '../test-support/stop-test-server.js';
 import {mkdtemp,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
@@ -77,7 +78,6 @@ test('Admin reorders lessons atomically inside a course, without changing access
   assert.equal(manualResult.body.lessons.find(x=>x.id===courseOne[0].id).sort_order,999);
   assert.equal(manualResult.body.lessons.find(x=>x.id===other.body.id).sort_order,otherRank);
  }finally{
-  child.kill('SIGTERM');
-  await rm(dir,{recursive:true,force:true});
+  try{await stopTestServer(child)}finally{await rm(dir,{recursive:true,force:true})}
  }
 },{timeout:45000});

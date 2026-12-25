@@ -45,7 +45,7 @@ import {createMailService,emailPattern} from './lib/mailing.js';
 import {registerResendWebhooks,registerResendSuppressionAdminRoutes} from './lib/resend-webhook.js';
 import {registerCertificateRoutes} from './lib/certificates.js';
 import {registerEditorialRoutes} from './lib/editorial.js';
-import {publicSeoModel,renderPublicSeo,sitemapXml,robotsText,seoIndexAllowed} from './lib/public-seo.js';
+import {publicSeoModel,renderPublicSeo,sitemapXml,robotsText,seoIndexAllowed,publicNodePageRoutes} from './lib/public-seo.js';
 const app=express(),port=Number(process.env.PORT||3000),prod=process.env.NODE_ENV==='production',dbPath=process.env.DATABASE_PATH||'./data/legwork.sqlite';
 const siteOrigin=(()=>{try{const u=new URL(process.env.SITE_ORIGIN||'http://localhost:3000');return u.pathname==='/'&&!u.username&&!u.password&&!u.search&&!u.hash?u.origin:null}catch{return null}})();
 if(prod&&(!siteOrigin||!siteOrigin.startsWith('https://')))throw Error('Production SITE_ORIGIN must be a public HTTPS origin without a path');
@@ -768,7 +768,7 @@ app.use(express.static('public',{extensions:['html'],index:false,setHeaders:(res
  if(file.endsWith('.html')){res.setHeader('Cache-Control','no-store');res.setHeader('X-Robots-Tag','noindex, nofollow')}
  else if(/\.(?:js|css)$/.test(file))res.setHeader('Cache-Control',prod?'public, max-age=300':'no-store');
 }}));
-app.get(['/', '/courses','/course','/course/:slug','/shop','/mentorship','/es','/es/course','/es/mentorship','/es/shop','/es/courses'],(req,res)=>{
+app.get(publicNodePageRoutes(),(req,res)=>{
  const model=publicSeoModel(db,req.path);
  if(!model)return res.status(404).set('X-Robots-Tag','noindex, nofollow').type('text/plain').send('Page not found');
  if(req.path!==model.path)return res.redirect(301,model.path);

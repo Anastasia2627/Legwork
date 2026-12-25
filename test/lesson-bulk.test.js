@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
+import {stopTestServer} from '../test-support/stop-test-server.js';
 import {mkdtemp,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
@@ -60,7 +61,6 @@ test('Bulk lesson edits are authorized, allowlisted, atomic and preserve unrelat
   assert.equal(listed.length,2);assert.equal(listed.some(l=>'video_url' in l),false);
   assert.equal((await bulk({lesson_ids:ids,changes:{},publish:true,confirm:true})).body.published,0);
  }finally{
-  child.kill('SIGTERM');
-  await rm(dir,{recursive:true,force:true});
+  try{await stopTestServer(child)}finally{await rm(dir,{recursive:true,force:true})}
  }
 },{timeout:45000});

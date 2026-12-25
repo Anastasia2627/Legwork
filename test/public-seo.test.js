@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {publicSeoModel,renderPublicSeo,sitemapXml,robotsText,seoIndexAllowed,canonicalOrigin} from '../lib/public-seo.js';
+import {publicSeoModel,renderPublicSeo,sitemapXml,robotsText,seoIndexAllowed,canonicalOrigin,publicNodePageRoutes,isFixedPublicPage,isPublicPage} from '../lib/public-seo.js';
 
 const origin='https://school.example.org';
 const courses=[
@@ -142,4 +142,22 @@ test('Static SEO navigation and sitemap preserve order, labels and translation b
  assert.deepEqual(publicSeoModel(db,'/es/course').alternates,{en:'/course',es:'/es/course'});
  assert.equal(publicSeoModel(db,'/course/wave-lab').alternates,null);
  assert.equal(publicSeoModel(db,'/es/course/wave-lab'),null);
+});
+
+test('Shared public route registry preserves the Node route array and strict Worker eligibility',()=>{
+ const fixed=['/','/courses','/course','/shop','/mentorship','/es','/es/course','/es/mentorship','/es/shop','/es/courses'];
+ const node=['/','/courses','/course','/course/:slug','/shop','/mentorship','/es','/es/course','/es/mentorship','/es/shop','/es/courses'];
+ assert.deepEqual(publicNodePageRoutes(),node);
+ // Caller changes must not change the registry that the Worker uses.
+ const copy=publicNodePageRoutes();copy.push('/unexpected');
+ assert.deepEqual(publicNodePageRoutes(),node);
+ for(const path of fixed){assert.equal(isFixedPublicPage(path),true,path);assert.equal(isPublicPage(path),true,path)}
+ for(const slug of ['ab','wave-lab','legwork-lab','00','a'.repeat(80)]){
+  assert.equal(isPublicPage('/course/'+slug),true,slug);
+  assert.equal(isFixedPublicPage('/course/'+slug),false,slug);
+ }
+ for(const path of ['/course/a','/course/'+ 'a'.repeat(81),'/course/UPPER','/course/has_underscore','/course/has%20space','/course/:slug','/course/a/b','/course/ab/','/es/course/wave-lab','/es/','/sitemap.xml','/robots.txt','/health','/api/courses','/internal/public-seo','/unexpected']){
+  assert.equal(isPublicPage(path),false,path);
+  assert.equal(isFixedPublicPage(path),false,path);
+ }
 });

@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
+import {stopTestServer} from '../test-support/stop-test-server.js';
 import {mkdtemp,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
@@ -67,7 +68,6 @@ test('Draft lessons do not enter a published course syllabus or entitlement chec
   assert.equal((await request('/api/account/certificates',{cookie:student})).body.certificates.find(c=>c.course_id===course.id).total,before.total+1);
   assert.equal((await request(publish,{method:'POST',cookie:admin,data:{confirm:true}})).body.already_published,true);
  }finally{
-  child.kill('SIGTERM');
-  await rm(dir,{recursive:true,force:true});
+  try{await stopTestServer(child)}finally{await rm(dir,{recursive:true,force:true})}
  }
 },{timeout:45000});
