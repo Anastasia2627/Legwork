@@ -2583,7 +2583,7 @@ async function adminMediaPanel(){
  if(!root||root!==$('#adminMount'))return;
  const slots=data.slots.map(asset=>{
   const preview=asset.url?'<p class="description media-current-preview">Current: <a href="'+esc(asset.url)+'" target="_blank" rel="noopener noreferrer">Open approved media</a></p>':'<p class="description media-current-preview">No asset set. The website uses its current fallback.</p>';
-  return '<details class="item-row media-admin-row" data-media-type="'+esc(asset.type)+'" data-media-filled="'+(asset.url?'yes':'no')+'" data-media-search="'+esc((asset.label+' '+asset.key).toLowerCase())+'"><summary><strong>'+esc(asset.label)+'</strong> <span class="studio-status '+(asset.url?'is-success':'is-neutral')+'">'+(asset.url?t('Configured','Configurado'):t('Missing','Sin contenido'))+'</span></summary>'+
+  return '<details class="item-row media-admin-row" data-media-type="'+esc(asset.type)+'" data-media-filled="'+(asset.url?'yes':'no')+'" data-media-search="'+esc((asset.label+' '+asset.key).toLowerCase())+'"><summary><strong>'+esc(asset.label)+'</strong> <span data-media-status class="studio-status '+(asset.url?'is-success':'is-neutral')+'">'+(asset.url?t('Configured','Configurado'):t('Missing','Sin contenido'))+'</span></summary>'+
     '<form class="form" data-media-slot="'+esc(asset.key)+'">'+
     '<p class="description">Only publish media you own or have permission to use. This is a public '+esc(asset.type)+' slot; never paste private lesson recordings here.</p>'+preview+
     '<label>Public '+esc(asset.type)+' URL<input class="field" type="text" name="url" placeholder="https://..." value="'+esc(asset.url||'')+'"></label>'+(asset.type==='image'?'<label>Or upload an image from your computer (JPEG / PNG / WebP, max 6 MB)<input class="field" type="file" name="upload_image" accept="image/jpeg,image/png,image/webp"></label>':'')+
@@ -3377,31 +3377,36 @@ else if(form.dataset.feedback){
 }
 else if(form.dataset.mediaSlot){
  const submit=form.querySelector('button[type="submit"]');if(submit.disabled)return;
- submit.disabled=true;const user=state.user,key=form.dataset.mediaSlot;
+ submit.disabled=true;const user=state.user,key=form.dataset.mediaSlot,root=$('#adminMount'),hash=location.hash,group=root?.dataset.activeGroup,websiteTab=state.websiteTab,sequence=navigationSequence;
+ const current=()=>navigationSequence===sequence&&state.user===user&&user?.role==='admin'&&root===$('#adminMount')&&root?.contains(form)&&form.isConnected&&location.hash===hash&&root.dataset.activeGroup===group&&state.websiteTab===websiteTab;
+ const status=form.querySelector('.media-save-result');if(status)status.textContent=t('Saving…','Guardando…');
  try{
   const selected=form.querySelector('[name="upload_image"]')?.files?.[0];if(selected?.size)data.url=await uploadPublicImage(selected);delete data.upload_image;
+  if(!current())return;
   const result=await api('/admin/media/'+encodeURIComponent(key),'PATCH',data);
-  if(state.user!==user)return;
+  if(!current())return;
   if(result.asset)state.media[key]=result.asset;else delete state.media[key];
-  if(form.isConnected){
-   const row=form.closest('.media-admin-row'),asset=result.asset,preview=form.querySelector('.media-current-preview'),badge=row.querySelector('summary .badge-label');
-   row.dataset.mediaFilled=asset?'yes':'no';badge.textContent=asset?'SET':'EMPTY';
-   for(const name of ['url','alt','credit','source_url'])form.elements[name].value=asset?.[name]||'';
-   if(form.elements.upload_image)form.elements.upload_image.value='';
+  const row=form.closest('.media-admin-row'),asset=result.asset,preview=form.querySelector('.media-current-preview'),badge=row?.querySelector('[data-media-status]');
+  if(row)row.dataset.mediaFilled=asset?'yes':'no';
+  if(badge){badge.textContent=asset?t('Configured','Configurado'):t('Missing','Sin contenido');badge.classList.toggle('is-success',!!asset);badge.classList.toggle('is-neutral',!asset)}
+  for(const name of ['url','alt','credit','source_url'])if(form.elements[name])form.elements[name].value=asset?.[name]||'';
+  if(form.elements.upload_image)form.elements.upload_image.value='';
+  if(preview){
    preview.replaceChildren();
    if(asset){const link=document.createElement('a');link.href=asset.url;link.target='_blank';link.rel='noopener noreferrer';link.textContent=t('Open approved media','Abrir medio aprobado');preview.append(t('Current: ','Actual: '),link)}
    else preview.textContent=t('No asset set. The website uses its current fallback.','Sin medio asignado. El sitio utiliza la alternativa actual.');
-   form.querySelector('.media-save-result').textContent=t('Saved','Guardado');
-   // Keep the saved card visible even when the missing-media filter no longer matches.
-   const browser=row.closest('.admin-media-browser');if(browser.querySelector('#adminMediaStatus').value!=='all'&&browser.querySelector('#adminMediaStatus').value!==row.dataset.mediaFilled)browser.querySelector('#adminMediaStatus').value='all';
-   browser.dispatchEvent(new Event('media-updated'));
   }
-  for(const check of document.querySelectorAll('[data-check-slots]')){
+  if(status)status.textContent=t('Saved','Guardado');
+  // Keep the saved card visible even when the missing-media filter no longer matches.
+  const browser=row?.closest('.admin-media-browser'),filter=browser?.querySelector('#adminMediaStatus');
+  if(filter&&filter.value!=='all'&&filter.value!==row.dataset.mediaFilled)filter.value='all';
+  browser?.dispatchEvent(new Event('media-updated'));
+  for(const check of root.querySelectorAll('[data-check-slots]')){
    const keys=check.dataset.checkSlots.split(','),filled=keys.filter(k=>state.media[k]?.url||(k==='mentorship_example'&&state.media.mentorship_example_video?.url)||(/^(home_workshop|home_review|course_review|mentorship_review)_\d+$/.test(k)&&state.media[k.replace(/_(\d+)$/,'_video_$1')]?.url)).length;
-   const count=check.querySelector('strong');count.textContent=filled+' / '+keys.length;count.classList.toggle('is-filled',filled===keys.length);
+   const count=check.querySelector('strong');if(count){count.textContent=filled+' / '+keys.length;count.classList.toggle('is-filled',filled===keys.length)}
   }
   notice('Media updated');
- }finally{submit.disabled=false}
+ }catch(error){if(current()){if(status)status.textContent=error.message;notice(error.message,'error')}}finally{submit.disabled=false}
  return
 }
 else if(form.dataset.courseEdit){if(form.dataset.sending==='true')return;form.dataset.sending='true';const submit=form.querySelector('button[type=submit]'),snapshot=editorSnapshot(form),editorContext=captureAdminEditorContext(form);if(submit)submit.disabled=true;try{await api('/admin/courses/'+form.dataset.courseEdit,'PATCH',{...data,price:editorPriceMinor(form,'price',data.price),guru_price:editorPriceMinor(form,'guru_price',data.guru_price)});markEditorSaved(form,snapshot);await refreshPublicCatalog();await refreshAdminEditor(editorContext);notice('Course updated')}finally{delete form.dataset.sending;if(submit)submit.disabled=false}}

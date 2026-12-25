@@ -39,7 +39,7 @@ test('Admin filters structured lessons and saves one public media field without 
  
  page.once('dialog',dialog=>dialog.accept());
  await selectStudioNav(page,'[data-studio-tab="website"]');
- await page.locator('[data-website-tab="media"]').click();
+ if(await page.locator('[data-website-select]').isVisible())await page.locator('[data-website-select]').selectOption('media');else await page.locator('[data-website-tab="media"]').click();
  const form=page.locator('[data-media-slot="school_contact"]');
  await expect(form).toBeAttached();
  await form.locator('xpath=..').locator('summary').click();
@@ -116,4 +116,43 @@ test('Owner tool finder and promo search retain draft forms and suppress duplica
  await page.locator('[data-studio-add-course]').click();
  await expect(page.locator('#courseForm [name="title"]')).toHaveValue('Unsaved course');
  await expect(page.locator('#courseForm .studio-draft-status')).toContainText('Restored unsaved draft');
+});
+
+test('Media save updates the actual status badge, preserves a failed draft, and clears only on confirmed success',async({page})=>{
+ const slot={key:'school_contact',label:'School contact',type:'link',url:'',alt:'',credit:'',source_url:''};
+ const target='https://fixture.example.test/contact';let writes=0;
+ await page.addInitScript(()=>localStorage.setItem('legwork_lang','en'));
+ await page.route('https://fixture.example.test/**',route=>route.fulfill({status:404,body:''}));
+ await page.route('**/api/**',route=>{
+  const req=route.request(),path=new URL(req.url()).pathname;
+  if(path==='/api/admin/media/school_contact'&&req.method()==='PATCH'){
+   writes++;
+   const body=req.postDataJSON();
+   if(writes===1)return route.fulfill({status:503,json:{error:'Fixture media save unavailable'}});
+   Object.assign(slot,body);
+   return route.fulfill({json:{ok:true,slot:slot.key,asset:body.url?{...body,type:'link'}:null}});
+  }
+  const data={'/api/me':{user:{id:900,role:'admin',name:'Fixture owner'}},'/api/courses':{courses:[]},'/api/lessons':{lessons:[]},'/api/bundles':{bundles:[]},'/api/content':{pages:{},documents:{}},'/api/media':{assets:slot.url?{school_contact:{...slot}}:{}},'/api/admin/overview':{users:[],orders:[],mentorships:[],courses:[],lessons:[]},'/api/admin/media':{slots:[slot]}};
+  return Object.hasOwn(data,path)?route.fulfill({json:data[path]}):route.fulfill({status:503,json:{error:'Isolated fixture'}});
+ });
+ await page.goto('/#/admin/website');
+ await expect(page.locator('#adminMount')).toBeVisible();
+ const mobile=page.locator('[data-website-select]');
+ if(await mobile.isVisible())await mobile.selectOption('media');else await page.locator('[data-website-tab="media"]').click();
+ const form=page.locator('[data-media-slot="school_contact"]'),row=page.locator('.media-admin-row').filter({has:form});
+ await row.locator('summary').click();
+ const badge=row.locator('[data-media-status]'),url=form.locator('[name=url]'),status=form.locator('.media-save-result'),submit=form.locator('[type=submit]');
+ await expect(badge).toHaveText('Missing');
+ await url.fill(target);await submit.click();
+ await expect(status).toBeVisible();await expect(status).toHaveText('We could not confirm that your changes were saved. Check the current status before trying again.');await expect(submit).toBeEnabled();
+ await expect(url).toHaveValue(target);await expect(badge).toHaveClass(/is-neutral/);await expect(row).toHaveAttribute('data-media-filled','no');
+ expect(writes).toBe(1);
+ await submit.click();
+ await expect(status).toHaveText('Saved');await expect(badge).toHaveText('Configured');await expect(badge).toHaveClass(/is-success/);
+ await expect(row).toHaveAttribute('data-media-filled','yes');await expect(form.locator('.media-current-preview a')).toHaveAttribute('href',target);
+ expect(writes).toBe(2);
+ await form.locator('[data-clear-media]').click();await page.locator('.ui-confirm-dialog button[value="confirm"]').click();
+ await expect(status).toHaveText('Saved');await expect(badge).toHaveText('Missing');await expect(badge).toHaveClass(/is-neutral/);
+ await expect(row).toHaveAttribute('data-media-filled','no');await expect(url).toHaveValue('');await expect(form.locator('.media-current-preview a')).toHaveCount(0);
+ expect(writes).toBe(3);
 });
