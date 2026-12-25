@@ -951,7 +951,9 @@ function openQuickLesson(preselectedCourse=null){
  }
  form.elements.video_url.addEventListener('change',previewCover);form.elements.cover_url.addEventListener('change',previewCover);form.elements.upload_image.addEventListener('change',previewCover);form.querySelector('[data-preview-youtube]').onclick=previewCover;
  form.elements.free.addEventListener('change',()=>{form.elements.price.disabled=form.elements.free.checked;if(form.elements.free.checked)form.elements.price.value='0'});
- const close=()=>{if(pending)return;if(dirty&&!askConfirmation(t('Discard the unsaved lesson?','¿Descartar la clase sin guardar?')))return;dialog.close()};
+ const close=()=>{if(pending)return false;if(dirty&&!askConfirmation(t('Discard the unsaved lesson?','¿Descartar la clase sin guardar?')))return false;dialog.close();return true};
+ dialog._hasPendingQuickLesson=()=>pending||dirty;
+ dialog._closeQuickLesson=close;
  dialog.querySelector('[data-close-quick-lesson]').onclick=close;
  dialog.querySelector('[data-cancel-quick-lesson]').onclick=close;
  form.addEventListener('invalid',event=>{const details=event.target.closest('details');if(details)details.open=true},true);
@@ -960,12 +962,14 @@ function openQuickLesson(preselectedCourse=null){
  form.addEventListener('submit',async event=>{
   event.preventDefault();event.stopPropagation();if(pending||state.user!==owner)return;
   pending=true;submit.disabled=true;submit.setAttribute('aria-busy','true');error.hidden=true;
-  const data=Object.fromEntries(new FormData(form)),free=form.elements.free.checked,controller=new AbortController(),timer=setTimeout(()=>controller.abort(),25000);
-  try{const file=form.elements.upload_image.files?.[0];if(file?.size)data.cover_url=await uploadPublicImage(file);delete data.upload_image;const result=await api('/admin/lessons','POST',{...data,course_id:Number(data.course_id),duration:Number(data.duration),price:free?0:Math.round(Number(data.price)*100),free,draft:true},{signal:controller.signal});
+  const data=Object.fromEntries(new FormData(form)),free=form.elements.free.checked,file=form.elements.upload_image.files?.[0],controller=new AbortController(),timer=setTimeout(()=>controller.abort(),25000);
+  const controls=[...form.querySelectorAll('input,textarea,select,button')].filter(control=>control!==submit&&!control.disabled);
+  for(const control of controls)control.disabled=true;
+  try{if(file?.size)data.cover_url=await uploadPublicImage(file);delete data.upload_image;const result=await api('/admin/lessons','POST',{...data,course_id:Number(data.course_id),duration:Number(data.duration),price:free?0:Math.round(Number(data.price)*100),free,draft:true},{signal:controller.signal});
    if(!Number.isSafeInteger(Number(result?.id))||Number(result.id)<1)throw Error(t('Creation could not be confirmed. Check Admin Studio before retrying.','No se pudo confirmar la creación. Revisa Admin Studio antes de reintentar.'));
    dirty=false;if(dialog.isConnected)dialog.close();if(state.user===owner){notice(t('Draft lesson created. Open Admin Studio to publish.','Borrador creado. Abre Admin Studio para publicarlo.'));if($('#adminMount')&&!dirtyAdminEditors().length)void adminPanel()}
   }catch(e){error.textContent=controller.signal.aborted?t('The request timed out. Check Admin Studio before retrying; the draft may have been created.','La solicitud tardó demasiado. Revisa Admin Studio antes de reintentar; el borrador puede haberse creado.'):e.message;error.hidden=false}
-  finally{clearTimeout(timer);pending=false;submit.disabled=false;submit.removeAttribute('aria-busy')}
+  finally{clearTimeout(timer);pending=false;for(const control of controls)control.disabled=false;submit.disabled=false;submit.removeAttribute('aria-busy')}
  });
  dialog.showModal();
 }
@@ -1591,7 +1595,7 @@ function confirmEditorLeave(root=$('#adminMount')){
  const dirty=dirtyAdminEditors(root);if(document.querySelector('.study-content')?._hasUnsavedStudy?.()&&!askConfirmation(t('Leave without saving lesson changes?','¿Salir sin guardar los cambios de la clase?')))return false;if(!dirty.length)return true;
  return askConfirmation(t('You have unsaved changes in the studio, including course content, student notes or feedback. Leave without saving?','Tienes cambios sin guardar en el estudio, incluido contenido, notas o comentarios. ¿Salir sin guardar?'));
 }
-window.addEventListener('beforeunload',event=>{if(dirtyAdminEditors().length||document.querySelector('.study-content')?._hasUnsavedStudy?.()){event.preventDefault();event.returnValue=''}});
+window.addEventListener('beforeunload',event=>{if(document.querySelector('#quickLessonDialog[open]')?._hasPendingQuickLesson?.()||dirtyAdminEditors().length||document.querySelector('.study-content')?._hasUnsavedStudy?.()){event.preventDefault();event.returnValue=''}});
 // Session-scoped metadata drafts; never persist video links, attachments, credentials or student data.
 const creationFields={courseForm:['title','slug','description','price','guru_price'],lessonForm:['course_id','title','category','level','duration','sort_order','price','free']};
 const creationDraftKey=(user,id)=>'legwork_creation_draft_v1_'+user.id+'_'+id;
@@ -3637,7 +3641,17 @@ document.addEventListener('input',e=>{if(e.target.id!=='studentLibrarySearch')re
 document.addEventListener('change',e=>{if(e.target.id==='studentLanguage'){selectLanguage(e.target.value);return}if(e.target.matches('.admin-bulk-lesson-check')){if(bulkLessonChecks(true).filter(input=>input.checked).length>50){e.target.checked=false;notice(t('Maximum 50 lessons per operation','Máximo 50 clases por operación'));}updateAdminBulkSelection();return;}if((e.target.id==='adminLessonStatus'||e.target.id==='adminLessonCourse')){updateAdminLessonFilter();return}if(e.target.id==='mentorshipPackage'){$('#deepFields')?.classList.toggle('hidden',e.target.value!=='Deep');sessionStorage.setItem('legwork_package',e.target.value)}if(e.target.id==='shopSort'){const p=new URLSearchParams(location.hash.split('?')[1]||'');e.target.value==='recommended'?p.delete('sort'):p.set('sort',e.target.value);refreshShopFilter(p,e.target);return}if(['filterCategory','filterLevel','filterKind','filterTeacher','filterEquipment','filterFocus','filterDuration'].includes(e.target.id)){const p=new URLSearchParams(location.hash.split('?')[1]||'');const key={filterCategory:'category',filterLevel:'level',filterKind:'kind',filterTeacher:'teacher',filterEquipment:'equipment',filterFocus:'focus',filterDuration:'duration'}[e.target.id];e.target.value?p.set(key,e.target.value):p.delete(key);refreshShopFilter(p,e.target);}});document.addEventListener('input',e=>{const previewForm=e.target?.closest?.('form[data-lesson-preview]');if(previewForm)updateAdminLessonPreview(previewForm);if(e.target.id==='adminLessonSearch'){updateAdminLessonFilter();return}if(e.target.id!=='shopSearch'||e.isComposing)return;clearTimeout(shopSearchTimer);const value=e.target.value,caret=e.target.selectionStart;const input=e.target;shopSearchTimer=setTimeout(()=>{if(input.isConnected&&document.activeElement===input&&!$('#cartDrawer').classList.contains('open')&&!$('#shopFilterPanel')?.classList.contains('is-open'))applyShopSearch(value,true,caret)},300)});document.addEventListener('keydown',e=>{if(e.target.id==='shopSearch'&&e.key==='Enter'){e.preventDefault();clearTimeout(shopSearchTimer);applyShopSearch(e.target.value,true,e.target.selectionStart)}});document.addEventListener('compositionend',e=>{if(e.target.id==='shopSearch')e.target.dispatchEvent(new Event('input',{bubbles:true}))});document.querySelector('.skip-link')?.addEventListener('click',e=>{e.preventDefault();$('#app').focus()});window.addEventListener('hashchange',event=>{
  const before=new URL(event.oldURL).hash,after=new URL(event.newURL).hash;
  const group=studioRoute(after),workspace=$('#adminMount');
- if(group&&studioRoute(before)&&workspace?._activateStudio&&state.user?.role==='admin'){workspace._lastContextEdit=null;workspace._activateStudio(group,{route:false,scroll:true});focusStudioTarget(workspace);return}
+ const quickLesson=document.querySelector('#quickLessonDialog[open]');
+ if(before!==after&&quickLesson&&!quickLesson._closeQuickLesson?.()){history.replaceState(history.state,'',event.oldURL);return}
+ if(group&&studioRoute(before)&&workspace?._activateStudio&&state.user?.role==='admin'){
+  workspace._activateStudio(group,{route:false,scroll:true});
+  const active=workspace.dataset.activeGroup;
+  if(active!==group){
+   history.replaceState(history.state,'',studioRoute(before)===active?event.oldURL:'/#/admin/'+active);
+   return;
+  }
+  workspace._lastContextEdit=null;focusStudioTarget(workspace);return
+ }
  if(before!==after&&(dirtyAdminEditors().length||document.querySelector('.study-content')?._hasUnsavedStudy?.())&&!confirmEditorLeave()){history.replaceState(history.state,'',event.oldURL);return}
  clearTimeout(shopSearchTimer);
  const match=after.match(/^(#\/(?:course(?:\/[a-z0-9-]+)?|mentorship))#(prices|request)$/);
