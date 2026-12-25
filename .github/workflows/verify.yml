@@ -46,7 +46,12 @@ jobs:
     container:
       image: mcr.microsoft.com/playwright:v1.64.1-noble
       options: --user 1001
-    timeout-minutes: 15
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -55,14 +60,14 @@ jobs:
       - name: Install dependencies
         run: npm install --no-audit --no-fund
       - name: Browser end-to-end tests
-        run: npm run test:e2e
+        run: npm run test:e2e -- --shard=${{ matrix.shard }}/4
         env:
           CI: true
       - name: Save student workspace visual evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: legwork-student-workspace-screenshots
+          name: legwork-student-workspace-screenshots-${{ matrix.shard }}
           path: test-results/**/student-visual-*.png
           if-no-files-found: warn
           retention-days: 5
@@ -70,6 +75,6 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: legwork-browser-errors
+          name: legwork-browser-errors-${{ matrix.shard }}
           path: test-results/
           retention-days: 5
