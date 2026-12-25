@@ -195,13 +195,15 @@ export function schoolTools({api,esc,t,money,notice,state,askConfirmation,root})
     if(published&&!askConfirmation(t('Publish this exact approved text on the live website?','¿Publicar este texto aprobado en el sitio?')))return;
     if(busy)return;
     const content=faq?[...rows.children].map(r=>[r.querySelector('[data-doc-q]').value,r.querySelector('[data-doc-a]').value]):new FormData(form).get('content');
-    busy=true;const buttons=[...form.querySelectorAll('button')];buttons.forEach(b=>b.disabled=true);
+    busy=true;const controls=[...form.querySelectorAll('input,textarea,select,button')].filter(control=>!control.disabled);controls.forEach(control=>control.disabled=true);
     try{
      const saved=await api('/admin/site-documents/'+key+'/'+lang,'PUT',{content,expected_revision:record?.revision||0,published,confirm_publish:published});
-     data.set(key+':'+lang,{key,lang,content,published:published?1:0,has_published_version:published||record?.has_published_version||0,revision:saved.revision});dirty=false;
-     const fresh=await api('/content');state.documents=fresh.documents||{};
+     data.set(key+':'+lang,{key,lang,content,published:published?1:0,has_published_version:published||record?.has_published_version||0,revision:saved.revision});
+     const fresh=await api('/content');
+     if(!view.isConnected||!form.isConnected)return;
+     state.documents=fresh.documents||{};dirty=false;
      notice(t('Page text saved','Texto guardado'));if(chosenKey===key&&chosenLang===lang)draw();
-    }finally{busy=false;buttons.forEach(b=>b.disabled=false)}
+    }finally{busy=false;controls.forEach(control=>control.disabled=false)}
    });
   };
   const change=()=>{if(busy){keySelect.value=chosenKey;langSelect.value=chosenLang;return}if(dirty&&!askConfirmation(t('Discard unsaved page text?','¿Descartar cambios sin guardar?'))){keySelect.value=chosenKey;langSelect.value=chosenLang;return}chosenKey=keySelect.value;chosenLang=langSelect.value;draw()};
