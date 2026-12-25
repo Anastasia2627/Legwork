@@ -10,6 +10,7 @@ import {practiceLibrary} from './practice-library.js?v=20261225-collections5';
 import {mountPracticeActivity} from './practice-activity.js?v=1';
 import {mountCollections} from './practice-collections.js?v=20261225-collections5';
 import {catalogSearch,exactCatalogFacet,bundlePriceComparison,matchesPracticeBudget,totalListedMinutes,sortCatalogByDuration} from './catalog-search.js?v=20261225-search2';
+import {catalogFacetOptions} from './catalog-facet-options.js';
 import {MEDIA,mediaFigure} from './media.js?v=20261209-credit-text';
 import {EDITORIAL_DEFAULTS} from './editorial-fallback.js';
 import {accessibleLessons,learningProgress,courseLearningProgress,studentLearningModel} from './account-progress.js?v=20261126-student-workspace';
@@ -880,12 +881,7 @@ function shop(){
  const selected=(key,value)=>q.getAll(key).includes(value),facet=(key,value)=>!q.getAll(key).some(Boolean)||q.getAll(key).includes(value);
  const query={search:q.get('q')||'',category:q.get('category')||'',level:q.get('level')||'',kind:q.get('kind')||'',teacher:q.get('teacher')||'',equipment:q.get('equipment')||'',focus:q.get('focus')||'',duration:q.get('duration')||'',free:q.get('free')==='1'?'1':'',cost:q.get('cost')==='paid'?'paid':''};
  const sellingLessons=state.lessons.filter(l=>l.sale_paused!==1);
- const directionOrder=['Legwork','Waving','Warm-up','Floor work'];
- const directionRank=value=>directionOrder.includes(value)?directionOrder.indexOf(value):directionOrder.length;
- const categories=[...new Set([...sellingLessons.map(l=>l.category),...state.bundles.map(b=>b.direction)].filter(Boolean))].sort((a,b)=>directionRank(a)-directionRank(b)||a.localeCompare(b,state.lang));
- const teachers=[...new Set(sellingLessons.map(l=>l.teacher).filter(Boolean))];
- const equipment=[...new Set(sellingLessons.map(l=>l.equipment).filter(Boolean))];
- const focuses=[...new Set(sellingLessons.flatMap(l=>(l.focus||'').split(',').map(v=>v.trim())).filter(Boolean))];
+ const {categories,teachers,equipment,focuses,kinds,levels}=catalogFacetOptions(sellingLessons,state.bundles,state.lang);
  const readyLessons=sellingLessons.filter(l=>l.playback_ready!==false),filterHint=[readyLessons.some(l=>String(l.level||'').trim())?t('Level','Nivel'):'',readyLessons.some(l=>String(l.equipment||'').trim())?t('Equipment','Equipo'):'',t('Duration','Duración')].filter(Boolean).join(' · ');
  const sortOptions={recommended:t('Recommended','Recomendado'),price_low:t('Price: low to high','Precio: menor a mayor'),price_high:t('Price: high to low','Precio: mayor a menor'),duration:t('Shortest classes','Clases más cortas'),title:t('Title A–Z','Título A–Z')};
  const sort=Object.hasOwn(sortOptions,q.get('sort'))?q.get('sort'):'recommended';
@@ -902,9 +898,9 @@ function shop(){
  const sidebar=
   '<aside class="shop-sidebar" id="shopFilterPanel" hidden inert aria-label="Filter classes"><div class="shop-filter-panel-head"><strong>'+t('Filters','Filtros')+'</strong><button id="shopFiltersClose" type="button" aria-label="Close filters">'+icon('x',20)+'</button></div><div class="shop-filter-options">'+
   filterGroup(t('Direction','Disciplina'),'category',categories)+
-  filterGroup(t('Lesson type','Tipo de clase'),'kind',[...new Set([...sellingLessons.map(l=>l.kind).filter(Boolean),...(state.bundles.length?['Bundle']:[])])])+
+  filterGroup(t('Lesson type','Tipo de clase'),'kind',kinds)+
   filterGroup(t('Equipment','Equipo'),'equipment',equipment)+
-  filterGroup(t('Level','Nivel'),'level',[...new Set(sellingLessons.map(l=>l.level).filter(Boolean))])+
+  filterGroup(t('Level','Nivel'),'level',levels)+
   filterGroup(t('Training focus','Enfoque de entrenamiento'),'focus',focuses)+
   (teachers.length>1||query.teacher?filterGroup(t('Teacher','Docente'),'teacher',teachers):'')+
   filterGroup(t('Max. duration','Duración máxima'),'duration',['10','15','20','30','45','60'])+
