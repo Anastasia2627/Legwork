@@ -1,14 +1,14 @@
 import {test,expect} from '@playwright/test';
 import {verifyStudentDemo} from '../scripts/production-student-smoke.mjs';
 
-for(const advancing of [true,false]){
- test('Student demo smoke distinguishes '+(advancing?'an advancing player clock':'a static player')+' under a disposable fixture',async({page,baseURL})=>{
+for(const advancing of [true,false])for(const registrationOpen of [true,false]){
+ test('Student demo smoke distinguishes '+(advancing?'an advancing player clock':'a static player')+' under a disposable fixture (registration '+registrationOpen+')',async({page,baseURL})=>{
   const course={id:1,slug:'legwork-lab',title:'Legwork Lab',price:16000,guru_price:48000};
   const free={id:24,course_id:1,title:'Lesson 8 (Free Demo)',free:true,kind:'Tutorial',duration:15,video_available:true,homework_url:'',completed:false,content:{}};
   const paid={...free,id:25,title:'Locked paid lesson',free:false,playback_ready:true,price:1500};
   let user=null,loginCalls=0,logoutCalls=0,paidChecks=0,signupCalls=0;
   await page.route('**/api/auth/register',r=>{signupCalls++;return r.fulfill({status:400,json:{error:'Fixture does not register accounts'}})});
-  for(const [path,json] of Object.entries({'/api/courses':{courses:[course]},'/api/lessons':{lessons:[free,paid]},'/api/bundles':{bundles:[]},'/api/media':{assets:{}},'/api/account/email-status':{verified:true},'/api/account/activity':{ok:true},'/api/learning/24/materials':{materials:[]}})){
+  for(const [path,json] of Object.entries({'/api/email/config':{registration_open:registrationOpen,enabled:true,verification_required:true},'/api/courses':{courses:[course]},'/api/lessons':{lessons:[free,paid]},'/api/bundles':{bundles:[]},'/api/media':{assets:{}},'/api/account/email-status':{verified:true},'/api/account/activity':{ok:true},'/api/learning/24/materials':{materials:[]}})){
    await page.route('**'+path,r=>r.fulfill({json}));
   }
   await page.route('**/api/me',r=>r.fulfill({json:{user}}));

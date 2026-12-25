@@ -18,9 +18,7 @@ export async function verifyStudentDemo(page,{base,email,password,observeAutopla
   const returnedToDemo=url=>url.origin===base&&url.hash==='#/study/24';
   stage='guest registration to existing student login';
   await page.waitForURL(url=>url.origin===base&&url.hash==='#/register',{timeout:25000});
-  const registration=page.locator('#authForm');
-  await registration.locator('input[name=name]').waitFor({state:'visible',timeout:15000});
-  await registration.locator('a[href="#/login"]').click();
+  await page.locator('.auth-panel a[href="#/login"]:visible').click({timeout:15000});
   await page.waitForURL(url=>url.origin===base&&url.hash==='#/login',{timeout:15000});
   const form=page.locator('#authForm').filter({hasNot:page.locator('input[name=name]')});
   await form.waitFor({state:'visible',timeout:25000});
