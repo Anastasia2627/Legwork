@@ -130,6 +130,7 @@ test('Media save updates the actual status badge, preserves a failed draft, and 
    const body=req.postDataJSON();
    if(writes===1)return route.fulfill({status:503,json:{error:'Fixture media save unavailable'}});
    if(writes===2)return route.fulfill({json:{}});
+   if(writes===4)return route.fulfill({json:{ok:true,slot:slot.key,asset:null}});
    Object.assign(slot,body);
    return route.fulfill({json:{ok:true,slot:slot.key,asset:body.url?{...body,type:'link'}:null}});
   }
@@ -156,8 +157,12 @@ test('Media save updates the actual status badge, preserves a failed draft, and 
  await expect(status).toHaveText('Saved');await expect(badge).toHaveText('Configured');await expect(badge).toHaveClass(/is-success/);
  await expect(row).toHaveAttribute('data-media-filled','yes');await expect(form.locator('.media-current-preview a')).toHaveAttribute('href',target);
  expect(writes).toBe(3);
+ await url.fill('');await form.locator('[name=alt]').fill('Fixture retained metadata');await submit.click();
+ await expect.poll(()=>writes).toBe(4);await expect(submit).toBeEnabled();
+ await expect(status).toHaveText('We could not confirm that your changes were saved. Check the current status before trying again.');
+ await expect(badge).toHaveText('Configured');await expect(form.locator('[name=alt]')).toHaveValue('Fixture retained metadata');
  await form.locator('[data-clear-media]').click();await page.locator('.ui-confirm-dialog button[value="confirm"]').click();
  await expect(status).toHaveText('Saved');await expect(badge).toHaveText('Missing');await expect(badge).toHaveClass(/is-neutral/);
  await expect(row).toHaveAttribute('data-media-filled','no');await expect(url).toHaveValue('');await expect(form.locator('.media-current-preview a')).toHaveCount(0);
- expect(writes).toBe(4);
+ expect(writes).toBe(5);
 });
