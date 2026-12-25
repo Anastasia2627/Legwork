@@ -103,3 +103,7 @@
  .sk-layout-home .sk-home-copy>.sk-title{height:clamp(32px,9.8vw,52px)}
 }
 @media(max-width:359px){.route-skeleton.sk-layout-catalog{padding-inline:12px}.sk-layout-catalog .sk-grid{gap:18px 10px}.sk-layout-home .sk-home-copy>.sk-title{height:31px}}
+
+.sk-layout-catalog .sk-toolbar>.sk-square{width:84px}
+.sk-layout-checkout .sk-checkout-method .sk-row>.sk-square{width:38px;height:38px}
+@media(max-width:359px){.sk-layout-checkout .sk-row>.sk-square{width:64px;height:51px}.sk-layout-checkout .sk-checkout-method .sk-row>.sk-square{width:38px;height:38px}}

@@ -2,7 +2,7 @@ import {loadYouTubeApi,youtubeEmbedUrl,youtubeErrorKind,YOUTUBE_FRAME_SANDBOX} f
 import {apiErrorMessage} from './error-messages.js?v=20261209-playback';
 import {headerMarkup,headerIcon,schoolBrand} from './workspace-header.js?v=20261214-sy1';
 import {icon,iconElement} from './ui-icons.js?v=20261209-lucide';
-import {skeletonMarkup} from './skeletons.js?v=20261226-motion2';
+import {skeletonMarkup} from './skeletons.js?v=20261226-motion3';
 import {medal} from './student-workspace.js?v=20261209-lucide';
 import {translateText} from './i18n-runtime.js?v=20261212-authcopy1';
 /**

@@ -8,7 +8,7 @@ test('Public navigation and catalog filters',async({page},info)=>{
  await expect(page.locator('.ref-course-hero h1')).toContainText('LEGWORK');
  await expect(page.locator('#prices .price-card')).toHaveCount(2);
  await page.goto('/#/shop');
- await expect(page.locator('h1')).toContainText('CLASSES');
+ await expect(page.locator('h1')).toContainText(/classes/i);
  await expect(page.locator('.shop-results-grid .public-catalog-card')).not.toHaveCount(0);
  await expect(page.locator('.shop-results-grid .public-catalog-card').nth(1).locator('a').first()).toHaveAttribute('href',/#\/lesson\//);
  await page.locator('#shopFiltersToggle').click();
@@ -195,7 +195,7 @@ test('Language settings are reversible and translate the catalog, footer and car
  await expect(level).toHaveText('Beginner');
  await expect(page.locator('footer')).toContainText('Online dance education');
  await language('es');
- await expect(page.locator('h1')).toHaveText('Videoclases');
+ await expect(page.locator('h1')).toHaveText('Videoclases de pole dance en línea');
  await expect(level).toHaveText('Principiante');
  await expect(level).toHaveAttribute('data-shop-value','Beginner');
  await expect(page.locator('footer')).toContainText('Formación de danza online');

@@ -31,3 +31,11 @@ test('Preview robots, sitemap and unknown course status remain closed',async({re
  expect(alias.status()).toBe(301);
  expect(alias.headers().location).toBe('/course');
 });
+
+for(const [path,heading] of [['/shop','Online pole dance video classes'],['/es/shop','Videoclases de pole dance en línea']])test('Catalog metadata agrees before and after hydration: '+path,async({page,request})=>{
+ const html=await (await request.get(path)).text();
+ const title=html.match(/<title>([^<]+)<\/title>/)[1],description=html.match(/<meta name="description" content="([^"]+)"/)[1];
+ await page.goto(path);await expect(page.locator('#app h1')).toHaveText(heading);expect(html).toContain('<h1>'+heading+'</h1>');
+ await expect(page).toHaveTitle(title.replaceAll('&amp;','&'));await expect(page.locator('meta[name="description"]')).toHaveAttribute('content',description.replaceAll('&amp;','&'));
+ await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content','noindex,nofollow');
+});

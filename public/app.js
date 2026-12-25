@@ -1,7 +1,8 @@
 import {publicRouteKeys,chooseResumeLesson} from './ux-routing.js?v=20261211-ux1';
+import {catalogSeo,seoImageSlot,approvedSeoImage} from './catalog-seo.js?v=20261226-seo1';
 import {headerMarkup,headerIcon,schoolBrand} from './workspace-header.js?v=20261214-sy1';
 import {apiErrorMessage} from './error-messages.js?v=20261209-playback';
-import {skeletonKind,skeletonMarkup} from './skeletons.js?v=20261226-motion2';
+import {skeletonKind,skeletonMarkup} from './skeletons.js?v=20261226-motion3';
 import {icon,iconButton,studioGlyph} from './ui-icons.js?v=20261213-tag';
 import {workspaceIcon,metricStrip,achievementMarkup,bindStudentWorkspace} from './student-workspace.js?v=20261213-profile1';
 import {loadLanguage,translatePage,translateText} from './i18n-runtime.js?v=20261212-authcopy1';
@@ -15,7 +16,7 @@ import {accessibleLessons,learningProgress,courseLearningProgress,studentLearnin
 import {updateAdminLessonPreview,releaseAdminLessonPreviews} from './admin-lesson-preview.js?v=20261208-usd';
 const loadEditorialEditor=()=>import('./editorial-admin.js?v=20261209-lucide');
 import {studentCertificatesMarkup,adminCertificatesMarkup,verifyCertificateView,bindCertificateWorkspace,copyCertificateLink} from './certificates.js?v=20261225-self';
-const renderStudy=(...args)=>import('./learning.js?v=20261226-clock2').then(m=>m.renderStudy(...args));
+const renderStudy=(...args)=>import('./learning.js?v=20261226-clock3').then(m=>m.renderStudy(...args));
 import {beginCheckout,resumeCheckout,renderPaymentStatus,orderSelectionMarkup,paymentHistoryMarkup,updatePaymentSelection} from './checkout.js?v=20261226-payment-recovery2';
 import {usageMetrics} from './ux-metrics.js?v=1';
 import {mountPracticeReminder} from './practice-reminder.js?v=1';
@@ -268,9 +269,9 @@ const refreshMeta=()=>{
  const route=currentRoute().split(/[?#]/)[0],page=route===''?'home':(route==='course'||route==='course/legwork-lab')?'course':route==='mentorship'?'mentorship':null;
  const values=page?(state.content?.[page]?.[editorialLang()]||EDITORIAL_DEFAULTS[page]?.[editorialLang()]):null;
  const dynamic=route.startsWith('course/')&&route!=='course/legwork-lab'?courseByRoute(route):null;
- const shop=route==='shop',directory=route==='courses';
- document.title=dynamic?dynamic.title+' | Legwork':values?.metaTitle||(shop?t('Online Dance Classes & Bundles | Legwork','Clases de baile en línea | Legwork'):directory?t('Online Dance Courses | Legwork','Cursos de baile en línea | Legwork'):t('Legwork · Online Dance School','Legwork · Escuela de baile en línea'));
- const description=dynamic?.description||values?.metaDescription||(shop?t('Browse individual online dance technique classes and lesson bundles.','Explora clases de técnica de baile en línea y paquetes de clases.'):directory?t('Explore published online dance courses and training programs.','Descubre los cursos y programas de formación publicados.'):t('Online dance lessons and mentorship at Legwork.','Clases de baile en línea y mentoría en Legwork.'));
+ const catalog=catalogSeo('/'+route,state.lang);
+ document.title=dynamic?dynamic.title+' | Legwork':values?.metaTitle||catalog?.title||t('Legwork · Online Dance School','Legwork · Escuela de baile en línea');
+ const description=dynamic?.description||values?.metaDescription||catalog?.description||t('Online dance lessons and mentorship at Legwork.','Clases de baile en línea y mentoría en Legwork.');
  const setMeta=(selector,attrs,content)=>{let node=document.querySelector(selector);if(!node){node=document.createElement('meta');for(const [k,v] of Object.entries(attrs))node.setAttribute(k,v);document.head.append(node);}node.content=content;};
  setMeta('meta[name="description"]',{name:'description'},description.slice(0,170));
  const path=publicRoutePath(route),canonical=document.querySelector('link[rel="canonical"]');
@@ -285,6 +286,9 @@ const refreshMeta=()=>{
   const node=document.createElement('link');node.rel='alternate';node.hreflang=lang;node.href=seoOrigin+publicRoutePath(normalized,lang==='es'?'es':'en');document.head.append(node);
  }
  for(const [prop,value] of Object.entries({'og:title':document.title,'og:description':description.slice(0,170),'og:url':path?seoOrigin+path:'','og:locale':path?.startsWith('/es')?'es_ES':'en_US'}))setMeta('meta[property="'+prop+'"]',{property:prop},value);
+ const slot=path&&seoImageSlot('/'+normalized),image=slot?approvedSeoImage(state.media?.[slot],seoOrigin):null;
+ for(const [selector,attrs,value] of [['meta[property="og:image"]',{property:'og:image'},image?.url],['meta[property="og:image:alt"]',{property:'og:image:alt'},image?.alt],['meta[name="twitter:image"]',{name:'twitter:image'},image?.url],['meta[name="twitter:image:alt"]',{name:'twitter:image:alt'},image?.alt]]){if(value)setMeta(selector,attrs,value);else document.querySelector(selector)?.remove()}
+ setMeta('meta[name="twitter:card"]',{name:'twitter:card'},image?'summary_large_image':'summary');
  const schema=document.getElementById('publicSeoSchema');
  if(schema){try{if(!path||JSON.parse(schema.textContent).url!==seoOrigin+path)schema.remove();}catch{schema.remove();}}
  syncPublicLinks();
@@ -623,7 +627,7 @@ function courseDirectory(){
   const cover=lessonArtwork(lessons.find(l=>lessonArtwork(l)));
   return '<article class="card"><a class="lesson-cover '+(cover?'has-image':'')+'" href="#/'+courseRoute(c)+'">'+(cover?'<img data-lesson-artwork class="lesson-cover-image" src="'+esc(cover)+'" alt="" loading="lazy" decoding="async">':'')+'<span class="lesson-cover-top">'+esc(c.title)+'</span></a><div class="card-body"><h3><a href="#/'+courseRoute(c)+'">'+esc(c.title)+'</a></h3><p>'+esc(c.description||'')+'</p><p class="meta">'+lessons.length+' '+t('lessons','clases')+' · '+t('From','Desde')+' '+courseMoney(c.price)+'</p>'+btn(t('Explore course','Ver curso'),courseRoute(c),'btn-outline')+'</div></article>';
  }).join('');
- layout(section(t('Explore our courses','Explora nuestros cursos'),cards?'<div class="grid grid-3">'+cards+'</div>':'<p>'+t('There are no courses on sale right now.','No hay cursos a la venta en este momento.')+'</p>'+btn(t('My account','Mi cuenta'),'account','btn-outline'),t('ONLINE SCHOOL','ESCUELA ONLINE')));
+ const meta=catalogSeo('/courses',state.lang);layout('<section class="section"><div class="section-inner"><p class="eyebrow">'+t('ONLINE SCHOOL','ESCUELA ONLINE')+'</p><h1>'+esc(meta.heading)+'</h1><p class="description">'+esc(meta.description)+'</p>'+(cards?'<div class="grid grid-3">'+cards+'</div>':'<p>'+t('There are no courses on sale right now.','No hay cursos a la venta en este momento.')+'</p>'+btn(t('My account','Mi cuenta'),'account','btn-outline'))+'</div></section>');
 }
 function dynamicCourse(route){
  const c=courseByRoute(route);
@@ -882,6 +886,7 @@ function shop(){
  const teachers=[...new Set(sellingLessons.map(l=>l.teacher).filter(Boolean))];
  const equipment=[...new Set(sellingLessons.map(l=>l.equipment).filter(Boolean))];
  const focuses=[...new Set(sellingLessons.flatMap(l=>(l.focus||'').split(',').map(v=>v.trim())).filter(Boolean))];
+ const readyLessons=sellingLessons.filter(l=>l.playback_ready!==false),filterHint=[readyLessons.some(l=>String(l.level||'').trim())?t('Level','Nivel'):'',readyLessons.some(l=>String(l.equipment||'').trim())?t('Equipment','Equipo'):'',t('Duration','Duración')].filter(Boolean).join(' · ');
  const sortOptions={recommended:t('Recommended','Recomendado'),price_low:t('Price: low to high','Precio: menor a mayor'),price_high:t('Price: high to low','Precio: mayor a menor'),duration:t('Shortest classes','Clases más cortas'),title:t('Title A–Z','Título A–Z')};
  const sort=Object.hasOwn(sortOptions,q.get('sort'))?q.get('sort'):'recommended';
  const matches=catalogSearch(query.search);
@@ -931,10 +936,10 @@ function shop(){
  const quickStart=active||!beginner?'':'<a class="ux-beginner-link" href="#/shop?level='+encodeURIComponent(beginner)+'">'+t('For beginners','Para principiantes')+'</a>';
  const sortControl='<label class="shop-sort-label"><span class="sr-only">'+t('Sort by','Ordenar por')+'</span><select id="shopSort" class="field">'+Object.entries(sortOptions).map(([key,label])=>'<option value="'+key+'"'+(sort===key?' selected':'')+'>'+esc(label)+'</option>').join('')+'</select></label>';
  layout(
-  '<section class="shop-heading public-catalog-heading"><div class="section-inner shop-title-row"><h1>'+t('Video classes','Videoclases')+'</h1><p>'+t('Explore individual techniques and learn at your own pace.','Explora técnicas individuales y aprende a tu ritmo.')+'</p></div></section>'+
+  '<section class="shop-heading public-catalog-heading"><div class="section-inner shop-title-row"><h1>'+esc(catalogSeo('/shop',state.lang).heading)+'</h1><p>'+esc(catalogSeo('/shop',state.lang).description)+'</p></div></section>'+
 
   '<section class="shop-main public-catalog"><div class="shop-layout"><div class="shop-filter-shade" id="shopFilterShade" hidden></div>'+sidebar+
-  '<div class="shop-catalog"><div class="shop-search-row"><div class="catalog-search-field"><label class="sr-only" for="shopSearch">Search classes by name or hashtag</label><input class="field" id="shopSearch" type="search" placeholder="'+esc(t('Search classes','Buscar clases'))+'" value="'+esc(query.search)+'"><button type="button" id="shopSearchApply" aria-label="'+esc(t('Search','Buscar'))+'">'+icon('search',18)+'</button></div><button type="button" id="shopFiltersToggle" aria-controls="shopFilterPanel" aria-expanded="false" aria-label="'+esc(t('Filters','Filtros'))+'" title="'+esc(t('Filters','Filtros'))+'">' + icon('sliders-horizontal',20) + '</button></div>'+
+  '<div class="shop-catalog"><div class="shop-search-row"><div class="catalog-search-field"><label class="sr-only" for="shopSearch">Search classes by name or hashtag</label><input class="field" id="shopSearch" type="search" placeholder="'+esc(t('Search classes','Buscar clases'))+'" value="'+esc(query.search)+'"><button type="button" id="shopSearchApply" aria-label="'+esc(t('Search','Buscar'))+'">'+icon('search',18)+'</button></div><button type="button" id="shopFiltersToggle" aria-controls="shopFilterPanel" aria-describedby="shopFilterHint" aria-expanded="false" aria-label="'+esc(t('Filters','Filtros'))+'" title="'+esc(t('Filters','Filtros'))+'">' + icon('sliders-horizontal',20) + '<span>'+t('Filters','Filtros')+'</span></button></div><p class="catalog-filter-hint" id="shopFilterHint">'+esc(filterHint)+'</p>'+
   '<nav class="shop-category-links" aria-label="Class directions"><a href="#/shop" '+(!query.free&&!selected('kind','Bundle')?'aria-current="page"':'')+'>'+t('All classes','Todas las clases')+'</a>'+bundleStart+freeStart+quickStart+'</nav><div class="shop-catalog-tools"><span class="shop-catalog-count" role="status">'+entries.length+' '+t('classes & bundles','clases y paquetes')+'</span>'+sortControl+'</div>'+
   (active?'<div class="shop-active-filters">'+activeChips+'<button type="button" class="shop-clear" data-shop-clear="1">'+t('Clear all','Borrar todo')+'</button></div>':'')+
   '<div class="shop-results-grid ">'+(results||noResults)+'</div>'+
@@ -1021,16 +1026,16 @@ const validCoursePlan=value=>value&&Number.isSafeInteger(value.id)&&value.id>0&&
 let loginDestination=null;
 try{
  const hash=sessionStorage.getItem('legwork_login_return'),plan=JSON.parse(sessionStorage.getItem('legwork_login_plan')||'null');
- if(validLoginReturn(hash))loginDestination={hash,...(validCoursePlan(plan)&&plan.hash===hash?{plan:{id:plan.id,plan:plan.plan}}:{})};
+ if(validLoginReturn(hash))loginDestination={hash,...(validCoursePlan(plan)&&plan.hash===hash?{plan:{id:plan.id,plan:plan.plan,expires:plan.expires}}:{})};
  else sessionStorage.removeItem('legwork_login_plan');
 }catch{}
 function rememberLoginReturn(hash){try{if(validLoginReturn(hash))sessionStorage.setItem('legwork_login_return',hash);else sessionStorage.removeItem('legwork_login_return');const plan=JSON.parse(sessionStorage.getItem('legwork_login_plan')||'null');if(!validCoursePlan(plan)||plan.hash!==hash)sessionStorage.removeItem('legwork_login_plan')}catch{}}
 function rememberCoursePlan(destination){
- try{const plan={...destination?.plan,hash:destination?.hash,expires:Date.now()+30*60000};if(validCoursePlan(plan))sessionStorage.setItem('legwork_login_plan',JSON.stringify(plan));else sessionStorage.removeItem('legwork_login_plan')}catch{}
+ try{const plan={...destination?.plan,hash:destination?.hash};if(validCoursePlan(plan))sessionStorage.setItem('legwork_login_plan',JSON.stringify(plan));else sessionStorage.removeItem('legwork_login_plan')}catch{}
 }
 function resolveCoursePlan(destination){
  const plan=destination?.plan,course=plan&&state.courses.find(c=>Number(c.id)===plan.id&&'#/'+courseRoute(c)+'#prices'===destination.hash);
- if(!course||!['self','guru'].includes(plan.plan))return null;
+ if(!course||!['self','guru'].includes(plan.plan)||!Number.isFinite(plan.expires)||plan.expires<=Date.now())return null;
  const price=plan.plan==='guru'?course.guru_price:course.price;
  return Number.isSafeInteger(price)&&price>=0?{course,plan:plan.plan,price}:null;
 }
@@ -1041,6 +1046,7 @@ function verificationReturn(user){if(user?.role!=='student')return null;try{cons
 function clearVerificationReturn(user){if(user?.id)try{localStorage.removeItem('legwork_verify_return_'+user.id)}catch{}}
 let selectedCoursePlan=null;
 function beginLogin(destination,register=false){
+ if(destination?.plan)destination={...destination,plan:{...destination.plan,expires:Date.now()+30*60000}};
  mentorshipDraft=null;sessionStorage.removeItem('legwork_return_to_bag');
  loginDestination=destination;rememberLoginReturn(destination?.hash);rememberCoursePlan(destination);location.hash=register?'#/register':'#/login';
 }
@@ -2901,7 +2907,7 @@ async function checkoutPage(isCurrent=()=>true,preserved=null){
  const back='<a class="checkout-icon" href="#/account?tab=explore" aria-label="'+loc('Back to Explore','Volver a Explorar','Назад до каталогу')+'">'+icon('arrow-left',22)+'</a>';
  const heading='<header class="checkout-heading">'+back+'<h1>'+title+'</h1><span aria-hidden="true">'+icon('lock',20)+'</span></header>';
  const termsMarkup=publishedTerms?'<label class="checkout-consent"><input type="checkbox" id="checkoutTerms" '+(preserved?.termsChecked===false?'':'checked')+'> <span>'+loc('I agree to the ','Acepto las ','Я погоджуюся з ')+'<a href="#/policy/terms" target="_blank" rel="noopener">'+loc('terms of purchase','condiciones de compra','умовами покупки')+'</a>.</span></label>':'<p role="status" class="checkout-notice">'+loc('Published purchase terms are not available. Online payment cannot start until they are published.','Las condiciones de compra no están disponibles. No se puede iniciar el pago online hasta su publicación.','Умови покупки не опубліковані. Онлайн-оплата тимчасово недоступна.')+'</p>';
- const verificationMarkup=verificationBlocked?'<div class="notice" role="status"><strong>'+t(email?.delivery_enabled?'Check your email':'Email verification unavailable',email?.delivery_enabled?'Revisa tu correo':'Verificación no disponible')+'</strong><p>'+esc(user.email)+'</p>'+verificationControls(email?.delivery_enabled===true)+'</div>':'';
+ const verificationMarkup=email?.verification_required&&!email.verified?'<div class="notice" role="status"><strong>'+t(email?.delivery_enabled?'Check your email':'Email verification unavailable',email?.delivery_enabled?'Revisa tu correo':'Verificación no disponible')+'</strong><p>'+esc(user.email)+'</p>'+verificationControls(email?.delivery_enabled===true)+'</div>':'';
  const paymentMarkup=!config?'<p role="status" class="checkout-notice">'+loc('Payment options could not be verified. Retry the checks before continuing.','No se pudieron verificar las opciones de pago. Repite las comprobaciones antes de continuar.','Не вдалося перевірити способи оплати. Повторіть перевірку.')+'</p>':online?'<div class="checkout-method"><span class="checkout-method-icon">'+icon('credit-card',24)+'</span><div><strong>'+loc('Credit or debit card','Tarjeta de crédito o débito','Банківська картка')+'</strong><small>'+(config.currency==='USD'?loc('Secure payment via Stripe','Pago seguro con Stripe','Безпечна оплата через Stripe'):loc('Secure payment via WayForPay','Pago seguro con WayForPay','Безпечна оплата через WayForPay'))+'</small></div>'+icon('circle-check',20)+'</div>'+(config.currency==='USD'?'':'<p class="checkout-rate">'+loc('Store rate: 1 USD = ','Cambio: 1 USD = ','Курс магазину: 1 USD = ')+esc(config.rate_uah_per_usd)+' UAH</p>'):'<p role="status" class="checkout-notice">'+loc('Online payment is unavailable. You can submit a purchase request; no money is charged.','El pago online no está disponible. Puedes enviar una solicitud; no se cobra nada.','Онлайн-оплата недоступна. Можна надіслати запит на покупку без списання коштів.')+'</p>';
  const initialPromo=preserved?.promo??(direct?'':checkoutPromo());
  const reviewMarkup=reviewBlocked?'<div class="notice" role="alert"><p>'+loc('Your earlier request may already have been received. Review your purchases before sending another request.','Es posible que ya se haya recibido tu solicitud anterior. Revisa tus compras antes de volver a enviar.','Можливо, попередній запит уже отримано. Перевірте покупки перед повторним запитом.')+'</p><a class="btn btn-outline btn-small" href="#/account?tab=orders">'+loc('View purchases','Ver compras','Переглянути покупки')+'</a>'+(ordersKnown&&!matching?'<p>'+loc('No matching pending or paid request was found in this account refresh. This does not guarantee that a delayed request failed.','No se encontró una solicitud pendiente o pagada en esta consulta. Esto no garantiza que la solicitud anterior fallara.','Під час перевірки не знайдено відповідного запиту. Це не гарантує, що попередній запит не пройшов.')+'</p><button type="button" id="acknowledgeOrderReview" class="btn btn-outline btn-small">'+loc('I checked — unlock request','Ya revisé — desbloquear solicitud','Перевірено — розблокувати запит')+'</button>':'')+'</div>':'';

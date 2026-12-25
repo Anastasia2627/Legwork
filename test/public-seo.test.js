@@ -86,3 +86,19 @@ test('Indexing requires exact configured HTTPS production origin and explicit op
   assert.ok(es.links.some(link=>link.path==='/es/shop'));
  }
 });
+
+test('Catalog metadata uses one truthful shared heading and description in both public languages',()=>{
+ const shop=publicSeoModel(db,'/shop'),spanish=publicSeoModel(db,'/es/shop'),directory=publicSeoModel(db,'/courses');
+ assert.equal(shop.heading,'Online pole dance video classes');assert.match(shop.title,/Online Pole Dance Classes/);
+ assert.equal(spanish.heading,'Videoclases de pole dance en línea');assert.match(spanish.title,/pole dance/);
+ assert.equal(directory.heading,'Online pole dance courses');
+ assert.match(renderPublicSeo(template,shop,origin,false),/noindex,nofollow/);
+});
+test('Only an existing publicly approved page image appears in metadata, with escaped alt and no indexing change',()=>{
+ const posterDb={prepare(sql){if(sql.includes('FROM site_media'))return {get:slot=>slot==='home_hero_poster'?{url:'/media/fixture.webp',alt:'Fixture "safe" <image>'}:slot==='shop_hero_poster'?{url:'https://school.example.org/api/learning/private?token=secret',alt:'Private'}:undefined};return db.prepare(sql)}};
+ const html=renderPublicSeo(template,publicSeoModel(posterDb,'/'),origin,false);
+ assert.ok(html.includes('property="og:image" content="'+origin+'/media/fixture.webp"'));
+ assert.ok(html.includes('og:image:alt" content="Fixture &quot;safe&quot; &lt;image&gt;"'));
+ assert.ok(html.includes('summary_large_image'));assert.ok(html.includes('noindex,nofollow'));
+ for(const path of ['/shop','/courses','/course/wave-lab']){const result=renderPublicSeo(template,publicSeoModel(posterDb,path),origin,false);assert.ok(!result.includes('property="og:image"'));assert.ok(!result.includes('token=secret'))}
+});
