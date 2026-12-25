@@ -1,7 +1,7 @@
 import {publicRouteKeys,chooseResumeLesson} from './ux-routing.js?v=20261211-ux1';
 import {headerMarkup,headerIcon,schoolBrand} from './workspace-header.js?v=20261214-sy1';
 import {apiErrorMessage} from './error-messages.js?v=20261209-playback';
-import {skeletonKind,skeletonMarkup} from './skeletons.js?v=20261226-motion1';
+import {skeletonKind,skeletonMarkup} from './skeletons.js?v=20261226-motion2';
 import {icon,iconButton,studioGlyph} from './ui-icons.js?v=20261213-tag';
 import {workspaceIcon,metricStrip,achievementMarkup,bindStudentWorkspace} from './student-workspace.js?v=20261213-profile1';
 import {loadLanguage,translatePage,translateText} from './i18n-runtime.js?v=20261212-authcopy1';
@@ -15,7 +15,7 @@ import {accessibleLessons,learningProgress,courseLearningProgress,studentLearnin
 import {updateAdminLessonPreview,releaseAdminLessonPreviews} from './admin-lesson-preview.js?v=20261208-usd';
 const loadEditorialEditor=()=>import('./editorial-admin.js?v=20261209-lucide');
 import {studentCertificatesMarkup,adminCertificatesMarkup,verifyCertificateView,bindCertificateWorkspace,copyCertificateLink} from './certificates.js?v=20261225-self';
-const renderStudy=(...args)=>import('./learning.js?v=20261226-free-motion1').then(m=>m.renderStudy(...args));
+const renderStudy=(...args)=>import('./learning.js?v=20261226-clock1').then(m=>m.renderStudy(...args));
 import {beginCheckout,resumeCheckout,renderPaymentStatus,orderSelectionMarkup,paymentHistoryMarkup,updatePaymentSelection} from './checkout.js?v=20261226-payment-recovery2';
 import {usageMetrics} from './ux-metrics.js?v=1';
 import {mountPracticeReminder} from './practice-reminder.js?v=1';
@@ -501,7 +501,7 @@ function renderPageLoading(route=currentRoute()){
  const tab=new URLSearchParams(location.hash.split('?')[1]||'').get('tab')||state.tab;
  const kind=skeletonKind(route,tab);
  if(app.querySelector('[data-skeleton="'+kind+'"]')&&app.firstElementChild?.matches('.route-skeleton,.study-loading'))return;
- const skeleton=skeletonMarkup(kind,kind==='catalog'?t('Loading classes','Cargando clases'):t('Loading page','Cargando página'));
+ const skeleton=skeletonMarkup(kind,kind==='catalog'?t('Loading classes','Cargando clases'):t('Loading page','Cargando página'),route);
  if(kind==='study')layout('<div class="study-shell is-single study-loading" data-route-loading>'+headerMarkup('study-header',{leading:headerIcon('#/account?tab=lessons','chevron-left',t('My library','Mi biblioteca')),brand:schoolBrand})+'<article class="study-content">'+skeleton+'</article></div>');
  else layout(skeleton);
 }

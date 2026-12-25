@@ -15,7 +15,7 @@ const shapes={
  course:()=>detail()+'<div class="sk-metrics">'+Array.from({length:2},()=>'<div class="sk-metric">'+title()+lines(3)+'<i class="sk-control"></i></div>').join('')+'</div>',
  product:detail,
  mentorship:()=>detail()+form(),
- auth:form,
+ auth:route=>{const fields=/^forgot-password(?:\/|$)/.test(route)?1:/^register(?:\?|$)/.test(route)?3:2;return '<div class="sk-form">'+title()+line('medium')+Array.from({length:fields},()=>'<div class="sk-stack">'+line('short')+'<i class="sk-control"></i></div>').join('')+'<i class="sk-control sk-button"></i></div>'},
  policy:()=>title()+lines(7)+lines(6),
  study:()=>'<div class="sk-study"><div><i class="sk-media"></i>'+line('short')+title()+line('short')+'<div class="sk-toolbar sk-study-tabs">'+line('short')+line('short')+line('short')+'</div>'+title()+lines(4)+'</div><aside>'+rows(5)+'</aside></div>',
  checkout:()=>'<div class="sk-checkout"><div class="sk-checkout-block">'+title()+rows(2)+'</div><div class="sk-checkout-block sk-checkout-promo">'+line('medium')+'</div><div class="sk-checkout-block">'+title()+rows(1)+'</div><div class="sk-checkout-block">'+lines(2)+title()+'</div><i class="sk-control"></i></div>',
@@ -49,7 +49,7 @@ export function skeletonKind(route,tab='overview'){
  return 'panel';
 }
 const safe=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-export function skeletonMarkup(kind,label){
+export function skeletonMarkup(kind,label,route=''){
  const key=Object.hasOwn(shapes,kind)?kind:'panel';
- return '<section class="route-skeleton sk-layout-'+key+'" data-skeleton="'+key+'" role="status" aria-label="'+safe(label)+'"><div class="sk-content" aria-hidden="true">'+shapes[key]()+'</div></section>';
+ return '<section class="route-skeleton sk-layout-'+key+'" data-skeleton="'+key+'" role="status" aria-label="'+safe(label)+'"><div class="sk-content" aria-hidden="true">'+shapes[key](String(route))+'</div></section>';
 }

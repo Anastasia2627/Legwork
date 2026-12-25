@@ -2,14 +2,14 @@ import {loadYouTubeApi,youtubeEmbedUrl,youtubeErrorKind,YOUTUBE_FRAME_SANDBOX} f
 import {apiErrorMessage} from './error-messages.js?v=20261209-playback';
 import {headerMarkup,headerIcon,schoolBrand} from './workspace-header.js?v=20261214-sy1';
 import {icon,iconElement} from './ui-icons.js?v=20261209-lucide';
-import {skeletonMarkup} from './skeletons.js?v=20261226-motion1';
+import {skeletonMarkup} from './skeletons.js?v=20261226-motion2';
 import {medal} from './student-workspace.js?v=20261209-lucide';
 import {translateText} from './i18n-runtime.js?v=20261212-authcopy1';
 /**
  * Student lesson workspace: two-column desktop player, collapsible mobile syllabus.
  * Lesson metadata and individual playback grants are issued by separate authorized APIs.
  */
-import {mountPracticeTools} from './practice-tools.js?v=8';
+import {mountPracticeTools} from './practice-tools.js?v=20261226-clock1';
 import {mountPracticeMode} from './practice-mode.js?v=2';
 const htmlEscape=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const el=(tag,attrs,children)=>{
@@ -598,7 +598,11 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
     const finished=accessible.filter(row=>row.completed).length,pct=accessible.length?Math.round(finished/accessible.length*100):0;
     const root=screen.closest('.study-shell');
     root.querySelectorAll('[data-study-progress-label]').forEach(node=>node.textContent=finished+' / '+accessible.length+' '+label('lessons completed','clases completadas'));
-    root.querySelectorAll('[role="progressbar"]').forEach(node=>{node.setAttribute('aria-valuenow',String(pct));const bar=node.querySelector('i');if(bar)bar.style.width=pct+'%'});
+    root.querySelectorAll('[role="progressbar"]').forEach(node=>{
+     const prior=Number(node.getAttribute('aria-valuenow')),bar=node.querySelector('i');node.setAttribute('aria-valuenow',String(pct));if(!bar||prior===pct)return;
+     bar._studyProgressMotion?.cancel();bar.style.width='100%';bar.style.transformOrigin='left center';bar.style.transform='scaleX('+pct/100+')';
+     if(Object.hasOwn(patch,'completed')&&Number.isFinite(prior)&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&typeof bar.animate==='function')bar._studyProgressMotion=bar.animate([{transform:'scaleX('+prior/100+')'},{transform:'scaleX('+pct/100+')'}],{duration:180,easing:'ease-out'});
+    });
     const check=root.querySelector('.study-lesson.selected .study-check');if(check){check.replaceChildren(completed?iconElement('check',14):document.createTextNode(String(index+1)));}
     const status=screen.querySelector('.study-current-state');if(status){status.hidden=!completed;status.classList.toggle('is-complete',completed)}
     nextSuggestion.hidden=!completed||(!next&&!freeLesson);

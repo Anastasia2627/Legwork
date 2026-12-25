@@ -49,11 +49,15 @@ export function mountPracticeTools(root,{label,practice,lessonId}){
  const duration=node('select',{class:'field','aria-label':label('Practice duration','Duración de práctica')});
  for(const seconds of [30,60,120,180]){const option=node('option',{value:seconds},seconds<60?seconds+' s':seconds/60+' min');if(seconds===60)option.selected=true;duration.append(option)}
  const time=node('output',{class:'practice-time',role:'timer','aria-live':'off','aria-label':label('Remaining time','Tiempo restante')},'01:00');
+ const dial=node('div',{class:'practice-clock-dial'});
+ const svgNS='http://www.w3.org/2000/svg',ring=document.createElementNS(svgNS,'svg');ring.setAttribute('viewBox','0 0 100 100');ring.setAttribute('aria-hidden','true');ring.setAttribute('focusable','false');ring.setAttribute('class','practice-clock-ring');
+ const circle=cls=>{const arc=document.createElementNS(svgNS,'circle');for(const [key,value] of Object.entries({class:cls,cx:50,cy:50,r:44,pathLength:100,fill:'none'}))arc.setAttribute(key,String(value));return arc};
+ const track=circle('practice-clock-track'),arc=circle('practice-clock-arc');ring.append(track,arc);dial.append(ring,time);
  const status=node('p',{class:'practice-tool-status',role:'status'});
  const row=node('div',{class:'practice-tool-row'});
  const start=node('button',{type:'button',class:'btn btn-dark btn-small','data-practice-timer':'start'},label('Start','Empezar'));
  const reset=node('button',{type:'button',class:'btn btn-outline btn-small'},label('Reset','Reiniciar'));
- row.append(start,reset);timer.append(duration,time,status,row);
+ row.append(start,reset);timer.append(duration,dial,status,row);
  const counter=node('section',{class:'practice-tool-panel','aria-label':label('Repetition counter','Contador de repeticiones')});
  counter.append(node('h3',{},label('Repetitions','Repeticiones')),node('p',{class:'practice-tool-hint'},label('Tap +1 after each repetition. Use − to correct the count.','Pulsa +1 después de cada repetición. Usa − para corregir el recuento.')));
  const count=node('output',{class:'practice-time','data-practice-count':'1','aria-live':'polite'},'0');
@@ -110,10 +114,13 @@ export function mountPracticeTools(root,{label,practice,lessonId}){
  }
  self.append(choices,feedback);draw();
  inner.append(desc,node('h3',{class:'practice-group-label'},label('During practice','Durante la práctica')),grid);const rhythm=mountRhythm(inner,{label});inner.append(node('h3',{class:'practice-group-label'},label('After practice','Después de la práctica')),self,notePanel);details.append(inner);root.append(details);
- let lastPhase='';
+ let lastPhase='',lastFraction=null;
  const update=()=>{
   if(disposed)return;
-  const {phase,seconds}=clock.snapshot();
+  const {phase,seconds,duration:total}=clock.snapshot();
+  const fraction=phase==='ready'||phase==='idle'?1:phase==='done'?0:Math.max(0,Math.min(1,seconds/total));
+  if(fraction!==lastFraction){arc.classList.toggle('is-ticking',phase==='running'&&lastPhase==='running');arc.style.strokeDashoffset=String((1-fraction)*100);lastFraction=fraction}
+  if(phase!=='running')arc.classList.remove('is-ticking');
   const display=phase==='ready'?String(seconds):String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');if(time.textContent!==display)time.textContent=display;
   if(phase!==lastPhase){
    if(phase==='done'&&!document.hidden&&root.isConnected)practice?.activity?.record('timer',lessonId);

@@ -61,3 +61,11 @@ test('Reduced motion leaves skeleton static and uses instant section scrolling',
  await expect(page.locator('#prices')).toBeVisible();await expect.poll(()=>page.evaluate(()=>window.sectionScrolls)).toContain('auto');
  expect(await page.evaluate(()=>window.sectionScrolls.includes('smooth'))).toBe(false);
 });
+
+for(const width of [390,1440])test('Home loading hero is image-first and matches the portrait layout at '+width,async({page})=>{
+ let release;const hold=new Promise(resolve=>{release=resolve});await page.setViewportSize({width,height:900});await catalogFixture(page,{hold});
+ await page.goto('/#/',{waitUntil:'domcontentloaded'});
+ const hero=page.locator('.sk-layout-home .sk-hero'),copy=page.locator('.sk-layout-home .sk-home-copy');let before;
+ try{await expect(hero).toBeVisible();before=await hero.boundingBox();const content=await copy.boundingBox();if(width<760)expect(before.y+before.height).toBeLessThanOrEqual(content.y+1);else expect(before.x+before.width).toBeLessThanOrEqual(content.x+1)}finally{release()}
+ const image=page.locator('.funnel-hero-photo img').first();await expect(image).toBeVisible();const after=await image.boundingBox();expect(Math.abs(after.width-before.width)).toBeLessThanOrEqual(3);expect(Math.abs(after.height-before.height)).toBeLessThanOrEqual(5);
+});
