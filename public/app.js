@@ -46,8 +46,13 @@ document.addEventListener('legwork-ux-metric',ev=>{if(state.user?.role!=='admin'
 const editorialLang=()=>state.lang==='es'?'es':'en';
 const durationLabel=(value,full=false)=>Number.isFinite(Number(value))&&Number(value)>0?Number(value)+(full?' '+t('minutes','minutos'):' '+t('min','min')):state.lang==='uk'?'Тривалість не вказано':t('Duration not listed','Duración no indicada');
 let practiceOwner,practiceStore;
-const practice=()=>{const owner=state.user?.id||null;if(!practiceStore||practiceOwner!==owner){practiceOwner=owner;practiceStore=practiceLibrary(owner,localStorage,owner?{
- current:()=>state.user?.id===owner&&practiceOwner===owner,
+const practice=()=>{
+ const admin=state.user?.role==='admin',owner=state.user?.role==='student'?state.user.id:null,key=admin?'preview:'+state.user.id:owner;
+ if(!practiceStore||practiceOwner!==key){
+  practiceOwner=key;
+  const previewData=new Map(),storage=admin?{getItem:k=>previewData.get(k)??null,setItem:(k,v)=>previewData.set(k,String(v)),removeItem:k=>previewData.delete(k)}:localStorage;
+  practiceStore=practiceLibrary(owner,storage,owner?{
+ current:()=>state.user?.role==='student'&&state.user.id===owner&&practiceOwner===owner,
  collections:payload=>api('/account/practice-collections','POST',{owner,...payload},{signal:AbortSignal.timeout?.(15000)}),
  send:changes=>api('/account/saved-classes','POST',{owner,changes},{signal:AbortSignal.timeout?.(15000)}),
  refresh:()=>{
