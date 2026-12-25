@@ -962,12 +962,14 @@ function openQuickLesson(preselectedCourse=null){
  form.addEventListener('submit',async event=>{
   event.preventDefault();event.stopPropagation();if(pending||state.user!==owner)return;
   pending=true;submit.disabled=true;submit.setAttribute('aria-busy','true');error.hidden=true;
-  const data=Object.fromEntries(new FormData(form)),free=form.elements.free.checked,controller=new AbortController(),timer=setTimeout(()=>controller.abort(),25000);
-  try{const file=form.elements.upload_image.files?.[0];if(file?.size)data.cover_url=await uploadPublicImage(file);delete data.upload_image;const result=await api('/admin/lessons','POST',{...data,course_id:Number(data.course_id),duration:Number(data.duration),price:free?0:Math.round(Number(data.price)*100),free,draft:true},{signal:controller.signal});
+  const data=Object.fromEntries(new FormData(form)),free=form.elements.free.checked,file=form.elements.upload_image.files?.[0],controller=new AbortController(),timer=setTimeout(()=>controller.abort(),25000);
+  const controls=[...form.querySelectorAll('input,textarea,select,button')].filter(control=>control!==submit&&!control.disabled);
+  for(const control of controls)control.disabled=true;
+  try{if(file?.size)data.cover_url=await uploadPublicImage(file);delete data.upload_image;const result=await api('/admin/lessons','POST',{...data,course_id:Number(data.course_id),duration:Number(data.duration),price:free?0:Math.round(Number(data.price)*100),free,draft:true},{signal:controller.signal});
    if(!Number.isSafeInteger(Number(result?.id))||Number(result.id)<1)throw Error(t('Creation could not be confirmed. Check Admin Studio before retrying.','No se pudo confirmar la creación. Revisa Admin Studio antes de reintentar.'));
    dirty=false;if(dialog.isConnected)dialog.close();if(state.user===owner){notice(t('Draft lesson created. Open Admin Studio to publish.','Borrador creado. Abre Admin Studio para publicarlo.'));if($('#adminMount')&&!dirtyAdminEditors().length)void adminPanel()}
   }catch(e){error.textContent=controller.signal.aborted?t('The request timed out. Check Admin Studio before retrying; the draft may have been created.','La solicitud tardó demasiado. Revisa Admin Studio antes de reintentar; el borrador puede haberse creado.'):e.message;error.hidden=false}
-  finally{clearTimeout(timer);pending=false;submit.disabled=false;submit.removeAttribute('aria-busy')}
+  finally{clearTimeout(timer);pending=false;for(const control of controls)control.disabled=false;submit.disabled=false;submit.removeAttribute('aria-busy')}
  });
  dialog.showModal();
 }
