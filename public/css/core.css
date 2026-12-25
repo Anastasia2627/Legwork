@@ -32,12 +32,12 @@ a,button,input,select,textarea{-webkit-tap-highlight-color:transparent}
 .field,.form :is(input,select,textarea):not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=range]){border-radius:var(--radius-control)}
 .btn:disabled,.btn[aria-disabled=true]{opacity:.5;cursor:not-allowed}
 .form label{color:var(--text-primary)}
-.card{border:1px solid var(--border);border-radius:var(--radius);box-shadow:none;background:#fff;overflow:hidden}
+.card{border:1px solid var(--border);border-radius:var(--radius-surface);box-shadow:none;background:#fff;overflow:hidden}
 .card:hover{transform:none;box-shadow:none}
 .card-body{padding:18px}
 .card p{font-size:14px;color:var(--muted)}
 .grid{gap:22px}
-.pill{font:600 13px/1.4 var(--font-body);border-radius:24px;padding:9px 16px}
+.pill{font:600 13px/1.4 var(--font-body);border-radius:var(--radius-pill);padding:9px 16px}
 .pill.active{background:var(--ink);color:#fff}
 .ref-center{text-align:center;margin-top:34px}
 .ref-end{padding:52px 5%;background:#ece8e7;text-align:center}
@@ -52,7 +52,7 @@ a,button,input,select,textarea{-webkit-tap-highlight-color:transparent}
 .ref-free-strip form label input{margin:3px 0 0;flex:0 0 15px}
 .ref-free-strip .btn{min-height:46px}
 .ref-prices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;max-width:1000px;margin:0 auto}
-.ref-prices .price-card{background:#fff;border:1px solid var(--border);padding:clamp(25px,3vw,42px);border-radius:var(--radius);display:flex;flex-direction:column;min-height:335px;gap:9px}
+.ref-prices .price-card{background:#fff;border:1px solid var(--border);padding:clamp(25px,3vw,42px);border-radius:var(--radius-surface);display:flex;flex-direction:column;min-height:335px;gap:9px}
 .ref-prices .price-card.featured{border:2px solid var(--red)}
 .ref-prices .price-card h3{font:700 24px/1.2 var(--font-body);letter-spacing:-.035em}
 .ref-prices .price-card .price{font:400 38px/1.2 var(--font-display);margin:11px 0}
@@ -60,7 +60,7 @@ a,button,input,select,textarea{-webkit-tap-highlight-color:transparent}
 .ref-prices .price-card .btn{width:100%;margin-top:auto}
 .ref-prices .price-card>span{font-size:11px;font-weight:700;color:var(--red)}
 .ref-four-steps{display:flex;gap:12px;align-items:stretch}
-.ref-four-steps>div{background:var(--soft);flex:1;border-radius:var(--radius);padding:22px;font-weight:700;font-size:14px}
+.ref-four-steps>div{background:var(--soft);flex:1;border-radius:var(--radius-surface);padding:22px;font-weight:700;font-size:14px}
 .ref-four-steps>span{align-self:center;color:#999}
 footer{background:#f4f1f0;padding:55px max(24px,6%);border-top:1px solid var(--border);gap:35px}
 footer .logo{font:400 17px/1.2 var(--font-display)}

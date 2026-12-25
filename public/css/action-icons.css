@@ -23,7 +23,7 @@ body :is(button,a.btn)[data-action-icon][hidden],body :is(button,a.btn)[data-act
 body .auth-password-wrap .field{width:100%;padding-inline-end:54px}
 body .auth-password-wrap button.auth-password-toggle[data-action-icon]{
  position:absolute;inset-inline-end:4px;top:50%;transform:translateY(-50%);
- border:0;background:transparent;color:#555;min-height:40px!important;height:40px!important;border-radius:6px;
+ border:0;background:transparent;color:#555;min-height:40px!important;height:40px!important;border-radius:var(--radius-small);
 }
 body .auth-password-wrap button.auth-password-toggle[data-action-icon]:hover{background:#f0edf0;color:#202124}
 body .study-pagination{display:flex;gap:8px;align-items:center}

@@ -9,7 +9,7 @@ h3,.card h3{font-family:var(--font-body)}
 .eyebrow,.section .eyebrow{font-size:11px;letter-spacing:.18em;color:var(--red);font-weight:600}
 .section{padding:clamp(76px,8vw,128px) max(20px,5.5vw)}
 .muted-section{background:var(--soft)}
-.card,.price-card{border-color:var(--border);border-radius:var(--radius);box-shadow:none}
+.card,.price-card{border-color:var(--border);border-radius:var(--radius-surface);box-shadow:none}
 .card:hover{box-shadow:none}
 /* Button dimensions, typography and state colors are owned by core.css. */
 .pill.active,.shop-category-links a[aria-current="page"]{background:var(--ink)}
@@ -147,10 +147,10 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .home-method-item p{font:400 13px/1.7 var(--font-body);color:#766d67;margin:0;max-width:235px}
 .home-experience-tabs{margin-top:38px}
 .home-experience-tabs .home-tabs{gap:6px;margin:0 0 13px}
-.home-experience-tabs .home-tabs button{background:transparent;border:1px solid #d8cec7;border-radius:2px;min-height:37px;padding:9px 13px;font:600 11px/1.35 var(--font-body);letter-spacing:.01em;color:#554c47}
+.home-experience-tabs .home-tabs button{background:transparent;border:1px solid #d8cec7;border-radius:var(--radius-control);min-height:37px;padding:9px 13px;font:600 11px/1.35 var(--font-body);letter-spacing:.01em;color:#554c47}
 .home-experience-tabs .home-tabs button:hover{border-color:#a98d88}
 .home-experience-tabs .home-tabs button.active,.home-experience-tabs .home-tabs button[aria-selected="true"]{background:var(--ink);border-color:var(--ink);color:white}
-.home-experience-tabs .home-tab-panel{background:#f4f0eb;border-radius:2px;min-height:120px;padding:26px 29px}
+.home-experience-tabs .home-tab-panel{background:var(--workspace-canvas);border-radius:var(--radius-surface);min-height:120px;padding:26px 29px}
 .home-experience-tabs .home-tab-panel h3{font:600 15px/1.4 var(--font-body);letter-spacing:0;margin:0 0 7px}
 .home-experience-tabs .home-tab-panel p{font:400 13px/1.7 var(--font-body);color:#736862;margin:0}
 .home-reviews-published{background:#fffdfb}
@@ -193,7 +193,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .ref-course-hero h1,.ref-mentor-hero h1{font:400 clamp(48px,5.9vw,90px)/.96 var(--font-display);letter-spacing:-.046em;text-transform:none;max-width:850px}
 .course-kicker,.mentor-package-tag{letter-spacing:.17em;text-transform:uppercase;color:var(--red)}
 .course-hero-copy>p:not(.course-logo),.ref-mentor-hero p{color:#6a615b}
-.course-photo .media-photo,.mentor-photo .media-photo{border-radius:2px;filter:none}
+.course-photo .media-photo,.mentor-photo .media-photo{border-radius:var(--radius-surface);filter:none}
 .course-fit-item{border-color:var(--border)}
 .course-fit-item>span{font:400 32px/1 var(--font-display);color:var(--red)}
 .course-skill h3,.course-fit-item h3{font-size:17px}
@@ -202,7 +202,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .course-lesson-row:hover,.course-lesson-row:focus-visible{color:var(--red)}
 .ref-course-bar{background:#2e2926}
 .course-pricing-section{background:#ede7e1}
-.course-pricing-section .price-card,body:has(.ref-mentor-hero) .ref-prices .price-card{border:1px solid var(--border);border-radius:2px;padding:clamp(28px,3vw,45px);background:#fffdfb}
+.course-pricing-section .price-card,body:has(.ref-mentor-hero) .ref-prices .price-card{border:1px solid var(--border);border-radius:var(--radius-surface);padding:clamp(28px,3vw,45px);background:var(--surface)}
 .course-pricing-section .price-card.featured,body:has(.ref-mentor-hero) .ref-prices .price-card.featured{border-color:var(--red)}
 .course-pricing-section .price-card h3,body:has(.ref-mentor-hero) .ref-prices .price-card h3{font:400 35px/1.05 var(--font-display);letter-spacing:-.03em}
 .course-pricing-section .price-card .price{font-size:32px}
@@ -223,21 +223,21 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .shop-category-links a{background:#f0eae5;color:#514944}
 .shop-category-links a:hover{background:#35302c}
 .shop-direction-title h2{font:400 clamp(35px,3.7vw,51px)/1 var(--font-display);letter-spacing:-.04em;text-transform:none}
-.shop-lesson-rail .card,.shop-results-grid .card{border-color:var(--border);border-radius:2px}
+.shop-lesson-rail .card,.shop-results-grid .card{border-color:var(--border);border-radius:var(--radius-surface)}
 /* Catalog cover proportions are owned by pages/shop.css. */
 .shop-lesson-rail .lesson-card:nth-child(3n+2) .lesson-cover:not(.has-image),.shop-results-grid .lesson-card:nth-child(3n+2) .lesson-cover:not(.has-image){background:#d9cac1}
 .shop-lesson-rail .lesson-card:nth-child(3n+3) .lesson-cover:not(.has-image),.shop-results-grid .lesson-card:nth-child(3n+3) .lesson-cover:not(.has-image){background:#e6d9d3}
-.shop-bundle-rail .bundle-card,.shop-results-grid .bundle-card{background:#f1ebe5;border-radius:2px}
+.shop-bundle-rail .bundle-card,.shop-results-grid .bundle-card{background:var(--workspace-canvas);border-radius:var(--radius-surface)}
 .shop-bundle-rail .bundle-cover,.shop-results-grid .bundle-cover{background:#e7dcd2}
 
 
 /* Account and study pages: restrained surfaces; no behavior changes. */
 .cabinet-nav{background:#eee8e1}
 .cabinet-nav button.active{color:var(--red);background:#fffdfb}
-.dark-card{background:#312b28;border-radius:3px}
+.dark-card{background:#312b28;border-radius:var(--radius-surface)}
 .badge-label{color:#70404b;background:#f1e3e1}
 .progress-bar i{background:var(--red)}
-.lesson-view .video-box{border-radius:2px}
+.lesson-view .video-box{border-radius:var(--radius-surface)}
 
 @media(max-width:1080px){
  .header,.header:has(+main){gap:14px}

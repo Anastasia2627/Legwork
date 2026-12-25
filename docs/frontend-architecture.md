@@ -18,6 +18,8 @@ The page currently loads these files in order:
 
 When changing an element, edit its owning stylesheet. Do not append another general 'design override' file. Avoid !important except for documented legacy compatibility.
 
+**Rounded minimalism:** use the canonical tokens in `public/css/tokens.css`: 8 px for compact UI, 12 px for inputs, buttons and tabs, 16 px for cards, media and panels, 20 px for dialogs and drawers, and the pill token for status pills and grips. Keep circular avatars, progress indicators, checkmarks, joined edges and brand/certificate artwork intentional. Prefer white surfaces, the neutral workspace canvas, understated borders and the existing LEGWORK red accent. Use the same tokens in public, student and Studio interfaces; update stylesheet cache versions when changing them.
+
 **Type scale:** two families only — Archivo Black for logo, major hero/display and course lockups, DM Sans for body, section headings, card headings, menus and forms. Body 15 px with 1.6 line height. A section heading should not compete with the main hero headline.
 
 ## Real photo handling
