@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-test('A timed-out purchase request retains the bag and requires review even after reload',async({page})=>{
+for(const reloadEarly of [false,true])test('A pending purchase request retains the bag and requires review: reload early '+reloadEarly,async({page})=>{
  let writes=0,release;const gate=new Promise(resolve=>{release=resolve});
  await page.addInitScript(()=>{localStorage.setItem('legwork_lang','en');if(!localStorage.getItem('legwork_cart'))localStorage.setItem('legwork_cart','[25]')});
  await page.route('**/api/**',async route=>{
@@ -13,7 +13,7 @@ test('A timed-out purchase request retains the bag and requires review even afte
  try{
   await submit.click();await expect.poll(()=>writes).toBe(1);
   await submit.dispatchEvent('click');expect(writes).toBe(1);
-  await page.clock.fastForward(31000);
+  if(reloadEarly)await page.reload();else await page.clock.fastForward(31000);
   await expect(page.locator('#acknowledgeOrderReview')).toBeVisible();await expect(submit).toBeDisabled();
   expect(await page.evaluate(()=>localStorage.getItem('legwork_cart'))).toBe('[25]');
   await page.reload();await expect(page.locator('#acknowledgeOrderReview')).toBeVisible();await expect(submit).toBeDisabled();

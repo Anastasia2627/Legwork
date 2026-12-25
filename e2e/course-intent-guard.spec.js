@@ -1,0 +1,37 @@
+import {test,expect} from '@playwright/test';
+const course={id:17,slug:'fixture-program',title:'Fixture program',description:'Fixture description',price:16000,guru_price:48000,guru_feedback_days:0};
+async function routes(page,{signedIn=false,holdQuote=null}={}){
+ let user=signedIn?{id:88,role:'student',name:'Fixture'}:null,orders=0;
+ await page.addInitScript(()=>localStorage.setItem('legwork_lang','en'));
+ await page.route('**/api/**',async route=>{
+  const request=route.request(),path=new URL(request.url()).pathname;
+  if(path==='/api/auth/login'){user={id:88,role:'student',name:'Fixture'};return route.fulfill({json:{user}})}
+  if(path==='/api/discounts/quote'){if(holdQuote)await holdQuote;try{return await route.fulfill({json:{code:'FIXTURE',discount:100,total:47900}})}catch{return}}
+  if(path==='/api/orders'&&request.method()==='POST'){orders++;return route.fulfill({json:{message:'Fixture request recorded'}})}
+  const data={'/api/me':{user},'/api/courses':{courses:[course]},'/api/lessons':{lessons:[]},'/api/bundles':{bundles:[]},'/api/content':{pages:{},documents:{}},'/api/media':{assets:{}},'/api/account/notifications':{items:[]},'/api/account/saved-classes':{ids:[]},'/api/dashboard':{enrollments:[],lessonAccess:[],progress:[],mentorships:[],orders:[]},'/api/email/config':{registration_open:true,enabled:true,verification_required:false},'/api/payments/config':{enabled:false},'/api/payments/mine':{payments:[]}};
+  return Object.hasOwn(data,path)?route.fulfill({json:data[path]}):route.fulfill({status:503,json:{error:'Isolated fixture'}});
+ });
+ return {orders:()=>orders};
+}
+test('Selected Guru program survives sign-in reload and still needs an explicit purchase click',async({page})=>{
+ const fixture=await routes(page);
+ await page.goto('/#/course/fixture-program#prices');
+ const guru=page.locator('#prices [data-order=course][data-plan=guru]');
+ await guru.click();await expect(page).toHaveURL(/#\/login$/);
+ await expect(page.locator('.auth-continuation')).toContainText('Fixture program · Guru');
+ await page.reload();await expect(page.locator('.auth-continuation')).toContainText('Fixture program · Guru');
+ await page.locator('#authForm [name=email]').fill('fixture@example.test');await page.locator('#authForm [name=password]').fill('FixturePassword123!');
+ await page.locator('#authForm [type=submit]').click();await expect(page).toHaveURL(/#\/course\/fixture-program#prices$/);
+ await expect(page.locator('.price-card.is-resumed-plan [data-plan=guru]')).toBeVisible();expect(fixture.orders()).toBe(0);
+ await guru.click();await expect(page).toHaveURL(/#\/account\?tab=orders$/);expect(fixture.orders()).toBe(1);
+});
+test('A delayed quote cannot cause an order after leaving the selected course',async({page})=>{
+ let release;const gate=new Promise(resolve=>{release=resolve});const fixture=await routes(page,{signedIn:true,holdQuote:gate});
+ await page.goto('/#/course/fixture-program#prices');
+ await page.locator('#coursePromoCode').fill('FIXTURE');
+ const quote=page.waitForRequest(req=>req.url().endsWith('/api/discounts/quote'));
+ await page.locator('#prices [data-order=course][data-plan=guru]').click();await quote;
+ await page.evaluate(()=>location.hash='#/account?tab=explore');await expect(page.locator('#studentExplore')).toBeVisible();
+ try{const response=page.waitForResponse(resp=>resp.url().endsWith('/api/discounts/quote'));release();await response}catch{}
+ await expect(page).toHaveURL(/#\/account\?tab=explore$/);expect(fixture.orders()).toBe(0);
+});

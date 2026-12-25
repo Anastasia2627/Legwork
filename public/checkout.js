@@ -17,11 +17,13 @@ async function requestHostedIntent(api,path,payload){
 }
 export async function beginCheckout(orderIds,{api,isCurrent=()=>true,confirmAction,directLessonId=null}){
  const result=await requestHostedIntent(api,'/payments/checkout',{order_ids:orderIds,language:document.documentElement.lang});
- return isCurrent()&&await submitHostedPayment(result,{isCurrent,confirmAction,directLessonId});
+ if(!isCurrent())return false;
+ try{return await submitHostedPayment(result,{isCurrent,confirmAction,directLessonId})}catch(error){error.paymentUncertain=true;throw error}
 }
 export async function resumeCheckout(attemptId,{api,isCurrent=()=>true,confirmAction}){
  const result=await requestHostedIntent(api,'/payments/continue',{attempt_id:attemptId,language:document.documentElement.lang});
- return isCurrent()&&await submitHostedPayment(result,{isCurrent,confirmAction});
+ if(!isCurrent())return false;
+ try{return await submitHostedPayment(result,{isCurrent,confirmAction})}catch(error){error.paymentUncertain=true;throw error}
 }
 async function submitHostedPayment(result,{isCurrent,confirmAction,directLessonId=null}){
  if(result?.provider==='Stripe'){
