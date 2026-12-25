@@ -12,15 +12,17 @@ export default defineConfig({
   {name:'mobile-chromium',use:{...devices['iPhone 13'],browserName:'chromium'}}
  ],
  webServer:{
-  command:'node server.js',
+  command:'node scripts/browser-test-server.mjs',
   url:'http://127.0.0.1:3000/health',
-  reuseExistingServer:!process.env.CI,
+  // Never attach tests to an existing developer server/database.
+  reuseExistingServer:false,
+  // The server's own shutdown watchdog is 10s; allow it to close SQLite.
+  gracefulShutdown:{signal:'SIGTERM',timeout:15000},
   timeout:30000,
   env:{
    NODE_ENV:'test',PORT:'3000',
    E2E_RATE_LIMIT_MULTIPLIER:'20',
    SITE_ORIGIN:'http://127.0.0.1:3000',
-   DATABASE_PATH:'./data/browser-test.sqlite',
    SESSION_SECRET:'legwork-local-browser-test-secret-not-used-in-production',
    ADMIN_PASSWORD:'LegworkTestAdminPassword-2026-only'
   }

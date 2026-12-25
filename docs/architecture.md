@@ -43,11 +43,13 @@ Run from an isolated checkout using Node.js 22+ and `npm install`:
 | Command | What it checks / important limit |
 | --- | --- |
 | `npm test` | Node test runner for unit and integration coverage; includes server ownership, price/access and UI helper behavior. |
-| `npx playwright install chromium` then `npm run test:e2e` | Local desktop and mobile Chromium projects configured in [playwright.config.js](../playwright.config.js), with test-only users and a separate browser-test SQLite file. Do not run against production or substitute live credentials. |
+| `npx playwright install chromium` then `npm run test:e2e` | Local desktop and mobile Chromium projects configured in [playwright.config.js](../playwright.config.js), with test-only users and a fresh temporary SQLite database for each Playwright invocation. Do not run against production or substitute live credentials. |
 | `npm run test:e2e -- e2e/<spec-file>.spec.js` | Focused browser regression for changed behavior; does not replace the full suite. |
 | `npm run cloudflare:build` (also `npm run build`) | Generates and checks the Cloudflare entrypoint from source. |
 | `npm run cloudflare:smoke` | Builds and launches a disposable local Worker to exercise its runtime contract. Use a fresh checkout without an existing `.dev.vars`; the script creates its own test values and temporary persistence. |
 | `npm run cloudflare:check` | Builds and runs Wrangler's dry-run bundling check; **not** a production deploy. |
+
+Browser tests start their own server at `http://127.0.0.1:3000` via [browser-test-server.mjs](../scripts/browser-test-server.mjs). The port must be free: an existing developer server is never reused. One disposable database is shared by the selected projects/workers and retries within that invocation (each CI shard has its own invocation); scenarios must still use unique test records. The fixture ignores developer database/media paths and provider credentials. Normal POSIX shutdown closes SQLite before removing only that run's temporary directory. Forced termination (including unsupported graceful shutdown on Windows) can leave its temporary directory, but future invocations never reuse it. `--list` does not start the server or allocate a database.
 
 [Verify Legwork workflow](../.github/workflows/verify.yml) checks syntax and Node tests; the browser job covers both configured projects in four shards. Check all shard conclusions for the actual commit; a canceled job, partial run or passing targeted test is not a green full suite. No deploy or provider activation is implied by CI.
 
