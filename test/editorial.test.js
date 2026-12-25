@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
+import {finishTestServerStartup,stopTestServer} from '../test-support/stop-test-server.js';
 import {mkdtemp,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
@@ -15,10 +16,12 @@ async function launch(dbFile){
  const port=await randomPort(),base='http://127.0.0.1:'+port;
  const child=spawn(process.execPath,['server.js'],{cwd:process.cwd(),env:{...process.env,PORT:String(port),NODE_ENV:'test',SITE_ORIGIN:base,DATABASE_PATH:dbFile,ADMIN_PASSWORD:'Editorial-Test-Admin-Passphrase-2026',PAYMENT_PROVIDER:'disabled'},stdio:['ignore','pipe','pipe']});
  let stderr='';child.stderr.on('data',b=>stderr+=b.toString());
- let ready=false;
- for(let i=0;i<70;i++){try{ready=(await fetch(base+'/health')).ok;if(ready)break}catch{}await new Promise(r=>setTimeout(r,90))}
- assert.ok(ready,'Server boot failed: '+stderr);
- return {base,child};
+ return finishTestServerStartup(child,async()=>{
+  let ready=false;
+  for(let i=0;i<70;i++){try{ready=(await fetch(base+'/health')).ok;if(ready)break}catch{}await new Promise(r=>setTimeout(r,90))}
+  assert.ok(ready,'Server boot failed: '+stderr);
+  return {base,child};
+ });
 }
 test('Bilingual editorial CMS: permissions, revisions, safety and persisted content',async()=>{
  const dir=await mkdtemp(path.join(tmpdir(),'legwork-content-')),dbFile=path.join(dir,'content.sqlite');
@@ -70,11 +73,11 @@ test('Bilingual editorial CMS: permissions, revisions, safety and persisted cont
   const esValues={...editorData.body.content.home.es,headlineTop:'BAILA A TU MANERA'};
   assert.equal((await request(base,'/api/admin/content/home/es',{method:'PUT',cookie:adminCookie,data:{values:esValues,expected_revision:0}})).status,200);
   assert.equal((await request(base,'/api/admin/content/unknown/en',{method:'PUT',cookie:adminCookie,data:{values:changed,expected_revision:0}})).status,404);
-  running.child.kill('SIGTERM');running=null;await new Promise(r=>setTimeout(r,150));
+  await stopTestServer(running.child);running=null;
   running=await launch(dbFile);base=running.base;
   published=await request(base,'/api/content');
   assert.equal(published.body.pages.home.en.headlineTop,'DANCE BOLDLY','Edited content must persist on disk');
   assert.equal(published.body.pages.home.es.headlineTop,'BAILA A TU MANERA');
   assert.equal(published.body.pages.mentorship.en.cta,'GET MENTORSHIP');
- }finally{running?.child.kill('SIGTERM');await rm(dir,{recursive:true,force:true})}
+ }finally{try{await stopTestServer(running?.child)}finally{await rm(dir,{recursive:true,force:true})}}
 },{timeout:30000});

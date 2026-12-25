@@ -21,3 +21,14 @@ export async function stopTestServer(child,{timeout=12000}={}){
   try{child.kill('SIGTERM')}catch(error){finish(error)}
  });
 }
+
+// Until startup completes, the caller does not own the child reference. If
+// readiness fails, relinquish the process before propagating the boot error.
+export async function finishTestServerStartup(child,initialize,stopOptions){
+ try{return await initialize()}
+ catch(bootError){
+  try{await stopTestServer(child,stopOptions)}
+  catch(cleanupError){throw new AggregateError([bootError,cleanupError],'Test server startup and cleanup failed')}
+  throw bootError;
+ }
+}

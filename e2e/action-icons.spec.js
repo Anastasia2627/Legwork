@@ -11,7 +11,9 @@ test('Password visibility uses an accessible eye inside the field, without chang
  await expect(toggle).toHaveAccessibleName('Hide password');
  await toggle.click();
  await expect(field).toHaveAttribute('type','password');
- await expect(toggle).toHaveAttribute('data-action-icon','eye');
+ await expect(toggle.locator('svg.lucide-eye')).toBeVisible();
+ await expect(toggle).toHaveAccessibleName('Show password');
+ await expect(toggle).toHaveAttribute('aria-pressed','false');
  await expect(page.locator('#authForm button[type=submit]')).not.toHaveAttribute('data-action-icon',/.+/);
  const geometry=await toggle.evaluate(el=>{const r=el.getBoundingClientRect(),parent=el.parentElement.getBoundingClientRect();return {w:r.width,h:r.height,inside:r.left>=parent.left-1&&r.right<=parent.right+1&&r.top>=parent.top-1&&r.bottom<=parent.bottom+1}});
  expect(geometry.inside).toBe(true);expect(geometry.w).toBeGreaterThanOrEqual(44);expect(geometry.h).toBeGreaterThanOrEqual(44);

@@ -1302,3 +1302,15 @@ form[aria-busy="true"] button:disabled,button[aria-busy="true"]{cursor:progress}
 .purchase-detail-sheet .purchase-attempts .item-row{background:#f5f5f7;border:0;border-radius:var(--radius-surface);padding:12px;gap:8px}
 .purchase-detail-sheet .purchase-attempts .item-row .btn{min-height:44px;border:0;border-radius:var(--radius-control);background:#e8f0f8;color:#202124;box-shadow:none;font:500 13px/1.35 var(--font-body,system-ui);text-transform:none}
 .purchase-detail-sheet .purchase-attempts .item-row .btn:hover{background:#fce9ef;color:#cf003c}
+
+/* Scrollable student category tabs clip positive outside outlines. Keep the focus ring inside each button. */
+#studentLibraryMount .library-tabs>button:focus-visible,
+.student-homework .homework-tabs>button:focus-visible,
+.student-purchases .purchase-tabs>button:focus-visible,
+.student-explore-tabs>.student-explore-tab:focus-visible{outline-offset:-3px}
+@media(forced-colors:active){
+#studentLibraryMount .library-tabs>button:focus-visible,
+.student-homework .homework-tabs>button:focus-visible,
+.student-purchases .purchase-tabs>button:focus-visible,
+.student-explore-tabs>.student-explore-tab:focus-visible{outline-color:Highlight}
+}

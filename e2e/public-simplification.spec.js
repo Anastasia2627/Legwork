@@ -8,32 +8,35 @@ const lessons=[
 async function fixture(page,courses=[course],catalog=lessons){
  await page.route('**/api/**',route=>{
   const path=new URL(route.request().url()).pathname;
-  const data={'/api/me':{user:null,features:{}},'/api/courses':{courses},'/api/lessons':{lessons:catalog},'/api/bundles':{bundles:[]},'/api/content':{},'/api/media':{assets:{}}};
+  const data={'/api/me':{user:null,features:{}},'/api/courses':{courses},'/api/lessons':{lessons:catalog},'/api/bundles':{bundles:[]},'/api/content':{pages:{},documents:{}},'/api/media':{assets:{}}};
   return Object.hasOwn(data,path)?route.fulfill({json:data[path]}):route.fulfill({status:503,json:{error:'Unavailable in fixture'}});
  });
 }
-test('Single program links resolve directly to the unified video catalog',async({page},info)=>{
+test('Single published program links resolve to the canonical course with both explicit plans',async({page},info)=>{
  await fixture(page);
- for(const route of ['courses','course','course/legwork-lab','course#prices']){
-  await page.goto('/#/'+route);await expect(page).toHaveURL(/#\/shop\?program=1$/);
-  await expect(page.locator('.single-program-offer')).toHaveAttribute('open','');
-  await expect(page.locator('.single-program-plan')).toHaveCount(2);
-  await expect(page.locator('.single-program-offer [data-order="course"][data-id="1"]')).toHaveCount(2);
-  await expect(page.locator('.single-program-demo')).toHaveAttribute('href','#/study/3');
-  await expect(page.locator('.header-course-menu')).toBeHidden();
-  await expect(page.locator('#courseProgramAccordion,#courseSticky,.ref-course-hero')).toHaveCount(0);
-  await expect(page.locator('.shop-results-grid .lesson-card')).toHaveCount(3);
+ const routes=[['courses',/#\/course$/],['course',/#\/course$/],['course/legwork-lab',/#\/course\/legwork-lab$/],['course#prices',/#\/course#prices$/],['shop?program=1',/#\/course#prices$/]];
+ for(const [route,hash] of routes){
+  await page.goto('/#/'+route);await expect(page).toHaveURL(hash);
+  await expect(page.locator('.lab-hero h1')).toHaveText(course.title);
+  await expect(page.locator('#prices .price-card')).toHaveCount(2);
+  await expect(page.locator('#prices [data-order="course"][data-id="1"]')).toHaveCount(2);
+  await expect(page.locator('.course-hero-actions a[href="#/lesson/3"]')).toBeVisible();
+  await expect(page.locator('#courseMenuToggle')).toBeHidden();
+  await expect(page.locator('#nav [data-i18n="courses"]')).toHaveAttribute('href','#/course');
+  await expect(page.locator('#courseProgramAccordion .course-curriculum-lesson')).toHaveCount(3);
+  await expect(page.locator('.shop-results-grid')).toHaveCount(0);
  }
  for(const width of [320,360,390,430]){
   await page.setViewportSize({width,height:844});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(2);
-  await page.screenshot({path:info.outputPath('single-program-catalog-'+width+'.png'),fullPage:true,animations:'disabled'});
+  await page.screenshot({path:info.outputPath('single-program-course-'+width+'.png'),fullPage:true,animations:'disabled'});
  }
- await page.locator('.single-program-plan [data-plan="guru"]').click();await expect(page).toHaveURL(/#\/login$/);
+ await page.locator('#prices [data-plan="guru"]').click();await expect(page).toHaveURL(/#\/login$/);
+ await expect(page.locator('.auth-continuation')).toContainText('Legwork Lab · Guru');
 });
 test('Multiple published courses keep the directory',async({page})=>{
  await fixture(page,[course,{...course,id:2,slug:'wave-lab',title:'Wave Like a Boss'}]);
- await page.goto('/#/courses');await expect(page.locator('h1,h2').filter({hasText:'Explore our courses'})).toBeVisible();
+ await page.goto('/#/courses');await expect(page.locator('#app h1').filter({hasText:'Online pole dance courses'})).toBeVisible();
  await expect(page).toHaveURL(/#\/courses$/);
  const mobileMenu=page.locator('#menuBtn');
  if(await mobileMenu.isVisible())await mobileMenu.click();
@@ -51,14 +54,14 @@ test('Multiple published courses keep the directory',async({page})=>{
 test('Video lessons use one grid and a single filter panel',async({page},info)=>{
  await fixture(page);await page.setViewportSize({width:390,height:844});
  await page.goto('/#/shop');
- await expect(page.locator('.shop-results-grid .lesson-card')).toHaveCount(3);
+ await expect(page.locator('.shop-results-grid .public-catalog-card')).toHaveCount(3);
  await expect(page.locator('.shop-view-toggle,.catalog-finder,#shopSavedShelf,#quickAddLesson')).toHaveCount(0);
  await page.locator('#shopFiltersToggle').click();
  await expect(page.locator('#shopFilterPanel')).toBeVisible();
  await page.locator('#shopFiltersClose').click();
  await expect(page.locator('#shopFilterPanel')).toBeHidden();
  await page.goto('/#/shop?free=1');
- await expect(page.locator('.shop-results-grid .lesson-card')).toHaveCount(1);
+ await expect(page.locator('.shop-results-grid .public-catalog-card')).toHaveCount(1);
  await page.screenshot({path:info.outputPath('simplified-shop-390.png'),fullPage:true,animations:'disabled'});
 });
 
@@ -68,6 +71,6 @@ test('Secondary courses use the same minimal navigation and direct free lesson',
  await page.goto('/#/course/wave-lab');
  await expect(page.locator('.ref-course-hero h1')).toHaveText(second.title);
  await expect(page.locator('#courseSticky,.course-kicker,[data-program-mode]')).toHaveCount(0);
- await expect(page.locator('.course-hero-actions a[href="#/study/4"]')).toBeVisible();
+ await expect(page.locator('.course-hero-actions a[href="#/lesson/4"]')).toBeVisible();
  await expect(page.locator('#courseProgramGrid .course-program-card')).toHaveCount(1);
 });

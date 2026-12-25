@@ -5,31 +5,38 @@ const row=(id,title,free)=>({id,slug:course.slug,course_id:1,title,free,price:fr
 const prestart=row(1,'Prestart · The basics',1), paid=row(8,'Leg Throw Over the Pole',0), demo=row(24,'Lesson 8 · Leg Throw Over the Pole (Free Demo)',1);
 
 test('Homepage and course feature lesson 8 while Prestart stays free and the original keeps its purchase gate',async({page})=>{
- for(const [path,json] of Object.entries({'/api/me':{user:null},'/api/courses':{courses:[course]},'/api/lessons':{lessons:[prestart,paid,demo]},'/api/bundles':{bundles:[]},'/api/media':{assets:{}}}))
+ for(const [path,json] of Object.entries({'/api/me':{user:null},'/api/courses':{courses:[course]},'/api/lessons':{lessons:[prestart,paid,demo]},'/api/bundles':{bundles:[]},'/api/media':{assets:{}},'/api/content':{pages:{},documents:{}},'/api/email/config':{enabled:true,registration_open:true,verification_required:false},'/api/account/notifications':{items:[]},'/api/account/saved-classes':{ids:[]},'/api/account/practice-collections':{revision:0,collections:[]}}))
   await page.route('**'+path,r=>r.fulfill({json}));
- await page.route('**/api/dashboard',r=>r.fulfill({json:{enrollments:[],lessonAccess:[]}}));
+ await page.route('**/api/dashboard',r=>r.fulfill({json:{enrollments:[],lessonAccess:[],progress:[],orders:[],mentorships:[]}}));
  await page.route('**/api/auth/login',r=>r.fulfill({json:{user:{id:99,name:'Test student',role:'student'}}}));
  let orders=0;
  await page.route('**/api/orders**',r=>{orders++;return r.fulfill({json:{}})});
- await page.route('**/api/learning/24',r=>r.fulfill({json:{lesson:{...demo,completed:false,homework_url:'',content:{tutorials:[{title:paid.title}]}},course:{...course,tier:'none'},syllabus:[{...demo,accessible:true,completed:false},{...paid,accessible:false,completed:false}]}}));
+ await page.route('**/api/learning/24',r=>r.fulfill({json:{lesson:{...demo,free:true,completed:false,homework_url:'',content:{tutorials:[{title:paid.title}]}},course:{...course,tier:'none'},syllabus:[{...demo,accessible:true,completed:false},{...paid,accessible:false,completed:false}]}}));
  await page.route('**/api/learning/24/materials',r=>r.fulfill({json:{materials:[]}}));
  await page.route('**/api/account/activity',r=>r.fulfill({json:{ok:true}}));
  await page.goto('/#/');
- const link=page.locator('.home-free-invite .free-lesson-direct');
- await expect(link).toHaveAttribute('href','#/study/24');
+ const link=page.locator('.home-free-invite .funnel-free-button');
+ await expect(link).toHaveAttribute('href','#/lesson/24');
  await link.click();
- await expect(page).toHaveURL(/#\/study\/24$/);
- await expect(page.locator('#lessonAccessDialog')).toHaveCount(0);
+ await expect(page).toHaveURL(/#\/lesson\/24$/);
+ await page.locator('.lesson-detail-purchase [data-landing-sign-in="24"]').click();
+ await expect(page).toHaveURL(/#\/login$/);
+ await expect(page.locator('iframe,.student-purchase-sheet')).toHaveCount(0);
+ await expect(page.locator('.auth-continuation')).toContainText('No payment required');
  await expect(page.locator('#authForm')).toBeVisible();
  await page.locator('#authForm [name="email"]').fill('test@example.org');
  await page.locator('#authForm [name="password"]').fill('fixture-password');
  await page.locator('#authForm button[type="submit"]').click();
  await expect(page).toHaveURL(/#\/study\/24$/);
- await expect(page.locator('.study-title')).toHaveText(demo.title);
+ await expect(page.locator('.study-title')).toHaveText('Lesson 8 · Leg Throw Over the Pole');
  expect(orders).toBe(0);
  await page.goto('/#/course');
- await expect(page).toHaveURL(/#\/shop\?program=1$/);
- await expect(page.locator('.shop-results-grid h3 a[href="#/study/1"]')).toBeVisible();
+ await expect(page).toHaveURL(/#\/course$/);
+ await expect(page.locator('.course-hero-actions a[href="#/study/24"]')).toBeVisible();
+ const prestartRow=page.locator('.course-curriculum-lesson').filter({hasText:prestart.title});
+ await prestartRow.locator('summary').click();
+ await expect(prestartRow.locator('a[href="#/study/1"]')).toBeVisible();
  await page.goto('/#/lesson/8');
- await expect(page.locator('#lessonAccessDialog [data-cart="8"]')).toBeVisible();
+ await expect(page.locator('.lesson-detail-purchase [data-catalog-purchase="lesson:8"]')).toHaveText('Buy now');
+ await expect(page.locator('iframe')).toHaveCount(0);expect(orders).toBe(0);
 });

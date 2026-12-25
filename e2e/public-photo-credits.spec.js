@@ -5,14 +5,15 @@ test('Public photos do not link out to the image source',async({page})=>{
  const photo={type:'image',url:'data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%22100%22%20height=%22150%22/%3E',alt:'Course cover',credit:'Studio photographer',source_url:'https://example.invalid/photo-source'};
  await page.route('**/api/**',async route=>{
   const path=new URL(route.request().url()).pathname;
-  const data={'/api/me':{user:null},'/api/courses':{courses:[course]},'/api/lessons':{lessons:[]},'/api/bundles':{bundles:[]},'/api/content':{},'/api/media':{assets:{home_hero_poster:photo}}};
+  const data={'/api/me':{user:null},'/api/courses':{courses:[course]},'/api/lessons':{lessons:[]},'/api/bundles':{bundles:[]},'/api/content':{pages:{},documents:{}},'/api/media':{assets:{home_hero_poster:photo}},'/api/mentorship/offers':{offers:[]}};
   return route.fulfill({json:data[path]||{}});
  });
+ await page.route('https://poleconvention.com/**',route=>route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="100" height="150"/>'}));
  await page.goto('/#/');
- await expect(page.locator('.home-hero-photo img')).toBeVisible();
- await expect(page.locator('.home-hero-photo .photo-credit')).toHaveText('Studio photographer');
- await expect(page.locator('.home-hero-photo .photo-credit a,a[href="https://example.invalid/photo-source"]')).toHaveCount(0);
+ await expect(page.locator('.funnel-hero-photo img')).toBeVisible();
+ await expect(page.locator('.funnel-hero-photo .photo-credit')).toHaveText('Studio photographer');
+ await expect(page.locator('.funnel-hero-photo .photo-credit a,a[href="https://example.invalid/photo-source"]')).toHaveCount(0);
  await page.goto('/#/mentorship');
- await expect(page.locator('.mentor-photo .photo-credit')).toContainText('PoleCon');
- await expect(page.locator('.mentor-photo .photo-credit a')).toHaveCount(0);
+ await expect(page.locator('.mentor-public-photo .photo-credit')).toContainText('PoleCon');
+ await expect(page.locator('.mentor-public-photo .photo-credit a')).toHaveCount(0);
 });

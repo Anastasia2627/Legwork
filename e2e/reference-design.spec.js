@@ -1,102 +1,93 @@
 import {test,expect} from '@playwright/test';
+const courseFixture={id:1,slug:'legwork-lab',title:'Legwork Lab',description:'Fixture program',price:16000,guru_price:48000};
+const programLesson=(id,title,group,free=false)=>({id,course_id:1,slug:courseFixture.slug,title,curriculum_group:group,free,playback_ready:true,price:free?0:1500,duration:12,sort_order:id,kind:'Element',level:'Beginner',category:'Legwork'});
+const programFixture=[programLesson(1,'Fixture preparation','prestart'),programLesson(2,'Fixture tutorial','tutorial'),programLesson(24,'Fixture free demo','tutorial',true)];
+async function catalogFixture(page,{courses=[courseFixture],lessons=programFixture}={}){
+ for(const [path,json] of Object.entries({'/api/me':{user:null},'/api/courses':{courses},'/api/lessons':{lessons},'/api/bundles':{bundles:[]},'/api/content':{pages:{},documents:{}},'/api/media':{assets:{}},'/api/email/config':{enabled:true,registration_open:true,verification_required:false}}))await page.route('**'+path,r=>r.fulfill({json}));
+}
+async function mentorshipFixture(page,signedIn=false){
+ await catalogFixture(page);
+ let user=signedIn?{id:99,name:'Demo student',role:'student'}:null,submissions=0;
+ await page.route('**/api/me',r=>r.fulfill({json:{user}}));
+ await page.route('**/api/auth/login',r=>{user={id:99,name:'Demo student',role:'student'};return r.fulfill({json:{user}})});
+ for(const [path,json] of Object.entries({'/api/dashboard':{enrollments:[],lessonAccess:[],progress:[],mentorships:[],orders:[]},'/api/mentorship/offers':{offers:[]},'/api/account/notifications':{items:[]},'/api/account/saved-classes':{ids:[]},'/api/account/practice-collections':{revision:0,collections:[]}}))await page.route('**'+path,r=>r.fulfill({json}));
+ await page.route('**/api/mentorships',r=>{submissions++;return r.fulfill({status:409,json:{error:'Synthetic fixture; no request sent'}})});
+ return ()=>submissions;
+}
 
-test('Reference system uses bold condensed typography, true red CTAs and grayscale surfaces',async({page})=>{
- await page.setViewportSize({width:1280,height:900});
- await page.goto('/#/');
+
+test('Approved reference system uses bold typography, brand red, white surfaces and soft controls',async({page})=>{
+ await page.setViewportSize({width:1280,height:900});await catalogFixture(page);await page.goto('/#/');
+ await expect(page.locator('.funnel-hero h1')).toBeVisible();
  const design=await page.evaluate(()=>{
-  const css=s=>getComputedStyle(document.querySelector(s));
-  return {
-   font:css('.home-hero h1').fontFamily,
-   header:css('.header').backgroundColor,
-   cta:css('.header-cta').backgroundColor,
-   heading:css('.home-hero h1').textTransform,
-   body:getComputedStyle(document.body).backgroundColor
-  };
+  const css=s=>getComputedStyle(document.querySelector(s)),cta=css('.funnel-hero-actions .funnel-primary');
+  return {font:css('.funnel-hero h1').fontFamily,header:css('.header').backgroundColor,cta:cta.backgroundColor,radius:parseFloat(cta.borderTopLeftRadius),heading:css('.funnel-hero h1').textTransform,body:getComputedStyle(document.body).backgroundColor};
  });
- expect(design.font).toContain('Barlow Condensed');
+ expect(design.font).toContain('Archivo Black');
  expect(design.header).toBe('rgb(255, 255, 255)');
- expect(design.cta).toBe('rgb(208, 6, 53)');
- expect(design.heading).toBe('uppercase');
- expect(design.body).toBe('rgb(255, 255, 255)');
- await expect(page.locator('.home-program-primary')).toContainText('LEGWORK');
- await expect(page.locator('.home-program-primary')).toContainText('LAB');
- await expect(page.locator('.home-program-link.is-coming-soon')).toHaveCount(3);
- await expect(page.locator('a.home-program-link')).toHaveCount(0);
- await expect(page.locator('.home-program-grid')).not.toHaveClass(/is-single/);
+ expect(design.cta).toBe('rgb(207, 0, 60)');
+ expect(design.radius).toBeGreaterThanOrEqual(12);expect(design.radius).toBeLessThanOrEqual(16);
+ expect(design.heading).toBe('uppercase');expect(design.body).toBe('rgb(255, 255, 255)');
+ await expect(page.locator('.home-program-primary')).toContainText('Legwork Lab');
+ await expect(page.locator('.home-courses a[href^="#/course/"]')).toHaveCount(0);
 });
 
-test('Courses menu exposes published courses without invented future offers',async({page})=>{
- await page.goto('/#/');
- if(await page.locator('#menuBtn').isVisible()){
-  await page.locator('#menuBtn').click();
-  await expect(page.locator('#nav')).toHaveClass(/open/);
- }
- const toggle=page.locator('#courseMenuToggle');
- await toggle.click();
- await expect(toggle).toHaveAttribute('aria-expanded','true');
- await expect(page.locator('#coursesPopup')).toBeVisible();
- await expect(page.locator('#coursesPopup a[href="#/course"]')).toHaveCount(1);
- await expect(page.locator('#coursesPopup')).toContainText('Available course');
- await expect(page.locator('#coursesPopup')).not.toContainText('Coming soon');
- await expect(page.locator('#coursesPopup a[href="#/courses"]')).toHaveCount(1);
- await page.locator('#coursesPopup a[href="#/course"]').click();
- await expect(page).toHaveURL(/#\/course/);
+test('Courses menu exposes only published courses without invented future offers',async({page})=>{
+ const secondary={...courseFixture,id:2,slug:'wave-lab',title:'Fixture Wave'};
+ await catalogFixture(page,{courses:[courseFixture,secondary]});await page.goto('/#/');
+ if(await page.locator('#menuBtn').isVisible()){await page.locator('#menuBtn').click();await expect(page.locator('#nav')).toHaveClass(/open/)}
+ const toggle=page.locator('#courseMenuToggle'),menu=page.locator('#coursesPopup');
+ await toggle.click();await expect(toggle).toHaveAttribute('aria-expanded','true');await expect(menu).toBeVisible();
+ await expect(menu.locator('a')).toHaveText([courseFixture.title,secondary.title]);
+ await expect(menu).not.toContainText('Coming soon');
+ await menu.locator('a[href="#/course"]').click();await expect(page).toHaveURL(/#\/course$/);
+ await expect(menu).toBeHidden();
 });
 
-test('Course program offers four cards per desktop row and a real carousel mode',async({page})=>{
- await page.setViewportSize({width:1280,height:850});
- await page.goto('/#/course');
- await expect(page.locator('.legwork-signature-hero .legwork-lockup')).toHaveAttribute('aria-label','Legwork Lab');
- await page.locator('.course-plan-comparison summary').click();
- await expect(page.locator('.course-plan-comparison table')).toBeVisible();
- await expect(page.locator('#courseProgramAccordion')).toBeVisible();
- await page.locator('[data-program-mode="grid"]').click();
- const cards=page.locator('.course-program-card');
- expect(await cards.count()).toBeGreaterThan(0);
- const layout=await page.locator('#courseProgramGrid').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);
- expect(layout).toBe(4);
- await page.locator('[data-program-mode="carousel"]').click();
- await expect(page.locator('#courseProgramGrid')).toHaveClass(/is-carousel/);
- await expect(page.locator('[data-program-mode="carousel"]')).toHaveAttribute('aria-pressed','true');
- await page.locator('[data-program-mode="grid"]').click();
- await expect(page.locator('#courseProgramGrid')).not.toHaveClass(/is-carousel/);
+test('Course program shows the complete published curriculum and comparison with usable disclosure controls',async({page})=>{
+ await page.setViewportSize({width:1280,height:850});await catalogFixture(page);await page.goto('/#/course');
+ await expect(page.locator('.lab-hero h1')).toHaveText(courseFixture.title);
+ await page.locator('.course-plan-comparison summary').click();await expect(page.locator('.course-plan-comparison table')).toBeVisible();
+ const groups=page.locator('#courseProgramAccordion .course-program-group');
+ await expect(groups).toHaveCount(2);
+ await expect(page.locator('#courseProgramAccordion .course-curriculum-lesson')).toHaveCount(programFixture.length);
+ const preparation=groups.filter({has:page.locator('summary').filter({hasText:'Prestart'})});
+ await preparation.locator(':scope > summary').click();
+ await expect(preparation.locator('.course-curriculum-lesson')).toBeVisible();
+ await preparation.locator(':scope > summary').click();
+ await expect(preparation.locator('.course-curriculum-lesson')).toBeHidden();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2)).toBe(true);
 });
 
-test('Mentorship follows the four-step reference, shows Deep questionnaire, does not imply live payment',async({page})=>{
- await page.goto('/#/mentorship');
- await expect(page.locator('.ref-prices .price-card')).toHaveCount(2);
- await expect(page.locator('.mentor-request-stages span')).toHaveCount(4);
- await expect(page.locator('#deepFields')).toHaveClass(/hidden/);
- await page.locator('.mentor-plan-toggle [data-package="Deep"]').click();
- await expect(page.locator('#mentorshipPackage')).toHaveValue('Deep');
- await expect(page.locator('#deepFields')).not.toHaveClass(/hidden/);
- const next=page.locator('.mentor-wizard-nav .btn-red');
- await next.click();
- await expect(page.locator('.mentor-request-stages [aria-current="step"]')).toContainText('Video');
- await next.click();
- await expect(page.locator('.mentor-request-stages [aria-current="step"]')).toContainText('Video');
- await page.locator('[name="video_url"]').fill('https://example.org/dance');
- await next.click();
- await expect(page.locator('#deepFields')).toBeVisible();
- await page.locator('[name="goals"]').fill('Improve transitions');
- await page.locator('.mentor-wizard-nav .btn-outline').click();
- await expect(page.locator('[name="video_url"]')).toHaveValue('https://example.org/dance');
- await next.click();
- await expect(page.locator('[name="goals"]')).toHaveValue('Improve transitions');
- await next.click();
- await expect(page.locator('#mentorshipForm button[type="submit"]')).toBeVisible();
- await expect(page.locator('.mentor-review-summary')).toContainText('Deep');
- await expect(page.locator('.mentor-review-summary')).toContainText('Improve transitions');
- await expect(page.locator('.mentor-review-summary')).toContainText('https://example.org/dance');
- await expect(page.locator('#mentorshipForm button[type="submit"]')).toContainText('Log in to continue');
- await expect(page.locator('#mentorshipForm')).toContainText('Direct file upload is not available yet');
- await expect(page.locator('#mentorshipForm')).toContainText('does not charge you');
+test('Mentorship follows four public steps and the signed-in Deep questionnaire does not imply a live charge',async({page})=>{
+ const submissions=await mentorshipFixture(page,true);await page.goto('/#/mentorship');
+ await expect(page.locator('#request .mentor-public-plan')).toHaveCount(2);
+ await expect(page.locator('.mentor-public-steps > div')).toHaveCount(4);
+ await expect(page.locator('#request .mentor-public-plan').filter({hasText:'Deep'})).toContainText('expanded questionnaire');
+ await page.locator('[data-mentor-entry="Deep"]').click();
+ await expect(page).toHaveURL(/#\/account\?tab=reviews&package=Deep$/);
+ const form=page.locator('#studentMentorshipForm'),deep=form.locator('.mentor-deep-fields');
+ await expect(form.locator('[name="package"][value="Deep"]')).toBeChecked();await expect(deep).toBeVisible();
+ await form.locator('[name="video_url"]').fill('https://example.org/dance');
+ await form.locator('[name="goals"]').fill('Improve transitions');
+ await form.locator('[name="experience"]').fill('Fixture experience');
+ await form.locator('[name="package"][value="Basic"]').check();await expect(deep).toBeHidden();
+ await form.locator('[name="package"][value="Deep"]').check();await expect(deep).toBeVisible();
+ await expect(form.locator('[name="goals"]')).toHaveValue('Improve transitions');
+ await expect(form.locator('[name="video_url"]')).toHaveValue('https://example.org/dance');
+ await expect(form.locator('[name="experience"]')).toHaveValue('Fixture experience');
+ await expect(form.locator('button[type="submit"]')).toHaveText('Send review request');
+ await expect(form).toContainText('does not charge you');expect(submissions()).toBe(0);
 });
 
-test('Legacy link to a free class retains sign-in context without exposing video URLs',async({page})=>{
- await page.goto('/#/lesson/1');
- await expect(page.locator('.auth-continuation')).toBeVisible();
- await expect(page.locator('#lessonAccessDialog, iframe')).toHaveCount(0);
+test('Legacy link to a free class retains explicit sign-in context without exposing video URLs',async({page})=>{
+ await catalogFixture(page);await page.goto('/#/lesson/24');
+ await expect(page.locator('.lesson-detail-purchase h1')).toHaveText('Fixture free demo');
+ await page.locator('.lesson-detail-purchase [data-landing-unlock="24"]').click();
+ await expect(page).toHaveURL(/#\/register$/);
+ await expect(page.locator('.auth-continuation')).toContainText('Fixture free demo');
+ await expect(page.locator('.auth-continuation')).toContainText('No payment required');
+ await expect(page.locator('iframe,.student-purchase-sheet')).toHaveCount(0);
  expect(await page.locator('#app').textContent()).not.toContain('youtube.com/watch');
 });
 
@@ -111,51 +102,37 @@ test('Reference pages are responsive without horizontal scrolling',async({page})
  }
 });
 
-test('Program section filters work in grid and carousel without exposing private content',async({page})=>{
- await page.route('**/api/lessons',async route=>{
-  const response=await route.fetch(),body=await response.json();
-  const lessons=body.lessons.filter(l=>l.slug==='legwork-lab');
-  if(lessons.length<2)throw Error('Test fixture requires at least two published lessons');
-  lessons.forEach((l,i)=>{l.curriculum_group=i===0?'prestart':'tutorial'});
-  await route.fulfill({response,json:body});
- });
- await page.goto('/#/course');
- await expect(page.locator('[data-program-group="all"]')).toBeVisible();
- await page.locator('[data-program-mode="grid"]').click();
- const total=await page.locator('.course-program-card').count();
- await page.locator('[data-program-group="prestart"]').click();
- await expect(page.locator('.course-program-card:visible')).toHaveCount(1);
- await expect(page.locator('[data-program-group="prestart"]')).toHaveAttribute('aria-pressed','true');
- await page.locator('[data-program-mode="carousel"]').click();
- await page.locator('[data-program-group="tutorial"]').click();
- await expect(page.locator('.course-program-card:visible')).toHaveCount(total-1);
- await page.locator('[data-program-group="all"]').click();
- await expect(page.locator('.course-program-card:visible')).toHaveCount(total);
+test('Program section disclosures preserve exact lesson membership and do not expose private content',async({page})=>{
+ const synthetic=programFixture.map(l=>({...l,video_url:'https://example.invalid/private.mp4'}));
+ await catalogFixture(page,{lessons:synthetic});await page.goto('/#/course');
+ const pre=page.locator('[data-accordion-group="prestart"]'),main=page.locator('[data-accordion-group="tutorial"]');
+ await expect(pre.locator('.course-curriculum-lesson')).toHaveCount(1);
+ await expect(main.locator('.course-curriculum-lesson')).toHaveCount(2);
+ await expect(pre.locator('.course-curriculum-lesson:visible')).toHaveCount(0);
+ await expect(main.locator('.course-curriculum-lesson:visible')).toHaveCount(2);
+ await pre.locator(':scope > summary').click();await expect(pre.locator('.course-curriculum-lesson:visible')).toHaveCount(1);
+ await main.locator(':scope > summary').click();await expect(main.locator('.course-curriculum-lesson:visible')).toHaveCount(0);
+ await main.locator(':scope > summary').click();await expect(main.locator('.course-curriculum-lesson:visible')).toHaveCount(2);
+ expect(await page.locator('#app').innerHTML()).not.toContain('https://example.invalid/private.mp4');
+ await expect(page.locator('#courseProgramAccordion iframe,#courseProgramAccordion video')).toHaveCount(0);
 });
 
-test('Guest mentorship draft survives sign-in without sending a request automatically',async({page})=>{
- let submissions=0;
- await page.route('**/api/me',r=>r.fulfill({json:{user:null}}));
- await page.route('**/api/auth/login',r=>r.fulfill({json:{user:{id:99,name:'Demo student',email:'demo@example.org',role:'student'}}}));
- await page.route('**/api/mentorships',r=>{submissions++;return r.fulfill({json:{message:'Request saved'}})});
- await page.goto('/#/mentorship');
- const form=page.locator('#mentorshipForm'),next=form.locator('.mentor-wizard-nav .btn-red');
- await next.click();
- await form.locator('[name="video_url"]').fill('https://example.org/practice');
- await next.click();
- await form.locator('[name="goals"]').fill('Improve balance');
- await next.click();
- await form.locator('button[type="submit"]').click();
- await expect(page).toHaveURL(/#\/login/);
+test('Guest mentorship package survives authentication without sending a review request automatically',async({page})=>{
+ const submissions=await mentorshipFixture(page);await page.goto('/#/mentorship');
+ await page.locator('[data-mentor-entry="Deep"]').click();await expect(page).toHaveURL(/#\/register$/);
+ await expect(page.locator('.auth-continuation')).toContainText('Deep');
+ await page.locator('#authForm a[href="#/login"]').click();
  await page.locator('#authForm [name="email"]').fill('demo@example.org');
  await page.locator('#authForm [name="password"]').fill('synthetic-login-fixture');
  await page.locator('#authForm button[type="submit"]').click();
- await expect(page).toHaveURL(/#\/mentorship#request/);
- await expect(page.locator('.mentor-review-summary')).toBeVisible();
- await expect(page.locator('.mentor-review-summary')).toContainText('Improve balance');
- await expect(page.locator('.mentor-review-summary')).toContainText('https://example.org/practice');
- await expect(page.locator('#mentorshipForm button[type="submit"]')).toContainText('Send review request');
- expect(submissions).toBe(0);
+ await expect(page).toHaveURL(/#\/account\?tab=reviews&package=Deep$/);
+ const form=page.locator('#studentMentorshipForm');
+ await expect(form.locator('[name="package"][value="Deep"]')).toBeChecked();
+ await expect(form.locator('.mentor-deep-fields')).toBeVisible();
+ await expect(form.locator('[name="video_url"]')).toBeEmpty();
+ await expect(form.locator('[name="goals"]')).toBeEmpty();
+ await expect(form.locator('button[type="submit"]')).toHaveText('Send review request');
+ expect(submissions()).toBe(0);
 });
 
 test('Approved video-only reviews appear on the correct public pages without autoplay',async({page})=>{
@@ -163,9 +140,11 @@ test('Approved video-only reviews appear on the correct public pages without aut
  await page.route('**/api/media',route=>route.fulfill({json:{assets:{home_workshop_video_7:{type:'video',url:clip,alt:'Workshop demonstration'},home_review_video_2:{type:'video',url:clip,alt:'Student review'},course_review_video_10:{type:'video',url:clip,alt:'Course review'},mentorship_review_video_1:{type:'video',url:clip,alt:'Mentorship review'}}}}));
  await page.route('https://media.example.org/**',route=>route.abort());
  await page.goto('/#/');
- await expect(page.locator('.home-gallery-grid video')).toHaveCount(1);
- await expect(page.locator('.home-approved-reviews video')).toHaveAttribute('preload','none');
- await expect(page.locator('.home-approved-reviews video')).not.toHaveAttribute('autoplay','');
+ await expect(page.locator('.home-reviews-published video')).toHaveCount(1);
+ await expect(page.locator('.home-reviews-published video')).toHaveAttribute('aria-label','Student review');
+ await expect(page.locator('.home-reviews-published video')).toHaveAttribute('preload','none');
+ await expect(page.locator('.home-reviews-published video')).not.toHaveAttribute('autoplay','');
+ await expect(page.locator('.home-reviews-published [aria-label="Workshop demonstration"]')).toHaveCount(0);
  await page.goto('/#/course');
  await expect(page.locator('.course-review-track video')).toHaveAttribute('aria-label','Course review');
  await page.goto('/#/mentorship');

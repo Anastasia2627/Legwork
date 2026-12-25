@@ -53,7 +53,7 @@ test('An entitled learner enters the classroom directly without loading video',a
  const card=page.locator('.shop-results-grid article').filter({hasText:lesson.title});
  await expect(card.locator('.public-catalog-price')).toHaveText('In your library');
  await expect(card).not.toContainText('$15');
- await expect(card.getByRole('link',{name:'Open class'})).toHaveAttribute('data-catalog-purchase','lesson:27');
+ await expect(card.getByRole('link',{name:'Open class: '+lesson.title,exact:true})).toHaveAttribute('data-catalog-purchase','lesson:27');
  await card.locator('h3 a').click();
  await expect(page).toHaveURL(/#\/study\/27$/);
  const play=page.getByRole('button',{name:'Play '+lesson.title});
