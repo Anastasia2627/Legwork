@@ -2771,9 +2771,10 @@ function setMobileMenu(open){if(!open){document.querySelector('.header-course-me
 }
 function cartOwnership(){
  const d=state.user&&state.dashboard;
- const courses=new Set((d?.enrollments||[]).map(c=>Number(c.id)));
- const lessons=new Set((d?.lessonAccess||[]).map(Number));
- const owns=l=>!!l&&(l.free===1||l.free===true||catalogOwned(l)||courses.has(Number(l.course_id))||lessons.has(Number(l.id)));
+ const fresh=state.user&&state.catalogAccess?.user===state.user?state.catalogAccess:null;
+ const courses=fresh?.courses||new Set((d?.enrollments||[]).map(c=>Number(c.id)));
+ const lessons=fresh?.lessons||new Set((d?.lessonAccess||[]).map(Number));
+ const owns=l=>!!l&&(l.free===1||l.free===true||courses.has(Number(l.course_id))||lessons.has(Number(l.id)));
  const ownedBundle=b=>b.lesson_ids.length>0&&b.lesson_ids.every(id=>owns(state.lessons.find(l=>Number(l.id)===Number(id))));
  return {owns,ownedBundle};
 }
@@ -2791,7 +2792,7 @@ async function checkoutPage(isCurrent=()=>true){
  const results=await Promise.allSettled([api('/payments/config'),api('/dashboard'),api('/account/email-status')]);
  if(!isCurrent()||state.user!==user||!checkoutActive())return;
  if(results[0].status==='fulfilled')config=results[0].value;
- if(results[1].status==='fulfilled'){dashboard=results[1].value;state.dashboard=dashboard}
+ if(results[1].status==='fulfilled'){dashboard=results[1].value;state.dashboard=dashboard;state.catalogAccess=null}
  if(results[2].status==='fulfilled')email=results[2].value;
  const direct=directCheckout(),refs=checkoutRefs(),{owns,ownedBundle}=cartOwnership(),unavailable=refs.some(r=>!r.item||(r.kind==='lesson'?(r.item.playback_ready===false||r.item.sale_paused===1):r.item.lesson_ids.some(lid=>!state.lessons.some(l=>Number(l.id)===Number(lid)&&l.playback_ready!==false)))),owned=refs.some(r=>r.item&&(r.kind==='lesson'?owns(r.item):ownedBundle(r.item))),total=refs.reduce((sum,r)=>sum+(r.item?.price||0),0),terms=state.documents?.terms?.[editorialLang()];
  const publishedTerms=typeof terms==='string'&&terms.trim().length>0;
@@ -3530,7 +3531,7 @@ if(button.id==='continueCheckout'){
  const partialCounts=packages.map(id=>state.bundles.find(b=>b.id===id)?.lesson_ids.filter(id=>before.owns(state.lessons.find(l=>Number(l.id)===Number(id)))).length||0);
  const [dashboard]=await Promise.all([api('/dashboard'),refreshPublicCatalog()]);
  if(user!==state.user||!checkoutActive()||location.hash!==checkoutHash||(!direct&&(revision!==cartRevision||JSON.stringify(items)!==JSON.stringify(state.cart)||JSON.stringify(packages)!==JSON.stringify(state.bundleCart))))return;
- state.dashboard=dashboard;
+ state.dashboard=dashboard;state.catalogAccess=null;
  const {owns,ownedBundle}=cartOwnership();
  const changed=prices.some(ref=>{const current=(ref.kind==='lesson'?state.lessons:state.bundles).find(item=>item.id===ref.id);return !current||current.price!==ref.amount||(ref.kind==='lesson'?(current.playback_ready===false||current.sale_paused===1||owns(current)):ownedBundle(current))});
  const ownershipChanged=packages.some((id,i)=>state.bundles.find(b=>b.id===id)?.lesson_ids.filter(id=>owns(state.lessons.find(l=>Number(l.id)===Number(id)))).length!==partialCounts[i]);

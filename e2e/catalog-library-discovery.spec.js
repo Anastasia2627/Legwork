@@ -107,3 +107,18 @@ test('restored bag uses ownership already loaded for this catalog session',async
  await page.locator('#cartRemoveOwned').click();
  await expect(page.locator('#cartBody')).toContainText('Your bag is empty.');
 });
+
+test('fresh catalog access supersedes an older dashboard after an entitlement changes',async({page})=>{
+ await mockCatalog(page,true);
+ await page.addInitScript(()=>localStorage.setItem('legwork_cart','[202]'));
+ let hasAccess=true;
+ await page.route('**/api/dashboard',r=>r.fulfill({json:{enrollments:[],lessonAccess:hasAccess?[202]:[],progress:[],mentorships:[],orders:[]}}));
+ await page.goto('/#/account?tab=explore');
+ await expect(page.locator('#studentExplore')).toBeVisible();
+ hasAccess=false;
+ await page.evaluate(()=>location.hash='#/shop');
+ await expect(page.locator('.shop-results-grid')).toBeVisible();
+ await page.locator('#cartBtn').click();
+ await expect(page.locator('#cartBody')).toContainText('Floor routine');
+ await expect(page.locator('#cartRemoveOwned')).toHaveCount(0);
+});
