@@ -472,3 +472,12 @@ body.is-admin-workspace,.admin-workspace #adminMount{background:var(--surface)}
 }
 @media(max-width:359px){.admin-workspace #adminMount #studio-overview .studio-kpis .studio-kpi span{font-size:12px}}
 html.is-mobile-keyboard-open .admin-workspace #adminMount>.admin-studio-index{display:none}
+
+/* A real work queue is the strongest actionable element; empty queues stay quiet. */
+.admin-workspace #adminMount #studio-overview .studio-kpis [data-overview-metric=revenue] strong{font-size:clamp(24px,4vw,38px);font-weight:750;overflow-wrap:anywhere}
+.admin-workspace #adminMount #studio-overview .studio-kpis :not([data-overview-metric=revenue]).studio-kpi strong{font-size:clamp(19px,2.6vw,26px);font-weight:600}
+.admin-workspace #adminMount .studio-overview-queue:has(.studio-overview-queue-row){padding:var(--space-4);background:var(--workspace-canvas);border-left:3px solid var(--brand-primary);border-radius:var(--radius-control)}
+.admin-workspace #adminMount .studio-overview-queue:has(.studio-overview-queue-row) h2{font-size:23px;font-weight:700}
+.admin-workspace #adminMount .studio-overview-queue:not(:has(.studio-overview-queue-row)) p{color:var(--text-readable)}
+.admin-workspace #adminMount .studio-overview-queue-row>strong{font-size:22px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.admin-workspace #adminMount .studio-overview-queue-row:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}

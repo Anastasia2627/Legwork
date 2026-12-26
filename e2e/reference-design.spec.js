@@ -178,3 +178,35 @@ test('Course section edges stay compact without reducing touch targets or viewpo
   expect((await summary.boundingBox()).height).toBeGreaterThanOrEqual(44);
  }
 });
+
+test('Visual anchors separate key decisions from secondary headings and keep readable controls',async({page})=>{
+ await catalogFixture(page);
+ for(const width of [320,390,768,1440]){
+  await page.setViewportSize({width,height:844});
+  await page.goto('/#/');
+  const lockup=page.locator('.funnel-course-art .legwork-lockup');
+  await expect(lockup).toBeVisible();
+  expect(await lockup.evaluate(el=>{const host=el.closest('.funnel-course-art').getBoundingClientRect(),nodes=[...el.children];return nodes.every(n=>{const range=document.createRange();range.selectNodeContents(n);const r=range.getBoundingClientRect();return r.left>=host.left-1&&r.right<=host.right+1&&r.top>=host.top-1&&r.bottom<=host.bottom+1})})).toBe(true);
+  await page.goto('/#/course');
+  await expect(page.locator('#prices')).toBeVisible();
+  await expect(page.locator('.ux-course-placeholder')).toBeHidden();
+  const course=await page.evaluate(()=>{
+   const style=s=>getComputedStyle(document.querySelector(s));
+   const size=s=>parseFloat(style(s).fontSize);
+   return {title:size('.lab-hero h1'),program:size('.lab-program h2'),about:size('.lab-about h2'),offer:size('#prices h2'),faq:size('.course-faq h2'),price:size('.price-card.featured .price'),feature:style('.price-card.featured').backgroundColor,priceColor:style('.price-card.featured .price').color,cta:style('.price-card.featured .btn').backgroundColor,overflow:document.documentElement.scrollWidth>innerWidth+1};
+  });
+  expect(course.title).toBeGreaterThan(course.program);
+  expect(course.program).toBeGreaterThan(course.about);
+  expect(course.offer).toBeGreaterThan(course.faq);
+  expect(course.price).toBeGreaterThan(course.about);
+  expect(course.feature).toBe('rgb(32, 33, 36)');
+  expect(course.priceColor).toBe('rgb(255, 255, 255)');
+  expect(course.cta).toBe('rgb(207, 0, 60)');
+  expect(course.overflow).toBe(false);
+  expect((await page.locator('.price-card.featured .btn').boundingBox()).height).toBeGreaterThanOrEqual(44);
+  await page.goto('/#/shop');
+  await expect(page.locator('.shop-catalog-count')).toBeVisible();
+  expect(await page.locator('.shop-category-links a[aria-current=page]').evaluate(a=>getComputedStyle(a).borderBottomColor)).toBe('rgb(207, 0, 60)');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+ }
+});

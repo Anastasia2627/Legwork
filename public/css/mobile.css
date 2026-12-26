@@ -944,21 +944,21 @@ form[aria-busy="true"] button:disabled,button[aria-busy="true"]{cursor:progress}
 .student-overview{max-width:900px;margin:0 auto;display:grid;gap:var(--space-4);min-width:0;color:#202124}
 .student-overview .overview-welcome h2{font:700 clamp(26px,4vw,34px)/1.2 var(--font-body,system-ui);letter-spacing:-.025em;text-transform:none;margin:0 0 5px;overflow-wrap:anywhere}
 .student-overview .overview-welcome p{font:400 14px/1.5 var(--font-body,system-ui);color:#73757c;margin:0}
-.student-overview h3{font:700 19px/1.35 var(--font-body,system-ui);letter-spacing:-.015em;text-transform:none;margin:0 0 12px}
-.overview-resume-card{display:grid;gap:14px;padding:14px;background:#f5f5f7;border-radius:var(--radius-surface);min-width:0}
+.student-overview h3{font:600 18px/1.35 var(--font-body,system-ui);letter-spacing:-.015em;text-transform:none;margin:0 0 12px}
+.overview-resume-card{display:grid;gap:14px;padding:14px;background:var(--text-primary);color:var(--surface);border-radius:var(--radius-surface);min-width:0}
 .overview-hero-media{display:grid;place-items:center;position:relative;aspect-ratio:16/9;overflow:hidden;background:#e5e5e8;border-radius:var(--radius-surface)}
 .overview-hero-media img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .overview-play{display:grid;place-items:center;position:relative;z-index:1;width:48px;height:48px;background:#fff;border-radius:50%;color:#202124}
 .overview-resume-copy{display:grid;align-content:center;gap:9px;min-width:0}
-.overview-resume-copy h4{font:700 23px/1.2 var(--font-body,system-ui);letter-spacing:-.025em;margin:0;overflow-wrap:anywhere}
-.overview-resume-copy small,.overview-progress-meta small{font:400 13px/1.4 var(--font-body,system-ui);color:var(--text-readable)}
-.overview-resume-copy .overview-progress{height:4px;border-radius:99px;background:#dedee2;overflow:hidden;margin:5px 0 0}
+.overview-resume-copy h4{font:750 26px/1.16 var(--font-body,system-ui);color:var(--surface);letter-spacing:-.025em;margin:0;overflow-wrap:anywhere}
+.overview-resume-copy small,.overview-progress-meta small{font:400 13px/1.4 var(--font-body,system-ui);color:#DBDCE1}
+.overview-resume-copy .overview-progress{height:4px;border-radius:99px;background:#73757c;overflow:hidden;margin:5px 0 0}
 .overview-progress i{background:#cf003c}
 .overview-progress-meta{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .overview-progress-meta strong{font-size:13px}
-.student-overview .overview-cta{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:var(--radius-control);background:#202124;color:white;text-transform:none;letter-spacing:0;font:650 15px/1.35 var(--font-body,system-ui);margin-top:4px}
-.overview-empty{padding:18px;background:#f5f5f7;border-radius:var(--radius-surface)}
-.overview-empty p{font-size:14px;color:var(--text-readable)}
+.student-overview .overview-cta{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:var(--radius-control);background:var(--brand-primary);color:white;text-transform:none;letter-spacing:0;font:650 15px/1.35 var(--font-body,system-ui);margin-top:4px}
+.overview-empty{padding:18px;background:var(--text-primary);color:var(--surface);border-radius:var(--radius-surface)}
+.overview-empty p{font-size:14px;color:#DBDCE1}
 .overview-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .overview-metric:only-child{grid-column:1/-1}
 .overview-metric{display:grid;gap:7px;align-content:start;min-width:0;background:#f5f5f7;border-radius:var(--radius-surface);padding:16px;color:#202124}
@@ -990,7 +990,7 @@ form[aria-busy="true"] button:disabled,button[aria-busy="true"]{cursor:progress}
 .cabinet .student-topbar .overview-notification-menu{display:block;position:relative}
 .overview-notification-menu .overview-notification-items{width:min(310px,calc(100vw - 32px));right:0;max-width:calc(100vw - 24px);padding:12px}
 .overview-notification-items .overview-action{white-space:normal}
-@media(min-width:851px){.overview-resume-card{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px;padding:18px}.overview-resume-copy h4{font-size:25px}.overview-metrics{gap:16px}.overview-week{max-width:480px}.overview-week-day>span{width:40px;height:40px}}
+@media(min-width:851px){.overview-resume-card{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px;padding:18px}.overview-resume-copy h4{font-size:30px}.overview-metrics{gap:16px}.overview-week{max-width:480px}.overview-week-day>span{width:40px;height:40px}}
 @media(max-width:850px){.cabinet:has(.student-overview) .student-topbar .shared-header-context{display:none}.cabinet:has(.student-overview) .student-topbar .shared-header-actions>a[href="#/"]{display:none}.cabinet:has(.student-overview) .student-topbar .shared-header-actions{gap:2px}}
 @media(max-width:359px){.overview-resume-card{padding:10px}.overview-week-day>span{width:28px;height:28px}.overview-metric{padding:12px}.overview-metric strong{font-size:24px}}
 
@@ -1315,4 +1315,25 @@ form[aria-busy="true"] button:disabled,button[aria-busy="true"]{cursor:progress}
 .student-homework .homework-tabs>button:focus-visible,
 .student-purchases .purchase-tabs>button:focus-visible,
 .student-explore-tabs>.student-explore-tab:focus-visible{outline-color:Highlight}
+}
+
+/* The next practice is the hero; supporting progress is a quiet evidence strip. */
+.student-overview .overview-resume>h3{font:700 clamp(21px,3vw,26px)/1.2 var(--font-body);letter-spacing:-.025em}
+.student-overview .overview-resume-card :is(.overview-hero-media,.overview-cta):focus-visible,.student-overview .overview-empty .overview-cta:focus-visible{outline-color:#fff}
+.student-overview .overview-resume-card:not(:has(.overview-hero-media img:not([hidden]))){grid-template-columns:minmax(0,1fr)}
+.student-overview .overview-hero-media:not(:has(img:not([hidden]))){display:none}
+.student-overview .overview-metrics{gap:0;border-block:1px solid var(--border)}
+.student-overview .overview-metric{background:transparent;border-radius:0;padding:12px 16px;gap:4px}
+.student-overview .overview-metric:first-child{padding-left:0}
+.student-overview .overview-metric+.overview-metric{border-left:1px solid var(--border)}
+.student-overview .overview-metric strong{font-size:22px;font-weight:650}
+.student-overview .overview-streak>svg{color:var(--text-readable)}
+
+@media(min-width:851px){
+ .student-overview .overview-resume-card:not(:has(.overview-hero-media img:not([hidden]))) .overview-resume-copy{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);column-gap:32px;align-items:center}
+ .student-overview .overview-resume-card:not(:has(.overview-hero-media img:not([hidden]))) .overview-resume-copy>:is(small,h4){grid-column:1}
+ .student-overview .overview-resume-card:not(:has(.overview-hero-media img:not([hidden]))) .overview-resume-copy>.overview-progress{grid-column:2;grid-row:1}
+ .student-overview .overview-resume-card:not(:has(.overview-hero-media img:not([hidden]))) .overview-progress-meta{grid-column:2;grid-row:2;align-self:start}
+ .student-overview .overview-resume-card:not(:has(.overview-hero-media img:not([hidden]))) .overview-cta{grid-column:2;grid-row:3}
+ .student-overview .overview-resume-card:not(:has(.overview-hero-media img:not([hidden]))) .overview-resume-copy:not(:has(.overview-progress)) .overview-cta{grid-row:1/span 3}
 }
