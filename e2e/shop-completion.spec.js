@@ -692,6 +692,7 @@ test('Data saver suppresses decorative video requests but preserves explicit vid
  let backgroundRequests=0;
  await page.route('https://media.example.org/**',r=>{
   if(r.request().url().endsWith('background.mp4'))backgroundRequests++;
+  if(r.request().url().endsWith('poster.webp'))return r.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360"><rect width="640" height="360" fill="#7890a0"/></svg>'});
   return r.fulfill({status:200,body:''});
  });
  await page.goto('/#/');

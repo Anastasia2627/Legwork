@@ -445,6 +445,37 @@ function setupPublicPreviews(){
   host.addEventListener('click',stop);
  }
 }
+// Failed guest photography is decorative. Keep the media slot and
+// caption geometry without showing a broken-image icon or false credit.
+function setupGuestPhotoFallback(){
+ const guest=app.querySelector('.guest-school');
+ if(!guest)return;
+ const unavailable=t('Photo unavailable','Foto no disponible');
+ for(const figure of guest.querySelectorAll('figure.funnel-hero-photo, figure.funnel-teacher-photo')){
+  const image=figure.querySelector('img');
+  if(!image)continue;
+  const current=()=>guest.isConnected&&figure.isConnected&&image.isConnected&&guest.contains(figure)&&figure.contains(image);
+  const fail=()=>{
+   // Ignore a detached route, a different pending source or a healthy image.
+   if(!current()||!image.complete||image.naturalWidth>0||!image.getAttribute('src'))return;
+   figure.dataset.homePhotoUnavailable='true';
+   figure.setAttribute('role','img');
+   figure.setAttribute('aria-label',unavailable);
+   image.setAttribute('aria-hidden','true');
+  };
+  const recover=()=>{
+   if(!current()||!image.complete||!image.naturalWidth||!figure.hasAttribute('data-home-photo-unavailable'))return;
+   delete figure.dataset.homePhotoUnavailable;
+   figure.removeAttribute('role');
+   figure.removeAttribute('aria-label');
+   image.removeAttribute('aria-hidden');
+  };
+  image.addEventListener('error',fail);
+  image.addEventListener('load',recover);
+  // Cached failures may settle before the route's listeners are attached.
+  fail();
+ }
+}
 // Public marketing media can fail independently of the school API.
 function setupPromoRecovery(){
  for(const video of app.querySelectorAll('.public-promo video, .home-hero-video, video.home-gallery-media, video.home-review-img')){
@@ -524,7 +555,7 @@ function syncCurriculumPreviews(root,dispose=false){
   }
  }
 }
-function layout(markup){if(websitePreviewCapture){websitePreviewCapture(markup);return}app.querySelector('.lab-landing')?._disposeCourseSticky?.();app.querySelector('#studentExplore')?._disposeExplore?.();document.body.classList.toggle('is-admin-workspace',markup.includes('class="admin-workspace"'));document.body.classList.toggle('is-study-workspace',markup.includes('class="study-shell'));document.body.classList.toggle('is-student-workspace',markup.includes('class="cabinet"'));backgroundVideoObserver?.disconnect();for(const video of visibleBackgroundVideos)video.pause();visibleBackgroundVideos.clear();app.querySelector('[data-owner-settings="security-activity"]')?._deactivateSecurityActivity?.();syncCurriculumPreviews(app,true);closeQuickPreview();stopHoverPreviews();document.querySelector('.study-content')?._releasePlayback?.();closeShopFilters(false);const offline=(state.serviceIssue||state.courseServiceIssue)?'<div class="site-service-notice" role="status">'+t('Some school services are temporarily unavailable. You can still explore the school; account and purchase features may need attention.','Algunos servicios no están disponibles temporalmente. Puedes explorar la escuela; el acceso y las compras pueden verse afectados.')+'</div>':'';app.innerHTML=offline+markup;syncHeader();if(markup.startsWith('<section class="route-skeleton')||markup.includes('data-route-loading'))return;syncFooterLinks();translatePage(app,state.lang);syncBagButtons();translatePage(document.querySelector('footer'),state.lang);refreshMeta();setupRailControls();setupPublicPreviews();setupPromoRecovery();setupBackgroundVideos();mountCourseLanding(app.querySelector('.lab-landing'));syncUsagePreference();trackRoute();if(state.user?.role==='student'){const nav=app.querySelector('.student-topbar .shared-header-actions,.study-header .shared-header-actions');if(nav){const owner=state.user;mountNotifications(nav,{api,lang:state.lang,receiptScope:owner,isCurrent:()=>state.user===owner&&nav.isConnected,settings:()=>{const dialog=$('#studentEmailDialog');if(dialog?.showModal)dialog.showModal();else location.hash='#/account?tab=profile'}})}}}
+function layout(markup){if(websitePreviewCapture){websitePreviewCapture(markup);return}app.querySelector('.lab-landing')?._disposeCourseSticky?.();app.querySelector('#studentExplore')?._disposeExplore?.();document.body.classList.toggle('is-admin-workspace',markup.includes('class="admin-workspace"'));document.body.classList.toggle('is-study-workspace',markup.includes('class="study-shell'));document.body.classList.toggle('is-student-workspace',markup.includes('class="cabinet"'));backgroundVideoObserver?.disconnect();for(const video of visibleBackgroundVideos)video.pause();visibleBackgroundVideos.clear();app.querySelector('[data-owner-settings="security-activity"]')?._deactivateSecurityActivity?.();syncCurriculumPreviews(app,true);closeQuickPreview();stopHoverPreviews();document.querySelector('.study-content')?._releasePlayback?.();closeShopFilters(false);const offline=(state.serviceIssue||state.courseServiceIssue)?'<div class="site-service-notice" role="status">'+t('Some school services are temporarily unavailable. You can still explore the school; account and purchase features may need attention.','Algunos servicios no están disponibles temporalmente. Puedes explorar la escuela; el acceso y las compras pueden verse afectados.')+'</div>':'';app.innerHTML=offline+markup;syncHeader();if(markup.startsWith('<section class="route-skeleton')||markup.includes('data-route-loading'))return;syncFooterLinks();translatePage(app,state.lang);syncBagButtons();translatePage(document.querySelector('footer'),state.lang);refreshMeta();setupRailControls();setupPublicPreviews();setupGuestPhotoFallback();setupPromoRecovery();setupBackgroundVideos();mountCourseLanding(app.querySelector('.lab-landing'));syncUsagePreference();trackRoute();if(state.user?.role==='student'){const nav=app.querySelector('.student-topbar .shared-header-actions,.study-header .shared-header-actions');if(nav){const owner=state.user;mountNotifications(nav,{api,lang:state.lang,receiptScope:owner,isCurrent:()=>state.user===owner&&nav.isConnected,settings:()=>{const dialog=$('#studentEmailDialog');if(dialog?.showModal)dialog.showModal();else location.hash='#/account?tab=profile'}})}}}
 function scrollPublicSection(hash){if(location.hash!==hash||!/#(?:prices|request)$/.test(hash))return;const target=document.getElementById(hash.split('#').pop());if(!target)return;if(target.id==='prices'&&target.closest('.lab-landing')&&!target.contains(document.activeElement)){const heading=target.querySelector('h2');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true})}}target.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
 function renderPageLoading(route=currentRoute()){
  const tab=new URLSearchParams(location.hash.split('?')[1]||'').get('tab')||state.tab;
