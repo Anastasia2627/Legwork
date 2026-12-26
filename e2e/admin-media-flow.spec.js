@@ -30,7 +30,9 @@ test('Admin filters structured lessons and saves one public media field without 
  await expect(page.locator('#adminLessonCourse')).toBeVisible();
  await page.locator('#adminLessonCourse').selectOption('701');
  await expect(page.locator('#adminLessonList .admin-edit-lesson:visible')).toHaveCount(1);
- await expect(page.locator('#admin-lesson-detail-711 > summary')).toContainText('2 tutorials');
+ await expect(page.locator('#admin-lesson-detail-711')).toHaveAttribute('data-has-video','1');
+ await expect(page.locator('#admin-lesson-detail-711 > summary')).toContainText('Published');
+ await expect(page.locator('#admin-lesson-detail-711 > summary')).not.toContainText('Missing video');
  await page.locator('#adminLessonStatus').selectOption('missing-video');
  await expect(page.locator('#adminLessonList .admin-edit-lesson:visible')).toHaveCount(0);
  await page.locator('#adminLessonStatus').selectOption('all');
@@ -68,12 +70,14 @@ test('Admin filters structured lessons and saves one public media field without 
 
 test('Owner tool finder and promo search retain draft forms and suppress duplicate submission',async({page})=>{
  const expires=Date.now()+86400000;
- const codes=[{id:1,code:'SAVE20',kind:'percent',value:20,scope:'all',enabled:1,expires_at:expires,max_uses:5,used:0,assigned_user_id:null},{id:2,code:'PRIVATE10',kind:'percent',value:10,scope:'all',enabled:0,expires_at:expires,max_uses:1,used:0,assigned_user_id:123}];
+ const codes=[{id:1,code:'SAVE20',kind:'percent',value:20,scope:'all',enabled:1,status:'active',expires_at:expires,max_uses:5,used:0,assigned_user_id:null},{id:2,code:'PRIVATE10',kind:'percent',value:10,scope:'all',enabled:0,status:'disabled',expires_at:expires,max_uses:1,used:0,assigned_user_id:123}];
  let creates=0,release;const gate=new Promise(resolve=>{release=resolve});
  await page.route('**/api/**',async route=>{
   const url=new URL(route.request().url()),path=url.pathname,method=route.request().method();
-  if(path==='/api/admin/promos'&&method==='GET'){const q=(url.searchParams.get('q')||'').toUpperCase(),promos=codes.filter(p=>p.code.includes(q));return route.fulfill({json:{promos,total:promos.length,has_more:false,offset:0}})}
+  if(path==='/api/admin/promos'&&method==='GET'){const q=(url.searchParams.get('q')||'').toUpperCase(),promos=codes.filter(p=>p.code.includes(q));return route.fulfill({json:{promos,total:promos.length,has_more:false,offset:0,metrics:{total:codes.length,active:1,redemptions:0,generated_sales:0}}})}
   if(path==='/api/admin/promos'&&method==='POST'){creates++;await gate;return route.fulfill({status:201,json:{id:3,enabled:false}})}
+  if(path==='/api/account/notifications'&&method==='GET')return route.fulfill({json:{items:[]}});
+  if(path==='/api/admin/sales/orders'&&method==='GET')return route.fulfill({json:{rows:[],total:0,has_more:false,metrics:{total:0,paid:0,pending:0,cancelled:0}}});
   if(path==='/api/admin/attention')return route.fulfill({json:{checked_at:new Date().toISOString(),items:['payment_review','orders_pending','homework_pending','homework_reviewed','mentorship_paid','payment_cases','privacy_requests','mail_failed'].map(code=>({code,count:code==='orders_pending'?101:0}))}});
   const data={'/api/me':{user:{id:900,role:'admin',name:'Owner'}},'/api/courses':{courses:[]},'/api/lessons':{lessons:[]},'/api/bundles':{bundles:[]},'/api/content':{pages:{},documents:{}},'/api/media':{assets:{}},'/api/admin/overview':{counts:{users:1234,pending_orders:101,paid_mentorships:0},users:[],orders:[],mentorships:[],courses:[],lessons:[]}};
   return Object.hasOwn(data,path)?route.fulfill({json:data[path]}):route.fulfill({status:503,json:{error:'Unavailable in isolated UI fixture'}});
@@ -82,12 +86,22 @@ test('Owner tool finder and promo search retain draft forms and suppress duplica
  const promo=page.locator('#studioPromoCodes');
  await expect(page.locator('.studio-kpi').filter({hasText:'Registered profiles'})).toContainText('1234');
  await expect(page.locator('#studio-overview')).toBeVisible();
- await expect(page.locator('.studio-attention-toggle')).toHaveAttribute('aria-label','Notifications · 1');
- await page.locator('.studio-attention-toggle').click();
- await expect(page.getByRole('dialog',{name:'Notifications'})).toContainText('101');
- await page.locator('[data-attention-code="orders_pending"]').click();
- await expect(page.locator('#studioPurchaseHeading')).toBeFocused();
+ const queue=page.locator('[data-studio-overview-queues] .studio-overview-queue-row').filter({hasText:'Pending orders'});
+ await expect(queue).toContainText('101');
+ await expect(page.locator('.notification-toggle')).toHaveAttribute('aria-label','Notifications');
+ await page.locator('.notification-toggle').click();
+ const notifications=page.getByRole('dialog',{name:'Notifications'});
+ await expect(notifications).toBeVisible();
+ await notifications.locator('[data-notification-close]').click();
+ await expect(notifications).toBeHidden();
+ await expect(page.locator('.notification-toggle')).toBeFocused();
+ await page.locator('.notification-toggle').click();
+ await notifications.locator('.notification-queues > summary').click();
+ const pending=notifications.locator('[data-notification-queue="orders_pending"]');
+ await expect(pending).toContainText('101');await pending.click();
+ await expect(page).toHaveURL(/#\/admin\/business$/);
  await expect(page.locator('#studio-business')).toBeVisible();
+ await expect(page.locator('#studio-business > :first-child')).toBeFocused();
  await selectStudioNav(page,'[data-studio-tab="overview"]');
  await expect(page.locator('#studio-school')).toBeHidden();
  await selectStudioNav(page,'[data-studio-tab="courses"]');
@@ -104,7 +118,7 @@ test('Owner tool finder and promo search retain draft forms and suppress duplica
  await expect(page.locator('#studio-courses')).toBeHidden();
  await expect(page.locator('#studio-marketing')).toBeVisible();
  await expect(page.locator('#courseForm [name="title"]')).toHaveValue('Unsaved course');
- await promo.locator('[name="q"]').fill('save');await promo.locator('form').filter({has:page.locator('[name="q"]')}).locator('button').click();
+ await promo.locator('[name="q"]').fill('save');await promo.locator('form').filter({has:page.locator('[name="q"]')}).locator('button[type="submit"]').click();
  await expect(promo.locator('[data-results]')).toContainText('SAVE20');
  await expect(promo.locator('[data-results]')).not.toContainText('PRIVATE10');
  await promo.locator('[data-create]').click();

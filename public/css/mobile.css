@@ -792,7 +792,7 @@ form[aria-busy="true"] button:disabled,button[aria-busy="true"]{cursor:progress}
 .student-purchase-bag{display:grid;place-items:center;width:48px;height:48px;flex:none;border:0;border-radius:50%;background:#f5f5f7;color:#202124;cursor:pointer}
 .student-purchase-bag:focus-visible{outline:2px solid #cf003c;outline-offset:3px}
 .student-purchase-bag.is-added{color:#287855}
-@media(max-width:850px){.student-purchase-sheet{width:100%;max-width:100%;max-height:92dvh;margin:auto 0 0;border-radius:var(--radius-dialog) var(--radius-dialog) 0 0;padding:12px 20px calc(22px + env(safe-area-inset-bottom,0px))}.student-purchase-grip{display:block;width:34px;height:4px;background:#dadadd;border-radius:99px;margin:0 auto 6px}}
+@media(max-width:850px){.student-purchase-sheet{width:100%;max-width:100%;max-height:92dvh;margin:auto 0 0;border-radius:var(--radius-dialog) var(--radius-dialog) 0 0;padding:12px 20px calc(22px + env(safe-area-inset-bottom,0px))}#app .student-purchase-sheet{inset:auto auto var(--mobile-visual-bottom,0px) var(--mobile-visual-left,0px);width:min(100%,var(--mobile-visual-width,100%));max-height:calc(var(--mobile-visual-height,100dvh)*.92);margin:0}.student-purchase-grip{display:block;width:34px;height:4px;background:#dadadd;border-radius:99px;margin:0 auto 6px}}
 
 /* Focused checkout, independent of catalog navigation. */
 .cabinet:has(#checkoutPage){display:block;min-height:100dvh;background:#fff}

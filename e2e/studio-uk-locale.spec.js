@@ -39,6 +39,7 @@ test('Ukrainian Studio translates navigation, directory filters and real empty s
 
 test('A failed certificate panel explains recovery in Ukrainian without hiding Studio',async({page})=>{
  await page.route('**/api/admin/certificates',route=>route.fulfill({status:503,json:{error:'Service temporarily unavailable'}}));
+ await page.route('**/api/admin/sales/orders?**',route=>route.fulfill({json:{rows:[],total:0,has_more:false,metrics:{total:0,paid:0,pending:0,cancelled:0}}}));
  await owner(page);
  await page.goto('/#/admin/certificates');
  const notice=page.locator('#studio-certificates .admin-section-unavailable');

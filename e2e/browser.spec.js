@@ -12,16 +12,21 @@ test.afterEach(async({page})=>{
  if(id){const disabled=await page.request.patch('/api/admin/bundles/'+id,{data:{active:false}});expect(disabled.ok(),'could not deactivate created fixture bundle').toBeTruthy()}
 });
 
-test('Public navigation and catalog filters',async({page},info)=>{
+test('Public navigation and catalog filters',async({page,browser,baseURL},info)=>{
+ test.setTimeout(90000);await page.route('https://**',route=>route.abort());
  await page.goto('/#/');
  await expect(page.locator('.funnel-hero h1')).toHaveText('Find your own way to move.');
  await page.goto('/#/course');
  await expect(page.locator('.lab-hero h1')).toHaveText('Legwork Lab');
  await expect(page.locator('#prices .price-card')).toHaveCount(2);
- await page.goto('/#/shop');
- await expect(page.locator('h1')).toContainText(/classes/i);
- await expect(page.locator('.shop-results-grid .public-catalog-card')).not.toHaveCount(0);
- await expect(page.locator('.shop-results-grid .public-catalog-card').nth(1).locator('a').first()).toHaveAttribute('href',/#\/lesson\//);
+ await withReadyFreeLesson(browser,baseURL,async({lessonId,title})=>{
+  await page.goto('/#/shop');await page.reload();
+  await expect(page.locator('h1')).toContainText(/classes/i);
+  const card=page.locator('.shop-results-grid .public-catalog-card').filter({has:page.getByRole('heading',{name:title,exact:true})});
+  await expect(card.locator('a.public-catalog-cover')).toHaveAttribute('href','#/lesson/'+lessonId);
+  await expect(card.locator('h3 a')).toHaveAttribute('href','#/lesson/'+lessonId);
+ });
+ await page.reload();await expect(page.locator('.shop-results-grid .public-catalog-card').first()).toBeVisible();
  await page.locator('#shopFiltersToggle').click();
  await page.locator('#shopFilterPanel [data-shop-filter="category"][data-shop-value="Legwork"]').click();
  await expect(page).toHaveURL(/category=Legwork/);
