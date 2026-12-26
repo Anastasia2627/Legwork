@@ -722,6 +722,15 @@ function catalogOwned(l){
  return !!(state.user&&access?.user===state.user&&l&&!l.free&&(access.courses?.has(Number(l.course_id))||access.lessons?.has(Number(l.id))));
 }
 const catalogAccessUnknown=()=>state.user?.role==='student'&&state.catalogAccess?.user===state.user&&state.catalogAccess.status==='unknown';
+// Presentation only: a configured public teaser is not full lesson access.
+// Never infer nonownership from missing/stale access data.
+function knownPaidPreview(item,clip=publicClip(item)){
+ if(!clip||item.free||item.sale_paused===1||item.playback_ready!==true||!Number.isSafeInteger(item.price)||item.price<=0)return false;
+ if(!state.user)return true;
+ const access=state.catalogAccess;
+ return state.user.role==='student'&&access?.user===state.user&&access.status!=='unknown'&&access.courses instanceof Set&&access.lessons instanceof Set&&!catalogOwned(item);
+}
+
 const catalogAccessLabel=()=>state.lang==='uk'?'Доступ не підтверджено':t('Access not verified','Acceso sin verificar');
 const catalogAccessMessage=()=>state.lang==='uk'?'Не вдалося перевірити доступ до покупок. Спробуйте ще раз або відкрийте свою бібліотеку.':t('We could not verify your class access. Retry before purchasing or open your library.','No pudimos comprobar tu acceso a las clases. Reintenta antes de comprar o abre tu biblioteca.');
 const catalogAccessNotice=()=>catalogAccessUnknown()?'<div class="notice catalog-access-warning" role="status"><p>'+esc(catalogAccessMessage())+'</p><button type="button" class="btn btn-outline btn-small" data-route-retry>'+esc(state.lang==='uk'?'Перевірити доступ':t('Retry access check','Volver a comprobar el acceso'))+'</button> <a class="btn btn-outline btn-small" href="#/account?tab=lessons">'+esc(state.lang==='uk'?'Моя бібліотека':t('My library','Mi biblioteca'))+'</a></div>':'';
@@ -743,8 +752,9 @@ const adminLessonArtwork=l=>l?.cover_url||(l?.video_url&&Number.isSafeInteger(Nu
 const lessonArtwork=l=>l?.cover_url||(l?.thumbnail_available&&Number.isSafeInteger(Number(l.id))&&Number(l.id)>0?'/api/lessons/'+Number(l.id)+'/thumbnail':'');
 document.addEventListener('error',ev=>{const img=ev.target;if(!(img instanceof HTMLImageElement)||!img.matches('[data-lesson-artwork]'))return;const host=img.closest('.lesson-cover,.course-program-visual,.lesson-detail-media,.bundle-cover,.bundle-detail-cover,.cart-item-cover,.bundle-detail-lesson,.student-library-cover,.student-explore-cover');img.hidden=true;host?.classList.add('artwork-unavailable');if(host?.classList.contains('lesson-cover'))host.classList.remove('has-image');},true);
 // Show only supplied catalog metadata, keeping labels independently translatable.
-function publicLessonMetadata(l){
+function publicLessonMetadata(l,preview=false){
  const parts=[l.level,durationLabel(l.duration),l.equipment].map(value=>String(value??'').trim()).filter(Boolean);
+ if(preview)parts.push(explicitCopy(state.lang,'Preview available','Vista previa disponible','Доступне прев’ю'));
  return '<p class="meta lesson-catalog-meta">'+parts.map(value=>'<span>'+esc(translateText(value,state.lang))+'</span>').join('<span aria-hidden="true"> · </span>')+'</p>';
 }
 function lessonCard(l,studyMode=false){
@@ -880,7 +890,7 @@ function publicCatalogCard(item,bundle=false){
  const action=unavailable||accessUnknown?'':owned||free?'<a class="public-catalog-action" href="'+href+'" data-catalog-purchase="'+kind+':'+id+'" aria-label="'+(bundle?loc('Open bundle','Abrir paquete','Відкрити комплект'):loc('Open class','Abrir clase','Відкрити урок'))+': '+esc(title)+'">'+icon('play',19)+'</a>':'<button type="button" class="public-catalog-action" '+(bundle?'data-cart-bundle':'data-cart')+'="'+id+'" data-catalog-title="'+esc(title)+'" aria-label="'+loc('Add to bag','Añadir a la cesta','Додати в кошик')+': '+esc(title)+'">'+icon('shopping-bag',19)+'</button>';
  const coverClass='public-catalog-cover lesson-cover'+(art||bundle?' has-image':'');
  const parent=!bundle&&state.courses.find(c=>Number(c.id)===Number(item.course_id));
- const meta=bundle?'':publicLessonMetadata(item);
+ const meta=bundle?'':publicLessonMetadata(item,knownPaidPreview(item));
  const membership=parent?'<p class="ux-card-membership">'+loc('Part of','Parte de','Частина курсу')+' <a href="#/'+courseRoute(parent)+'">'+esc(parent.title)+'</a></p>':'';
  const link=unavailable?'<div class="'+coverClass+'">':'<a class="'+coverClass+'" href="'+href+'"'+purchaseAttr+' aria-label="'+esc(title)+'">';
  return '<article class="public-catalog-card'+(unavailable?' is-unavailable':'')+'"><div class="public-catalog-visual">'+link+media+(level?'<span class="public-catalog-level">'+level+'</span>':'')+(unavailable?'</div>':'</a>')+(!bundle&&!unavailable?savedButton(id,true,title):'')+'</div><div class="public-catalog-copy">'+(unavailable?'<h3>'+esc(title)+'</h3>':'<h3><a href="'+href+'"'+purchaseAttr+'>'+esc(title)+'</a></h3>')+meta+membership+'<div class="public-catalog-price-row"><span class="public-catalog-price'+(free?' is-free':'')+'">'+(unavailable?loc('Not available yet','Aún no disponible','Поки недоступно'):accessUnknown?esc(catalogAccessLabel()):owned?loc('In your library','En tu biblioteca','У бібліотеці'):free?loc('Free','Gratis','Безкоштовно'):money(item.price))+'</span>'+action+'</div></div></article>';
@@ -1022,7 +1032,7 @@ function lessonLanding(route){
  const more=(course||bundles.length)?'<section class="ux-lesson-membership"><h2>'+loc('Also included in','También incluida en','Також входить до')+'</h2>'+(course?'<a href="#/'+courseRoute(course)+'">'+esc(course.title)+'</a>':'')+bundles.map(b=>'<a href="#/bundle/'+Number(b.id)+'">'+esc(b.title)+'</a>').join('')+'</section>':'';
  const relatedMarkup=related.length?'<section class="ux-recent public-catalog"><h2>'+loc('Related classes','Clases relacionadas','Схожі уроки')+'</h2><div class="ux-saved-grid">'+related.map(l=>publicCatalogCard(l)).join('')+'</div></section>':'';
  const info=[course?.title,item.free?loc('Free lesson','Clase gratis','Безкоштовний урок'):owned?loc('In your library','En tu biblioteca','У твоїй бібліотеці'):''].filter(Boolean).join(' · ');
- layout('<section class="section lesson-detail lesson-landing"><div class="section-inner"><nav class="lesson-breadcrumbs" aria-label="'+loc('Lesson navigation','Navegación de la clase','Навігація уроку')+'">'+catalogBackLink()+'</nav><div class="lesson-detail-layout"><div class="lesson-detail-media'+(clip?' lesson-teaser-player':'')+'">'+media+(clip?'<p class="lesson-landing-note">'+loc('Preview','Vista previa','Прев’ю')+'</p>':'')+'</div><div class="lesson-detail-purchase"><h1>'+esc(title)+'</h1>'+(info?'<p class="lesson-landing-context">'+info+'</p>':'')+publicLessonMetadata(item)+(item.description?'<p>'+esc(item.description)+'</p>':'')+(!available&&!paused&&!accessUnknown?'<p class="price">'+money(item.price)+'</p>':'')+action+accessNote+signIn+'</div></div>'+prepMarkup+more+relatedMarkup+'</div></section>');
+ layout('<section class="section lesson-detail lesson-landing"><div class="section-inner"><nav class="lesson-breadcrumbs" aria-label="'+loc('Lesson navigation','Navegación de la clase','Навігація уроку')+'">'+catalogBackLink()+'</nav><div class="lesson-detail-layout"><div class="lesson-detail-media'+(clip?' lesson-teaser-player':'')+'">'+media+(clip?'<p class="lesson-landing-note">'+(knownPaidPreview(item,clip)?loc('Class preview · full lesson requires access','Vista previa de la clase · la clase completa requiere acceso','Прев’ю уроку · для повного уроку потрібен доступ'):loc('Preview','Vista previa','Прев’ю'))+'</p>':'')+'</div><div class="lesson-detail-purchase"><h1>'+esc(title)+'</h1>'+(info?'<p class="lesson-landing-context">'+info+'</p>':'')+publicLessonMetadata(item)+(item.description?'<p>'+esc(item.description)+'</p>':'')+(!available&&!paused&&!accessUnknown?'<p class="price">'+money(item.price)+'</p>':'')+action+accessNote+signIn+'</div></div>'+prepMarkup+more+relatedMarkup+'</div></section>');
 }
 // Keep a guest's draft only in memory during the sign-in flow, not in browser storage.
 let mentorshipDraft=null;
