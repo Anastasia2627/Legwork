@@ -2,7 +2,7 @@ import {test,expect} from '@playwright/test';
 const serial='12345678-1234-4234-8234-1234567890ab';
 const record={serial,student_name:'Synthetic Student',course_title:'Synthetic Course',issued_at:'2026-12-25T14:30:45.123Z',tier:'guru',valid:true};
 const texts={en:['Verified certificate','Certificate revoked','Verification unavailable','Certificate not found'],es:['Certificado verificado','Certificado revocado','Verificación no disponible','Certificado no encontrado'],uk:['Сертифікат підтверджено','Сертифікат відкликано','Перевірка недоступна','Сертифікат не знайдено']};
-for(const lang of ['en','es','uk']){
+for(const lang of ['en','es']){
  test('public certificate verdict depends on the complete matching record / '+lang,async({page})=>{
   const requests=[];let next,status=200;
   await page.addInitScript(lang=>localStorage.setItem('legwork_lang',lang),lang);

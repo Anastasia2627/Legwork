@@ -2,8 +2,7 @@ import {test,expect} from '@playwright/test';
 
 for(const [lang,copy] of Object.entries({
  en:{title:'My collections',create:'Create collection',rename:'Rename',add:'Add class',remove:'Remove class',delete:'Delete collection',empty:'Create your first collection.'},
- es:{title:'Mis colecciones',create:'Crear colección',rename:'Renombrar',add:'Añadir clase',remove:'Quitar clase',delete:'Eliminar colección',empty:'Crea tu primera colección.'},
- uk:{title:'Мої колекції',create:'Створити колекцію',rename:'Перейменувати',add:'Додати урок',remove:'Видалити урок',delete:'Видалити колекцію',empty:'Створіть свою першу колекцію.'}
+ es:{title:'Mis colecciones',create:'Crear colección',rename:'Renombrar',add:'Añadir clase',remove:'Quitar clase',delete:'Eliminar colección',empty:'Crea tu primera colección.'}
 })){
  test('One Collections disclosure keeps library and device-only collection actions usable in '+lang,async({page},info)=>{
   const user={id:88,role:'student',name:'Collections Tester'};

@@ -74,10 +74,10 @@ test('Bundle purchase from the signed-in catalog uses the same sheet and reaches
  expect(writes).toBe(0);
 });
 
-test('Localized free access stays reachable at 320px in Ukrainian',async({page})=>{
+test('Localized free access stays reachable at 320px with legacy locale fallback',async({page})=>{
  await fixture(page,null,'uk');await page.setViewportSize({width:320,height:420});await page.goto('/#/shop');
  await page.locator('.public-catalog-card').filter({hasText:free.title}).locator('h3 a').click();
- const detail=page.locator('.lesson-detail-purchase'),action=detail.getByRole('button',{name:'Отримати безкоштовний доступ'});
+ const detail=page.locator('.lesson-detail-purchase'),action=detail.getByRole('button',{name:'Get free access'});
  await expect(action).toBeVisible();await action.scrollIntoViewIfNeeded();await expect(action).toBeInViewport({ratio:.99});
  expect(await detail.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
  await expect(page.locator('.lesson-breadcrumbs a')).toBeAttached();

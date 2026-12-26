@@ -40,7 +40,7 @@ const labels={
 const program=page=>page.locator('.library-group-card').filter({has:page.locator('[data-library-group="programs:1"]')});
 const open=card=>card.locator('.library-product-group summary');
 const row=(card,title)=>card.locator('.library-lesson-row').filter({hasText:title});
-for(const lang of ['en','es','uk'])test('Visible resume and native syllabus remain separate, responsive and localized: '+lang,async({page})=>{
+for(const lang of ['en','es'])test('Visible resume and native syllabus remain separate, responsive and localized: '+lang,async({page})=>{
  const words=labels[lang],f=await fixture(page,lang);
  await page.setViewportSize({width:390,height:844});await page.goto('/#/account?tab=lessons');
  const card=program(page),details=card.locator('.library-product-group'),cta=card.locator('.library-continue'),summary=open(card);

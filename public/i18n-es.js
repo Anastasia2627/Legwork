@@ -1,5 +1,5 @@
 // Loaded only when the Spanish interface is selected.
-import {esPublic} from './es-public.js?v=20261211-1';
+import {esPublic} from './es-public.js?v=20261227-enes1';
 import {esAdmin} from './es-admin.js';
 import {esErrors} from './es-errors.js';
 /**

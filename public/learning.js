@@ -4,7 +4,7 @@ import {headerMarkup,headerIcon,schoolBrand} from './workspace-header.js?v=20261
 import {icon,iconElement} from './ui-icons.js?v=20261213-tag';
 import {skeletonMarkup} from './skeletons.js?v=20261226-purchases1';
 import {medal} from './student-workspace.js?v=20261226-awards1';
-import {translateText} from './i18n-runtime.js?v=20261212-authcopy1';
+import {translateText} from './i18n-runtime.js?v=20261227-enes1';
 import {homeworkReviewTimestamp} from './student-homework-model.js?v=1';
 /**
  * Student lesson workspace: two-column desktop player, collapsible mobile syllabus.

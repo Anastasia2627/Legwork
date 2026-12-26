@@ -26,8 +26,8 @@ async function fixture(page,{admin=false,read=false,lang='en',succeed=false,targ
  return {keys,release,bell,panel,event};
 }
 
-for(const [role,lang,read] of [['student','uk',false],['admin','es',false],['student','en',true]]){
- test(role+' '+lang+' opens the destination without waiting for a read receipt',async({page})=>{
+for(const [role,lang,read] of [['student','en',false],['admin','es',false],['student','en',true]]){
+ test(role+' '+lang+' / '+(read?'receipt ready':'receipt pending')+' opens the destination without waiting for a read receipt',async({page})=>{
   const f=await fixture(page,{admin:role==='admin',read,lang});
   try{
    await f.panel.locator('.notification-row').click();

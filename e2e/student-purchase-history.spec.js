@@ -30,7 +30,7 @@ test('Paid access is directly reachable and purchase details keep close visible'
  await expect(close).toBeInViewport({ratio:.99});await page.screenshot({path:info.outputPath('purchase-detail-320.png'),animations:'disabled'});
  await close.click();await expect(dialog).toBeHidden();await expect(paid.locator('.purchase-open')).toBeFocused();
 });
-test('All purchase statuses stay reachable and selectable in Ukrainian at 320px',async({page})=>{
+test('All purchase statuses stay reachable and selectable with legacy locale fallback at 320px',async({page})=>{
  await fixture(page,'uk');await page.setViewportSize({width:320,height:640});await page.goto('/#/account?tab=orders');
  const root=page.locator('#studentPurchases'),tabs=root.locator('.purchase-tabs');
  await expect(tabs).toBeVisible();
@@ -45,7 +45,7 @@ test('All purchase statuses stay reachable and selectable in Ukrainian at 320px'
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
  }
  await root.locator('[data-purchase-tab="paid"]').click();await expect(root.locator('.purchase-row:visible')).toHaveCount(2);
- await root.locator('.purchase-row').filter({hasText:longTitle}).locator('.purchase-open').click();const sheet=root.locator('#purchaseDetailSheet');await sheet.getByText('Деталі оплати',{exact:true}).click();await expect(sheet.getByRole('link',{name:'Переглянути статус'}).first()).toBeVisible();await sheet.getByRole('button',{name:'Закрити'}).click();
+ await root.locator('.purchase-row').filter({hasText:longTitle}).locator('.purchase-open').click();const sheet=root.locator('#purchaseDetailSheet');await sheet.getByText('Payment details',{exact:true}).click();await expect(sheet.getByRole('link',{name:'View status'}).first()).toBeVisible();await sheet.getByRole('button',{name:'Close'}).click();
  await root.locator('[data-purchase-tab="cancelled"]').click();await expect(root.locator('.purchase-row:visible')).toHaveCount(1);
  await root.locator('[data-purchase-tab="pending"]').click();await expect(root.locator('.purchase-row:visible')).toHaveCount(1);
 });

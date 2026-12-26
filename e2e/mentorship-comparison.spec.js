@@ -32,7 +32,7 @@ async function geometry(page,width){
  });
  expect(result.sideBySide).toBe(true);expect(result.sections.every(n=>n<=1)).toBe(true);expect(result.headRows.every(n=>n<=1)).toBe(true);expect(result.ctaTop).toBeLessThanOrEqual(1);expect(result.ctaHeight).toBeGreaterThanOrEqual(48);expect(result.overflow).toBe(false);expect(result.heading).toBeGreaterThanOrEqual(24);expect(result.heading).toBeLessThanOrEqual(34);expect(result.outerBorder).toBe(0);if(result.shared)expect(Math.abs(result.shared.width-result.shared.grid)).toBeLessThanOrEqual(1);
 }
-for(const lang of ['en','es','uk'])test('Editorial comparison aligns both plans and actual terms across every width: '+lang,async({page})=>{
+for(const lang of ['en','es'])test('Editorial comparison aligns both plans and actual terms across every width: '+lang,async({page})=>{
  const f=await fixture(page,lang),w=strings[lang];await page.emulateMedia({reducedMotion:'reduce'});await page.goto('/#/mentorship');
  const basic=plan(page,'Basic'),deep=plan(page,'Deep'),shared=page.locator('#mentor-shared-terms');
  await expect(comparison(page).locator('.mentor-public-plan')).toHaveCount(2);

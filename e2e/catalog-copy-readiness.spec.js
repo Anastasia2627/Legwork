@@ -1,8 +1,7 @@
 import {test,expect} from '@playwright/test';
 const labels={
  en:{free:'Free preview lesson',unready:'Not available yet',unknown:'Duration not listed',kind:'Element'},
- es:{free:'Clase gratuita de muestra',unready:'Aún no disponible',unknown:'Duración no indicada',kind:'Elemento'},
- uk:{free:'Безкоштовний ознайомчий урок',unready:'Поки недоступно',unknown:'Тривалість не вказано',kind:'Елемент'}
+ es:{free:'Clase gratuita de muestra',unready:'Aún no disponible',unknown:'Duración no indicada',kind:'Elemento'}
 };
 for(const [lang,copy] of Object.entries(labels))test('Published curriculum and bundle metadata remain truthful in '+lang,async({page})=>{
  const course={id:1,slug:'legwork-lab',title:'Legwork Lab',price:16000,guru_price:48000};

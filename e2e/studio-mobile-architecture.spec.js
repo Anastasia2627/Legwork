@@ -179,7 +179,7 @@ test('Lesson tools fit on mobile, preserve edit access and only show selection i
  const base={course_id:1,category:'Legwork',kind:'Tutorial',level:'Beginner',duration:12,price:1500,published:1,free:0,video_url:'',cover_url:'',teacher:'Teacher'};
  await fixture(page,{courses,lessons:[{...base,id:11,title:'Long lesson title without losing the status',video_ready:true},{...base,id:22,title:'Warm-up',video_ready:false}]});
  await page.setViewportSize({width:320,height:800});await page.goto('/#/admin/content');
- const section=page.locator('#studio-school'),search=section.getByRole('searchbox',{name:'Пошук уроків'}),filter=section.getByRole('combobox',{name:'Фільтр'}),row=section.locator('#admin-lesson-detail-11'),bulk=section.locator('.studio-bulk-tools'),check=row.locator('.admin-bulk-lesson-check');
+ const section=page.locator('#studio-school'),search=section.getByRole('searchbox',{name:'Search lessons'}),filter=section.getByRole('combobox',{name:'Filter'}),row=section.locator('#admin-lesson-detail-11'),bulk=section.locator('.studio-bulk-tools'),check=row.locator('.admin-bulk-lesson-check');
  await expect(search).toBeVisible();await expect(check).toBeHidden();
  for(const width of [320,390,430,1440]){
   await page.setViewportSize({width,height:800});
@@ -191,7 +191,7 @@ test('Lesson tools fit on mobile, preserve edit access and only show selection i
  }
  await filter.selectOption('missing-video');await expect(row).toBeHidden();
  await search.fill('xyz');await expect(section.locator('#adminLessonNoResults')).toBeVisible();
- await section.getByRole('button',{name:'Очистити пошук і фільтри'}).click();await expect(search).toBeFocused();
+ await section.getByRole('button',{name:'Clear search and filters'}).click();await expect(search).toBeFocused();
  await expect(filter).toHaveValue('all');await expect(row).toBeVisible();
  await bulk.locator('summary').first().click();await expect(check).toBeVisible();await check.check();
  await bulk.locator('summary').first().click();await expect(check).toBeHidden();await expect(check).not.toBeChecked();
@@ -208,21 +208,21 @@ test('Program form groups USD prices, hides secondary controls and saves exact c
  });
  await page.setViewportSize({width:320,height:800});await page.goto('/#/admin/courses');
  const section=page.locator('#studio-courses'),card=section.locator('#admin-course-detail-1'),form=card.locator('form[data-course-edit]');
- await expect(form.getByRole('heading',{name:'Про курс'})).toBeVisible();
- await expect(form.getByRole('link',{name:'Відкрити публічну сторінку'}).locator('svg')).toBeVisible();
+ await expect(form.getByRole('heading',{name:'Course details'})).toBeVisible();
+ await expect(form.getByRole('link',{name:'View public page'}).locator('svg')).toBeVisible();
  const guru=section.locator('.studio-program-guru');await expect(guru.locator('[name=days]')).toBeHidden();
- await guru.getByText('Умови Guru',{exact:true}).click();await expect(guru.locator('[name=days]')).toHaveValue('180');
+ await guru.getByText('Guru terms',{exact:true}).click();await expect(guru.locator('[name=days]')).toHaveValue('180');
  await expect(form.locator('input[name=slug]')).toBeHidden();await expect(card.locator('[data-archive-course]')).toBeHidden();
  await expect(form.getByLabel('Independent')).toHaveValue('160');await expect(form.getByLabel('Guru')).toHaveValue('360');
- await form.locator('summary').filter({hasText:'Адреса сторінки'}).click();await expect(form.locator('input[name=slug]')).toHaveValue('legwork-lab');
- await card.getByText('Керування доступністю',{exact:true}).click();await expect(card.locator('[data-archive-course]')).toBeVisible();
- await form.getByLabel('Independent').fill('159.99');await form.getByRole('button',{name:'Зберегти зміни'}).click();
+ await form.locator('summary').filter({hasText:'Page address'}).click();await expect(form.locator('input[name=slug]')).toHaveValue('legwork-lab');
+ await card.getByText('Manage availability',{exact:true}).click();await expect(card.locator('[data-archive-course]')).toBeVisible();
+ await form.getByLabel('Independent').fill('159.99');await form.getByRole('button',{name:'Save changes'}).click();
  await expect.poll(()=>saved?.price).toBe(15999);expect(saved.guru_price).toBe(36000);expect(saved.slug).toBe('legwork-lab');
  await expect(form.getByLabel('Independent')).toHaveValue('159.99');
  expect(await section.evaluate(el=>Math.max(el.scrollWidth-el.clientWidth,document.documentElement.scrollWidth-document.documentElement.clientWidth))).toBeLessThanOrEqual(1);
 });
 
-for(const lang of ['en','uk','es']){
+for(const lang of ['en','es']){
  test('Studio education and sales destinations are all visible on narrow phones ('+lang+')',async({page})=>{
   await fixture(page);
   await page.setViewportSize({width:320,height:720});

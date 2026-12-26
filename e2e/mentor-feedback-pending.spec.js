@@ -36,7 +36,7 @@ async function fixture(page,{draft=false,fail=false,lang='en',timeout=false,comm
  return {writes,release,finishReload,reviewReads:()=>reviewReads,refreshHeld:()=>refreshHeld,form,text,select};
 }
 
-for(const [action,fail,lang] of [['publish',false,'uk'],['publish',true,'es'],['draft',false,'en'],['draft',true,'uk']]){
+for(const [action,fail,lang] of [['publish',false,'en'],['publish',true,'es'],['draft',false,'en'],['draft',true,'es']]){
  test(action+' locks only the submitted snapshot until settled / '+lang,async({page})=>{
   const draft=action==='draft',f=await fixture(page,{draft,fail,lang});
   try{

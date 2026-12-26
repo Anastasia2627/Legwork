@@ -29,7 +29,7 @@ const locale={
  es:{hello:'Hola, Fixture',confirm:'Confirma tu correo',send:'Enviar enlace',check:'Comprobar estado',rate:'Demasiados intentos',accepted:'La entrega del correo no está confirmada',unconfirmed:'El correo de esta cuenta aún no está confirmado.',confirmed:'El correo de esta cuenta está confirmado.',title:'Correo confirmado',catalog:'Catálogo',meta:'Clase gratis',begin:'Empezar clase gratis'},
  uk:{hello:'Привіт, Fixture!',confirm:'Підтвердьте пошту',send:'Надіслати посилання',check:'Перевірити статус',rate:'Забагато спроб',accepted:'Доставку листа не підтверджено',unconfirmed:'Пошту цього акаунта ще не підтверджено.',confirmed:'Пошту цього акаунта підтверджено.',title:'Пошту підтверджено',catalog:'Каталог',meta:'Безкоштовний урок',begin:'Почати урок'}
 };
-for(const lang of ['en','es','uk'])test('Overview localized free start and verification states: '+lang,async({page})=>{
+for(const lang of ['en','es'])test('Overview localized free start and verification states: '+lang,async({page})=>{
  const words=locale[lang];let release;const pending=new Promise(r=>release=r);
  const f=await fixture(page,{lang,resend:async(route,n)=>{if(n===1){await pending;return route.fulfill({status:429,json:{error:'Fixture rate limit'}})}return route.fulfill({json:{ok:true,message:'Fixture queued'}})}});
  const root=page.locator('.student-overview'),notice=root.locator('.overview-verification'),resend=notice.locator('#resendVerification'),check=notice.locator('[data-check-verification]'),status=notice.locator('[data-verification-status]');
@@ -54,11 +54,11 @@ for(const lang of ['en','es','uk'])test('Overview localized free start and verif
 test('Unavailable, disabled and malformed email checks remain fail-closed; fresh GET restores resend only when supported',async({page})=>{
  const f=await fixture(page,{lang:'uk',status:null});
  const notice=page.locator('.overview-verification'),check=notice.locator('[data-check-verification]'),resend=notice.locator('#resendVerification'),status=notice.locator('[data-verification-status]');
- await page.goto('/#/account?tab=overview');await expect(notice.locator('h2')).toHaveText('Статус пошти недоступний');await expect(resend).toHaveCount(0);
+ await page.goto('/#/account?tab=overview');await expect(notice.locator('h2')).toHaveText('Email status unavailable');await expect(resend).toHaveCount(0);
  await expect(page.locator('.account-partial-warning')).toBeVisible();await expect(page.locator('.overview-cta')).toBeVisible();
- await check.click();await expect(status).toContainText('Сервіс тимчасово недоступний');
- f.status={};await check.click();await expect(status).toHaveText('Не вдалося перевірити поточний статус акаунта.');
- f.status={...unverified,delivery_enabled:false};await check.click();await expect(notice.locator('h2')).toHaveText('Підтвердьте пошту');await expect(notice).toContainText('зверніться до школи');await expect(resend).toHaveCount(0);
+ await check.click();await expect(status).toContainText('service is temporarily unavailable');
+ f.status={};await check.click();await expect(status).toHaveText('Could not verify the current account status.');
+ f.status={...unverified,delivery_enabled:false};await check.click();await expect(notice.locator('h2')).toHaveText('Confirm your email');await expect(notice).toContainText('contact the school');await expect(resend).toHaveCount(0);
  f.status=unverified;await check.focus();await check.press('Enter');await expect(resend).toBeVisible();await expect(check).toBeFocused();
  f.status={...unverified,delivery_enabled:'yes'};await check.click();await expect(resend).toBeHidden();expect(f.sends).toBe(0);
 });

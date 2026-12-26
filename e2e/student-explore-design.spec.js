@@ -29,7 +29,7 @@ const lessons=page=>root(page).locator('[data-explore-kind=classes]');
 const visibleLessons=page=>lessons(page).filter({visible:true});
 const row=(page,title)=>lessons(page).filter({has:page.getByRole('heading',{name:title,exact:true})});
 
-for(const lang of ['en','es','uk'])test('Differentiated catalog hierarchy and complete real filters remain responsive: '+lang,async({page})=>{
+for(const lang of ['en','es'])test('Differentiated catalog hierarchy and complete real filters remain responsive: '+lang,async({page})=>{
  const f=await mock(page,lang),copy=words[lang];await page.emulateMedia({reducedMotion:'reduce'});
  await page.goto('/#/account?tab=explore');
  const pageRoot=root(page),program=pageRoot.locator('[data-explore-kind=course]'),mentor=pageRoot.locator('[data-explore-kind=mentorship]'),grid=pageRoot.locator('[data-explore-section=classes] .student-explore-list'),filter=pageRoot.locator('#studentExploreFilterToggle'),dialog=pageRoot.locator('#studentExploreFilter');

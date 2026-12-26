@@ -24,7 +24,7 @@ async function fixture(page,{fail=false,lang='en'}={}){
  return {profile,edit,settle,release,writes,name};
 }
 
-for(const [next,fail,lang] of [['catalog',false,'uk'],['catalog',true,'es'],['new-editor',false,'en'],['same-account',false,'en'],['same-account',true,'uk'],['other-account',false,'en']]){
+for(const [next,fail,lang] of [['catalog',false,'en'],['catalog',true,'es'],['new-editor',false,'en'],['same-account',false,'en'],['same-account',true,'en'],['other-account',false,'en']]){
  test('profile save: '+next+' / '+(fail?'failure':'success')+' / '+lang,async({page})=>{
   const f=await fixture(page,{fail,lang});
   try{

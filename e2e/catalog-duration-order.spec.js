@@ -19,13 +19,13 @@ for(const width of [320,390]){
   await sort.selectOption('recommended');await expect(titles.first()).toHaveText('Unmeasured move');
  });
 }
-test('unknown lesson and partial bundle durations stay honest in Ukrainian',async({page})=>{
+test('unknown lesson and partial bundle durations stay honest with legacy locale fallback',async({page})=>{
  await setup(page);await page.addInitScript(()=>localStorage.setItem('legwork_lang','uk'));
  await page.goto('/#/shop?sort=duration');
  await expect(page.locator('.shop-results-grid .public-catalog-card').filter({hasText:'Untimed move'}).locator('.lesson-catalog-meta')).toHaveCount(0);
  await page.goto('/#/bundle/10');
- await expect(page.locator('.lesson-detail-purchase .lesson-detail-meta')).toContainText('Тривалість не вказано');
- await expect(page.locator('.lesson-detail-purchase .lesson-detail-meta')).not.toContainText('4 хв');
+ await expect(page.locator('.lesson-detail-purchase .lesson-detail-meta')).toContainText('Duration not listed');
+ await expect(page.locator('.lesson-detail-purchase .lesson-detail-meta')).not.toContainText('4 min');
  await page.goto('/#/bundle/11');
- await expect(page.locator('.lesson-detail-purchase .lesson-detail-meta')).toContainText('16 хв');
+ await expect(page.locator('.lesson-detail-purchase .lesson-detail-meta')).toContainText('16 min');
 });

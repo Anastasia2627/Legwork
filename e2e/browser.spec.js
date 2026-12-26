@@ -293,9 +293,6 @@ test('Language settings are reversible and translate the catalog, footer and car
  await page.locator('#cartBtn').click();
  await expect(page.locator('#cartDrawer')).toContainText('Tu cesta está vacía');
  await page.locator('#closeCart').click();
- await language('uk');
- await expect(page.locator('h1')).toContainText(/відеоуроки/i);
- await expect(level).toHaveText('Початковий');
  await expect(level).toHaveAttribute('data-shop-value','Beginner');
  await language('en');
  await expect(level).toHaveText('Beginner');

@@ -141,16 +141,21 @@ test('Long mobile bag preserves its scrolling container and promo after a remova
 
 test('Unavailable products and policies use readable recovery layouts and localized controls',async({page})=>{
  await page.setViewportSize({width:320,height:640});await setup(page);
- await page.addInitScript(()=>localStorage.setItem('legwork_lang','uk'));
+ await page.addInitScript(()=>{if(!localStorage.getItem('legwork_lang'))localStorage.setItem('legwork_lang','es')});
  await page.route('**/api/content',r=>r.fulfill({json:{pages:{},documents:{privacy:{en:'Privacy document.\\n\\nSecond paragraph.'}}}}));
  await page.goto('/#/lesson/999999');
- await expect(page.locator('.public-state h1')).toHaveText('Урок не знайдено');
+ await expect(page.locator('.public-state h1')).toHaveText('Clase no encontrada');
  await expect(page.locator('.public-state-actions a')).toHaveAttribute('href','#/shop');
  await fits(page);
  await page.goto('/#/policy/privacy');
  await expect(page.locator('.public-policy h1')).toBeVisible();
+ await expect(page.locator('.policy-language-note')).toContainText('Este documento no está disponible en el idioma actual.');
+ await expect(page.locator('.policy-document')).toHaveCount(0);
+ await fits(page);
+ await page.evaluate(()=>localStorage.setItem('legwork_lang','en'));
+ await page.reload();
  await expect(page.locator('.policy-document')).toHaveAttribute('lang','en');
- await expect(page.locator('.policy-language-note')).toContainText('англійською');
+ await expect(page.locator('.policy-language-note')).toHaveCount(0);
  await expect(page.locator('.policy-document')).toContainText('Privacy document.');
  await fits(page);
 });

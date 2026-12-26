@@ -52,8 +52,7 @@ for(const poster of ['missing','available','broken'])test('Free lesson entrance 
 
 for(const [lang,heading,accent,question] of [
  ['en','Master legwork.','Move your own way.','Can I try a class before buying?'],
- ['es','Domina el legwork.','Muévete a tu manera.','¿Puedo probar una clase antes de comprar?'],
- ['uk','Опануй legwork.','Рухайся по-своєму.','Чи можна спробувати урок до покупки?']
+ ['es','Domina el legwork.','Muévete a tu manera.','¿Puedo probar una clase antes de comprar?']
 ])test('Guest hierarchy, source photos and readable copy at six widths in '+lang,async({page})=>{
  await page.addInitScript(language=>localStorage.setItem('legwork_lang',language),lang);
  await page.route('**/api/content',r=>r.fulfill({json:{pages:{},documents:{}}}));
@@ -87,5 +86,5 @@ test('Guest FAQ opens and closes from keyboard; only a real numbered demo title 
  await summary.press('Space');await expect(detail).not.toHaveAttribute('open','');
  expect((await summary.boundingBox()).height).toBeGreaterThanOrEqual(44);
  await expect(page.locator('.guest-demo-info h3')).toHaveText('Leg Throw Over the Pole');
- await expect(page.locator('.guest-demo-info .lesson-catalog-meta')).toContainText('Урок 8');
+ await expect(page.locator('.guest-demo-info .lesson-catalog-meta')).toContainText('Lesson 8');
 });

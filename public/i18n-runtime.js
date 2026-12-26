@@ -2,7 +2,7 @@ const normalizeKey=value=>value.trim().replace(/\s+/g,' ').toLowerCase();
 // Exact and case-insensitive lookups are built once, only for a requested locale.
 // All app entry points import this module under the same URL.
 const loaders={
- es:()=>import('./i18n-es.js?v=20261211-1').then(module=>module.dictionary),
+ es:()=>import('./i18n-es.js?v=20261227-enes1').then(module=>module.dictionary),
  uk:()=>import('./uk-ui.js?v=18').then(module=>module.ukUI)
 };
 const packs=new Map(),pending=new Map();

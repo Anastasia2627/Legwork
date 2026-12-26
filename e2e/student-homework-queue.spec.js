@@ -47,7 +47,7 @@ const tab=(page,status)=>root(page).locator('[data-homework-tab="'+status+'"]');
 const countText=(lang,n)=>lang==='uk'?n+' '+([1,2,3,4].includes(n)?'завдання':'завдань'):lang==='es'?n+' '+(n===1?'tarea':'tareas'):n+' '+(n===1?'task':'tasks');
 async function counts(page,expected){for(const [status,n] of Object.entries(expected))await expect(tab(page,status).locator('[data-homework-tab-count]')).toHaveText(String(n));}
 
-for(const lang of ['en','es','uk'])test('Typographic assignment queue uses true course counts, ordinals and contextual feedback: '+lang,async({page})=>{
+for(const lang of ['en','es'])test('Typographic assignment queue uses true course counts, ordinals and contextual feedback: '+lang,async({page})=>{
  const f=await fixture(page,lang),copy=words[lang];await page.emulateMedia({reducedMotion:'reduce'});await page.setViewportSize({width:390,height:844});await page.goto('/#/account?tab=homework');
  const hw=root(page);await expect(hw).toBeVisible();await counts(page,{todo:5,review:2,completed:3});await expect(hw.locator('#homeworkCount')).toHaveText(countText(lang,5));await expect(group(page,'1').locator('[data-homework-group-count]')).toHaveText(countText(lang,3));await expect(group(page,'2').locator('[data-homework-group-count]')).toHaveText(countText(lang,1));
  await expect(hw.locator('.homework-cover,.homework-row img,.homework-row .lucide-play')).toHaveCount(0);await expect(row(page,31)).toHaveCount(0);await expect(row(page,99)).toHaveCount(0);

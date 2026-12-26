@@ -29,7 +29,7 @@ async function fixture(page,{tier='none',guest=false,course=flagship,lang='en',h
  await page.goto('/'+hash);
  return {writes,reads:()=>reads,setTier:t=>status=t,holdNext:()=>{hold=true;gate=new Promise(r=>release=r)},release:()=>{hold=false;release()},hash};
 }
-for(const [course,tier,owned,available,lang] of [[flagship,'self',['self'],['guru'],'en'],[flagship,'guru',['self','guru'],[],'uk'],[dynamic,'self',['self'],['guru'],'es'],[dynamic,'guru',['self','guru'],[],'en'],[dynamic,'other',[],['self','guru'],'en'],[flagship,'none',[],['self','guru'],'en']]){
+for(const [course,tier,owned,available,lang] of [[flagship,'self',['self'],['guru'],'en'],[flagship,'guru',['self','guru'],[],'en'],[dynamic,'self',['self'],['guru'],'es'],[dynamic,'guru',['self','guru'],[],'en'],[dynamic,'other',[],['self','guru'],'en'],[flagship,'none',[],['self','guru'],'en']]){
  test('tier controls '+course.slug+' / '+tier+' / '+lang,async({page})=>{
   const f=await fixture(page,{course,tier,lang});
   await expect(page.locator('#prices')).toBeVisible();expect(f.reads()).toBeGreaterThan(0);

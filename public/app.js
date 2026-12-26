@@ -8,7 +8,7 @@ import {apiErrorMessage} from './error-messages.js?v=20261209-playback';
 import {skeletonKind,skeletonMarkup} from './skeletons.js?v=20261226-purchases1';
 import {icon,iconButton,studioGlyph} from './ui-icons.js?v=20261213-tag';
 import {workspaceIcon,achievementMarkup,bindStudentWorkspace} from './student-workspace.js?v=20261226-awards1';
-import {loadLanguage,translatePage,translateText} from './i18n-runtime.js?v=20261212-authcopy1';
+import {loadLanguage,translatePage,translateText} from './i18n-runtime.js?v=20261227-enes1';
 import {practiceLibrary} from './practice-library.js?v=20261225-collections5';
 import {mountPracticeActivity} from './practice-activity.js?v=1';
 import {mountCollections} from './practice-collections.js?v=20261225-collections5';
@@ -24,8 +24,8 @@ import {accessibleLessons,learningProgress,courseLearningProgress,studentLearnin
 import {homeworkDisplayLessons,homeworkReviewTimestamp,homeworkStatus} from './student-homework-model.js?v=1';
 import {updateAdminLessonPreview,releaseAdminLessonPreviews} from './admin-lesson-preview.js?v=20261208-usd';
 const loadEditorialEditor=()=>import('./editorial-admin.js?v=20261226-module-coherence2');
-import {studentCertificatesMarkup,adminCertificatesMarkup,verifyCertificateView,bindCertificateWorkspace,copyCertificateLink} from './certificates.js?v=20261226-ui-reconcile-cert1';
-const renderStudy=(...args)=>import('./learning.js?v=20261226-purchases1').then(m=>m.renderStudy(...args));
+import {studentCertificatesMarkup,adminCertificatesMarkup,verifyCertificateView,bindCertificateWorkspace,copyCertificateLink} from './certificates.js?v=20261227-enes1';
+const renderStudy=(...args)=>import('./learning.js?v=20261227-enes1').then(m=>m.renderStudy(...args));
 import {beginCheckout,resumeCheckout,renderPaymentStatus,orderSelectionMarkup,paymentHistoryMarkup,updatePaymentSelection} from './checkout.js?v=20261226-payment-history1';
 import {usageMetrics} from './ux-metrics.js?v=20261226-consent2';
 import {mountPracticeReminder} from './practice-reminder.js?v=1';
@@ -38,12 +38,16 @@ const uiLocal=optionalStore('localStorage'),uiSession=optionalStore('sessionStor
 const readUi=(store,key)=>{try{return store.getItem(key)}catch{return null}};
 const writeUi=(store,key,value)=>{try{store.setItem(key,value);return store.getItem(key)===value}catch{return false}};
 const removeUi=(store,key)=>{try{store.removeItem(key)}catch{}};
-const preferredLanguage=readUi(uiLocal,'legwork_lang');
-let cartTemporary=false,confirmedAnonymous=false;
+const interfaceLanguages=Object.freeze([['en','English'],['es','Español']].map(Object.freeze));
+const supportsLanguage=value=>interfaceLanguages.some(([code])=>code===value);
+const storedLanguage=readUi(uiLocal,'legwork_lang');
+const preferredLanguage=supportsLanguage(storedLanguage)?storedLanguage:'en';
+if(storedLanguage!==null&&!supportsLanguage(storedLanguage))writeUi(uiLocal,'legwork_lang',preferredLanguage);
+let cartTemporary=false,confirmedAnonymous=false,localeBootstrapped=false;
 
 const readCart=()=>{try{const v=JSON.parse(localStorage.getItem('legwork_cart')||'[]');return Array.isArray(v)?[...new Set(v.filter(Number.isSafeInteger))].slice(0,30):[]}catch{return []}};
 const readBundleCart=()=>{try{const ids=JSON.parse(localStorage.getItem('legwork_bundle_cart')||'[]');return Array.isArray(ids)?[...new Set(ids.filter(Number.isSafeInteger))].slice(0,30):[]}catch{return []}};
-const state={user:null,courses:[],lessons:[],bundles:[],mentorshipOffers:[],content:null,media:{},dashboard:null,admin:null,cart:readCart(),bundleCart:readBundleCart(),lang:['en','es','uk'].includes(preferredLanguage)?preferredLanguage:'en',tab:'overview',serviceIssue:false,courseServiceIssue:false,catalogReady:false,catalogFailed:false,registrationOpen:null,emailDelivery:null};
+const state={user:null,courses:[],lessons:[],bundles:[],mentorshipOffers:[],content:null,media:{},dashboard:null,admin:null,cart:readCart(),bundleCart:readBundleCart(),lang:preferredLanguage,tab:'overview',serviceIssue:false,courseServiceIssue:false,catalogReady:false,catalogFailed:false,registrationOpen:null,emailDelivery:null};
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const lazyPublicLessonArtwork=src=>renderLazyLessonArtwork(src,esc);
 const money=c=>Number.isSafeInteger(c)&&c>=0?String.fromCharCode(36)+(c/100).toFixed(c%100===0?0:2):'—';
@@ -263,7 +267,7 @@ const seoOrigin=(()=>{try{return new URL(document.querySelector('link[rel="canon
 const syncPublicLinks=()=>{
  // Existing hash-based links remain compatible in preview/private flows.
  // Direct public landing pages and the launch build expose crawlable links.
- if(state.lang==='uk'||(location.hash.startsWith('#/')&&!indexPermission))return;
+ if(location.hash.startsWith('#/')&&!indexPermission)return;
  for(const anchor of document.querySelectorAll('a[href^="#/"]')){
   const route=anchor.getAttribute('href').slice(2);
   if(route.includes('?')||route.includes('#'))continue;
@@ -2027,7 +2031,7 @@ if(tab==='profile'){
  '<h3 class="profile-group-label">'+loc('Settings','Ajustes','Налаштування')+'</h3>'+
  profileAction(loc('Notifications','Notificaciones','Сповіщення'),'studentEmailDialog','email',emailStatus&&!emailStatus.verified?loc('Email not verified','Correo no verificado','Пошта не підтверджена'):'')+
  profileAction(loc('Security','Seguridad','Безпека'),'studentSecurityDialog','security')+
- setting(loc('Language','Idioma','Мова'),'','<select id="studentLanguage" class="field" aria-label="'+loc('Language','Idioma','Мова')+'">'+[['en','English'],['es','Español'],['uk','Українська']].map(([k,l])=>'<option value="'+k+'" '+(state.lang===k?'selected':'')+'>'+l+'</option>').join('')+'</select>','language')+
+ setting(loc('Language','Idioma','Мова'),'','<select id="studentLanguage" class="field" aria-label="'+loc('Language','Idioma','Мова')+'">'+interfaceLanguages.map(([k,l])=>'<option value="'+k+'" '+(state.lang===k?'selected':'')+'>'+l+'</option>').join('')+'</select>','language')+
  (state.user.role==='student'?setting(loc('Usage analytics','Estadísticas de uso','Аналітика використання'),loc('Optional anonymous usage counts in this browser.','Recuentos anónimos de uso opcionales en este navegador.','Необов’язкові анонімні лічильники використання в цьому браузері.'),'<button type="button" class="btn btn-outline btn-small" data-ux-consent="1">'+loc('Usage analytics preference','Preferencia de estadísticas de uso','Налаштування аналітики використання')+'</button>','privacy'):'')+
  profileAction(loc('Privacy & personal data','Privacidad y datos personales','Конфіденційність і персональні дані'),'studentPrivacyDialog','privacy')+
  '</div><div class="profile-signout"><button type="button" class="btn btn-outline" id="logout">'+icon('log-out',20)+loc('Log out','Cerrar sesión','Вийти')+'</button></div></div>'+
@@ -2571,7 +2575,7 @@ function mountOwnerSettings(root){
   mountOwnerNotifications(shell.querySelector('[data-owner-settings="notifications"]'),root,user,loc);
   const general=shell.querySelector('[data-owner-settings="profile"]');
   const opt=(code,label)=>'<option value="'+code+'" '+(state.lang===code?'selected':'')+'>'+label+'</option>';
-  general.innerHTML='<form id="studioGeneralForm" class="studio-general-form"><div class="studio-settings-fields"><label>'+t('Owner name','Nombre de la propietaria')+'<input class="field" name="name" maxlength="80" required value="'+esc(user?.name||'')+'" autocomplete="name"></label><label>'+t('Interface language','Idioma de interfaz')+'<select class="field" name="language">'+opt('en','English')+opt('es','Español')+opt('uk','Українська')+'</select></label></div><p data-general-error class="studio-setting-error" role="alert" hidden></p><footer class="studio-settings-footer"><button type="submit" class="btn btn-red" disabled>'+t('Save changes','Guardar cambios')+'</button></footer></form>';
+  general.innerHTML='<form id="studioGeneralForm" class="studio-general-form"><div class="studio-settings-fields"><label>'+t('Owner name','Nombre de la propietaria')+'<input class="field" name="name" maxlength="80" required value="'+esc(user?.name||'')+'" autocomplete="name"></label><label>'+t('Interface language','Idioma de interfaz')+'<select class="field" name="language">'+interfaceLanguages.map(([code,label])=>opt(code,label)).join('')+'</select></label></div><p data-general-error class="studio-setting-error" role="alert" hidden></p><footer class="studio-settings-footer"><button type="submit" class="btn btn-red" disabled>'+t('Save changes','Guardar cambios')+'</button></footer></form>';
   const form=general.querySelector('form'),submit=form.querySelector('[type="submit"]'),error=form.querySelector('[data-general-error]');
   let busy=false;const sync=()=>{submit.disabled=busy||!editorDirty(form)||!form.elements.name.value.trim();};
   form._discardSettings=()=>{form.elements.name.value=state.user.name;form.elements.language.value=state.lang;};
@@ -2579,7 +2583,7 @@ function mountOwnerSettings(root){
   form.addEventListener('submit',async event=>{
    event.preventDefault();event.stopPropagation();if(busy||!editorDirty(form))return;
    const name=form.elements.name.value.trim(),next=form.elements.language.value;
-   if(!name||name.length>80||!['en','es','uk'].includes(next))return;
+   if(!name||name.length>80||!supportsLanguage(next))return;
    busy=true;error.hidden=true;form.setAttribute('aria-busy','true');for(const field of [form.elements.name,form.elements.language])field.disabled=true;sync();
    try{
     if(name!==user.name){const result=await api('/profile','PATCH',{name});if(state.user!==user||!form.isConnected)return;Object.assign(user,result.profile);form.elements.name.value=user.name;for(const owner of root.querySelectorAll('.studio-owner strong,.studio-account-identity strong,[data-owner-display-name]'))owner.textContent=user.name;for(const avatar of root.querySelectorAll('.studio-owner-avatar'))avatar.textContent=String(user.name||'?').slice(0,1).toUpperCase();}
@@ -3612,7 +3616,14 @@ async function navigate({publicAttempted=null,courseAccessSnapshot=null}={}){con
  if(/#(?:prices|request)$/.test(expectedHash))setTimeout(()=>{if(currentNavigation())scrollPublicSection(expectedHash)},50)}catch(e){if(currentNavigation()){if(route.startsWith('study/')&&e.status===403&&!publicDataReady()){await ensurePublicData();if(!currentNavigation())return}if(route.startsWith('study/')&&e.status===403&&state.lessons.some(l=>Number(l.id)===Number(route.split('/')[1])&&!l.free)){const id=Number(route.split('/')[1]);redirectLockedLesson(id);}else layout(publicState(t('Unable to load','No se pudo cargar'),e.status>=400&&e.status<500?e.message:t('The service is temporarily unavailable. Try again.','El servicio no está disponible temporalmente. Inténtalo de nuevo.'),'<button type="button" class="btn btn-outline" data-route-retry>'+t('Try again','Reintentar')+'</button> '+btn(t('View website','Ver sitio web'),'','btn-outline'),true));}}}
 async function init(){
  state.catalogReady=false;state.catalogFailed=false;publicLoaded.clear();state.serviceIssue=false;state.courseServiceIssue=false;confirmedAnonymous=false;
- if(!location.hash.startsWith('#/'))state.lang=/^\/es(?:\/|$)/.test(location.pathname)?'es':state.lang==='uk'?'uk':'en';
+ const spanishPath=/^\/es(?:\/|$)/.test(location.pathname);
+ if(!location.hash.startsWith('#/')){
+  state.lang=spanishPath?'es':'en';
+  if(spanishPath||storedLanguage!==null)writeUi(uiLocal,'legwork_lang',state.lang);
+ }else if(!localeBootstrapped&&!supportsLanguage(storedLanguage)&&spanishPath){
+  state.lang='es';writeUi(uiLocal,'legwork_lang','es');
+ }
+ localeBootstrapped=true;
  const requestedLanguage=state.lang;
  // The static skeleton covers slow language loads. Start public data and identity
  // concurrently; never render an interactive page with a half-loaded dictionary.
@@ -4491,21 +4502,20 @@ document.addEventListener('focusin',e=>{
  const nav=$('#nav');
  if(nav?.classList.contains('open')&&e.target!==$('#menuBtn')&&!nav.contains(e.target))setMobileMenu(false);
 });
-const languageLoadError=lang=>lang==='uk'?'Не вдалося завантажити український переклад. Оновіть сторінку та спробуйте ще раз.':lang==='es'?'No se pudo cargar la traducción al español. Actualiza la página y vuelve a intentarlo.':'The translation could not load. Refresh the page and try again.';
+const languageLoadError=lang=>lang==='es'?'No se pudo cargar la traducción al español. Actualiza la página y vuelve a intentarlo.':'The translation could not load. Refresh the page and try again.';
 let languageSelection=0;
 async function selectLanguage(next){
- if(!['en','es','uk'].includes(next))return;
+ if(!supportsLanguage(next))return;
  const selection=++languageSelection;
  if(next===state.lang)return;
  const restore=()=>{const select=$('#studentLanguage')||document.querySelector('#studioGeneralForm [name="language"]');if(select)select.value=state.lang};
  try{await loadLanguage(next)}catch{if(selection===languageSelection){restore();notice(languageLoadError(next))}return}
  if(selection!==languageSelection)return;
  if(!confirmEditorLeave()){restore();return}
- const fullRoute=currentRoute(),previous=state.lang;state.lang=next;writeUi(uiLocal,'legwork_lang',state.lang);
+ const fullRoute=currentRoute();state.lang=next;writeUi(uiLocal,'legwork_lang',state.lang);
  const route=fullRoute.split(/[?#]/)[0];
- if(next==='uk'){if(!location.hash.startsWith('#/'))history.replaceState({...history.state,ukFromPublic:true},'','/#/'+fullRoute);navigate();return}
  const path=publicRoutePath(route);
- if(path&&isLocalizedPublicRoute(route)&&(!location.hash.startsWith('#/')||indexPermission||(previous==='uk'&&history.state?.ukFromPublic))){location.assign(path);return}
+ if(path&&isLocalizedPublicRoute(route)&&(!location.hash.startsWith('#/')||indexPermission)){location.assign(path);return}
  navigate();
 }
 

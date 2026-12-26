@@ -234,7 +234,7 @@ export const esPublic = {
   "Coming later": "Próximamente",
   "A career built through performance, teaching and movement research.": "Una trayectoria de actuaciones, enseñanza e investigación del movimiento.",
   "TOP-15 UPA · Exotic Dancer of the Year 2016": "TOP-15 UPA · Exotic Dancer of the Year 2016",
-  "Ukraine’s Got Talent · Semifinalist": "Україна має талант · Semifinalista",
+  "Ukraine’s Got Talent · Semifinalist": "Ukraine’s Got Talent · Semifinalista",
   "Championships, international shows & masterclasses": "Campeonatos, shows internacionales y talleres",
   "Founder of the YURCHAK apparel brand": "Fundadora de la marca de ropa YURCHAK",
   "A FIRST STEP": "UN PRIMER PASO",

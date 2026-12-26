@@ -50,7 +50,6 @@ test('Neutral replacement-ready cover and related cards stay honest and preserve
 
 for(const [lang,notice,equipment,heading] of [
  ['en','No public preview','Any support','Related classes'],
- ['uk','Немає публічного прев’ю','Будь-яка опора','Схожі уроки'],
  ['es','Sin vista previa pública','Cualquier apoyo','Clases relacionadas']
 ])test('Lesson UI uses '+lang+' and never invents a missing duration',async({page})=>{
  await fixture(page,{lang});await page.goto('/#/lesson/1');

@@ -18,7 +18,7 @@ test('An owned lesson opens directly and still requires pressing Play',async({pa
  const calls=await fixture(page,{user:{id:11,role:'student',name:'Fixture'},owned:true});
  await page.setViewportSize({width:320,height:610});await page.goto('/#/shop');
  const card=page.locator('.shop-results-grid .public-catalog-card').filter({hasText:lesson.title});
- await expect(card.locator('.public-catalog-price')).toHaveText('У бібліотеці');
+ await expect(card.locator('.public-catalog-price')).toHaveText('In your library');
  await expect(card).not.toContainText('$15');
  expect(calls.filter(path=>path.startsWith('/api/learning/'))).toEqual([]);
  await expect(card.locator('h3 a')).toHaveAttribute('href','#/lesson/26');await card.locator('.public-catalog-action').click();await expect(page).toHaveURL(/#\/study\/26$/);
@@ -35,7 +35,7 @@ test('Locked lesson opens over the catalog; close and sign-in preserve context',
  const trigger=page.locator('.lesson-detail-purchase [data-catalog-purchase="lesson:26"]');await trigger.click();
  const dialog=page.getByRole('dialog',{name:lesson.title});
  await expect(dialog.locator('.student-purchase-price')).toContainText('$15');
- await expect(dialog.locator('[data-purchase-now]')).toHaveText('Купити зараз');
+ await expect(dialog.locator('[data-purchase-now]')).toHaveText('Buy now');
  await expect(dialog.locator('[data-purchase-bag]')).toBeInViewport({ratio:1});
  await expect(dialog.locator('iframe,video')).toHaveCount(0);
  await expect(page).toHaveURL(/#\/lesson\/26$/);
@@ -48,7 +48,7 @@ test('Locked lesson opens over the catalog; close and sign-in preserve context',
  await trigger.click();
  await dialog.locator('[data-purchase-now]').click();
  const authChoice=page.locator('.student-purchase-sheet.purchase-auth-choice');
- await expect(authChoice.getByRole('heading')).toHaveText('Вітаємо в LEGWORK');
+ await expect(authChoice.getByRole('heading')).toHaveText('Welcome to LEGWORK');
  await authChoice.locator('[data-purchase-login]').click();
  await expect(page).toHaveURL(/#\/login$/);
  await expect(page.locator('#authForm')).toBeVisible();

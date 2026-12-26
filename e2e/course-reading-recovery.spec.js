@@ -19,7 +19,7 @@ async function fixture(page,lang='en',{otherFailure=false}={}){
  });
  return {reads,writes,mode:value=>mode=value,hold:()=>{hold=new Promise(r=>release=r)},release:()=>{release?.();hold=null}};
 }
-for(const [path,success,lang] of [['course/legwork-lab#prices',true,'en'],['course#prices',true,'es'],['course/fixture-course#prices',true,'uk'],['courses',true,'en'],['course/not-for-sale',false,'en']]){
+for(const [path,success,lang] of [['course/legwork-lab#prices',true,'en'],['course#prices',true,'es'],['course/fixture-course#prices',true,'en'],['courses',true,'en'],['course/not-for-sale',false,'en']]){
  test('course read failure is not an unpublished course: '+path+' / '+lang,async({page})=>{
   const f=await fixture(page,lang),hash='#/'+path;
   await page.goto('/'+hash);

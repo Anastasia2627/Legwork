@@ -42,7 +42,7 @@ async function fixture(page,{result='503',lang='en',modal=false}={}){
  await form.locator('button[type=submit]').click();await expect.poll(()=>writes.length).toBe(1);
  return {form,writes,check:v=>check=v,gets:()=>gets,hold:()=>{hold=new Promise(r=>release=r)},release:()=>{release?.();hold=null}};
 }
-for(const [result,lang,modal] of [['503','en',false],['malformed','es',true],['invalidQuote','uk',false]]){
+for(const [result,lang,modal] of [['503','en',false],['malformed','es',true],['invalidQuote','en',false]]){
  test('ambiguous mentorship '+result+' never erases the request or creates a quote',async({page})=>{
   const f=await fixture(page,{result,lang,modal}),form=f.form,submit=form.locator('button[type=submit]'),check=form.locator('[data-mentorship-recovery] button[data-check-mentorship]'),retry=form.locator('[data-retry-mentorship]');
   await expect(submit).toBeDisabled();await expect(form.locator('[name=goals]')).toHaveValue(goals);await expect(check).toBeVisible();

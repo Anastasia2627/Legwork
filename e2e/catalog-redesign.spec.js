@@ -105,13 +105,13 @@ test('API failure retry restores truthful catalog and no image or video is fabri
  await expect(page.locator('.public-catalog-fallback').first()).toBeVisible();expect(f.writes()).toBe(0);
 });
 
-for(const [lang,title,filters,freeLabel] of [['es','Videoclases','Filtros','Gratis'],['uk','Відеоуроки','Фільтри','Безкоштовно']])test('Catalog translations and original titles survive updates in '+lang,async({page})=>{
+for(const [lang,title,filters,freeLabel] of [['es','Videoclases','Filtros','Gratis'],['en','Video lessons','Filters','Free']])test('Catalog translations and original titles survive updates in '+lang,async({page})=>{
  await fixture(page,{lang});await page.setViewportSize({width:390,height:820});await page.goto('/#/shop');
  await expect(page.locator('.shop-heading h1')).toHaveText(title);await expect(page.locator('#shopFiltersToggle')).toHaveAccessibleName(filters);
  await page.locator('.shop-category-links [data-shop-category=free]').click();
  await expect(page.locator('.shop-results-grid h3')).toHaveText(['Free preview']);await expect(page.locator('.shop-results-grid .public-catalog-price')).toHaveText(freeLabel);
  await expect(page.locator('.shop-results-grid')).not.toContainText('Duration not listed');
- await page.locator('#shopFiltersToggle').click();await expect(page.locator('#shopFiltersResults')).not.toContainText('View results');
+ await page.locator('#shopFiltersToggle').click();await expect(page.locator('#shopFiltersResults')).toContainText(lang==='en'?'View results':'Ver resultados');
 });
 
 for(const width of [390,1440])test('Sparse real-shaped catalog offers only equipment at '+width,async({page})=>{

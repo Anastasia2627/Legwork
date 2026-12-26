@@ -61,14 +61,14 @@ for(const role of ['editor','mentor']){
    }
   }finally{f.release()}
  });
- for(const [invalid,lang] of [[false,'es'],[true,'uk']])test('staff '+role+' retains drafts on '+(invalid?'ambiguous receipt':'conflict')+' / '+lang,async({page})=>{
+ for(const [invalid,lang] of [[false,'es'],[true,'en']])test('staff '+role+' retains drafts on '+(invalid?'ambiguous receipt':'conflict')+' / '+lang,async({page})=>{
    const f=await fixture(page,role,{reject:!invalid,invalid,lang});
    try{
     await f.a.locator(f.field).fill('First local draft');await f.b.locator(f.field).fill('Second local draft');await f.submit(f.a);await expect.poll(()=>f.writes.length).toBe(1);
     await expect(f.a.locator(f.field)).toHaveAttribute('readonly','');await expect(f.b.locator(f.field)).toBeEditable();
     await f.a.evaluate(form=>form.requestSubmit());await f.settle();
     await expect(f.a.locator(f.field)).toBeEditable();await expect(f.a.locator(f.field)).toHaveValue('First local draft');await expect(f.b.locator(f.field)).toHaveValue('Second local draft');await expect(f.a.locator('[role=alert]')).toBeVisible();expect(f.writes).toHaveLength(1);
-    if(invalid)await expect(f.a.locator('[role=alert]')).toContainText('Не вдалося підтвердити збереження');
+    if(invalid)await expect(f.a.locator('[role=alert]')).toContainText('Could not confirm');
    }finally{f.release()}
  });
  test('staff '+role+' late response cannot modify newly opened workspace',async({page})=>{

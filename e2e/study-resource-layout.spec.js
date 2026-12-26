@@ -2,7 +2,7 @@ import {test,expect} from '@playwright/test';
 
 test('Classroom resource tabs remain visible at narrow widths in every language', async({browser})=>{
  const lesson={id:1,title:'Legwork practice',kind:'Tutorial',level:'Beginner',duration:15,completed:false,homework_url:'',video_available:true,content:{}};
- for(const language of ['en','es','uk']){
+ for(const language of ['en','es']){
   const page=await browser.newPage({viewport:{width:320,height:800},isMobile:true,hasTouch:true});
   try{
    await page.addInitScript(lang=>localStorage.setItem('legwork_lang',lang),language);
