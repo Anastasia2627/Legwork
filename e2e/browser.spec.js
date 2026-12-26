@@ -1,6 +1,7 @@
 import {selectStudioNav,openStudioNav} from './helpers/studio-nav.js';
 import {test,expect} from '@playwright/test';
 import {randomUUID} from 'node:crypto';
+import {withReadyFreeLesson} from './helpers/ready-free-lesson.js';
 
 const createdFixtureBundles=new WeakMap();
 test.afterEach(async({page})=>{
@@ -12,7 +13,7 @@ test.afterEach(async({page})=>{
 
 test('Public navigation and catalog filters',async({page},info)=>{
  await page.goto('/#/');
- await expect(page.locator('.funnel-hero h1')).toContainText('SVITLANA');
+ await expect(page.locator('.funnel-hero h1')).toHaveText('Find your own way to move.');
  await page.goto('/#/course');
  await expect(page.locator('.ref-course-hero h1')).toContainText('LEGWORK');
  await expect(page.locator('#prices .price-card')).toHaveCount(2);
@@ -32,27 +33,33 @@ test('Public navigation and catalog filters',async({page},info)=>{
  await expect(page.locator('.shop-results-grid .public-catalog-card')).toHaveCount(1);
 });
 
-test('Student can register and complete introductory lesson in classroom',async({page},info)=>{
- const email='e2e-'+info.project.name+'-'+Date.now()+'@example.test';
- await page.goto('/#/register');
- await page.locator('#authForm [name="name"]').fill('Test Student');
- await page.locator('#authForm [name="email"]').fill(email);
- await page.locator('#authForm [name="password"]').fill('LongRandomTestPassword!2410');
- await page.locator('#authForm button[type="submit"]').click();
- await expect(page).toHaveURL(/#\/account/);
- await expect(page.locator('.cabinet-main h2').first()).toContainText(/hi,? test/i);
- const me=await page.evaluate(async()=>await (await fetch('/api/me')).json());expect(me.user).toMatchObject({name:'Test Student',role:'student'});
- await page.goto('/#/lesson/1');
- await expect(page).toHaveURL(/#\/study\/1/);
- await expect(page.locator('.study-title')).toContainText('Prestart');
- await expect(page.locator('.study-shell')).toHaveClass(/is-single/);
- await expect(page.locator('#studySidebar')).toHaveCount(0);
- await expect(page.locator('#toggleSyllabus')).toHaveCount(0);
- await page.locator('#studyComplete').click();
- await expect(page.locator('#studyComplete')).toContainText(/Completed|Completada/);
- await page.goto('/#/account');
- await page.locator('.cabinet-nav [data-tab="achievements"]').click();
- await expect(page.locator('.student-stat-strip > div').filter({hasText:'Lessons completed'}).locator('strong')).toHaveText('1');
+test('Student can register and complete introductory lesson in classroom',async({page,browser,baseURL},info)=>{
+ test.setTimeout(90000);await page.route('https://**',route=>route.abort());
+ await withReadyFreeLesson(browser,baseURL,async({lessonId,title})=>{
+  const email='e2e-'+info.project.name+'-'+randomUUID()+'@example.test';
+  await page.goto('/#/register');
+  await page.locator('#authForm [name="name"]').fill('Test Student');
+  await page.locator('#authForm [name="email"]').fill(email);
+  await page.locator('#authForm [name="password"]').fill('LongRandomTestPassword!2410');
+  await page.locator('#authForm button[type="submit"]').click();
+  await expect(page).toHaveURL(/#\/account/);
+  await expect(page.locator('.cabinet-main h2').first()).toContainText(/hi,? test/i);
+  const me=await page.evaluate(async()=>await (await fetch('/api/me')).json());expect(me.user).toMatchObject({name:'Test Student',role:'student'});
+  const access=await page.request.get('/api/learning/'+lessonId);expect(access.status()).toBe(200);
+  await page.goto('/#/lesson/'+lessonId);
+  await page.locator('.lesson-detail-purchase a[href="#/study/'+lessonId+'"]').click();
+  await expect(page).toHaveURL(new RegExp('#/study/'+lessonId+'$'));
+  await expect(page.locator('.study-title')).toHaveText(title);
+  await expect(page.locator('.study-shell')).toHaveClass(/is-single/);
+  await expect(page.locator('#studySidebar')).toHaveCount(0);await expect(page.locator('#toggleSyllabus')).toHaveCount(0);
+  await expect(page.locator('iframe')).toHaveCount(0);
+  const marked=page.waitForResponse(r=>r.url().endsWith('/api/progress/'+lessonId)&&r.request().method()==='POST');
+  await page.locator('#studyComplete').click();expect((await marked).ok()).toBeTruthy();
+  await expect(page.locator('#studyComplete')).toContainText(/Completed|Completada/);
+  const progress=await page.request.get('/api/dashboard');expect(progress.ok()).toBeTruthy();const dashboard=await progress.json();expect(dashboard.progress.find(p=>p.lesson_id===lessonId)?.completed).toBe(1);expect(dashboard.orders).toEqual([]);
+  await page.goto('/#/account?tab=achievements');
+  await expect(page.locator('.student-achievements .overview-metric').filter({hasText:'Completed lessons'}).locator('strong')).toHaveText('1');
+ });
 });
 
 test('Non-admin student cannot open paid classroom',async({page},info)=>{

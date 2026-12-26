@@ -1,4 +1,5 @@
 import {selectStudioNav} from './helpers/studio-nav.js';
+import {withReadyFreeLesson} from './helpers/ready-free-lesson.js';
 import {randomUUID} from 'node:crypto';
 import {test,expect} from '@playwright/test';
 
@@ -58,18 +59,18 @@ test('Teacher can add, privately retrieve and remove a PDF from a unique draft l
  expect((await (await page.request.get('/api/learning/'+record.lessonId+'/materials')).json()).materials).toEqual([]);
 });
 
-test('Free student classroom offers private materials and excludes Guru homework controls',async({page})=>{
- const email='lesson-private-ui-'+Date.now()+'@example.test';
+test('Free student classroom offers private materials and excludes Guru homework controls',async({page,browser,baseURL})=>{
+ test.setTimeout(90000);await page.route('https://**',route=>route.abort());
+ await withReadyFreeLesson(browser,baseURL,async({lessonId})=>{
+ const email='lesson-private-ui-'+randomUUID()+'@example.test';
  await page.goto('/#/register');
  await page.locator('#authForm [name="name"]').fill('Practice UI Student');
  await page.locator('#authForm [name="email"]').fill(email);
  await page.locator('#authForm [name="password"]').fill('PracticeUiStudentPassword-2026');
  await page.locator('#authForm button[type="submit"]').click();
  await expect(page).toHaveURL(/#\/account/);
- const catalog=await (await page.request.get('/api/lessons')).json();
- const demo=catalog.lessons.find(l=>l.free&&l.playback_ready!==false);
- expect(demo).toBeTruthy();
- await page.goto('/#/study/'+demo.id);
+ const access=await page.request.get('/api/learning/'+lessonId);expect(access.status()).toBe(200);
+ await page.goto('/#/study/'+lessonId);
  await page.getByRole('tab',{name:'Materials'}).click();
  await expect(page.locator('.study-materials')).toBeVisible();
  await expect(page.locator('.study-materials')).toContainText('No PDF study notes');
@@ -78,6 +79,8 @@ test('Free student classroom offers private materials and excludes Guru homework
  await page.getByRole('tab',{name:'Notes'}).click();
  await expect(page.locator('#studyPrivateNote')).toBeVisible();
  await expect(page.locator('iframe')).toHaveCount(0);
+ const dashboard=await page.request.get('/api/dashboard');expect(dashboard.ok()).toBeTruthy();expect((await dashboard.json()).orders).toEqual([]);
+ });
 });
 
 test('Guru homework controls keep a confirmed HTTPS practice link after reload',async({page})=>{

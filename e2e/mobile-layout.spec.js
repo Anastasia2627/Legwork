@@ -162,7 +162,11 @@ test('Phone catalog and student library retain readable text and full-size contr
  const height=locator=>locator.evaluate(el=>el.getBoundingClientRect().height);
  expect(await font(card.locator('h3'))).toBeGreaterThanOrEqual(14);
  expect(await font(card.locator('.lesson-catalog-meta'))).toBeGreaterThanOrEqual(12);
- expect(await height(card.locator('.public-catalog-action'))).toBeGreaterThanOrEqual(36);
+ for(const control of [card.locator('.public-catalog-action'),card.locator('.public-catalog-visual > .practice-save')]){
+  await control.scrollIntoViewIfNeeded();
+  const target=await control.evaluate(el=>{const r=el.getBoundingClientRect();return {width:r.width,height:r.height,hit:el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))}});
+  expect(target.width).toBeGreaterThanOrEqual(44);expect(target.height).toBeGreaterThanOrEqual(44);expect(target.hit).toBe(true);
+ }
  await expect(card.locator('.public-catalog-action')).toHaveAccessibleName('Add to bag: '+lessons[2].title);
  await fits(page);
  await page.route('**/api/me',r=>r.fulfill({json:{user:{id:88,role:'student',name:'Mobile student'}}}));
@@ -217,12 +221,12 @@ test('Premium phone catalog keeps two-column portrait covers and readable contro
  const grid=page.locator('.shop-results-grid'),card=grid.locator('.public-catalog-card').filter({has:page.getByRole('heading',{name:lessons[2].title,exact:true})});
  await expect(card).toBeVisible();
  for(const width of [320,360,390,430]){
-  await page.setViewportSize({width,height:844});
+  await page.setViewportSize({width,height:844});await card.scrollIntoViewIfNeeded();
   const sizes=await card.evaluate(el=>{
-   const cover=el.querySelector('.public-catalog-cover').getBoundingClientRect(),title=el.querySelector('h3'),body=el.querySelector('.public-catalog-copy').getBoundingClientRect(),button=el.querySelector('.public-catalog-action').getBoundingClientRect();
-   return {columns:getComputedStyle(el.parentElement).gridTemplateColumns.split(' ').length,cover:cover.width,ratio:cover.height/cover.width,coverBottom:cover.bottom,bodyTop:body.top,title:parseFloat(getComputedStyle(title).fontSize),buttonHeight:button.height,buttonWidth:button.width};
+   const cover=el.querySelector('.public-catalog-cover').getBoundingClientRect(),title=el.querySelector('h3'),body=el.querySelector('.public-catalog-copy').getBoundingClientRect(),button=el.querySelector('.public-catalog-action').getBoundingClientRect(),save=el.querySelector('.public-catalog-visual > .practice-save').getBoundingClientRect();
+   return {columns:getComputedStyle(el.parentElement).gridTemplateColumns.split(' ').length,cover:cover.width,ratio:cover.height/cover.width,coverBottom:cover.bottom,bodyTop:body.top,title:parseFloat(getComputedStyle(title).fontSize),buttonHeight:button.height,buttonWidth:button.width,saveHeight:save.height,saveWidth:save.width};
   });
-  expect(sizes.columns).toBe(2);expect(sizes.cover).toBeGreaterThan(90);expect(sizes.ratio).toBeCloseTo(1.25,1);expect(sizes.coverBottom).toBeLessThanOrEqual(sizes.bodyTop);expect(sizes.title).toBeGreaterThanOrEqual(14);expect(sizes.buttonHeight).toBeGreaterThanOrEqual(width<360?36:40);expect(sizes.buttonWidth).toBeGreaterThanOrEqual(width<360?36:40);
+  expect(sizes.columns).toBe(2);expect(sizes.cover).toBeGreaterThan(90);expect(sizes.ratio).toBeCloseTo(1.25,1);expect(sizes.coverBottom).toBeLessThanOrEqual(sizes.bodyTop);expect(sizes.title).toBeGreaterThanOrEqual(14);expect(sizes.buttonHeight).toBeGreaterThanOrEqual(44);expect(sizes.buttonWidth).toBeGreaterThanOrEqual(44);expect(sizes.saveHeight).toBeGreaterThanOrEqual(44);expect(sizes.saveWidth).toBeGreaterThanOrEqual(44);
   await fits(page);
  }
 });

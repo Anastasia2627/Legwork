@@ -82,3 +82,18 @@ Device-local saved classes, recently viewed public classes, recently opened auth
 ## Independent practice toolkit
 
 A collapsible lesson tool provides 30/60/120/180-second timers with a three-second preparation countdown, pause/resume/reset, manual repetition counter and optional personal notes (1000 characters per lesson, at most 100 lessons). Timers pause when hidden or collapsed; neither timers nor repetitions count toward certificates or verified progress. Notes are explicitly saved locally per account and are not synced, exported to the teacher, or submitted as homework. No new content or provider is required.
+
+## Shared visual system — 26 December 2026 checkpoint
+
+The accepted rounded-minimalist direction supplements the original wireframes above:
+- White surfaces, neutral workspace canvas and near-black text; #CF003C for the primary action or genuine active state, semantic colors only for actual status. Keep approved editorial imagery and wordmarks.
+- Use canonical `public/css/tokens.css`: 12px controls/forms, 16px cards/surfaces, 20px dialog/sheet corners; circles for icon-only actions and avatars, not every content row.
+- Use the 4/8/12/16/24/32px spacing scale; keep mobile gutters 16px (12px below 360px), and preserve 44px public touch targets without shrinking tap areas to fit.
+- DM Sans for functional typography, restrained footer labels/links and readable body copy; retain display lettering for approved editorial/brand uses. Avoid unnecessary outlines, labels and nested cards.
+- Share neutral form surfaces and control states across routes; visible focus, invalid/error, disabled and pending states must remain distinct. Use readable secondary text on tinted/gray canvas; do not rely on color alone.
+- Catalogue uses a 4/3/2-column responsive grid with consistent artwork, action hierarchy and stable loading geometry. Reuse close controls, filtered-empty/retry messages and status presentation instead of creating page-specific variants.
+- Motion explains response or progress: short, finite token-based transitions and stable skeletons, no gratuitous movement or flashing. Reduced-motion mode removes decorative movement without hiding progress or content.
+
+Acceptance: check guest, student and Studio layouts at 320px, 390px and desktop widths; EN/ES/UK text wrapping, keyboard focus, visible form/status feedback, dialog closure and catalogue empty/loading states. Verify real browser rendering and reduced-motion behavior; static CSS/fixture evidence alone is not visual sign-off.
+
+Evidence checkpoint: staged combined source `8e7169b80bc36151a70141c4320126bb75181666` (CSS/FE unification included) has 314/314 native tests and Cloudflare build verified by the integrator. Earlier published `2da9d180243d94464c1d393bc64fcdbbe35bc67c` browser run reported 589/712 passed, not a full pass. The newest staged visual/browser pass has not been run. This does not certify production deployment, commercial terms, protected playback, payment readiness or actual-device accessibility.
