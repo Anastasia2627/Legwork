@@ -165,3 +165,15 @@
 .sk-layout-profile .sk-profile-control{width:min(112px,38%);height:44px;flex:none}
 .sk-layout-profile .sk-profile-signout{display:flex;align-items:center;gap:12px;min-height:48px;border-top:1px solid var(--border);padding-top:8px;min-width:0}
 @media(max-width:359px){.sk-layout-profile .sk-profile-control{width:min(100px,38%)}}
+
+/* Homework mirrors the assignment queue, not a photo-card list. */
+.sk-layout-homework .sk-homework-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;gap:8px;min-height:44px;border-bottom:1px solid var(--border)}
+.sk-layout-homework .sk-homework-group-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:0 0 10px;border-bottom:1px solid var(--border)}
+.sk-layout-homework .sk-homework-group-head>.sk-line:first-child{width:min(160px,55%)}
+.sk-layout-homework .sk-homework-group-head>.sk-line:last-child{width:58px}
+.sk-layout-homework .sk-homework-queue{display:grid;gap:0;min-width:0}
+.sk-layout-homework .sk-homework-row{display:grid;grid-template-columns:26px minmax(0,1fr) 18px;align-items:center;gap:12px;min-width:0;min-height:62px;padding:11px 0;border-bottom:1px solid var(--border)}
+.sk-layout-homework .sk-homework-number{width:18px;height:14px;align-self:start;margin-top:3px;border-radius:4px}
+.sk-layout-homework .sk-homework-chevron{width:12px;height:16px;border-radius:4px;justify-self:center}
+@media(min-width:851px){.sk-layout-homework .sk-homework-tabs{max-width:560px;gap:12px}.sk-layout-homework .sk-homework-row{grid-template-columns:34px minmax(0,1fr) 20px;gap:14px}}
+@media(max-width:359px){.sk-layout-homework .sk-homework-tabs{gap:4px}.sk-layout-homework .sk-homework-row{grid-template-columns:22px minmax(0,1fr) 16px;gap:9px;padding-block:10px}}

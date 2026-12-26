@@ -1,5 +1,5 @@
 import {icon} from './ui-icons.js?v=20261213-tag';
-import {skeletonMarkup} from './skeletons.js?v=20261226-explore-ui1';
+import {skeletonMarkup} from './skeletons.js?v=20261226-homework-queue1';
 import {translateText} from './i18n-runtime.js?v=20261212-authcopy1';
 import {medal,metricStrip} from './student-workspace.js?v=20261226-module-coherence2';
 const say=(en,es)=>document.documentElement.lang==='es'?es:document.documentElement.lang==='uk'?translateText(en,'uk'):en;

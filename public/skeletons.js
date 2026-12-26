@@ -28,7 +28,7 @@ const shapes={
  lessons:()=>'<div class="sk-library-head">'+title()+'<div class="sk-library-icons"><i class="sk-square"></i><i class="sk-square"></i></div></div><div class="sk-library-tabs">'+Array.from({length:5},()=>line('short')).join('')+'</div><div class="sk-library-rows"><i class="sk-library-section-title"></i>'+libraryGroup()+'<i class="sk-library-section-title"></i>'+Array.from({length:3},()=>'<div class="sk-library-lesson-row">'+libraryRow()+'<i class="sk-library-save"></i></div>').join('')+'</div>',
  achievements:()=>title()+'<div class="sk-metrics">'+Array.from({length:6},()=>'<div class="sk-metric"><i class="sk-medal"></i>'+line('medium')+'</div>').join('')+'</div>',
  profile:()=>title()+'<div class="sk-profile-identity"><i class="sk-profile-avatar"></i>'+lines(3)+'<i class="sk-profile-chevron"></i></div><div class="sk-profile-group"><i class="sk-profile-group-title"></i>'+Array.from({length:4},()=>profileRow()).join('')+'</div><div class="sk-profile-group"><i class="sk-profile-group-title"></i>'+profileRow()+profileRow()+profileRow(true)+profileRow(true,3)+profileRow()+'</div><div class="sk-profile-signout"><i class="sk-profile-icon"></i>'+line('short')+'</div>',
- homework:()=>title()+rows(5),
+ homework:()=>title()+'<div class="sk-homework-tabs">'+Array.from({length:3},()=>line('short')).join('')+'</div><div class="sk-homework-group-head">'+line('medium')+line('short')+'</div><div class="sk-homework-queue">'+Array.from({length:5},()=>'<div class="sk-homework-row"><i class="sk-homework-number"></i>'+lines(2)+'<i class="sk-homework-chevron"></i></div>').join('')+'</div>',
  reviews:()=>title()+rows(4),
  orders:()=>title()+rows(5),
  admin:dashboard,

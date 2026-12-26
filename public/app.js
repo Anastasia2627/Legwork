@@ -5,7 +5,7 @@ import {approvedPrerequisites} from './lesson-prerequisites.js?v=20261226-prep1'
 import {courseRoute,findCourseByRoute,orderPublicCourses,courseEntryRoute as catalogEntryRoute,publicRoutePath as catalogRoutePath,isLocalizedPublicRoute,orderedCourseLessons} from './catalog-navigation.js?v=1';
 import {headerMarkup,headerIcon,schoolBrand} from './workspace-header.js?v=20261226-module-coherence2';
 import {apiErrorMessage} from './error-messages.js?v=20261209-playback';
-import {skeletonKind,skeletonMarkup} from './skeletons.js?v=20261226-explore-ui1';
+import {skeletonKind,skeletonMarkup} from './skeletons.js?v=20261226-homework-queue1';
 import {icon,iconButton,studioGlyph} from './ui-icons.js?v=20261213-tag';
 import {workspaceIcon,achievementMarkup,bindStudentWorkspace} from './student-workspace.js?v=20261226-module-coherence2';
 import {loadLanguage,translatePage,translateText} from './i18n-runtime.js?v=20261212-authcopy1';
@@ -24,8 +24,8 @@ import {accessibleLessons,learningProgress,courseLearningProgress,studentLearnin
 import {homeworkDisplayLessons,homeworkReviewTimestamp,homeworkStatus} from './student-homework-model.js?v=1';
 import {updateAdminLessonPreview,releaseAdminLessonPreviews} from './admin-lesson-preview.js?v=20261208-usd';
 const loadEditorialEditor=()=>import('./editorial-admin.js?v=20261226-module-coherence2');
-import {studentCertificatesMarkup,adminCertificatesMarkup,verifyCertificateView,bindCertificateWorkspace,copyCertificateLink} from './certificates.js?v=20261226-explore-ui1';
-const renderStudy=(...args)=>import('./learning.js?v=20261226-explore-ui1').then(m=>m.renderStudy(...args));
+import {studentCertificatesMarkup,adminCertificatesMarkup,verifyCertificateView,bindCertificateWorkspace,copyCertificateLink} from './certificates.js?v=20261226-homework-queue1';
+const renderStudy=(...args)=>import('./learning.js?v=20261226-homework-queue1').then(m=>m.renderStudy(...args));
 import {beginCheckout,resumeCheckout,renderPaymentStatus,orderSelectionMarkup,paymentHistoryMarkup,updatePaymentSelection} from './checkout.js?v=20261226-payment-history1';
 import {usageMetrics} from './ux-metrics.js?v=20261226-consent2';
 import {mountPracticeReminder} from './practice-reminder.js?v=1';
@@ -1412,20 +1412,46 @@ function bindStudentMentorship(root){
  const tab=root.querySelector('[data-mentor-tab][aria-pressed="true"]');if(tab)selectTab(tab.dataset.mentorTab);
  root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.mentorTab)selectTab(b.dataset.mentorTab);if(b.hasAttribute('data-mentor-new'))dialog?.showModal();if(b.hasAttribute('data-mentor-close'))leave()});
 }
+function homeworkCountLabel(n,lang=state.lang){
+ if(lang==='uk')return n+' '+(n%10===1&&n%100!==11?'завдання':n%10>=2&&n%10<=4&&!(n%100>=12&&n%100<=14)?'завдання':'завдань');
+ return n+' '+(lang==='es'?(n===1?'tarea':'tareas'):(n===1?'task':'tasks'));
+}
 function studentHomeworkMarkup(model,reviews,courseNames){
  const loc=(en,es,uk)=>esc(state.lang==='uk'?uk:state.lang==='es'?es:en);
  const eligible=homeworkDisplayLessons(model,reviews);
  const byId=new Map(reviews.map(r=>[Number(r.lesson_id),r]));
- const rows=eligible.map(l=>({l,p:model.progress.get(Number(l.id)),review:byId.get(Number(l.id)),e:model.enrollments.get(Number(l.course_id))})).map(x=>({...x,status:homeworkStatus(x.p,x.review)}));
+ const courseKey=l=>Number.isSafeInteger(Number(l.course_id))&&Number(l.course_id)>0?String(Number(l.course_id)):'unknown';
+ const courseTitle=key=>esc(String(courseNames.get(Number(key))||'').trim())||loc('Course title unavailable','Título del curso no disponible','Назва курсу недоступна');
+ const rows=eligible.map(l=>{
+  const id=Number(l.id),p=model.progress.get(id),review=byId.get(id),key=courseKey(l);
+  const ordinal=key==='unknown'?0:(model.groups.get(Number(key))||[]).findIndex(x=>Number(x.id)===id)+1;
+  return {l,p,review,key,ordinal,status:homeworkStatus(p,review)};
+ });
  const tabs=[['todo',loc('To do','Por hacer','До виконання')],['review',loc('In review','En revisión','На перевірці')],['completed',loc('Completed','Completadas','Завершені')]];
  const chosen=tabs.some(([key])=>key===state.homeworkTab)?state.homeworkTab:tabs.find(([key])=>rows.some(x=>x.status===key))?.[0]||'todo';
- const row=({l,p,review,status,e})=>{const art=lessonArtwork(l),id=Number(l.id),course=courseNames.get(Number(l.course_id))||'',pos=(model.groups.get(Number(l.course_id))||[]).findIndex(x=>Number(x.id)===id)+1;
- const label=status==='completed'?loc('Approved','Aprobada','Схвалено'):status==='review'?loc('Awaiting review','Pendiente de revisión','Очікує перевірки'):p?.homework_url&&review?.feedback?loc('Needs revision','Necesita revisión','Потрібне доопрацювання'):loc('Not submitted','Sin entregar','Не надіслано');
- return '<button type="button" class="homework-row" data-homework-id="'+id+'" data-homework-status="'+status+'" data-homework-course="'+Number(l.course_id)+'"><span class="homework-cover">'+icon('play',22)+(art?'<img data-lesson-artwork src="'+esc(art)+'" alt="" loading="lazy" decoding="async">':'')+'</span><span class="homework-copy"><small>'+esc(course)+(pos?' · '+loc('Lesson','Clase','Урок')+' '+pos:'')+'</small><strong>'+esc(l.title)+'</strong><small class="homework-state '+status+'">'+(status==='completed'?icon('circle-check',14):'')+label+'</small></span>'+icon('chevron-right',18)+'</button>'};
- const courses=[...new Set(rows.map(x=>Number(x.l.course_id)))];
- const filter=courses.length>1?'<details class="homework-filter"><summary aria-label="'+loc('Filter courses','Filtrar cursos','Фільтр курсів')+'">'+icon('sliders-horizontal',22)+'</summary><label>'+loc('Course','Curso','Курс')+'<select class="field" id="homeworkCourseFilter"><option value="">'+loc('All courses','Todos los cursos','Усі курси')+'</option>'+courses.map(id=>'<option value="'+id+'">'+esc(courseNames.get(id)||String(id))+'</option>').join('')+'</select></label></details>':'';
- const recent=reviews.filter(r=>r.feedback&&eligible.some(l=>Number(l.id)===Number(r.lesson_id))).slice(0,2);
- return '<section class="student-homework" id="studentHomework"><div class="student-explore-heading"><h2>'+loc('Homework','Tareas','Домашні завдання')+'</h2>'+filter+'</div>'+(rows.length?'<nav class="homework-tabs" aria-label="'+loc('Assignment status','Estado de tarea','Статус завдання')+'">'+tabs.map(([key,label])=>'<button type="button" data-homework-tab="'+key+'" aria-pressed="'+(key===chosen)+'">'+label+'</button>').join('')+'</nav><div class="homework-section-head"><h3>'+loc('Your assignments','Tus tareas','Ваші завдання')+'</h3><small id="homeworkCount" role="status"></small></div><div class="homework-list">'+rows.map(row).join('')+'</div>'+studentFilterEmpty(loc('No assignments in this view.','No hay tareas en esta vista.','У цьому розділі немає завдань.'),{id:'homeworkEmpty',className:'description'})+'':'<p class="description">'+loc('Homework review is available with eligible Guru courses.','La revisión de tareas está disponible en los cursos Guru correspondientes.','Перевірка домашніх завдань доступна в тарифі Guru.')+'</p>')+(recent.length?'<section class="homework-recent"><h3>'+loc('Recent feedback','Comentarios recientes','Останні відгуки')+'</h3>'+recent.map(r=>'<button class="homework-feedback-card" type="button" data-homework-id="'+Number(r.lesson_id)+'"><span class="homework-feedback-head"><span class="homework-teacher" aria-hidden="true"><img class="brand-logo" src="/brand-logo-black.svg" width="266" height="149" alt="" decoding="async"></span><span><strong>Svitlana Yurchak</strong><small>'+esc(String(r.reviewed_at||'').slice(0,10))+'</small></span></span><strong>'+esc(r.title)+'</strong><span class="homework-feedback-snippet">'+esc(r.feedback)+'</span><span class="homework-feedback-link">'+loc('View feedback','Ver comentarios','Переглянути відгук')+icon('arrow-right',16)+'</span></button>').join('')+'</section>':'')+'<dialog class="homework-sheet" id="homeworkSheet" aria-label="'+loc('Homework','Tareas','Домашнє завдання')+'"><div id="homeworkSheetContent"></div></dialog></section>';
+ const hasFeedback=review=>typeof review?.feedback==='string'&&!!review.feedback.trim();
+ const row=({l,p,review,status,key,ordinal})=>{
+  const id=Number(l.id),revision=status==='todo'&&!!p?.homework_url&&!!review?.feedback,semantic=status==='completed'?'approved':status==='review'?'waiting':revision?'revision':'not-submitted';
+  const label=status==='completed'?loc('Approved','Aprobada','Схвалено'):status==='review'?loc('Awaiting review','Pendiente de revisión','Очікує перевірки'):revision?loc('Needs revision','Necesita revisión','Потрібне доопрацювання'):loc('Not submitted','Sin entregar','Не надіслано');
+  const feedback=hasFeedback(review)?'<span class="homework-feedback-available">'+(status==='review'?loc('Previous feedback available','Comentarios anteriores disponibles','Попередній відгук доступний'):loc('Feedback available','Comentarios disponibles','Відгук доступний'))+'</span>':'';
+  return '<button type="button" class="homework-row" data-homework-id="'+id+'" data-homework-status="'+status+'" data-homework-course="'+esc(key)+'" data-homework-ordinal="'+Boolean(ordinal)+'">'+(ordinal?'<span class="homework-ordinal" aria-label="'+loc('Lesson','Clase','Урок')+' '+ordinal+'">'+String(ordinal).padStart(2,'0')+'</span>':'')+'<span class="homework-copy"><strong data-no-i18n>'+esc(l.title)+'</strong><small class="homework-state '+semantic+'">'+(semantic==='approved'?icon('circle-check',14):'')+'<span>'+label+'</span>'+(feedback?'<span aria-hidden="true">·</span>'+feedback:'')+'</small></span>'+icon('chevron-right',18)+'</button>';
+ };
+ const grouped=new Map();for(const entry of rows){if(!grouped.has(entry.key))grouped.set(entry.key,[]);grouped.get(entry.key).push(entry);}
+ const courses=[...grouped.keys()];
+ const filter=courses.length>1?'<details class="homework-filter"><summary aria-label="'+loc('Filter courses','Filtrar cursos','Фільтр курсів')+'">'+icon('sliders-horizontal',22)+'</summary><label>'+loc('Course','Curso','Курс')+'<select class="field" id="homeworkCourseFilter"><option value="">'+loc('All courses','Todos los cursos','Усі курси')+'</option>'+courses.map(key=>'<option value="'+esc(key)+'">'+courseTitle(key)+'</option>').join('')+'</select></label></details>':'';
+ const eligibleRows=new Map(rows.map(entry=>[Number(entry.l.id),entry])),recent=[];
+ // Keep the latest two actual feedback records from the existing ordered
+ // response, without duplicate lessons or a fabricated reviewer identity.
+ const seen=new Set();
+ for(const r of reviews){const id=Number(r.lesson_id);if(seen.has(id)||!hasFeedback(r)||!eligibleRows.has(id))continue;seen.add(id);recent.push(r);if(recent.length===2)break;}
+ const date=r=>{const timestamp=homeworkReviewTimestamp(r.reviewed_at);if(!Number.isFinite(timestamp))return '';const year=new Date(timestamp).getUTCFullYear()!==new Date().getUTCFullYear()?{year:'numeric'}:{};return esc(new Intl.DateTimeFormat(state.lang||'en',{day:'numeric',month:'short',...year,timeZone:'UTC'}).format(timestamp));};
+ const feedbackAnchor=(r,i)=>{
+  const entry=eligibleRows.get(Number(r.lesson_id)),when=date(r);
+  return '<button class="homework-feedback-card" type="button" data-homework-feedback data-homework-id="'+Number(r.lesson_id)+'" data-homework-course="'+esc(entry.key)+'"><span class="homework-feedback-icon" aria-hidden="true">'+icon('message-circle',22)+'</span><span class="homework-feedback-copy"><small>'+(i===0?loc('Recent feedback','Comentarios recientes','Останній відгук'):loc('Earlier feedback','Comentarios anteriores','Попередній відгук'))+'</small><strong data-no-i18n>'+esc(entry.l.title||r.title||'')+'</strong>'+(when?'<small>'+when+'</small>':'')+'</span>'+icon('arrow-right',19)+'</button>';
+ };
+ const feedback=recent.length?'<section class="homework-recent" aria-label="'+loc('Recent feedback','Comentarios recientes','Останні відгуки')+'">'+recent.map(feedbackAnchor).join('')+'</section>':'';
+ const groups=[...grouped].map(([key,entries])=>'<section class="homework-course-group" data-homework-group="'+esc(key)+'"><header class="homework-course-head"><h3 data-no-i18n>'+courseTitle(key)+'</h3><small data-homework-group-count></small></header>'+entries.map(row).join('')+'</section>').join('');
+ return '<section class="student-homework" id="studentHomework"><div class="student-explore-heading"><h2>'+loc('Homework','Tareas','Домашні завдання')+'</h2>'+filter+'</div>'+(rows.length?'<nav class="homework-tabs" aria-label="'+loc('Assignment status','Estado de tarea','Статус завдання')+'">'+tabs.map(([key,label])=>'<button type="button" data-homework-tab="'+key+'" aria-pressed="'+(key===chosen)+'"><span>'+label+'</span><span class="homework-tab-count" data-homework-tab-count>'+rows.filter(r=>r.status===key).length+'</span></button>').join('')+'</nav>'+feedback+'<div class="homework-section-head"><h3>'+loc('Your assignments','Tus tareas','Ваші завдання')+'</h3><small id="homeworkCount" role="status"></small></div><div class="homework-list">'+groups+'</div>'+studentFilterEmpty(loc('No assignments in this view.','No hay tareas en esta vista.','У цьому розділі немає завдань.'),{id:'homeworkEmpty',className:'description'}):'<p class="description">'+loc('Homework review is available with eligible Guru courses.','La revisión de tareas está disponible en los cursos Guru correspondientes.','Перевірка домашніх завдань доступна в тарифі Guru.')+'</p>')+'<dialog class="homework-sheet" id="homeworkSheet" aria-label="'+loc('Homework','Tareas','Домашнє завдання')+'"><div id="homeworkSheetContent"></div></dialog></section>';
 }
 function bindStudentHomework(root,{model,reviews,isCurrent}){
  if(!root)return;
@@ -1437,7 +1463,25 @@ function bindStudentHomework(root,{model,reviews,isCurrent}){
  const close=()=>{if(busy)return false;if(dirty()&&!askConfirmation(t('Discard the unsaved homework?','¿Descartar la tarea sin guardar?')))return false;dialog.close();return true};
  dialog._closeHomeworkSheet=close;
  const live=()=>isCurrent()&&root.isConnected;
- const apply=()=>{const tab=root.querySelector('[data-homework-tab][aria-pressed=true]')?.dataset.homeworkTab||'todo',course=root.querySelector('#homeworkCourseFilter')?.value||'';let count=0;root.querySelectorAll('[data-homework-status]').forEach(row=>{row.hidden=row.dataset.homeworkStatus!==tab||!!course&&row.dataset.homeworkCourse!==course;if(!row.hidden)count++});const n=root.querySelector('#homeworkCount'),empty=root.querySelector('#homeworkEmpty');if(n)n.textContent=count+' '+loc('tasks','tareas','завдань');if(empty)empty.hidden=count>0};
+ const apply=()=>{
+  const tab=root.querySelector('[data-homework-tab][aria-pressed=true]')?.dataset.homeworkTab||'todo',course=root.querySelector('#homeworkCourseFilter')?.value||'';
+  const counts={todo:0,review:0,completed:0},visibleIds=new Set();let count=0;
+  for(const group of root.querySelectorAll('[data-homework-group]')){
+   let visible=0;
+   for(const row of group.querySelectorAll('[data-homework-status]')){
+    const within=!course||row.dataset.homeworkCourse===course,status=row.dataset.homeworkStatus;
+    if(within&&Object.hasOwn(counts,status))counts[status]++;
+    row.hidden=!within||status!==tab;
+    if(!row.hidden){visible++;count++;visibleIds.add(row.dataset.homeworkId)}
+   }
+   group.hidden=!visible;group.querySelector('[data-homework-group-count]').textContent=homeworkCountLabel(visible);
+  }
+  for(const button of root.querySelectorAll('[data-homework-tab]'))button.querySelector('[data-homework-tab-count]').textContent=counts[button.dataset.homeworkTab];
+  // A feedback entry outside the current queue is an actionable shortcut;
+  // when its own assignment is visible, the row itself opens the same sheet.
+  const feedback=root.querySelector('.homework-recent');if(feedback){let shown=0;for(const button of feedback.querySelectorAll('[data-homework-feedback]')){button.hidden=visibleIds.has(button.dataset.homeworkId)||!!course&&button.dataset.homeworkCourse!==course;if(!button.hidden)shown++}feedback.hidden=!shown;}
+  const n=root.querySelector('#homeworkCount'),empty=root.querySelector('#homeworkEmpty');if(n)n.textContent=homeworkCountLabel(count);if(empty)empty.hidden=count>0;
+ };
  const top=title=>'<div class="homework-grip"></div><div class="homework-sheet-head"><small>'+loc('Homework','Tareas','Домашнє завдання')+'</small>'+studentDialogClose(loc('Close','Cerrar','Закрити'),'data-homework-close')+'</div><h2>'+esc(title)+'</h2>';
  const safeLink=value=>{try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password?u.href:''}catch{return ''}};
  const open=async(id,button)=>{
@@ -1918,9 +1962,9 @@ const lessonPreviewMarkup='<section class="admin-lesson-preview" data-preview-ro
  '<p class="admin-preview-image-status" data-preview-image-status role="status"></p>'+
  '<div class="admin-preview-video"><span data-preview-video>No video yet</span><a data-preview-video-link href="#" hidden target="_blank" rel="noopener noreferrer">Check on YouTube ↗</a></div>'+
  '<p class="admin-preview-note">Preview only. Video playback, ownership and access are checked separately. Save the lesson to publish these changes.</p></section>';
-async function commerceTool(name){const root=$('#adminMount'),user=state.user;const {studioCommerce}=await import('./admin-commerce.js?v=20261226-explore-ui1');if(!root||root!==$('#adminMount')||user!==state.user||state.tab!=='admin')return;return studioCommerce({api,esc,t,money,notice,state,askConfirmation,root})[name]();}
-async function marketingTool(name){const root=$('#adminMount'),user=state.user;const {studioMarketing}=await import('./admin-marketing.js?v=20261226-explore-ui1');if(!root||root!==$('#adminMount')||user!==state.user||state.tab!=='admin')return;return studioMarketing({api,esc,t,notice,state,askConfirmation,root,onBundlesSaved:invalidatePublicBundles})[name]();}
-const schoolToolsModule=()=>import('./admin-school-tools.js?v=20261226-explore-ui1');
+async function commerceTool(name){const root=$('#adminMount'),user=state.user;const {studioCommerce}=await import('./admin-commerce.js?v=20261226-homework-queue1');if(!root||root!==$('#adminMount')||user!==state.user||state.tab!=='admin')return;return studioCommerce({api,esc,t,money,notice,state,askConfirmation,root})[name]();}
+async function marketingTool(name){const root=$('#adminMount'),user=state.user;const {studioMarketing}=await import('./admin-marketing.js?v=20261226-homework-queue1');if(!root||root!==$('#adminMount')||user!==state.user||state.tab!=='admin')return;return studioMarketing({api,esc,t,notice,state,askConfirmation,root,onBundlesSaved:invalidatePublicBundles})[name]();}
+const schoolToolsModule=()=>import('./admin-school-tools.js?v=20261226-homework-queue1');
 async function schoolTool(name){const root=$('#adminMount'),user=state.user;const {schoolTools}=await schoolToolsModule();if(!root||root!==$('#adminMount')||user!==state.user||state.tab!=='admin')return;return schoolTools({api,esc,t,money,notice,state,askConfirmation,root})[name]();}
 // Existing course/lesson edits and excluded creation fields are never written to browser storage.
 const guardedEditorSelector='form[data-course-edit],form[data-lesson-full],form[data-lesson-material],#lessonForm,form[data-homework-review],form[data-editor-page],#studioGeneralForm,#studioAttentionPreferences';
@@ -3059,7 +3103,7 @@ async function adminExtras(a){
 }
 async function adminHomeworkPanel(a){
  const section=$('#adminMount > #studio-homework');if(!section)return;
- const {mountHomeworkWorkspace}=await import('./admin-homework-workspace.js?v=20261226-explore-ui1');
+ const {mountHomeworkWorkspace}=await import('./admin-homework-workspace.js?v=20261226-homework-queue1');
  if(!section.isConnected)return;
  // A slow homework request must not render outside its own Studio view.
  const panel=document.createElement('section');panel.id='studioHomeworkHeading';section.append(panel);
@@ -3078,7 +3122,7 @@ function mentorRecommendationFields(m){
 }
 async function adminMentorshipQueuePanel(){
  const root=$('#adminMentorshipQueue');if(!root)return;
- const {mountMentorshipWorkspace}=await import('./admin-mentorship-workspace.js?v=20261226-explore-ui1');
+ const {mountMentorshipWorkspace}=await import('./admin-mentorship-workspace.js?v=20261226-homework-queue1');
  if(root!==$('#adminMentorshipQueue'))return;
  await mountMentorshipWorkspace(root,{state,api,esc,t,notice,askConfirmation,onOfferSaved:invalidateMentorshipOffers});
 }

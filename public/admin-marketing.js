@@ -1,6 +1,6 @@
 import {icon,iconButton} from './ui-icons.js?v=20261213-tag';
 import {compactStudioToolbar} from './studio-toolbar.js?v=20261226-module-coherence2';
-import {skeletonMarkup} from './skeletons.js?v=20261226-explore-ui1';
+import {skeletonMarkup} from './skeletons.js?v=20261226-homework-queue1';
 // Marketing workspaces use the shared Studio table, drawer, modal and semantic tokens.
 export function studioMarketing({root,state,api,esc,t,notice,askConfirmation,onBundlesSaved=()=>{}}){
  const e=esc,tr=(en,es)=>e(t(en,es)),number=n=>Number(n||0).toLocaleString(state.lang||'en'),money=n=>n==null?'—':new Intl.NumberFormat(state.lang||'en',{style:'currency',currency:'USD'}).format(n/100);
