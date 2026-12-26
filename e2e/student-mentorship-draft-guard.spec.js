@@ -51,9 +51,10 @@ test('Unknown mentorship POST result times out without enabling a repeat submiss
   await expect(form).toContainText('could not confirm whether your mentorship request was received');
   await expect(submit).toBeDisabled();await expect(input).toHaveValue('https://example.test/uncertain');
   await form.dispatchEvent('submit');expect(writes).toBe(1);
-  page.once('dialog',dialog=>dialog.accept());
   await form.getByRole('button',{name:'Refresh requests'}).click();
-  await expect(page.locator('#studentMentorshipForm [name=video_url]')).toHaveValue('');
+  await expect(form.locator('[data-retry-mentorship]')).toBeVisible();
+  await expect(input).toHaveValue('https://example.test/uncertain');
+  await expect(submit).toBeDisabled();
   expect(writes).toBe(1);
  }finally{release()}
 });

@@ -1391,7 +1391,7 @@ function studentMentorshipCard(m){
  const quote=quoted?money(m.quoted_price_cents)+' USD'+(turnaround?' · '+turnaround:''):loc('Price and response time to be confirmed by the school','Precio y plazo por confirmar','Ціну й термін підтвердить школа');
  const next=awaiting?(paymentReady?(quoted?quote:loc('Open Purchases to review your request details.','Abre Compras para revisar los detalles de tu solicitud.','Перейдіть до покупок, щоб перевірити деталі запиту.')):loc('The school will confirm the quote and response time.','La escuela confirmará el precio y el plazo.','Школа підтвердить ціну та термін.')):paid&&turnaround?turnaround:'';
  let link='';try{const url=new URL(m.video_url);if(url.protocol==='https:'&&!url.username&&!url.password)link='<a class="mentor-detail-link" href="'+esc(url.href)+'" target="_blank" rel="noopener noreferrer">'+icon('play',18)+loc('Your video','Tu vídeo','Ваше відео')+icon('external-link',16)+'</a>'}catch{}
- return '<details class="mentor-request-card" data-mentor-status="'+(finished||cancelled?'completed':'active')+'"><summary><div class="mentor-request-top"><small>'+esc(m.package)+' · #'+Number(m.id)+'</small><span class="mentor-state '+(finished?'is-ready':paid?'is-review':'')+'">'+(statuses[m.status]||esc(m.status))+'</span></div><div class="mentor-request-row"><span class="mentor-video-thumb">'+icon('play',22)+'</span><span class="mentor-request-copy"><strong>'+esc(title)+'</strong>'+(date?'<small>'+loc('Submitted on','Enviada el','Надіслано')+' '+esc(date)+'</small>':'')+'</span>'+icon('chevron-down',18)+'</div>'+track+(next?'<p class="meta mentor-next-action">'+next+'</p>':'')+'</summary><div class="mentor-request-detail">'+(!next||finished||cancelled?'<p class="meta">'+quote+'</p>':'')+link+(m.goals?'<p class="mentor-goals">'+esc(m.goals)+'</p>':'')+(paymentReady?'<a class="btn btn-red mentor-pay" href="#/account?tab=orders">'+loc('Continue to payment','Continuar al pago','Перейти до оплати')+'</a>':'')+(awaiting?'<button type="button" class="mentor-cancel" data-cancel-mentorship="'+Number(m.id)+'">'+loc('Cancel request','Cancelar solicitud','Скасувати запит')+'</button>':'')+(finished&&m.feedback?'<div class="student-mentor-response"><h4>'+loc('Feedback from Svitlana','Comentarios de Svitlana','Відгук від Світлани')+'</h4><p>'+esc(m.feedback)+'</p></div>':'')+mentorshipRecommendations(m)+'</div></details>';
+ return '<details class="mentor-request-card" data-mentor-status="'+(finished||cancelled?'completed':'active')+'" data-mentor-request-id="'+Number(m.id)+'"><summary><div class="mentor-request-top"><small>'+esc(m.package)+' · #'+Number(m.id)+'</small><span class="mentor-state '+(finished?'is-ready':paid?'is-review':'')+'">'+(statuses[m.status]||esc(m.status))+'</span></div><div class="mentor-request-row"><span class="mentor-video-thumb">'+icon('play',22)+'</span><span class="mentor-request-copy"><strong>'+esc(title)+'</strong>'+(date?'<small>'+loc('Submitted on','Enviada el','Надіслано')+' '+esc(date)+'</small>':'')+'</span>'+icon('chevron-down',18)+'</div>'+track+(next?'<p class="meta mentor-next-action">'+next+'</p>':'')+'</summary><div class="mentor-request-detail">'+(!next||finished||cancelled?'<p class="meta">'+quote+'</p>':'')+link+(m.goals?'<p class="mentor-goals">'+esc(m.goals)+'</p>':'')+(paymentReady?'<a class="btn btn-red mentor-pay" href="#/account?tab=orders">'+loc('Continue to payment','Continuar al pago','Перейти до оплати')+'</a>':'')+(awaiting?'<button type="button" class="mentor-cancel" data-cancel-mentorship="'+Number(m.id)+'">'+loc('Cancel request','Cancelar solicitud','Скасувати запит')+'</button>':'')+(finished&&m.feedback?'<div class="student-mentor-response"><h4>'+loc('Feedback from Svitlana','Comentarios de Svitlana','Відгук від Світлани')+'</h4><p>'+esc(m.feedback)+'</p></div>':'')+mentorshipRecommendations(m)+'</div></details>';
 }
 function studentMentorshipMarkup(requests,offers,preview=false){
  const loc=(en,es,uk)=>esc(state.lang==='uk'?uk:state.lang==='es'?es:en);
@@ -1427,7 +1427,7 @@ function bindStudentMentorship(root){
   if(pending()){notice(t('Please wait for your mentorship request to finish.','Espera a que termine tu solicitud de mentoría.'));return false}
   if(form.dataset.resultUncertain==='true'){
    if(!askConfirmation(t('The request may already have been received. Leave this draft and check your requests before submitting again?','Es posible que ya se haya recibido la solicitud. ¿Salir del borrador y revisar tus solicitudes antes de volver a enviar?')))return false;
-   delete form.dataset.resultUncertain;
+   delete form.dataset.resultUncertain;form.querySelector('[data-mentorship-recovery]')?.remove();form.querySelector('button[type=submit]').disabled=false;
   }else if(dirty()&&!askConfirmation(t('Discard your unsent mentorship request?','¿Descartar tu solicitud de mentoría sin enviar?')))return false;
   reset();if(dialog?.open)dialog.close();return true;
  };
@@ -1878,7 +1878,7 @@ async function account(){
  const current=()=>renderSequence===accountRenderSequence&&location.hash===expectedHash&&state.user===expectedUser&&state.tab===tab;
  let overviewHeaderActions='';
  const shell=body=>studentShell(body,tab,preview,overviewHeaderActions);
- if(tab==='staff'&&state.features?.staff&&(state.user.staff||state.user.staff_mfa)){layout(shell('<h2>'+t('STAFF WORKSPACE','ÁREA DE TRABAJO')+'</h2><div id="staffMount">'+skeletonMarkup('table',t('Loading your account','Cargando tu cuenta'))+'</div>'));const {renderStaff}=await import('./staff-workspace.js?v=20261206-polish');if(current())await renderStaff({api,esc,t,notice,askConfirmation,root:$('#staffMount'),reload:account,assignment:state.user.staff});return;}
+ if(tab==='staff'&&state.features?.staff&&(state.user.staff||state.user.staff_mfa)){layout(shell('<h2>'+t('STAFF WORKSPACE','ÁREA DE TRABAJO')+'</h2><div id="staffMount">'+skeletonMarkup('table',t('Loading your account','Cargando tu cuenta'))+'</div>'));const {renderStaff}=await import('./staff-workspace.js?v=20261226-row-save1');if(current())await renderStaff({api,esc,t,notice,askConfirmation,root:$('#staffMount'),reload:account,assignment:state.user.staff,current,copy:(en,es,uk)=>explicitCopy(state.lang,en,es,uk)});return;}
  if(tab==='admin'){if(state.user.role!=='admin'){state.tab='overview';return account()}history.replaceState(history.state,'','/#/admin/overview');return openAdminWorkspace('overview')}
  layout(shell(skeletonMarkup(skeletonKind('account',tab),t('Loading your account','Cargando tu cuenta'))));
  const needed={
@@ -3147,7 +3147,7 @@ function mentorRecommendationFields(m){
 }
 async function adminMentorshipQueuePanel(){
  const root=$('#adminMentorshipQueue');if(!root)return;
- const {mountMentorshipWorkspace}=await import('./admin-mentorship-workspace.js?v=20261226-mentor-snapshot1');
+ const {mountMentorshipWorkspace}=await import('./admin-mentorship-workspace.js?v=20261226-mentor-recheck1');
  if(root!==$('#adminMentorshipQueue'))return;
  await mountMentorshipWorkspace(root,{state,api,esc,t,notice,askConfirmation,onOfferSaved:invalidateMentorshipOffers});
 }
@@ -3659,20 +3659,67 @@ else if(form.id==='studentMentorshipForm'){
  const field=form.elements.video_url,errorNode=form.querySelector('#mentorFormError'),showError=message=>{if(errorNode){errorNode.textContent=message;errorNode.hidden=false}};
  if(errorNode){errorNode.textContent='';errorNode.hidden=true}field.removeAttribute('aria-invalid');
  try{const u=new URL(data.video_url);if(u.protocol!=='https:'||u.username||u.password)throw Error()}catch{showError(t('Enter a valid HTTPS video link without a username or password.','Introduce un enlace HTTPS válido sin nombre de usuario ni contraseña.'));field.setAttribute('aria-invalid','true');field.focus();return}
- const user=state.user,hash=location.hash,controls=[...form.querySelectorAll('input,textarea,select,button')],prior=controls.map(control=>control.disabled);form.dataset.sending='true';controls.forEach(control=>control.disabled=true);form.setAttribute('aria-busy','true');
+ const user=state.user,hash=location.hash,controls=[...form.querySelectorAll('input,textarea,select,button')],prior=controls.map(control=>control.disabled);
+ const previousIds=new Set([...form.closest('#studentMentorship').querySelectorAll('[data-mentor-request-id]')].map(el=>Number(el.dataset.mentorRequestId)));
+ const current=()=>state.user===user&&location.hash===hash&&form.isConnected;
+ const loc=(en,es,uk)=>explicitCopy(state.lang,en,es,uk);
+ form.dataset.sending='true';controls.forEach(control=>control.disabled=true);form.setAttribute('aria-busy','true');
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),30000);
  const unlock=()=>{delete form.dataset.sending;controls.forEach((control,i)=>control.disabled=form.dataset.resultUncertain==='true'&&control.type==='submit'||prior[i]);form.removeAttribute('aria-busy')};
- try{const result=await api('/mentorships','POST',data,{signal:controller.signal});if(state.user!==user)return;notice(result.message);if(location.hash!==hash||!form.isConnected)return;unlock();form._markMentorshipSubmitted?.();form.closest('dialog')?.close();if(result.quote&&Number.isSafeInteger(result.order_id)){location.hash='#/account?tab=orders'}else await account()}
- catch(error){
-  if(controller.signal.aborted||!Number.isInteger(error.status)||error.status>=500){
-   if(form.isConnected&&state.user===user&&location.hash===hash){
-    form.dataset.resultUncertain='true';
-    const panel=document.createElement('div');panel.className='notice';panel.setAttribute('role','status');
-    const message=document.createElement('p');message.textContent=t('We could not confirm whether your mentorship request was received. Check your requests before submitting again.','No pudimos confirmar si se recibió tu solicitud. Revisa tus solicitudes antes de volver a enviar.');
-    const check=document.createElement('button');check.type='button';check.className='btn btn-outline btn-small';check.textContent=t('Refresh requests','Actualizar solicitudes');
-    check.onclick=()=>{if(form._confirmMentorshipLeave?.())void account()};panel.append(message,check);form.append(panel);
-   }
-  }else if(form.isConnected&&state.user===user&&location.hash===hash)showError(error.message);
+ const positiveId=id=>Number.isSafeInteger(id)&&id>0;
+ const validReceipt=result=>positiveId(result?.id)&&typeof result.message==='string'&&!!result.message.trim()&&(
+  result.order_id===null&&result.quote===null||
+  positiveId(result.order_id)&&Number.isSafeInteger(result.quote?.price_usd_cents)&&result.quote.price_usd_cents>=100&&
+  Number.isSafeInteger(result.quote.turnaround_business_days)&&result.quote.turnaround_business_days>=1&&result.quote.turnaround_business_days<=60
+ );
+ function showRecovery(){
+  if(!current())return;
+  form.dataset.resultUncertain='true';
+  const panel=document.createElement('div');panel.dataset.mentorshipRecovery='';panel.className='notice';panel.setAttribute('role','status');
+  const message=document.createElement('p');message.textContent=loc('We could not confirm whether your mentorship request was received. Check your requests before submitting again.','No pudimos confirmar si se recibió tu solicitud. Revisa tus solicitudes antes de volver a enviar.','Не вдалося підтвердити, чи отримано ваш запит на менторство. Перевірте свої запити, перш ніж надсилати повторно.');
+  const outcome=document.createElement('p');outcome.hidden=true;
+  const action=(name,attr)=>{const button=document.createElement('button');button.type='button';button.className='btn btn-outline btn-small';button.textContent=name;button.setAttribute(attr,'');return button};
+  const check=action(loc('Refresh requests','Actualizar solicitudes','Оновити запити'),'data-check-mentorship');
+  const show=(button,visible)=>{button.hidden=!visible;button.style.display=visible?'':'none'};
+  const edit=action(loc('Return to editable draft','Volver al borrador','Повернутися до чернетки'),'data-retry-mentorship');show(edit,false);
+  const view=action(loc('View requests','Ver solicitudes','Переглянути запити'),'data-open-mentorship-requests');show(view,false);
+  const isRecovery=()=>current()&&panel.isConnected&&form.dataset.resultUncertain==='true';
+  // Read the actual current account ledger before offering any further write.
+  // The submitted snapshot, not later edits in the form, is the lookup key.
+  check.onclick=async()=>{
+   if(!isRecovery()||check.disabled)return;
+   check.disabled=true;show(edit,false);show(view,false);outcome.hidden=false;outcome.textContent=loc('Checking your requests…','Comprobando tus solicitudes…','Перевіряємо ваші запити…');
+   try{
+    const dashboard=await api('/dashboard');if(!isRecovery())return;
+    const rows=dashboard?.mentorships;
+    if(!Array.isArray(rows)||rows.some(r=>!r||!positiveId(r.id)||r.user_id!==user.id||!['Basic','Deep'].includes(r.package)||typeof r.video_url!=='string'||typeof r.status!=='string'||!r.status.trim()))throw Error('Invalid request list');
+    const matching=rows.filter(r=>r.package===data.package&&r.video_url===String(data.video_url).trim()&&(!previousIds.has(r.id)||!['answered','reviewed','cancelled'].includes(r.status)));
+    if(matching.length){
+     outcome.textContent=loc('A matching request is already in your account: ','Ya existe una solicitud coincidente en tu cuenta: ','У вашому акаунті вже є відповідний запит: ')+matching.map(r=>'#'+r.id).join(', ')+'. '+loc('Review it before sending again. Your draft remains here.','Revísala antes de volver a enviar. Tu borrador se conserva aquí.','Перегляньте його перед повторним надсиланням. Ваша чернетка залишається тут.');
+     show(view,true);
+    }else{
+     outcome.textContent=loc('No matching request appeared in the current list. The original request may still be processing. Your draft is preserved; you can check again or return to it.','No apareció ninguna solicitud coincidente en la lista actual. La solicitud original aún podría estar procesándose. Conservamos tu borrador; puedes volver a comprobarlo o retomarlo.','У поточному списку відповідного запиту не знайдено. Початковий запит усе ще може оброблятися. Чернетку збережено; можна перевірити ще раз або повернутися до неї.');
+     show(edit,true);
+    }
+   }catch{
+    if(isRecovery())outcome.textContent=loc('Could not check your requests. Your draft is preserved. Try refreshing again.','No se pudieron comprobar tus solicitudes. Tu borrador se conserva. Vuelve a actualizar.','Не вдалося перевірити ваші запити. Чернетку збережено. Спробуйте оновити ще раз.');
+   }finally{if(isRecovery())check.disabled=false}
+  };
+  // A read never submits an order/request or opens a payment route. A new
+  // submission requires a separate explicit choice after a successful check.
+  edit.onclick=()=>{if(!isRecovery()||edit.hidden)return;delete form.dataset.resultUncertain;form.querySelector('button[type=submit]').disabled=false;panel.remove();form.querySelector('[name=video_url]').focus()};
+  view.onclick=()=>{if(isRecovery()&&!view.hidden&&form._confirmMentorshipLeave?.())void account()};
+  panel.append(message,outcome,check,edit,view);form.append(panel);
+ }
+ try{
+  const result=await api('/mentorships','POST',data,{signal:controller.signal});
+  if(!current())return;
+  if(!validReceipt(result)){showRecovery();return}
+  notice(result.message);unlock();form._markMentorshipSubmitted?.();form.closest('dialog')?.close();
+  if(result.quote){location.hash='#/account?tab=orders'}else await account();
+ }catch(error){
+  if(controller.signal.aborted||!Number.isInteger(error.status)||error.status>=500)showRecovery();
+  else if(current())showError(error.message);
  }finally{clearTimeout(timer);unlock()}return
 }
 else if((form.id==='subscribeForm'||form.id==='footerSubscribeForm'||form.id==='bookSubscribeForm')){const r=await api('/subscribe','POST',{email:data.email,purpose:data.purpose,consent:form.elements.consent?.checked===true});notice(r.message);form.reset();if(data.purpose==='free-lesson'){const free=state.lessons.find(l=>l.free);if(free){const current=$('#freeLessonNext');current?.remove();form.insertAdjacentHTML('afterend','<p id="freeLessonNext" role="status" class="free-lesson-next"><a href="#/lesson/'+free.id+'">Open your free lesson →</a></p>')}}}
