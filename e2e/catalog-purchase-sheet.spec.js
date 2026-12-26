@@ -6,7 +6,7 @@ const free={...paid,id:24,title:'Free demonstration',price:0,free:1,description:
 const bundle={id:5,title:'Technique collection',price:2700,lesson_ids:[2,24],description:paid.description};
 async function fixture(page,user=null,lang='en'){
  await page.addInitScript(lang=>localStorage.setItem('legwork_lang',lang),lang);
- const data={'/api/me':{user},'/api/courses':{courses:[course]},'/api/lessons':{lessons:[paid,free]},'/api/bundles':{bundles:[bundle]},'/api/content':{pages:{},documents:{}},'/api/media':{assets:{}},'/api/dashboard':{enrollments:[],lessonAccess:[],progress:[],mentorships:[],orders:[]},'/api/email/config':{enabled:true,registration_open:true,verification_required:false},'/api/account/notifications':{items:[]},'/api/account/saved-classes':{ids:[]},'/api/account/practice-collections':{revision:0,collections:[]},'/api/account/email-status':{verified:true,verification_required:false},'/api/payments/config':{enabled:false},'/api/account/activity':{ok:true},'/api/learning/24':{lesson:{...free,content:{},video_available:true,completed:false,homework_url:''},course:{...course,tier:'none'},syllabus:[{...free,accessible:true}]}};
+ const data={'/api/me':{user},'/api/courses':{courses:[course]},'/api/lessons':{lessons:[paid,free]},'/api/bundles':{bundles:[bundle]},'/api/content':{pages:{},documents:{}},'/api/media':{assets:{}},'/api/dashboard':{enrollments:[],lessonAccess:[],progress:[],mentorships:[],orders:[]},'/api/email/config':{enabled:true,registration_open:true,verification_required:false},'/api/account/notifications':{items:[]},'/api/account/saved-classes':{ids:[]},'/api/account/practice-collections':{revision:0,collections:[]},'/api/account/email-status':{verified:true,verification_required:false},'/api/payments/config':{enabled:false},'/api/account/activity':{ok:true},'/api/learning/24':{lesson:{...free,free:true,content:{},video_available:true,completed:false,homework_url:''},course:{...course,tier:'none'},syllabus:[{...free,accessible:true}]}};
  let writes=0,logins=0;
  await page.route('**/api/**',r=>{
   const path=new URL(r.request().url()).pathname;
@@ -49,10 +49,11 @@ test('Free and paid catalog opening preserves the selected item and purchase act
  await expect(page.locator('.auth-continuation')).toContainText('No payment required');
  expect(await page.evaluate(()=>sessionStorage.getItem('legwork_login_return'))).toBe('#/study/24');
  await page.locator('.auth-panel a[href="#/login"]').click();await expect(page).toHaveURL(/#\/login$/);
+ await expect(page.locator('#authForm [name=mode]')).toHaveValue('login');await expect(page.locator('#authForm [name=name]')).toHaveCount(0);
  await expect(page.locator('.auth-continuation')).toContainText('Free demonstration');
  await page.locator('#authForm [name=email]').fill('fixture@example.test');await page.locator('#authForm [name=password]').fill('FixturePassword!');
  await page.locator('#authForm [type=submit]').click();
- await expect(page).toHaveURL(/#\/study\/24$/);await expect(page.locator('.study-title')).toHaveText('Free demonstration');
+ await expect(page).toHaveURL(/#\/study\/24$/);await expect(page.locator('.study-title')).toHaveText('Free demonstration');await expect(page.locator('.study-demo-label')).toBeVisible();
  await expect(page.locator('iframe')).toHaveCount(0);expect(f.logins()).toBe(1);expect(f.writes()).toBe(0);
 });
 
