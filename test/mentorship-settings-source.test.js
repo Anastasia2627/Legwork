@@ -10,7 +10,7 @@ test('Mentorship Studio keeps the active settings workspace as its only offer ed
  assert.match(app,/\['Mentorship queue',\(\)=>adminMentorshipQueuePanel\(\)\]/);
  assert.match(app,/['"]Mentorship queue['"]\s*:\s*['"]mentorship['"]/);
  assert.match(app,/import\('\.\/admin-mentorship-workspace\.js\?v=[^']+'\)/);
- assert.match(app,/await mountMentorshipWorkspace\(root,\{state,api,esc,t,notice,askConfirmation\}\)/);
+ assert.match(app,/await mountMentorshipWorkspace\(root,\{state,api,esc,t,notice,askConfirmation,onOfferSaved:invalidateMentorshipOffers\}\)/);
  assert.match(workspace,/data-mentor-settings/);
  assert.match(workspace,/root\.querySelector\('\[data-mentor-settings\]'\)\.onclick/);
  assert.match(workspace,/api\('\/admin\/mentorship\/offers'\)/);
