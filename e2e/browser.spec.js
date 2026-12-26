@@ -50,7 +50,7 @@ test('Student can register and complete introductory lesson in classroom',async(
   await page.locator('#authForm [name="password"]').fill('LongRandomTestPassword!2410');
   await page.locator('#authForm button[type="submit"]').click();
   await expect(page).toHaveURL(/#\/account/);
-  await expect(page.locator('.cabinet-main h2').first()).toContainText(/hi,? test/i);
+  await expect(page.locator('.student-overview .overview-welcome').getByRole('heading',{level:1,name:/^hi,? test!?$/i})).toBeVisible();
   const me=await page.evaluate(async()=>await (await fetch('/api/me')).json());expect(me.user).toMatchObject({name:'Test Student',role:'student'});
   const access=await page.request.get('/api/learning/'+lessonId);expect(access.status()).toBe(200);
   await page.goto('/#/lesson/'+lessonId);
