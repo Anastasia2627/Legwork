@@ -62,20 +62,48 @@ figure.mentor-example-screen.media-slot figcaption{position:absolute;right:9px;b
 #app .mentor-public-hero .btn{width:min(100%,380px);margin-top:20px}
 #app .mentor-public-section{border-top:1px solid var(--border);padding:var(--section-edge) 0;scroll-margin-top:80px}
 #app .mentor-public-section h2{font:600 clamp(22px,2.5vw,28px)/1.25 var(--font-body,system-ui);letter-spacing:-.025em;text-transform:none;margin:0 0 var(--space-4)}
-#app .mentor-public #request h2{font:750 clamp(29px,3.7vw,40px)/1.1 var(--font-body);letter-spacing:-.04em}
-#app .mentor-public-plans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-#app .mentor-public-plan{display:flex;flex-direction:column;gap:12px;min-width:0;padding:var(--space-5);border:1px solid var(--border);border-radius:var(--radius-surface);background:#fff}
-#app .mentor-public-plan.is-featured{border-color:var(--brand-primary);border-top-width:4px;background:#FFF9FA}
-#app .mentor-public-plan-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
-#app .mentor-public-plan-head h3{font:700 24px/1.3 var(--font-body,system-ui);margin:0}
-#app .mentor-public-plan-head strong{font:650 clamp(18px,2.5vw,26px)/1.25 var(--font-body,system-ui);overflow-wrap:anywhere}
-#app .mentor-public-plan.is-featured h3,#app .mentor-public-plan.is-featured li svg{color:#cf003c}
-#app .mentor-public-plan p{margin:0}
-#app .mentor-public-plan ul{display:grid;gap:10px;list-style:none;padding:0;margin:4px 0}
-#app .mentor-public-plan li{display:flex;align-items:flex-start;gap:8px;font-size:14px;line-height:1.45}
-#app .mentor-public-plan li svg{flex:none;margin-top:2px;color:#73757c}
-#app .mentor-public-plan>small{font:400 13px/1.5 var(--font-body,system-ui);color:#73757c;margin-top:auto}
-#app .mentor-public-plan:not(.is-featured) .btn{background:#f5f5f7;border:0;color:#202124}
+/* Editorial comparison: products are columns, attributes are shared rows.
+   No featured card backgrounds or outer/vertical grid borders. */
+#app .mentor-public #request{max-width:802px;margin-inline:auto}
+#app .mentor-public #request h2{font:750 clamp(27px,3.4vw,36px)/1.13 var(--font-body);letter-spacing:-.035em;margin-bottom:22px}
+#app .mentor-public-plans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(8,auto);column-gap:clamp(16px,4vw,40px);min-width:0}
+#app .mentor-public-plans::before,#app .mentor-public-plans::after{content:"";grid-column:1/-1;align-self:start;border-top:1px solid var(--border);pointer-events:none;z-index:1}
+#app .mentor-public-plans::before{grid-row:5}
+#app .mentor-public-plans::after{grid-row:6}
+#app .mentor-public-plan{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:subgrid;grid-row:1/9;min-width:0;padding:0;border:0;background:none;border-radius:0}
+#app .mentor-public-plan:not(.is-featured){grid-column:1}
+#app .mentor-public-plan.is-featured{grid-column:2}
+#app .mentor-public-plan-head{grid-row:1/5;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:subgrid;align-items:start;min-width:0;padding:0 0 18px}
+#app .mentor-public-plan-head h3{grid-row:1;font:750 clamp(25px,3vw,34px)/1.13 var(--font-body,system-ui);letter-spacing:-.035em;margin:0 0 6px;color:var(--text-primary)}
+#app .mentor-public-plan-head .mentor-plan-price{grid-row:2;margin-bottom:6px;font:650 14px/1.4 var(--font-body,system-ui);color:var(--text-readable);overflow-wrap:anywhere}
+#app .mentor-public-plan[data-offer-state="published"] .mentor-plan-price{font:700 clamp(19px,2.3vw,25px)/1.25 var(--font-body);color:var(--text-primary)}
+#app .mentor-public-plan-head .mentor-plan-terms{grid-row:3;margin-bottom:6px;font:400 12px/1.4 var(--font-body);color:var(--text-readable);overflow-wrap:anywhere}
+#app .mentor-public-plan-head p{grid-row:4;font:400 14px/1.5 var(--font-body);color:var(--text-readable);margin:6px 0 0;overflow-wrap:anywhere}
+#app .mentor-plan-attribute{min-width:0;padding:12px 0 16px}
+#app .mentor-plan-attribute[data-mentor-attribute="submit"]{grid-row:5}
+#app .mentor-plan-attribute[data-mentor-attribute="receive"]{grid-row:6}
+#app .mentor-plan-attribute h4{font:650 12px/1.4 var(--font-body);color:var(--text-readable);margin:0 0 10px;overflow-wrap:anywhere;text-transform:none}
+#app .mentor-public-plan.is-featured .mentor-plan-attribute h4{visibility:hidden}
+#app .mentor-plan-attribute ul{display:grid;gap:7px;list-style:none;padding:0;margin:0;min-width:0}
+#app .mentor-plan-attribute li{font:400 14px/1.48 var(--font-body);color:var(--text-primary);overflow-wrap:anywhere}
+#app .mentor-public .mentor-public-shared-terms{grid-column:1/-1;grid-row:7;display:flex;align-items:center;gap:8px;min-width:0;padding:10px 12px;margin:0;border-radius:10px;background:#f4f7fa;color:var(--text-readable);font:400 12px/1.4 var(--font-body)}
+#app .mentor-public .mentor-public-shared-terms svg{flex:none}
+#app .mentor-public .mentor-public-shared-terms span{min-width:0;overflow-wrap:anywhere}
+#app .mentor-public-plan>.btn{grid-row:8;min-width:0;min-height:48px;margin:12px 0 0;padding:8px 6px;font:650 14px/1.3 var(--font-body);white-space:normal;text-align:center;overflow-wrap:anywhere}
+#app .mentor-public-plan:not(.is-featured)>.btn{background:#edf2f5;border:1px solid transparent;color:var(--text-primary)}
+#app .mentor-public-plan:not(.is-featured)>.btn:hover{background:#e4eaf0}
+#app .mentor-public-plan>.btn:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
+@media(max-width:359px){#app .mentor-public-plans{column-gap:12px}#app .mentor-public-plan-head{padding-bottom:14px}#app .mentor-plan-attribute{padding:10px 0 12px}#app .mentor-public-plan>.btn{font-size:13px}#app .mentor-plan-attribute li,#app .mentor-public-plan-head p{font-size:13px}}
+@supports not (grid-template-rows:subgrid){
+ #app .mentor-public-plans{grid-template-rows:auto auto;row-gap:12px}
+ #app .mentor-public-plans::before,#app .mentor-public-plans::after{display:none}
+ #app .mentor-public-plan{display:flex;flex-direction:column;grid-row:1}
+ #app .mentor-public-plan-head{display:flex;flex-direction:column;gap:4px}
+ #app .mentor-plan-attribute{border-top:1px solid var(--border)}
+ #app .mentor-public-plan.is-featured .mentor-plan-attribute h4{visibility:visible}
+ #app .mentor-public-plan>.btn{margin-top:auto}
+ #app .mentor-public .mentor-public-shared-terms{grid-row:2}
+}
 #app .mentor-public-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px}
 #app .mentor-public-steps>div{display:flex;align-items:flex-start;gap:12px;min-width:0;position:relative}
 #app .mentor-public-steps>div>span{display:grid;place-items:start center;flex:0 0 36px;height:36px;color:var(--brand-primary);font:650 23px/1.2 var(--font-body,system-ui);font-variant-numeric:tabular-nums}
@@ -90,7 +118,7 @@ figure.mentor-example-screen.media-slot figcaption{position:absolute;right:9px;b
 #app .mentor-public-teacher a{font-size:14px;text-decoration:underline;text-underline-offset:4px;color:#202124}
 @media(max-width:900px){#app .mentor-public-steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){
- #app .mentor-public-hero,#app .mentor-public-plans{grid-template-columns:minmax(0,1fr);gap:16px}
+ #app .mentor-public-hero{grid-template-columns:minmax(0,1fr);gap:16px}
  #app .mentor-public-hero>div{grid-column:auto;grid-row:auto;order:-1}
  #app .mentor-public-photo{grid-column:auto;grid-row:auto}
  #app .mentor-public-hero .btn{width:100%}
@@ -99,7 +127,6 @@ figure.mentor-example-screen.media-slot figcaption{position:absolute;right:9px;b
  #app .mentor-public-steps>div:last-child{padding-bottom:0}
  #app .mentor-public-steps>div:not(:last-child)::after{content:"";position:absolute;left:17px;top:42px;bottom:6px;border-left:1px dashed #d7d7da}
  #app .mentor-public-photo img,#app .mentor-public-photo video{max-height:360px}
- #app .mentor-public-plan{padding:20px}
  #app .mentor-public-portrait{width:76px;flex-basis:76px}
 }
-@media(max-width:360px){#app .mentor-public-plan{padding:16px}#app .mentor-public h1{font-size:34px}#app .mentor-public-steps>div{gap:10px}}
+@media(max-width:360px){#app .mentor-public h1{font-size:34px}#app .mentor-public-steps>div{gap:10px}}
