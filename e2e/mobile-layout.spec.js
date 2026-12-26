@@ -172,7 +172,8 @@ test('Phone catalog and student library retain readable text and full-size contr
  await page.route('**/api/me',r=>r.fulfill({json:{user:{id:88,role:'student',name:'Mobile student'}}}));
  await page.route('**/api/dashboard',r=>r.fulfill({json:{enrollments:[],lessonAccess:[2,3],progress:[],orders:[],mentorships:[]}}));
  for(const [path,json] of Object.entries({'/api/account/notifications':{items:[]},'/api/account/saved-classes':{ids:[]},'/api/account/practice-collections':{revision:0,collections:[]}}))await page.route('**'+path,r=>r.fulfill({json}));
- await page.goto('/#/account?tab=lessons');await page.reload();
+ await page.reload();await expect(page.locator('#accountLabel')).toHaveText('Student App');
+ await page.goto('/#/account?tab=lessons');
  const library=page.locator('#studentLibraryMount'),student=library.locator('.library-lesson-row').filter({has:page.locator('a[href="#/study/2"]')});
  await expect(student).toBeVisible();
  expect(await font(student.locator('.library-row-copy strong'))).toBeGreaterThanOrEqual(15);
@@ -182,15 +183,16 @@ test('Phone catalog and student library retain readable text and full-size contr
  await fits(page);
 });
 
-test('Phone marketing media prefers posters while intentional video previews remain available',async({page})=>{
+test('Phone home media uses posters while intentional mentorship video controls remain available',async({page})=>{
  await page.setViewportSize({width:390,height:844});
  await page.emulateMedia({reducedMotion:'no-preference'});
  await setup(page);
  const poster='/assets/mobile-promo-poster-fixture.png';
  const background='/assets/mobile-promo-background-fixture.mp4';
  const example='/assets/mobile-promo-example-fixture.mp4';
+ const heroPreview='/assets/mobile-promo-mentor-hero-fixture.mp4';
  await page.route('**/api/media',r=>r.fulfill({json:{assets:{
-  mentorship_hero_video:{type:'video',url:background},
+  mentorship_hero_video:{type:'video',url:heroPreview},
   mentorship_hero_poster:{type:'image',url:poster,alt:'Mentorship poster'},
   mentorship_example_video:{type:'video',url:example},
   mentorship_example:{type:'image',url:poster,alt:'Example poster'},
@@ -204,12 +206,13 @@ test('Phone marketing media prefers posters while intentional video previews rem
  const requested=[];
  page.on('request',r=>{if(r.url().endsWith(background))requested.push(r.url())});
  await page.goto('/#/mentorship');
- await expect(page.locator('img.mentor-public-photo')).toHaveAttribute('src',poster);
- await expect(page.locator('.mentor-public-hero video')).toHaveCount(0);
- await expect(page.locator('.mentor-example-screen video[controls] source')).toHaveAttribute('src',example);
+ const hero=page.locator('.mentor-public-photo video[controls]'),exampleVideo=page.locator('.mentor-example-screen video[controls]');
+ await expect(hero).toHaveAttribute('poster',poster);await expect(hero.locator('source')).toHaveAttribute('src',heroPreview);
+ await expect(exampleVideo.locator('source')).toHaveAttribute('src',example);
+ for(const preview of [hero,exampleVideo]){await expect(preview).toHaveAttribute('preload','none');await expect(preview).not.toHaveAttribute('autoplay','');expect(await preview.evaluate(v=>v.paused)).toBe(true);}
  await page.goto('/#/');
- await expect(page.locator('img.funnel-hero-photo')).toHaveAttribute('src',poster);
- await expect(page.locator('.funnel-course img.funnel-product-photo')).toHaveAttribute('src',poster);
+ await expect(page.locator('.funnel-hero-photo img.media-photo')).toHaveAttribute('src',poster);
+ await expect(page.locator('.funnel-course .funnel-product-photo img.media-photo')).toHaveAttribute('src',poster);
  await expect(page.locator('.funnel-course video')).toHaveCount(0);
  expect(requested).toEqual([]);
 });
@@ -239,6 +242,7 @@ test('Editorial classroom keeps primary actions before lesson resources on phone
  await page.route('**/api/me',r=>r.fulfill({json:{user}}));
  await page.route('**/api/account/activity',r=>r.fulfill({json:{ok:true}}));
  for(const [path,json] of Object.entries({'/api/account/notifications':{items:[]},'/api/account/saved-classes':{ids:[]},'/api/account/practice-collections':{revision:0,collections:[]}}))await page.route('**'+path,r=>r.fulfill({json}));
+ await page.route('**/api/learning/2/notes',r=>r.fulfill({json:{note:{body:'',revision:0}}}));
  await page.route('**/api/learning/2',r=>r.fulfill({json:{lesson,course:{id:1,title:'Legwork Lab',tier:'guru'},syllabus:[{id:1,title:'Previous',duration:12,kind:'Tutorial',accessible:true,completed:true},{id:2,title:lesson.title,duration:15,kind:'Tutorial',accessible:true,completed:false},{id:3,title:'Next',duration:8,kind:'Tutorial',accessible:true,completed:false}]}}));
  await page.setViewportSize({width:390,height:844});
  await page.goto('/#/study/2');
@@ -259,5 +263,5 @@ test('Editorial classroom keeps primary actions before lesson resources on phone
  }
  await expect(page.locator('iframe')).toHaveCount(0);
  await page.getByRole('tab',{name:'Notes',exact:true}).click();
- await expect(page.locator('#study-tab-notes')).toBeVisible();
+ await expect(page.locator('#study-tab-notes')).toBeVisible();await expect(page.locator('#studyPrivateNote')).toBeEnabled();
 });

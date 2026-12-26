@@ -73,7 +73,7 @@ test('Free student classroom offers private materials and excludes Guru homework
  await page.goto('/#/study/'+lessonId);
  await page.getByRole('tab',{name:'Materials'}).click();
  await expect(page.locator('.study-materials')).toBeVisible();
- await expect(page.locator('.study-materials')).toContainText('No PDF study notes');
+ await expect(page.locator('.study-materials')).toContainText('No study files for this lesson.');
  await expect(page.getByRole('tab',{name:'Homework'})).toHaveCount(0);
  await expect(page.locator('#studyHomeworkForm,#studyFileUploadForm')).toHaveCount(0);
  await page.getByRole('tab',{name:'Notes'}).click();

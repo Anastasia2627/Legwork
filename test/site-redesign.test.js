@@ -29,7 +29,7 @@ test('a failed public API request cannot replace the entire school with a connec
  assert.match(source,/Promise\.allSettled\(/);
  assert.match(source,/if\(key==='content'&&!state\.content\)state\.content=EDITORIAL_DEFAULTS/);
  assert.match(source,/state\.serviceIssue=true;return false/);
- assert.match(source,/\.finally\(\(\)=>publicPending\.delete\(key\)\)/);
+ assert.match(source,/\.finally\(\(\)=>\{if\(key!=='bundles'\|\|publicPending\.get\(key\)===request\)publicPending\.delete\(key\)\}\)/);
  assert.match(source,/publicLoaded\.add\(key\);return true/);
  assert.ok(!source.includes("layout(section('Connection error'"));
 });

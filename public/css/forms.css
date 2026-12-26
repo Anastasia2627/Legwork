@@ -61,6 +61,14 @@ body :is(input:not([type]),input:is([type=text],[type=search],[type=email],[type
  #studentExploreSearch,#studentLibrarySearch,#studentExploreFilter select.field{--form-fill:var(--workspace-canvas);--form-fill-hover:#f0f0f2}
 }
 
+/* Overview reporting filters sit on the same neutral Studio surfaces. */
+.admin-workspace #adminMount #studio-overview select[data-overview-period],
+.admin-workspace #adminMount #studio-overview .studio-overview-revenue select[name=granularity]{
+ --form-fill:var(--workspace-canvas);--form-fill-hover:#f0f0f2;--form-fill-readonly:var(--workspace-canvas);
+ --form-ink:var(--text-primary);--form-placeholder:var(--text-readable);--form-focus:var(--brand-primary);
+ --form-border:var(--control-border);
+}
+
 /* Public authentication: shared login, registration and account recovery. */
 #app .auth-minimal{
  --form-fill:#f5f5f7;--form-fill-hover:#f0f0f2;--form-fill-readonly:#f5f5f7;

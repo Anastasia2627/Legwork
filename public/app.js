@@ -193,9 +193,12 @@ function legworkLockup(title,signature=false){
  return '<span class="legwork-lockup'+(signature?' course-identity':'')+'" role="img" aria-label="'+esc(name)+'"><span aria-hidden="true" class="lockup-legwork">'+esc(parts.join(' ').toUpperCase())+'</span>'+(last?'<span aria-hidden="true" class="lockup-boss">'+esc(last.toUpperCase())+'</span>':'')+'</span>';
 }
 async function refreshPublicCatalog(current=()=>true){
- const [courses,lessons,bundles]=await Promise.all([api('/courses'),api('/lessons'),api('/bundles')]);
- if(!Array.isArray(courses?.courses)||!Array.isArray(lessons?.lessons)||!Array.isArray(bundles?.bundles))throw Error(t('Could not verify the catalog.','No pudimos comprobar el catálogo.'));
+ const bundleRevision=bundlePublicRevision;
+ let courses,lessons,bundles;
+ try{[courses,lessons,bundles]=await Promise.all([api('/courses'),api('/lessons'),api('/bundles')])}catch(error){if(bundleRevision!==bundlePublicRevision&&current())return refreshPublicCatalog(current);throw error}
  if(!current())return false;
+ if(bundleRevision!==bundlePublicRevision)return refreshPublicCatalog(current);
+ if(!Array.isArray(courses?.courses)||!Array.isArray(lessons?.lessons)||!Array.isArray(bundles?.bundles))throw Error(t('Could not verify the catalog.','No pudimos comprobar el catálogo.'));
  state.courses=courses.courses;state.lessons=lessons.lessons;state.bundles=bundles.bundles;
  for(const key of ['courses','lessons','bundles'])publicLoaded.add(key);
  state.catalogFailed=false;
@@ -1671,7 +1674,7 @@ const lessonPreviewMarkup='<section class="admin-lesson-preview" data-preview-ro
  '<div class="admin-preview-video"><span data-preview-video>No video yet</span><a data-preview-video-link href="#" hidden target="_blank" rel="noopener noreferrer">Check on YouTube ↗</a></div>'+
  '<p class="admin-preview-note">Preview only. Video playback, ownership and access are checked separately. Save the lesson to publish these changes.</p></section>';
 async function commerceTool(name){const root=$('#adminMount'),user=state.user;const {studioCommerce}=await import('./admin-commerce.js?v=20261226-profile-skeleton1');if(!root||root!==$('#adminMount')||user!==state.user||state.tab!=='admin')return;return studioCommerce({api,esc,t,money,notice,state,askConfirmation,root})[name]();}
-async function marketingTool(name){const root=$('#adminMount'),user=state.user;const {studioMarketing}=await import('./admin-marketing.js?v=20261226-profile-skeleton1');if(!root||root!==$('#adminMount')||user!==state.user||state.tab!=='admin')return;return studioMarketing({api,esc,t,notice,state,askConfirmation,root})[name]();}
+async function marketingTool(name){const root=$('#adminMount'),user=state.user;const {studioMarketing}=await import('./admin-marketing.js?v=20261226-bundle-cache2');if(!root||root!==$('#adminMount')||user!==state.user||state.tab!=='admin')return;return studioMarketing({api,esc,t,notice,state,askConfirmation,root,onBundlesSaved:invalidatePublicBundles})[name]();}
 const schoolToolsModule=()=>import('./admin-school-tools.js?v=20261226-doc-save2');
 async function schoolTool(name){const root=$('#adminMount'),user=state.user;const {schoolTools}=await schoolToolsModule();if(!root||root!==$('#adminMount')||user!==state.user||state.tab!=='admin')return;return schoolTools({api,esc,t,money,notice,state,askConfirmation,root})[name]();}
 // Existing course/lesson edits and excluded creation fields are never written to browser storage.
@@ -3093,13 +3096,18 @@ async function loadOptionalPublic(key){
 }
 let navigationSequence=0;
 const publicLoaded=new Set(),publicPending=new Map();
+let bundlePublicRevision=0;
+function invalidatePublicBundles(){bundlePublicRevision++;publicLoaded.delete('bundles');publicPending.delete('bundles');state.bundles=[]}
 const publicKeys=['courses','lessons','bundles','content','media'];
 const publicDataReady=()=>publicKeys.every(key=>publicLoaded.has(key));
 const routePublicKeys=route=>{const keys=publicRouteKeys(route,{hasCart:state.cart.length+state.bundleCart.length>0||purchaseReturnValid(loginDestination?.hash)});if(/^policy\//.test(route)&&!keys.includes('media'))keys.push('media');return keys.filter(key=>!/^lesson\/\d+$/.test(route)||key!=='bundles')};
 function loadPublicKey(key){
  if(publicLoaded.has(key))return Promise.resolve(true);
  if(publicPending.has(key))return publicPending.get(key);
+ const bundleRevision=bundlePublicRevision;
+ const retired=()=>key==='bundles'&&(bundleRevision!==bundlePublicRevision||publicPending.get(key)!==request);
  const request=api('/'+key).then(data=>{
+  if(retired())return loadPublicKey('bundles');
   if(['courses','lessons','bundles'].includes(key)){
    if(!Array.isArray(data?.[key]))throw Error('Invalid catalog response');
    state[key]=data[key];
@@ -3111,7 +3119,7 @@ function loadPublicKey(key){
    state.media=data.assets;
   }
   publicLoaded.add(key);return true;
- }).catch(()=>{if(key==='content'&&!state.content)state.content=EDITORIAL_DEFAULTS;state.serviceIssue=true;return false;}).finally(()=>publicPending.delete(key));
+ }).catch(()=>{if(retired())return loadPublicKey('bundles');if(key==='content'&&!state.content)state.content=EDITORIAL_DEFAULTS;state.serviceIssue=true;return false;}).finally(()=>{if(key!=='bundles'||publicPending.get(key)===request)publicPending.delete(key)});
  publicPending.set(key,request);return request;
 }
 async function ensurePublicData(route=null){

@@ -30,11 +30,11 @@ test('Admin filters structured lessons and saves one public media field without 
  await expect(page.locator('#adminLessonCourse')).toBeVisible();
  await page.locator('#adminLessonCourse').selectOption('701');
  await expect(page.locator('#adminLessonList .admin-edit-lesson:visible')).toHaveCount(1);
- await expect(page.locator('#admin-lesson-detail-711 summary')).toContainText('2 tutorials');
+ await expect(page.locator('#admin-lesson-detail-711 > summary')).toContainText('2 tutorials');
  await page.locator('#adminLessonStatus').selectOption('missing-video');
  await expect(page.locator('#adminLessonList .admin-edit-lesson:visible')).toHaveCount(0);
  await page.locator('#adminLessonStatus').selectOption('all');
- await page.locator('#admin-lesson-detail-711 summary').click();
+ await page.locator('#admin-lesson-detail-711 > summary').click();
  await page.locator('#admin-lesson-detail-711 [name="title"]').fill('Unsaved working title');
  
  page.once('dialog',dialog=>dialog.accept());
@@ -43,7 +43,7 @@ test('Admin filters structured lessons and saves one public media field without 
  if(await page.locator('[data-website-select]').isVisible())await page.locator('[data-website-select]').selectOption('media');else await page.locator('[data-website-tab="media"]').click();
  const form=page.locator('[data-media-slot="school_contact"]');
  await expect(form).toBeAttached();
- await form.locator('xpath=..').locator('summary').click();
+ await form.locator('xpath=..').locator(':scope > summary').click();
  await form.locator('[name="url"]').fill('https://example.org/contact');
  await form.locator('button[type="submit"]').click();
  await expect(form.locator('.media-save-result')).toHaveText('Saved');
@@ -75,13 +75,11 @@ test('Owner tool finder and promo search retain draft forms and suppress duplica
   if(path==='/api/admin/promos'&&method==='GET'){const q=(url.searchParams.get('q')||'').toUpperCase(),promos=codes.filter(p=>p.code.includes(q));return route.fulfill({json:{promos,total:promos.length,has_more:false,offset:0}})}
   if(path==='/api/admin/promos'&&method==='POST'){creates++;await gate;return route.fulfill({status:201,json:{id:3,enabled:false}})}
   if(path==='/api/admin/attention')return route.fulfill({json:{checked_at:new Date().toISOString(),items:['payment_review','orders_pending','homework_pending','homework_reviewed','mentorship_paid','payment_cases','privacy_requests','mail_failed'].map(code=>({code,count:code==='orders_pending'?101:0}))}});
-  const data={'/api/me':{user:{id:900,role:'admin',name:'Owner'}},'/api/courses':{courses:[]},'/api/lessons':{lessons:[]},'/api/bundles':{bundles:[]},'/api/content':{},'/api/media':{assets:{}},'/api/admin/overview':{counts:{users:1234,pending_orders:101,paid_mentorships:0},users:[],orders:[],mentorships:[],courses:[],lessons:[]}};
+  const data={'/api/me':{user:{id:900,role:'admin',name:'Owner'}},'/api/courses':{courses:[]},'/api/lessons':{lessons:[]},'/api/bundles':{bundles:[]},'/api/content':{pages:{},documents:{}},'/api/media':{assets:{}},'/api/admin/overview':{counts:{users:1234,pending_orders:101,paid_mentorships:0},users:[],orders:[],mentorships:[],courses:[],lessons:[]}};
   return Object.hasOwn(data,path)?route.fulfill({json:data[path]}):route.fulfill({status:503,json:{error:'Unavailable in isolated UI fixture'}});
  });
  await page.goto('/#/admin/overview');await expect(page.locator('#adminMount')).toBeVisible();
  const promo=page.locator('#studioPromoCodes');
- await expect(promo.locator('[data-results]')).toContainText('PRIVATE10');
- await expect(promo.locator('[data-results]')).toContainText('Private account #123');
  await expect(page.locator('.studio-kpi').filter({hasText:'Registered profiles'})).toContainText('1234');
  await expect(page.locator('#studio-overview')).toBeVisible();
  await expect(page.locator('.studio-attention-toggle')).toHaveAttribute('aria-label','Notifications · 1');
@@ -101,6 +99,8 @@ test('Owner tool finder and promo search retain draft forms and suppress duplica
  await expect(page.locator('#studioCourseCreate')).toBeHidden();
  await selectStudioNav(page,'[data-studio-tab="marketing"]');
  await expect(promo).toBeVisible();
+ await expect(promo.locator('[data-results]')).toContainText('PRIVATE10');
+ await expect(promo.locator('[data-results]')).toContainText('Private account #123');
  await expect(page.locator('#studio-courses')).toBeHidden();
  await expect(page.locator('#studio-marketing')).toBeVisible();
  await expect(page.locator('#courseForm [name="title"]')).toHaveValue('Unsaved course');
@@ -144,7 +144,7 @@ test('Media save updates the actual status badge, preserves a failed draft, and 
  await expect(mobile).toBeAttached();
  if(await mobile.isVisible())await mobile.selectOption('media');else await page.locator('[data-website-tab="media"]').click();
  const form=page.locator('[data-media-slot="school_contact"]'),row=page.locator('.media-admin-row').filter({has:form});
- await row.locator('summary').click();
+ await row.locator(':scope > summary').click();
  const badge=row.locator('[data-media-status]'),url=form.locator('[name=url]'),status=form.locator('.media-save-result'),submit=form.locator('[type=submit]');
  await expect(badge).toHaveText('Missing');
  await url.fill(target);await submit.click();

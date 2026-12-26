@@ -23,8 +23,9 @@ test('Structured classroom displays source sections and opens clips only on requ
  await expect(page.locator('.study-title')).toContainText(lesson.title);
  await expect(page.locator('.study-group-heading')).toHaveCount(2);
  const syllabusToggle=page.locator('#toggleSyllabus'),sidebar=page.locator('#studySidebar');
- const mobileSyllabus=await syllabusToggle.isVisible();
- if(mobileSyllabus){await syllabusToggle.click();await expect(sidebar).toBeVisible();}
+ const mobileSyllabus=await page.evaluate(()=>matchMedia('(max-width:850px)').matches);
+ if(mobileSyllabus){await expect(syllabusToggle).toHaveAttribute('aria-expanded','false');await syllabusToggle.click();await expect(sidebar).toBeVisible();}
+ else{await expect(syllabusToggle).toHaveAttribute('aria-expanded','true');await expect(sidebar).toBeVisible();}
  await expect(sidebar.getByRole('progressbar',{name:'Course progress'})).toHaveAttribute('aria-valuenow','0');
  if(mobileSyllabus){await sidebar.locator('[data-study-syllabus-close]').click();await expect(syllabusToggle).toBeFocused();}
  await expect(page.locator('.study-primary-video')).toBeVisible();

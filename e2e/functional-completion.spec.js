@@ -56,7 +56,7 @@ test('Administrator can replace and clear public story media without editing sou
   await expect(mobile).toBeAttached();
   if(await mobile.isVisible())await mobile.selectOption('media');else await page.locator('[data-website-tab="media"]').click();
   const group=page.locator('details.media-admin-row').filter({has:page.locator('[data-media-slot="'+key+'"]')});
-  await expect(group).toHaveCount(1);await group.locator('summary').click();
+  await expect(group).toHaveCount(1);await group.locator(':scope > summary').click();
   return group.locator('[data-media-slot="'+key+'"]');
  };
  try{
@@ -88,9 +88,10 @@ test('Staff content readiness links to a single full lesson editor',async({page}
  await page.locator('#authForm [name="email"]').fill('Admin');
  await page.locator('#authForm [name="password"]').fill('LegworkTestAdminPassword-2026-only');
  await page.locator('#authForm button[type="submit"]').click();
- await expect(page).toHaveURL(/#\/account/);
- await page.locator('.cabinet-nav [data-tab="admin"]').click();
+ await expect(page).toHaveURL(/#\/admin\/overview$/);
+ await expect(page.locator('#adminMount')).toBeVisible();
  await selectStudioNav(page,'[data-studio-tab="school"]');
+ await page.locator('details.studio-catalog-optional').filter({has:page.locator('.admin-content-readiness')}).locator(':scope > summary').click();
  const summary=page.locator('.admin-content-readiness');
  await expect(summary).toBeVisible();
  await expect(summary).toContainText('Video sources');

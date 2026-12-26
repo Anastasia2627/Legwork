@@ -269,14 +269,44 @@ test('Undo the last removal restores the original item and promo without orderin
  expect(requests).toBe(0);
 });
 
-test('Undo restores a bundle as one item in the Spanish mobile bag',async({page})=>{
+test('Undo restores a bundle as one item in the Spanish mobile bag',async({page},info)=>{
  await setup(page);
  await page.setViewportSize({width:360,height:780});
  await page.addInitScript(()=>localStorage.setItem('legwork_lang','es'));
  await page.goto('/#/bundle/10');
  await page.locator('.lesson-detail-purchase [data-catalog-purchase="bundle:10"]').click();
- await page.locator('.student-purchase-sheet [data-purchase-bag]').click();
- await page.locator('.student-purchase-sheet [data-purchase-bag]').click();
+ // Preserve the real actionability check; capture geometry without scrolling or clicking.
+ const purchaseGeometry=()=>page.evaluate(()=>{
+  const identify=el=>el?{tag:el.tagName,id:el.id,classes:el.getAttribute('class')||''}:null;
+  const describe=el=>{
+   if(!el)return null;
+   const r=el.getBoundingClientRect(),css=getComputedStyle(el);
+   return {...identify(el),rect:{x:r.x,y:r.y,width:r.width,height:r.height,left:r.left,right:r.right,top:r.top,bottom:r.bottom},
+    position:css.position,zIndex:css.zIndex,display:css.display,overflowY:css.overflowY,pointerEvents:css.pointerEvents,flexShrink:css.flexShrink,
+    scroll:{top:el.scrollTop,left:el.scrollLeft,height:el.scrollHeight,clientHeight:el.clientHeight}};
+  };
+  const button=document.querySelector('.student-purchase-sheet [data-purchase-bag]'),r=button?.getBoundingClientRect();
+  const center=r?{x:r.left+r.width/2,y:r.top+r.height/2}:null;
+  const left=r?Math.max(0,r.left):0,right=r?Math.min(innerWidth,r.right):0;
+  const top=r?Math.max(0,r.top):0,bottom=r?Math.min(innerHeight,r.bottom):0;
+  const visibleCenter=right>left&&bottom>top?{x:(left+right)/2,y:(top+bottom)/2}:null;
+  const hit=point=>point?{point,element:identify(document.elementFromPoint(point.x,point.y)),
+   stack:document.elementsFromPoint(point.x,point.y).slice(0,5).map(identify)}:null;
+  const selectors=['.student-purchase-sheet','.student-purchase-head','.student-purchase-body','.student-purchase-body h2','.student-purchase-body .meta','.student-purchase-media','.student-purchase-footer','.student-purchase-actions','.student-purchase-sheet [data-purchase-bag]','.header'];
+  return {viewport:{width:innerWidth,height:innerHeight,scrollX,scrollY,visualViewport:window.visualViewport?{width:window.visualViewport.width,height:window.visualViewport.height,offsetTop:window.visualViewport.offsetTop,offsetLeft:window.visualViewport.offsetLeft,scale:window.visualViewport.scale}:null},
+   documentScroll:describe(document.scrollingElement)?.scroll,button:describe(button),centerHit:hit(center),visibleCenterHit:hit(visibleCenter),
+   elements:Object.fromEntries(selectors.map(selector=>[selector,describe(document.querySelector(selector))]))};
+ });
+ const attachPurchaseGeometry=async(name)=>{
+  try{await info.attach(name,{body:JSON.stringify(await purchaseGeometry(),null,2),contentType:'application/json'})}catch{/* Diagnostics must not change the original action/assertion outcome. */}
+ };
+ // Save both pre-click snapshots immediately; test-level timeout can interrupt catch.
+ await attachPurchaseGeometry('spanish-mobile-purchase-bag-1-before-click');
+ try{await page.locator('.student-purchase-sheet [data-purchase-bag]').click()}
+ catch(error){await attachPurchaseGeometry('spanish-mobile-purchase-bag-1-click-error');throw error}
+ await attachPurchaseGeometry('spanish-mobile-purchase-bag-2-before-click');
+ try{await page.locator('.student-purchase-sheet [data-purchase-bag]').click()}
+ catch(error){await attachPurchaseGeometry('spanish-mobile-purchase-bag-2-click-error');throw error}
  await page.locator('[data-remove-bundle="10"]').click();
  await expect(page.locator('#cartUndo')).toHaveText('Deshacer eliminación');
  await page.locator('#cartUndo').click();
@@ -482,7 +512,7 @@ test('Mobile new student can register from a demo, confirm email, and return to 
  await expect(frame).toHaveAttribute('src',/youtube-nocookie\.com\/embed\/abcdefghijk.*autoplay=1/);
  await expect(frame).toHaveAttribute('loading','eager');
  const geometry=await frame.evaluate(el=>{const r=el.getBoundingClientRect(),p=el.parentElement.getBoundingClientRect();return {width:r.width,height:r.height,hostWidth:p.width,hostHeight:p.height}});
- expect(geometry.width).toBeGreaterThan(0);expect(geometry.height).toBeGreaterThanOrEqual(200);
+ expect(geometry.width).toBeGreaterThan(0);expect(geometry.height).toBeGreaterThan(0);expect(geometry.height/geometry.width).toBeCloseTo(9/16,1);
  expect(Math.abs(geometry.width-geometry.hostWidth)).toBeLessThan(2);expect(Math.abs(geometry.height-geometry.hostHeight)).toBeLessThan(2);
  await page.setViewportSize({width:780,height:360});
  await expect(frame).toBeVisible();

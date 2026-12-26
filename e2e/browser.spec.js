@@ -16,7 +16,7 @@ test('Public navigation and catalog filters',async({page},info)=>{
  await page.goto('/#/');
  await expect(page.locator('.funnel-hero h1')).toHaveText('Find your own way to move.');
  await page.goto('/#/course');
- await expect(page.locator('.ref-course-hero h1')).toContainText('LEGWORK');
+ await expect(page.locator('.lab-hero h1')).toHaveText('Legwork Lab');
  await expect(page.locator('#prices .price-card')).toHaveCount(2);
  await page.goto('/#/shop');
  await expect(page.locator('h1')).toContainText(/classes/i);
@@ -86,7 +86,7 @@ test('Admin sign-in opens staff dashboard',async({page})=>{
  await expect(page.locator('#adminMount')).toBeVisible();
  await selectStudioNav(page,'[data-studio-tab="homework"]');
  await expect(page.locator('.admin-workspace')).toBeVisible();
- await expect(page.locator('#adminMount')).toContainText('GURU HOMEWORK REVIEW QUEUE');
+ await expect(page.locator('#studioHomeworkHeading > .studio-commerce-head h3')).toHaveText('Homework');
 });
 
 test('Admin can publish a bundle with exact amounts; ready public contents add one item to the bag',async({page},info)=>{
@@ -136,6 +136,8 @@ test('Admin can publish a bundle with exact amounts; ready public contents add o
    await page.reload();
   }
   await card.getByRole('button',{name:'Add to bag: '+title,exact:true}).click();
+  await expect(card.getByRole('button',{name:'In bag · View bag: '+title,exact:true})).toHaveAttribute('aria-pressed','true');
+  await page.locator('#cartBtn').click();
   await expect(page.locator('#cartDrawer')).toHaveClass(/open/);
   await expect(page.locator('#cartBody .cart-item')).toHaveCount(1);
   await expect(page.locator('#cartBody')).toContainText(title);
