@@ -122,9 +122,15 @@ test('Guest mentorship package survives authentication without sending a review 
  await page.locator('[data-mentor-entry="Deep"]').click();await expect(page).toHaveURL(/#\/register$/);
  await expect(page.locator('.auth-continuation')).toContainText('Deep');
  await page.locator('#authForm a[href="#/login"]').click();
+ await expect(page).toHaveURL(/#\/login$/);
+ await expect(page.locator('#authForm [name=mode]')).toHaveValue('login');
+ await expect(page.locator('#authForm [name=name]')).toHaveCount(0);
+ await expect(page.locator('.auth-continuation')).toContainText('Deep');
  await page.locator('#authForm [name="email"]').fill('demo@example.org');
  await page.locator('#authForm [name="password"]').fill('synthetic-login-fixture');
+ const login=page.waitForResponse(r=>r.url().endsWith('/api/auth/login')&&r.request().method()==='POST');
  await page.locator('#authForm button[type="submit"]').click();
+ const response=await login;expect(response.ok()).toBeTruthy();expect(await response.json()).toMatchObject({user:{id:99,role:'student'}});
  await expect(page).toHaveURL(/#\/account\?tab=reviews&package=Deep$/);
  const form=page.locator('#studentMentorshipForm');
  await expect(form.locator('[name="package"][value="Deep"]')).toBeChecked();

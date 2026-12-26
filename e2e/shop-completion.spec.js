@@ -630,8 +630,10 @@ test('Spanish public catalog retains its language across direct navigation and m
  await expect(page.locator('html')).toHaveAttribute('lang','en');
  await expect(page).toHaveTitle('Online Pole Dance Classes & Bundles | Legwork');
  await page.goto('/es/courses');
+ await expect(page.locator('.lab-hero h1')).toHaveText(course.title);
  await expect(page.locator('html')).toHaveAttribute('lang','es');
- await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href',/\/es\/courses$/);
+ await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href',/\/es\/course$/);
+ await expect(page.locator('link[rel=alternate][hreflang=en]')).toHaveAttribute('href',/\/course$/);
  await expect(page.locator('meta[name=robots]')).toHaveAttribute('content','noindex,nofollow');
 });
 

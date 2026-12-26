@@ -18,7 +18,7 @@ test('Ukrainian reload loads only Ukrainian; direct Spanish URL selects Spanish 
  const paths=trackModules(page);
  await page.addInitScript(()=>localStorage.setItem('legwork_lang','uk'));
  await page.goto('/#/shop');
- await expect(page.locator('main h1')).toHaveText('Відеоуроки');
+ await expect(page.locator('main h1')).toHaveText('Онлайн-відеоуроки pole dance');
  expect(paths.filter(p=>p==='/uk-ui.js')).toHaveLength(1);
  expect(paths.some(p=>p.startsWith('/es-'))).toBeFalsy();
  paths.length=0;

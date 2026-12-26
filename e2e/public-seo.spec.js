@@ -14,8 +14,13 @@ test('Direct editorial routes expose localized canonical metadata and crawlable 
  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content','noindex,nofollow');
  await expect(page).toHaveURL(/\/$/);
  await expect(page.locator('html')).toHaveAttribute('lang','en');
+ // A single published course intentionally redirects the directory to its canonical program.
+ await page.route('**/api/courses',route=>route.fulfill({json:{courses:[{id:1,slug:'legwork-lab',title:'Legwork Lab',price:16000,guru_price:48000}]}}));
  await page.goto('/courses');
- await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href',/\/courses$/);
+ await expect(page.locator('.lab-hero h1')).toHaveText('Legwork Lab');
+ await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href',/\/course$/);
+ await expect(page.locator('link[hreflang="es"]')).toHaveAttribute('href',/\/es\/course$/);
+ await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content','noindex,nofollow');
  await page.goto('/#/login');
  await expect(page.locator('#authForm')).toBeVisible();
  await expect(page.locator('link[rel="canonical"]')).toHaveCount(0);
