@@ -2765,20 +2765,6 @@ async function adminHomeworkPanel(a){
 
 }
 
-async function adminMentorshipOffersPanel(){
- const root=$('#adminMount');if(!root)return;
- const response=await api('/admin/mentorship/offers');
- const offers=(response.offers||[]).map(offer=>
-  '<form class="form item-row" data-mentor-offer="'+esc(offer.package)+'"><h4>'+esc(offer.package)+' · '+(offer.published?'PUBLISHED':'NOT PUBLISHED')+'</h4>'+
-  '<label>Approved price (USD cents)<input class="field" name="price_usd_cents" type="number" min="100" max="100000000" step="1" placeholder="Not set" value="'+(offer.price_usd_cents??'')+'"></label>'+
-  '<label>Approved response time (business days after payment)<input class="field" name="turnaround_business_days" type="number" min="1" max="60" step="1" placeholder="Not set" value="'+(offer.turnaround_business_days??'')+'"></label>'+
-  '<label><input type="checkbox" name="published" '+(offer.published?'checked':'')+'> Publish this exact price and turnaround</label>'+
-  '<button class="btn btn-dark" type="submit">SAVE PACKAGE TERMS</button></form>').join('');
- root.insertAdjacentHTML('beforeend','<section class="admin-mentor-offers"><h3>MENTORSHIP · PACKAGE PRICES & PROMISED DEADLINES</h3>'+
-  '<p class="description">Publish only instructor-approved prices and response times. Unpublished values are never shown as an offer. Existing requests keep their price snapshots. Publishing does not activate payment providers.</p>'+
-  '<div class="grid grid-2">'+offers+'</div></section>');
-}
-
 function mentorRecommendationFields(m){
  const selected=new Set((m.recommendations||[]).map(ref=>ref.kind+':'+ref.id));
  const products=[...state.bundles.map(product=>({kind:'bundle',product})),...state.lessons.map(product=>({kind:'lesson',product}))];
