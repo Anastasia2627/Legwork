@@ -5,27 +5,19 @@ import { readFileSync } from 'node:fs';
 const readPublic = path => readFileSync(new URL('../public/' + path, import.meta.url), 'utf8');
 const escapeRegex = text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-test('related class cards retain the public catalogue column widths at every breakpoint', () => {
+test('related class cards use the same compact catalogue rules at every breakpoint', () => {
   const app = readPublic('app.js');
-  assert.match(app, /<section class="ux-recent public-catalog">[^\n]*<div class="ux-saved-grid">/);
-  assert.match(app, /<section class="section lesson-detail lesson-landing">/);
-
+  assert.match(app, /<section class="ux-recent public-catalog lesson-related-catalog"[^>]*>[^\n]*<div class="ux-saved-grid">/);
+  assert.match(app, /related\.map\(l=>shopCatalogCard\(l\)\)/);
   const css = readPublic('css/pages/shop.css');
-  const catalog = '#app .public-catalog .shop-results-grid';
-  const related = '#app .lesson-landing .ux-recent.public-catalog .ux-saved-grid';
-  for (const [media, expected] of [
-    ['', 'grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--space-5) 18px'],
-    ['@media(max-width:1000px)', 'grid-template-columns:repeat(3,minmax(0,1fr))'],
-    ['@media(max-width:760px)', 'grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-4) 12px'],
-    ['@media(max-width:359px)', 'gap:var(--space-4) 10px']
-  ]) {
-    for (const selector of [catalog, related]) {
-      const match = css.match(new RegExp((media ? escapeRegex(media) + '\\{[^\\n]*?' : '') + escapeRegex(selector) + '\\{([^{}]*)\\}'));
-      assert.ok(match?.[1].includes(expected), selector + ' should use the same catalogue grid at ' + (media || 'desktop'));
-    }
+  assert.match(css, /#app \.lesson-related-catalog\.public-catalog \.ux-saved-grid,\s*#app \.shop-main\.public-catalog :is\(\.shop-results-grid,\.ux-saved-grid\) \{[^{}]*grid-template-columns: repeat\(var\(--catalog-columns\), minmax\(0, 1fr\)\)/);
+  for (const property of ['.public-catalog-card','.public-catalog-cover','.public-catalog-title','.public-catalog-action']) {
+    assert.ok(css.includes('#app .lesson-related-catalog.public-catalog '+property+',\n#app .shop-main.public-catalog '+property+' {'),property);
   }
-  assert.match(css, /#app \.ux-saved-grid\{[^{}]*grid-template-columns:repeat\(auto-fit,minmax\(min\(100%,170px\),1fr\)\)/);
-  assert.match(css, /#app \.public-catalog \.public-catalog-cover\{[^{}]*aspect-ratio:4\/5/);
+  assert.match(css, /--catalog-cover-ratio: 16 \/ 9/);
+  assert.match(css, /#app \.lesson-landing \.lesson-related-catalog\.public-catalog \{[^{}]*padding:0/);
+  assert.match(css, /@media \(min-width: 680px\)[\s\S]*?\.lesson-related-catalog\.public-catalog,[^{}]*\{[^{}]*--catalog-columns: 3/);
+  assert.match(css, /@media \(min-width: 1000px\)[\s\S]*?\.lesson-related-catalog\.public-catalog,[^{}]*\{[^{}]*--catalog-columns: 4/);
 });
 
 test('course promo disclosure aligns with the centered pricing cards without reducing its target', () => {

@@ -36,7 +36,7 @@ function render({lang='en',mode='guest',changes={},bundle=false}={}){
   snippet('function catalogOwned(','const catalogAccessLabel='),
   snippet('function publicLessonMetadata(','function lessonCard('),
   snippet('function publicCatalogCard(','function shop('),
-  snippet('function lessonLanding(','// Keep a guest')
+  snippet('function lessonDetailMetadata(','// Keep a guest')
  ].join('\n');
  const {publicCatalogCard,lessonLanding}=new Function(...Object.keys(deps),declarations+'\nreturn {publicCatalogCard,lessonLanding}')( ...Object.values(deps));
  const card=publicCatalogCard(bundle?{...item,id:5,lesson_ids:[1]}:item,bundle);
@@ -81,6 +81,12 @@ test('invalid, absent, free, unavailable, paused or nonpaid preview claims are s
  const free=render({changes:{free:1,price:0}});
  assert.match(free.detail,/Free account. No payment required./);
  assert.match(free.detail,/<p class="lesson-landing-note">Preview<\/p>/);
+ const missing=render({changes:{price:'1500'}});
+ assert.doesNotMatch(missing.detail,/data-catalog-purchase=/);
+ assert.match(missing.detail,/Price not available yet/);
+ const noCover=render({changes:{public_preview_url:'',duration:0}});
+ assert.doesNotMatch(noCover.detail,/class="lesson-detail-media/);
+ assert.match(noCover.detail,/No public preview/);
  const bundled=render({bundle:true});
  assert.doesNotMatch(bundled.card,/Preview available/);
  assert.match(bundled.card,/data-cart-bundle="5"/);
