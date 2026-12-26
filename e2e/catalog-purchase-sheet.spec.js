@@ -18,8 +18,9 @@ async function fixture(page,user=null,lang='en'){
 }
 test('Purchase sheet keeps price, purchase and close controls reachable on small phones',async({page},info)=>{
  await fixture(page);await page.setViewportSize({width:320,height:480});await page.goto('/#/shop');
- const trigger=page.locator('.public-catalog-card').filter({hasText:paid.title}).locator('h3 a');
- await trigger.click();const dialog=page.locator('.student-purchase-sheet'),buy=dialog.getByRole('button',{name:'Buy now'}),close=dialog.getByRole('button',{name:'Close'});
+ await page.locator('.shop-results-grid .public-catalog-card').filter({hasText:paid.title}).locator('h3 a').click();
+ await expect(page).toHaveURL(/#\/lesson\/2$/);
+ const trigger=page.locator('.lesson-detail-purchase [data-catalog-purchase="lesson:2"]');await trigger.click();const dialog=page.locator('.student-purchase-sheet'),buy=dialog.getByRole('button',{name:'Buy now'}),close=dialog.getByRole('button',{name:'Close'});
  await expect(page.getByRole('dialog',{name:paid.title})).toBeVisible();await page.screenshot({path:info.outputPath('purchase-320.png'),animations:'disabled'});
  for(const [width,height] of [[320,480],[360,640],[390,844],[768,740],[1440,900]]){
   await page.setViewportSize({width,height});
@@ -36,13 +37,15 @@ test('Purchase sheet keeps price, purchase and close controls reachable on small
 });
 test('Free and paid catalog opening preserves the selected item and purchase actions',async({page})=>{
  const f=await fixture(page);await page.setViewportSize({width:390,height:844});await page.goto('/#/shop');
- await page.locator('.public-catalog-card').filter({hasText:paid.title}).locator('h3 a').click();
+ await page.locator('.shop-results-grid .public-catalog-card').filter({hasText:paid.title}).locator('h3 a').click();
+ await page.locator('.lesson-detail-purchase [data-catalog-purchase="lesson:2"]').click();
  let sheet=page.locator('.student-purchase-sheet');await expect(sheet.locator('.student-purchase-price')).toHaveText('$15');
  await sheet.getByRole('button',{name:'Add to bag'}).click();await expect(sheet.getByRole('button',{name:'In bag'})).toHaveAttribute('aria-pressed','true');
  await sheet.getByRole('button',{name:'Close'}).click();
- await page.locator('.public-catalog-card').filter({hasText:free.title}).locator('h3 a').click();
- await expect(sheet.locator('.student-purchase-price')).toHaveText('Free');await expect(sheet.locator('[data-purchase-bag]')).toHaveCount(0);
- await sheet.getByRole('button',{name:'Get free access'}).click();
+ await page.locator('.lesson-breadcrumbs a').click();
+ await page.locator('.shop-results-grid .public-catalog-card').filter({hasText:free.title}).locator('h3 a').click();
+ await expect(page.locator('.lesson-detail-purchase .lesson-landing-context')).toContainText('Free lesson');await expect(page.locator('.lesson-detail-purchase [data-cart]')).toHaveCount(0);
+ await page.locator('.lesson-detail-purchase [data-landing-unlock="24"]').click();
  await expect(sheet).toHaveCount(0);await expect(page).toHaveURL(/#\/register$/);
  await expect(page.locator('#authForm input[name=name]')).toBeVisible();
  await expect(page.locator('.auth-continuation')).toContainText('Free demonstration');
@@ -74,8 +77,8 @@ test('Bundle purchase from the signed-in catalog uses the same sheet and reaches
 test('Localized free access stays reachable at 320px in Ukrainian',async({page})=>{
  await fixture(page,null,'uk');await page.setViewportSize({width:320,height:420});await page.goto('/#/shop');
  await page.locator('.public-catalog-card').filter({hasText:free.title}).locator('h3 a').click();
- const sheet=page.locator('.student-purchase-sheet');
- await expect(sheet.getByRole('button',{name:'Отримати безкоштовний доступ'})).toBeInViewport({ratio:.99});
- await expect(sheet.getByRole('button',{name:'Закрити'})).toBeInViewport({ratio:.99});
- expect(await sheet.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
+ const detail=page.locator('.lesson-detail-purchase'),action=detail.getByRole('button',{name:'Отримати безкоштовний доступ'});
+ await expect(action).toBeVisible();await action.scrollIntoViewIfNeeded();await expect(action).toBeInViewport({ratio:.99});
+ expect(await detail.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
+ await expect(page.locator('.lesson-breadcrumbs a')).toBeAttached();
 });

@@ -20,19 +20,18 @@ test('Password visibility uses an accessible eye inside the field, without chang
 });
 test('Search icon survives catalog re-render and keeps its accessible name',async({page})=>{
  await page.goto('/#/shop');
- const search=page.locator('#shopSearchApply');
+ const search=page.locator('.catalog-search-field'),input=page.locator('#shopSearch');
  await expect(search.locator('svg.lucide-search')).toHaveAttribute('aria-hidden','true');
- await expect(search).toHaveAccessibleName('Search');
+ await expect(input).toHaveAccessibleName('Search classes by name or hashtag');
  await expect(page.locator('[data-shop-view]')).toHaveCount(0);
  await page.locator('#shopSearch').fill('Knee Circle');
- await search.click();
  await expect(page).toHaveURL(/q=Knee/);
  await expect(page.locator('.shop-results-grid .public-catalog-card')).toHaveCount(1);
  await expect(search.locator('svg.lucide-search')).toHaveAttribute('aria-hidden','true');
- await expect(search).toHaveAccessibleName('Search');
- await page.locator('[data-shop-search-clear]').click();
+ await expect(input).toHaveAccessibleName('Search classes by name or hashtag');
+ await page.locator('#shopSearchClear').click();
  await expect(page).not.toHaveURL(/\bq=/);
- await expect(search).toHaveAccessibleName('Search');
+ await expect(input).toHaveAccessibleName('Search classes by name or hashtag');
 });
 
 test('Shared icon rules cover dynamic controls without replacing primary actions or menu text',async({page})=>{

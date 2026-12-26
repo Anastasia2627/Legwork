@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-const fixture=(id,cover_url)=>({id,course_id:1,title:'Artwork fixture '+id,free:0,price:1500,kind:'Element',level:'Beginner',category:'Legwork',duration:11,sort_order:id,cover_url});
+const fixture=(id,cover_url)=>({id,course_id:1,title:'Artwork fixture '+id,free:0,playback_ready:true,price:1500,kind:'Element',level:'Beginner',category:'Legwork',duration:11,sort_order:id,cover_url});
 const box=locator=>locator.evaluate(el=>{const r=el.getBoundingClientRect();return {w:r.width,h:r.height,y:r.top-el.closest('article').getBoundingClientRect().top}});
 for(const width of [320,360,390,430,768,1024,1440]){
  test('compact text cards and stable artwork at '+width+'px',async({page})=>{
@@ -19,14 +19,14 @@ for(const width of [320,360,390,430,768,1024,1440]){
    await expect(noArt).toBeVisible();
    const emptyGeometry=await box(noArt);
    expect(emptyGeometry.w).toBeGreaterThan(0);
-   expect(emptyGeometry.h/emptyGeometry.w).toBeCloseTo(1.25,1);
-   await expect(noArt).toContainText(/legwork/i);
-   await expect(noArt).toContainText('Artwork fixture 1');
+   expect(emptyGeometry.h/emptyGeometry.w).toBeCloseTo(.75,1);
+   await expect(noArt).not.toContainText('Artwork fixture 1');
+   await expect(noArt.locator('.public-catalog-fallback')).toBeAttached();
    await expect(noArt).toHaveAttribute('href','#/lesson/1');
    await expect(valid.locator('img')).toBeVisible();
    await valid.scrollIntoViewIfNeeded();
    await expect.poll(()=>valid.locator('img').evaluate(i=>i.naturalWidth)).toBeGreaterThan(0);
-   await expect(valid).toHaveCSS('aspect-ratio','4 / 5');
+   await expect(valid).toHaveCSS('aspect-ratio','4 / 3');
    const validGeometry=await box(valid);
    expect(validGeometry.h).toBeCloseTo(emptyGeometry.h,1);
    expect(validGeometry.w).toBeCloseTo(emptyGeometry.w,1);

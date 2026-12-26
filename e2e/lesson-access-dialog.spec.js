@@ -7,8 +7,8 @@ test('individual lesson purchase sheet is reachable, closes accessibly, and prog
  for(const [path,json] of Object.entries({'/api/me':{user:null},'/api/courses':{courses:[course]},'/api/lessons':{lessons:[lesson]},'/api/bundles':{bundles:[]},'/api/content':{pages:{},documents:{}},'/api/media':{assets:{}}}))
   await page.route('**'+path,r=>r.fulfill({json}));
  await page.goto('/#/shop');
- const trigger=page.locator('.shop-results-grid h3 a[href="#/lesson/2"]');
- await trigger.click();
+ await page.locator('.shop-results-grid h3 a[href="#/lesson/2"]').click();
+ const trigger=page.locator('.lesson-detail-purchase [data-catalog-purchase="lesson:2"]');await trigger.click();
  const dialog=page.locator('.student-purchase-sheet');
  const close=dialog.getByRole('button',{name:'Close',exact:true}),buy=dialog.locator('[data-purchase-now]'),bag=dialog.locator('[data-purchase-bag]');
  await expect(dialog.getByRole('heading',{name:'Phone layout test'})).toBeVisible();
@@ -22,7 +22,7 @@ test('individual lesson purchase sheet is reachable, closes accessibly, and prog
  await page.keyboard.press('Escape');
  await expect(dialog).toHaveCount(0);
  await expect(trigger).toBeFocused();
- await page.locator('.public-catalog-card .ux-card-membership a[href="#/course"]').click();
+ await page.locator('.ux-lesson-membership a[href="#/course"]').click();
  await expect(page.locator('#prices [data-order=course][data-plan=self]')).toBeVisible();
  await expect(page.locator('#prices [data-order=course][data-plan=guru]')).toBeVisible();
 });

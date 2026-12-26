@@ -21,7 +21,7 @@ test('An owned lesson opens directly and still requires pressing Play',async({pa
  await expect(card.locator('.public-catalog-price')).toHaveText('У бібліотеці');
  await expect(card).not.toContainText('$15');
  expect(calls.filter(path=>path.startsWith('/api/learning/'))).toEqual([]);
- await card.locator('h3 a').click();await expect(page).toHaveURL(/#\/study\/26$/);
+ await expect(card.locator('h3 a')).toHaveAttribute('href','#/lesson/26');await card.locator('.public-catalog-action').click();await expect(page).toHaveURL(/#\/study\/26$/);
  await expect(page.locator('#studyVideoHost .study-play-button')).toBeVisible();
  await expect(page.locator('#studyVideoHost iframe')).toHaveCount(0);
  expect(calls.filter(path=>path.endsWith('/playback'))).toEqual([]);
@@ -31,14 +31,14 @@ test('Locked lesson opens over the catalog; close and sign-in preserve context',
  await page.addInitScript(()=>localStorage.setItem('legwork_lang','uk'));
  const calls=await fixture(page);await page.setViewportSize({width:320,height:610});
  await page.goto('/#/shop?q=Parterre');
- const trigger=page.locator('.shop-results-grid .public-catalog-card h3 a');
- await trigger.click();
+ await page.locator('.shop-results-grid .public-catalog-card h3 a').click();
+ const trigger=page.locator('.lesson-detail-purchase [data-catalog-purchase="lesson:26"]');await trigger.click();
  const dialog=page.getByRole('dialog',{name:lesson.title});
  await expect(dialog.locator('.student-purchase-price')).toContainText('$15');
  await expect(dialog.locator('[data-purchase-now]')).toHaveText('Купити зараз');
  await expect(dialog.locator('[data-purchase-bag]')).toBeInViewport({ratio:1});
  await expect(dialog.locator('iframe,video')).toHaveCount(0);
- await expect(page).toHaveURL(/#\/shop\?q=Parterre$/);
+ await expect(page).toHaveURL(/#\/lesson\/26$/);
  for(const width of [320,390,1440]){
   await page.setViewportSize({width,height:610});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(1);

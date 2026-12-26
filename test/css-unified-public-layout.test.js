@@ -31,26 +31,25 @@ test('footer uses functional body typography instead of the old display lockup',
   assert.doesNotMatch(css, /h1,h2,\.section h2,\.home-section h2,\.site-footer \.footer-signup h3/);
 });
 
-test('public catalogue keeps consistent circle targets, readable placeholders and narrow price wrapping', () => {
-  const app = readPublic('app.js'), css = readPublic('css/pages/shop.css');
-  assert.match(app, /class="public-catalog-card/);
-  assert.match(app, /class="public-catalog-action"/);
-  assert.match(css, /#app \.public-catalog \.public-catalog-visual>\.practice-save\{[^{}]*width:var\(--control-public\);height:var\(--control-public\);min-width:var\(--control-public\);min-height:var\(--control-public\)[^{}]*border-radius:50%/);
-  assert.match(css, /#app \.public-catalog \.public-catalog-action\{[^{}]*flex:none;width:var\(--control-public\);height:var\(--control-public\);min-width:var\(--control-public\);min-height:var\(--control-public\)[^{}]*border-radius:50%/);
-  assert.doesNotMatch(css, /#app \.public-catalog \.public-catalog-action\{width:36px/);
-  assert.match(css, /#app \.public-catalog \.public-catalog-price\{[^{}]*flex:1 1 0;min-width:0;overflow-wrap:anywhere/);
-  assert.match(css, /#app \.public-catalog \.public-catalog-cover\{[^{}]*aspect-ratio:4\/5[^{}]*color:var\(--text-readable\)/);
-  assert.match(readPublic('css/tokens.css'), /--control-public:44px/);
+test('shop cards have 4:3 covers and independent touch targets, with narrow card actions', () => {
+  const css = readPublic('css/pages/shop.css');
+  assert.match(css, /#app \.shop-main\.public-catalog \.public-catalog-cover \{[^{}]*aspect-ratio: 4 \/ 3/);
+  for (const selector of ['.public-catalog-visual > .practice-save', '.public-catalog-action']) {
+    const block = css.split('#app .shop-main.public-catalog ' + selector + ' {')[1]?.split('}')[0];
+    assert.ok(block?.includes('min-width: 44px') && block.includes('min-height: 44px'), selector);
+  }
+  assert.match(css, /@container \(min-width: 195px\)/);
 });
 
-test('current block catalogue no longer inherits the old sidebar inset at 1024px', () => {
+test('catalog and loading layout share responsive grid, sidebar and content geometry', () => {
   const css = readPublic('css/pages/shop.css'), skeleton = readPublic('css/skeletons.css');
-  assert.match(css, /@media\(max-width:1150px\)\{[^{}]*\.shop-layout\{grid-template-columns:190px minmax\(0,1fr\)\}\s*\.shop-catalog\{padding-left:26px\}/);
-  assert.match(css, /#app \.public-catalog \.shop-layout\{display:block;max-width:1200px;margin:auto\}/);
-  assert.match(css, /#app \.public-catalog \.shop-catalog\{min-width:0;padding-inline:0\}/);
-  assert.match(css, /#app \.public-catalog \.shop-results-grid\{display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\);gap:var\(--space-5\) 18px\}/);
-  assert.match(skeleton, /\.sk-layout-catalog \.sk-content\{max-width:1200px;margin:0 auto\}/);
-  assert.match(skeleton, /\.sk-layout-catalog \.sk-grid\{grid-template-columns:repeat\(4,minmax\(0,1fr\)\);gap:var\(--space-5\) 18px\}/);
+  for(const prop of ['--catalog-width','--catalog-columns','--catalog-aside','--catalog-column-gap','--catalog-gutter']) {
+    assert.ok(css.includes(prop) && skeleton.includes('var('+prop+')'),prop);
+  }
+  assert.match(css, /--catalog-columns: 2/);
+  assert.match(css, /@media \(min-width: 680px\)[\s\S]*?--catalog-columns: 3/);
+  assert.match(css, /@media \(min-width: 1000px\)[\s\S]*?--catalog-columns: 4/);
+  assert.match(skeleton, /\.sk-tile>\.sk-media \{aspect-ratio:4\/3/);
 });
 
 test('320px lesson tab spacing retains all four native touch controls', () => {

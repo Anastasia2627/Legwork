@@ -1,15 +1,15 @@
 // Shared server/client copy and conservative public-image metadata. No indexing decisions.
 const copy={
  en:{
-  '/shop':{title:'Online Pole Dance Classes & Bundles | Legwork',description:'Explore individual online pole dance video classes and lesson bundles at your own pace.',heading:'Online pole dance video classes'},
+  '/shop':{title:'Online Pole Dance Classes & Bundles | Legwork',description:'Explore individual online pole dance video classes and lesson bundles at your own pace.',heading:'Video lessons'},
   '/courses':{title:'Online Pole Dance Courses | Legwork',description:'Explore published online pole dance courses and training programs.',heading:'Online pole dance courses'}
  },
  es:{
-  '/shop':{title:'Clases y paquetes de pole dance en línea | Legwork',description:'Explora videoclases de pole dance en línea y paquetes de clases a tu ritmo.',heading:'Videoclases de pole dance en línea'},
+  '/shop':{title:'Clases y paquetes de pole dance en línea | Legwork',description:'Explora videoclases de pole dance en línea y paquetes de clases a tu ritmo.',heading:'Videoclases'},
   '/courses':{title:'Cursos de pole dance en línea | Legwork',description:'Descubre los cursos de pole dance en línea y programas de formación publicados.',heading:'Cursos de pole dance en línea'}
  },
  uk:{
-  '/shop':{title:'Онлайн-відеоуроки pole dance та комплекти | Legwork',description:'Переглядайте окремі онлайн-відеоуроки pole dance та комплекти у власному темпі.',heading:'Онлайн-відеоуроки pole dance'},
+  '/shop':{title:'Онлайн-відеоуроки pole dance та комплекти | Legwork',description:'Переглядайте окремі онлайн-відеоуроки pole dance та комплекти у власному темпі.',heading:'Відеоуроки'},
   '/courses':{title:'Онлайн-курси pole dance | Legwork',description:'Переглядайте опубліковані онлайн-курси pole dance та навчальні програми.',heading:'Онлайн-курси pole dance'}
  }
 };

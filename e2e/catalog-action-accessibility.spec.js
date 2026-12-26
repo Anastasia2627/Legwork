@@ -27,7 +27,7 @@ test('Catalog action names identify the exact product and survive save and bag s
  // Bundle may be in its own catalog filter; its distinct action remains named.
  await expect(page.locator('.public-catalog-card').filter({has:page.getByRole('heading',{name:bundle,exact:true})}).getByRole('button',{name:'Add to bag: '+bundle,exact:true})).toBeVisible();
  await card.getByRole('button',{name:'Add to bag: '+title,exact:true}).click();
- await expect(page.locator('#cartDrawer')).toHaveClass(/open/);await page.locator('#closeCart').click();
+ await expect(page.locator('#cartDrawer')).not.toHaveClass(/open/);await expect(page.locator('#toast')).toContainText('Lesson added to bag');
  await expect(card.getByRole('button',{name:'In bag · View bag: '+title,exact:true})).toHaveAttribute('aria-pressed','true');
  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('legwork_cart')))).toEqual([25]);
  expect(await cards.locator('a button,a a,button a,button button').count()).toBe(0);

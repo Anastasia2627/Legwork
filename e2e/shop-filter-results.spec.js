@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test';
 
 test('filter results action stays visible and matches the catalog count',async({page},testInfo)=>{
- if(testInfo.project.name.includes('mobile'))await page.setViewportSize({width:320,height:620});
+ await page.setViewportSize({width:320,height:620});
  await page.goto('/#/shop');
  const toggle=page.locator('#shopFiltersToggle'),panel=page.locator('#shopFilterPanel');
  const count=page.locator('.shop-catalog-count'),results=panel.getByRole('button',{name:/View results/});

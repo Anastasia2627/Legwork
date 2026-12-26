@@ -38,18 +38,19 @@ test('Confirmed free completion offers an optional program link, Undo removes it
  await expect(suggestion).toBeHidden();await complete.click();await expect(suggestion.getByRole('link',{name:'Explore courses'})).toHaveAttribute('href','#/courses');
  await expect(suggestion).toBeVisible();await complete.click();await expect(suggestion).toBeHidden();expect(fixture.writes()).toBe(2);
 });
-for(const width of [320,390,768,1024])test('Catalog loading cover geometry matches loaded cards at '+width,async({page})=>{
+for(const width of [320,360,390,768,1024,1440])test('Catalog loading cover geometry matches loaded cards at '+width,async({page})=>{
  let release;const hold=new Promise(resolve=>{release=resolve});
  await page.setViewportSize({width,height:900});
  await catalogFixture(page,{lessons:[demo,{...demo,id:25,title:'Fixture second'}],hold});
  await page.goto('/#/shop',{waitUntil:'domcontentloaded'});
  const tile=page.locator('[data-skeleton=catalog] .sk-grid .sk-media').first();
  let geometry;
- try{await expect(tile).toBeVisible();geometry=await tile.boundingBox();expect(geometry.height/geometry.width).toBeCloseTo(1.25,1);
+ try{await expect(tile).toBeVisible();geometry=await tile.boundingBox();expect(geometry.height/geometry.width).toBeCloseTo(0.75,2);
  await expect(tile).toHaveCSS('animation-iteration-count','2');
  }finally{release()}
  const card=page.locator('.shop-results-grid .public-catalog-cover').first();await expect(card).toBeVisible();
- const final=await card.boundingBox();expect(final.height/final.width).toBeCloseTo(1.25,1);expect(Math.abs(final.width-geometry.width)).toBeLessThanOrEqual(3);
+ const final=await card.boundingBox();expect(final.height/final.width).toBeCloseTo(0.75,2);
+ for(const key of ['x','y','width','height'])expect(Math.abs(final[key]-geometry[key]),key+' at '+width+'px').toBeLessThanOrEqual(3);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
 });
 test('Reduced motion leaves skeleton static and uses instant section scrolling',async({page})=>{

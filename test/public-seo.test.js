@@ -89,8 +89,8 @@ test('Indexing requires exact configured HTTPS production origin and explicit op
 
 test('Catalog metadata uses one truthful shared heading and description in both public languages',()=>{
  const shop=publicSeoModel(db,'/shop'),spanish=publicSeoModel(db,'/es/shop'),directory=publicSeoModel(db,'/courses');
- assert.equal(shop.heading,'Online pole dance video classes');assert.match(shop.title,/Online Pole Dance Classes/);
- assert.equal(spanish.heading,'Videoclases de pole dance en línea');assert.match(spanish.title,/pole dance/);
+ assert.equal(shop.heading,'Video lessons');assert.match(shop.title,/Online Pole Dance Classes/);
+ assert.equal(spanish.heading,'Videoclases');assert.match(spanish.title,/pole dance/);
  assert.equal(directory.heading,'Online pole dance courses');
  assert.match(renderPublicSeo(template,shop,origin,false),/noindex,nofollow/);
 });

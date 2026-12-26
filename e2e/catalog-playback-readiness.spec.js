@@ -18,8 +18,10 @@ test('Catalog highlights the playable demo and does not send empty lessons to th
  const paid=results.locator('article').filter({hasText:'Published technique'});
  await expect(paid.locator('.public-catalog-price')).toHaveText('$15');
  await paid.locator('h3 a').click();
+ await expect(page).toHaveURL(/#\/lesson\/3$/);
+ await page.locator('.lesson-detail-purchase [data-catalog-purchase="lesson:3"]').click();
  const plans=page.getByRole('dialog',{name:'Published technique'});
- await expect(page).toHaveURL(/#\/shop$/);
+ await expect(page).toHaveURL(/#\/lesson\/3$/);
  await expect(page.locator('iframe')).toHaveCount(0);
  await expect(plans.locator('[data-purchase-now]')).toHaveText('Buy now');
  await expect(plans).toContainText('$15');
@@ -28,8 +30,8 @@ test('Catalog highlights the playable demo and does not send empty lessons to th
  await page.goto('/#/shop?free=1');
  await expect(results.locator('article')).toHaveCount(1);
  await results.locator('h3 a').click();
- await expect(page.getByRole('dialog',{name:'Lesson 8 · Leg Throw Over the Pole'})).toBeVisible();
- await page.getByRole('button',{name:'Get free access',exact:true}).click();
+ await expect(page.locator('.lesson-detail-purchase h1')).toHaveText('Lesson 8 · Leg Throw Over the Pole');
+ await page.locator('.lesson-detail-purchase [data-landing-unlock="24"]').click();
  await expect(page).toHaveURL(/#\/register$/);
  await expect(page.locator('.auth-continuation')).toContainText('Lesson 8 · Leg Throw Over the Pole');
 });
@@ -53,8 +55,10 @@ test('An entitled learner enters the classroom directly without loading video',a
  const card=page.locator('.shop-results-grid article').filter({hasText:lesson.title});
  await expect(card.locator('.public-catalog-price')).toHaveText('In your library');
  await expect(card).not.toContainText('$15');
- await expect(card.getByRole('link',{name:'Open class: '+lesson.title,exact:true})).toHaveAttribute('data-catalog-purchase','lesson:27');
+ await expect(card.getByRole('link',{name:'Open class: '+lesson.title,exact:true})).toHaveAttribute('href','#/study/27');
  await card.locator('h3 a').click();
+ await expect(page).toHaveURL(/#\/lesson\/27$/);
+ await page.locator('.lesson-detail-purchase a[href="#/study/27"]').click();
  await expect(page).toHaveURL(/#\/study\/27$/);
  const play=page.getByRole('button',{name:'Play '+lesson.title});
  await expect(play).toBeVisible();

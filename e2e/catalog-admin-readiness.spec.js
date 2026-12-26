@@ -12,14 +12,13 @@ test('Live class search keeps other filters and allows clearing only the search 
  await expect(page).toHaveURL(/q=Knee/);
  await expect(page.locator('#shopSearch')).toBeFocused();
 
- await page.locator('[data-shop-search-clear="1"]').click();
+ await page.locator('#shopSearchClear').click();
  await expect(page).toHaveURL(/category=Legwork/);
  await expect(page).not.toHaveURL(/\bq=/);
  await expect(page.locator('.shop-active-chip[data-shop-search-clear]')).toHaveCount(0);
  await expect(page.locator('.shop-results-grid .public-catalog-card').first()).toBeVisible();
 
  await page.locator('#shopSearch').fill('Wave');
- await page.locator('#shopSearchApply').click();
  await expect(page).toHaveURL(/q=Wave/);
  await expect(page.locator('.shop-results-grid .public-catalog-card').first()).toBeVisible();
 });

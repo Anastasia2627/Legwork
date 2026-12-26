@@ -31,7 +31,7 @@ test('mobile public navigation global events tolerate absent header controls in 
  assert.doesNotThrow(()=>f.handlers.get('click')({target:f.outside}));
  assert.doesNotThrow(()=>f.handlers.get('focusin')({target:f.outside}));
  assert.doesNotThrow(()=>f.handlers.get('keydown')({key:'Escape'}));
- assert.doesNotThrow(()=>f.queries[1].change());
+ assert.doesNotThrow(()=>f.queries[0].change());
  assert.doesNotThrow(()=>f.context.setMobileMenu(false));
  assert.doesNotThrow(()=>fixture(false));
 });
@@ -43,5 +43,5 @@ test('existing public controls still open, close, focus and reorder normally',()
  f.handlers.get('focusin')({target:f.outside});assert.equal(f.nav.classList.contains('open'),false);
  f.context.setMobileMenu(true);f.handlers.get('click')({target:f.outside});assert.equal(f.attrs.get('aria-expanded'),'false');
  f.context.setMobileMenu(true);f.handlers.get('keydown')({key:'Escape'});assert.equal(f.nav.classList.contains('open'),false);assert.equal(f.focused(),1);
- f.context.setMobileMenu(true);f.queries[1].matches=false;f.queries[1].change();assert.equal(f.attrs.get('aria-expanded'),'false');assert.ok(f.nav.nextElementSibling);
+ f.context.setMobileMenu(true);f.queries[0].matches=false;f.queries[0].change();assert.equal(f.attrs.get('aria-expanded'),'false');assert.ok(f.nav.nextElementSibling);
 });

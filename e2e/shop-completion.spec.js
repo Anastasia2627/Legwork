@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test';
 
 const course={id:1,slug:'legwork-lab',title:'Legwork Lab',description:'Technique program',price:16000,guru_price:36000};
-const lesson=(id,title,price,duration,kind='Element')=>({id,course_id:1,title,price,duration,kind,category:'Legwork',level:'Beginner',equipment:'Pole',teacher:'Svitlana Yurchak',tags:'#legwave',focus:'Feet',free:0,sort_order:id});
+const lesson=(id,title,price,duration,kind='Element')=>({id,course_id:1,title,price,duration,kind,category:'Legwork',level:'Beginner',equipment:'Pole',teacher:'Svitlana Yurchak',tags:'#legwave',focus:'Feet',free:0,playback_ready:true,sort_order:id});
 const lessons=[lesson(1,'Leg Wave Flow',1599,20),lesson(2,'Ankle Preparation',900,10,'Preparation'),lesson(3,'Floor Leg Wave',1299,16)];
 const bundles=[{id:10,title:'Technique Bundle',description:'Two technique classes',direction:'Legwork',price:2000,original_price:2499,lesson_ids:[1,2]}];
 async function setup(page){
@@ -18,10 +18,9 @@ test('Catalog sorts actual prices, matches multiple words, and shows accurate em
  await expect(page.locator('.shop-results-grid .public-catalog-card h3').first()).toHaveText('Ankle Preparation');
  await expect(page.locator('.shop-results-grid .public-catalog-card').filter({hasText:'Technique Bundle'})).toBeVisible();
  await page.locator('#shopSearch').fill('flow leg');
- await page.locator('#shopSearchApply').click();
+ await expect(page.locator('.shop-results-grid .public-catalog-card h3')).toHaveCount(1);
  await expect(page.locator('.shop-results-grid .public-catalog-card h3')).toHaveText('Leg Wave Flow');
  await page.locator('#shopSearch').fill('not a real class');
- await page.locator('#shopSearchApply').click();
  await expect(page.locator('.shop-empty')).toContainText('No matching classes');
 });
 test('Bundle detail shows its true contents and savings; bag prevents duplicate classes',async({page})=>{
@@ -146,7 +145,7 @@ test('Changed cart price needs a second confirmation and owned classes can be re
  await page.route('**/api/orders/batch',r=>{orders++;confirmedPrices=r.request().postDataJSON().expected_prices;return r.fulfill({json:{message:'Request saved',orders:[{id:91}]}})});
  await page.goto('/#/shop');
  await page.locator('.shop-results-grid .public-catalog-card [data-cart="1"]').click();
- await expect(page.locator('#cartDrawer')).toHaveClass(/open/);
+ await expect(page.locator('#cartDrawer')).not.toHaveClass(/open/);await page.locator('#cartBtn').click();await expect(page.locator('#cartDrawer')).toHaveClass(/open/);
  await expect(page.locator('.cart-item-price')).toHaveText('$15.99');
  price=1999;
  await page.locator('#requestCart').click();
@@ -171,7 +170,7 @@ test('Changed cart price needs a second confirmation and owned classes can be re
  await page.locator('#closeCart').click();
  await page.goto('/#/shop');
  await page.locator('.shop-results-grid .public-catalog-card [data-cart="3"]').click();
- await expect(page.locator('#cartDrawer')).toHaveClass(/open/);
+ await expect(page.locator('#cartDrawer')).not.toHaveClass(/open/);await page.locator('#cartBtn').click();await expect(page.locator('#cartDrawer')).toHaveClass(/open/);
  await page.locator('#requestCart').click();
  await page.locator('#checkoutTerms').uncheck();
  await expect(page.locator('#continueCheckout')).toBeDisabled();
@@ -209,7 +208,7 @@ test('The Spanish purchase popup wraps long lesson names at 320 pixels',async({p
 test('Closing the bag restores focus and a bundled lesson is not added twice',async({page})=>{
  await setup(page);await page.goto('/#/shop');
  const trigger=page.locator('.shop-results-grid .public-catalog-card [data-cart="1"]');
- await trigger.click();await expect(page.locator('.cart-item')).toHaveCount(1);
+ await trigger.click();await expect(page.locator('#cartDrawer')).not.toHaveClass(/open/);await trigger.click();await expect(page.locator('.cart-item')).toHaveCount(1);
  await page.locator('#closeCart').click();await expect(trigger).toBeFocused();
  await expect(trigger).toHaveAccessibleName('In bag · View bag: Leg Wave Flow');
  await page.goto('/#/bundle/10');
@@ -224,7 +223,7 @@ test('Closing the bag restores focus and a bundled lesson is not added twice',as
  await expect(page.locator('.cart-item-price')).toHaveText('$20');
 });
 
-test('Filtered catalog restores exact search, sort and scroll when the lesson popup closes',async({page})=>{
+test('Filtered catalog restores exact search, sort and scroll when returning from the lesson page',async({page})=>{
  await setup(page);
  await page.setViewportSize({width:390,height:844});
  const many=Array.from({length:24},(_,i)=>lesson(i+20,'Flow practice '+(i+1),1000+i*100,15));
@@ -235,10 +234,10 @@ test('Filtered catalog restores exact search, sort and scroll when the lesson po
  const y=await page.evaluate(()=>scrollY);
  expect(y).toBeGreaterThan(400);
  await target.click();
+ await expect(page).toHaveURL(/#\/lesson\/28$/);
+ await expect(page.locator('.lesson-detail-purchase h1')).toHaveText('Flow practice 9');
+ await page.locator('.lesson-breadcrumbs a[data-catalog-return]').click();
  await expect(page).toHaveURL(/#\/shop\?q=Flow&sort=price_low$/);
- await expect(page.locator('.student-purchase-sheet')).toBeVisible();
- await page.keyboard.press('Escape');
- await expect(target).toBeFocused();
  await expect(page.locator('#shopSearch')).toHaveValue('Flow');
  await expect(page.locator('#shopSort')).toHaveValue('price_low');
  await expect.poll(async()=>Math.abs((await page.evaluate(()=>scrollY))-y)).toBeLessThan(100);
@@ -330,8 +329,8 @@ test('Catalog shows only server-confirmed lesson ownership, including direct and
  for(const title of ['Leg Wave Flow','Ankle Preparation'])await expect(page.locator('.shop-results-grid .public-catalog-card').filter({has:page.getByRole('heading',{name:title,exact:true})}).locator('.public-catalog-price')).toHaveText('In your library');
  await expect(page.locator('.shop-results-grid [data-cart="1"]')).toHaveCount(0);
  await expect(page.locator('.shop-results-grid [data-cart="2"]')).toHaveCount(0);
- await expect(page.locator('.shop-results-grid [data-catalog-purchase="lesson:1"].public-catalog-action')).toBeVisible();
- await expect(page.locator('.shop-results-grid [data-catalog-purchase="lesson:2"].public-catalog-action')).toBeVisible();
+ await expect(page.locator('.shop-results-grid a[href="#/study/1"].public-catalog-action')).toBeVisible();
+ await expect(page.locator('.shop-results-grid a[href="#/study/2"].public-catalog-action')).toBeVisible();
  await expect(page.locator('.shop-results-grid h3 a[href="#/lesson/3"]')).toBeVisible();
  available=false;
  await page.reload();
@@ -357,16 +356,16 @@ test('Mobile public purchase sheet previews are explicit, public-only, closable 
  await page.route('https://media.example.org/**',r=>{if(r.request().url().includes('private'))privateRequests++;else publicRequests++;return r.abort()});
  await page.goto('/#/shop?sort=title');
  const first=page.locator('.shop-results-grid h3 a[href="#/lesson/1"]'),second=page.locator('.shop-results-grid h3 a[href="#/lesson/2"]'),third=page.locator('.shop-results-grid h3 a[href="#/lesson/3"]');
- const panel=page.locator('.student-purchase-sheet'),video=panel.locator('video');
+ const panel=page.locator('.lesson-detail-media'),video=panel.locator('video');
  await expect(page.locator('.shop-results-grid video,iframe')).toHaveCount(0);expect(publicRequests).toBe(0);
  await first.focus();await page.keyboard.press('Enter');
  await expect(video).toHaveAttribute('src',publicUrl);await expect(video).toHaveAttribute('preload','none');
  expect(await video.evaluate(v=>v.paused)).toBe(true);expect(publicRequests).toBe(0);
- await page.keyboard.press('Escape');await expect(first).toBeFocused();
+ await page.locator('.lesson-breadcrumbs a').click();await expect(page).toHaveURL(/#\/shop\?sort=title$/);
  await second.click();await expect(panel).toHaveCount(1);await expect(video).toHaveAttribute('src',secondUrl);
  await expect(video).toHaveAttribute('preload','none');expect(publicRequests).toBe(0);
- await panel.locator('[data-purchase-close]').click();await expect(second).toBeFocused();await expect(panel).toHaveCount(0);
- await third.click();await expect(video).toHaveCount(0);await page.keyboard.press('Escape');
+ await page.locator('.lesson-breadcrumbs a').click();await expect(panel).toHaveCount(0);
+ await third.click();await expect(video).toHaveCount(0);await page.locator('.lesson-breadcrumbs a').click();
  await expect(page.locator('#shopSort')).toHaveValue('title');expect(privateRequests).toBe(0);
 });
 
@@ -375,7 +374,7 @@ test('Mobile catalog keeps the free entry and opens a lesson with price and acce
  await page.setViewportSize({width:360,height:780});
  await page.route('**/api/lessons',r=>r.fulfill({json:{lessons:lessons.map(l=>l.id===1?{...l,free:1,price:0}:l)}}));
  await page.goto('/#/shop');
- await page.locator('.catalog-free-start a').click();
+ await page.locator('.shop-category-links a[data-shop-category=free]').click();
  await expect(page).toHaveURL(/free=1/);
  await expect(page.locator('.shop-results-grid .public-catalog-card')).toHaveCount(1);
  await expect(page.locator('.shop-results-grid .public-catalog-card').filter({hasText:'Technique Bundle'})).toHaveCount(0);
@@ -402,7 +401,7 @@ test('Missing lesson duration is not rendered as zero or guessed',async({page})=
  await setup(page);
  await page.route('**/api/lessons',r=>r.fulfill({json:{lessons:lessons.map(l=>l.id===1?{...l,duration:0}:l)}}));
  await page.goto('/#/shop');
- await expect(page.locator('.public-catalog-card').filter({hasText:'Leg Wave Flow'}).first()).toContainText('Duration not listed');
+ await expect(page.locator('.public-catalog-card').filter({hasText:'Leg Wave Flow'}).first()).not.toContainText('Duration not listed');
 });
 
 test('Server denial of a classroom has a clear route back and does not request playback',async({page})=>{
@@ -428,6 +427,7 @@ test('Opening the purchase popup does not fetch the lesson or its public preview
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.goto('/#/shop');
   await page.locator('.shop-results-grid h3 a[href="#/lesson/1"]').click();
+  await page.locator('.lesson-detail-purchase [data-catalog-purchase="lesson:1"]').click();
   const dialog=page.getByRole('dialog',{name:'Leg Wave Flow'});
   await expect(dialog).toBeVisible();
   await expect(dialog.locator('video')).toHaveAttribute('preload','none');
@@ -715,7 +715,7 @@ test('Product cards retain purchase labels, use accessible bookmarks and consist
  await expect(save).toHaveAttribute('aria-pressed','true');
  await expect(save).toHaveAccessibleName('Remove from saved: '+productTitle);
  const ratio=await card.locator('.lesson-cover').evaluate(el=>{const r=el.getBoundingClientRect();return r.width/r.height});
- expect(ratio).toBeCloseTo(4/5,1);
+ expect(ratio).toBeCloseTo(4/3,1);
  await page.route('**/api/lessons',r=>r.fulfill({json:{lessons:lessons.map(l=>l.id===1?{...l,duration:0}:l)}}));
  await page.goto('/#/bundle/10');await page.reload();
  await expect(page.locator('.bundle-detail-lesson').first()).toContainText('Duration not listed');
@@ -736,6 +736,7 @@ test('Published YouTube artwork uses a same-origin lesson route and a clean miss
  await expect(missing.locator('.lesson-cover')).toHaveClass(/artwork-unavailable/);
  await expect(missing.locator('img')).toBeHidden();
  await missing.locator('h3 a').click();
+ await page.locator('.lesson-detail-purchase [data-catalog-purchase="lesson:2"]').click();
  await expect(page.getByRole('dialog',{name:'Ankle Preparation'}).locator('[data-purchase-bag]')).toBeVisible();
 });
 

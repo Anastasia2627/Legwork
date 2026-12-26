@@ -21,12 +21,12 @@ test('Public navigation and catalog filters',async({page,browser,baseURL},info)=
  await expect(page.locator('#prices .price-card')).toHaveCount(2);
  await withReadyFreeLesson(browser,baseURL,async({lessonId,title})=>{
   await page.goto('/#/shop');await page.reload();
-  await expect(page.locator('h1')).toContainText(/classes/i);
+  await expect(page.locator('h1')).toContainText(/video lessons/i);
   const card=page.locator('.shop-results-grid .public-catalog-card').filter({has:page.getByRole('heading',{name:title,exact:true})});
   await expect(card.locator('a.public-catalog-cover')).toHaveAttribute('href','#/lesson/'+lessonId);
   await expect(card.locator('h3 a')).toHaveAttribute('href','#/lesson/'+lessonId);
  });
- await page.reload();await expect(page.locator('.shop-results-grid .public-catalog-card').first()).toBeVisible();
+ await page.setViewportSize({width:390,height:820});await page.reload();await expect(page.locator('.shop-results-grid .public-catalog-card').first()).toBeVisible();
  await page.locator('#shopFiltersToggle').click();
  await page.locator('#shopFilterPanel [data-shop-filter="category"][data-shop-value="Legwork"]').click();
  await expect(page).toHaveURL(/category=Legwork/);
@@ -284,7 +284,7 @@ test('Language settings are reversible and translate the catalog, footer and car
  await expect(level).toHaveText('Beginner');
  await expect(page.locator('footer')).toContainText('Online dance education');
  await language('es');
- await expect(page.locator('h1')).toHaveText('Videoclases de pole dance en línea');
+ await expect(page.locator('h1')).toHaveText('Videoclases');
  await expect(level).toHaveText('Principiante');
  await expect(level).toHaveAttribute('data-shop-value','Beginner');
  await expect(page.locator('footer')).toContainText('Formación de danza online');
