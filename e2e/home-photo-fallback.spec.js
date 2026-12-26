@@ -80,17 +80,45 @@ for(const lang of ['en','es'])for(const type of ['default','cms'])test('Guest '+
  expect(writes).toEqual([]);
 });
 
-test('A late detached photo error cannot hide healthy replacement media on return',async({page})=>{
+for(const delay of [0,220])test('A late detached photo error cannot hide healthy replacement media on return / '+delay+'ms response',async({page})=>{
  const {assets,urls}=mediaFixture('cms'),writes=await fixture(page,'en',assets);
- let release,first=true;const hold=new Promise(r=>{release=r});
- await page.route(match(urls[0]),async route=>{if(first){first=false;await hold;try{await broken(route)}catch{};return}return imageOK(route)});
+ let release,settleHandler,settleNetwork,firstRequest=null,requests=0;
+ const hold=new Promise(r=>{release=r}),handlerSettled=new Promise(r=>{settleHandler=r}),networkSettled=new Promise(r=>{settleNetwork=r});
+ const onSettled=request=>{if(request===firstRequest)settleNetwork()};
+ page.on('requestfinished',onSettled);page.on('requestfailed',onSettled);
+ const pause=()=>new Promise(r=>setTimeout(r,delay));
+ await page.route(match(urls[0]),async route=>{
+  if(++requests===1){
+   firstRequest=route.request();
+   await hold;await pause();
+   // The browser may cancel a detached image before our response arrives.
+   try{await broken(route)}catch{}finally{settleHandler()}
+   return;
+  }
+  await pause();return imageOK(route);
+ });
  await page.route(match(urls[1]),imageOK);
  await page.goto('/#/',{waitUntil:'domcontentloaded'});const old=await page.locator('.guest-school .funnel-hero-photo img').elementHandle();
- try{await page.goto('/#/shop');await expect(page.locator('.shop-heading h1')).toBeVisible();expect(await old.evaluate(i=>i.isConnected)).toBe(false)}finally{release()}
- await page.goto('/#/');await expect.poll(()=>page.locator('.guest-school .funnel-hero-photo img').evaluate(i=>i.naturalWidth)).toBeGreaterThan(0);
+ try{
+  await expect.poll(()=>requests).toBe(1);
+  // The first request is intentionally pending. Change the SPA hash rather
+  // than waiting for the document's load event (which includes that image).
+  await page.evaluate(()=>{location.hash='#/shop'});
+  await expect(page.locator('.shop-heading h1')).toBeVisible();
+  expect(await old.evaluate(i=>i.isConnected)).toBe(false);
+ }finally{release()}
+ // Do not accidentally let the returning page reuse the outstanding failure.
+ await Promise.all([handlerSettled,networkSettled]);
+ await page.evaluate(()=>{location.hash='#/'});
+ await expect.poll(()=>requests).toBe(2);
+ await expect.poll(()=>page.locator('.guest-school .funnel-hero-photo img').evaluate(i=>i.naturalWidth)).toBeGreaterThan(0);
+ const current=page.locator('.guest-school .funnel-hero-photo');
+ await expect(current).not.toHaveAttribute('data-home-photo-unavailable','true');
+ await expect(current.locator('.photo-credit')).toBeVisible();
  await old.evaluate(i=>i.dispatchEvent(new Event('error')));
- await expect(page.locator('.guest-school .funnel-hero-photo')).not.toHaveAttribute('data-home-photo-unavailable','true');
- await expect(page.locator('.guest-school .funnel-hero-photo .photo-credit')).toBeVisible();
+ await expect(current).not.toHaveAttribute('data-home-photo-unavailable','true');
+ await expect(current.locator('.photo-credit')).toBeVisible();
+ expect(await current.locator('img').evaluate(i=>i.naturalWidth)).toBeGreaterThan(0);
  expect(writes).toEqual([]);
 });
 
