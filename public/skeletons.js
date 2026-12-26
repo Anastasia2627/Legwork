@@ -30,7 +30,7 @@ const shapes={
  profile:()=>title()+'<div class="sk-profile-identity"><i class="sk-profile-avatar"></i>'+lines(3)+'<i class="sk-profile-chevron"></i></div><div class="sk-profile-group"><i class="sk-profile-group-title"></i>'+Array.from({length:4},()=>profileRow()).join('')+'</div><div class="sk-profile-group"><i class="sk-profile-group-title"></i>'+profileRow()+profileRow()+profileRow(true)+profileRow(true,3)+profileRow()+'</div><div class="sk-profile-signout"><i class="sk-profile-icon"></i>'+line('short')+'</div>',
  homework:()=>title()+'<div class="sk-homework-tabs">'+Array.from({length:3},()=>line('short')).join('')+'</div><div class="sk-homework-group-head">'+line('medium')+line('short')+'</div><div class="sk-homework-queue">'+Array.from({length:5},()=>'<div class="sk-homework-row"><i class="sk-homework-number"></i>'+lines(2)+'<i class="sk-homework-chevron"></i></div>').join('')+'</div>',
  reviews:()=>title()+rows(4),
- orders:()=>title()+rows(5),
+ orders:()=>title()+'<div class="sk-purchase-tabs">'+Array.from({length:4},()=>line('short')).join('')+'</div><div class="sk-purchase-ledger"><div>'+title()+'<div class="sk-purchase-pending">'+line('medium')+lines(3)+'<i class="sk-control"></i></div></div><div>'+title()+Array.from({length:3},()=>'<div class="sk-purchase-row">'+lines(2)+'<div>'+line('short')+line('medium')+'</div></div>').join('')+'</div></div>',
  admin:dashboard,
  table:()=>title()+rows(6),
  panel:()=>rows(4)

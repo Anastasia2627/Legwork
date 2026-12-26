@@ -216,3 +216,14 @@
 .sk-layout-study .sk-study-rail>div{display:grid;grid-template-columns:28px minmax(0,1fr);align-items:start;gap:10px;min-height:50px}
 .sk-layout-study .sk-study-dot{width:28px;height:28px;border-radius:50%}
 @media(max-width:850px){.sk-layout-study .sk-study{grid-template-columns:minmax(0,1fr)}.sk-layout-study .sk-study>aside{display:none}}
+
+/* Purchase ledger loading anatomy follows pending decision and history rows. */
+.sk-layout-orders .sk-content{max-width:1040px}
+.sk-layout-orders .sk-purchase-tabs{display:grid;grid-template-columns:repeat(4,minmax(44px,1fr));align-items:center;gap:12px;min-height:44px;border-bottom:1px solid var(--border);margin-bottom:24px}
+.sk-layout-orders .sk-purchase-ledger{display:grid;gap:24px;min-width:0}
+.sk-layout-orders .sk-purchase-ledger>div{min-width:0}
+.sk-layout-orders .sk-purchase-ledger .sk-title{height:20px;margin-bottom:12px}
+.sk-layout-orders .sk-purchase-pending{display:grid;gap:10px;padding:14px;border-radius:16px;background:#f4f7fa;border:1px solid var(--border)}
+.sk-layout-orders .sk-purchase-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(55px,25%);gap:12px;min-height:72px;padding:12px 0;border-bottom:1px solid var(--border)}
+.sk-layout-orders .sk-purchase-row>div:last-child{display:grid;justify-items:end;align-content:center;gap:6px}
+@media(min-width:1000px){.sk-layout-orders .sk-purchase-ledger{grid-template-columns:minmax(0,.85fr) minmax(0,1.35fr);gap:32px}.sk-layout-orders .sk-purchase-tabs{max-width:620px}}
