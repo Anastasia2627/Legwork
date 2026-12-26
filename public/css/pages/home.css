@@ -425,3 +425,95 @@ body:has(.funnel-home) .footer-signup{display:none}
 #app .home-editorial .funnel-course-art .legwork-lockup{width:min(100%,220px);aspect-ratio:auto;grid-template-rows:auto auto;gap:6px;line-height:.9}
 #app .home-editorial .funnel-course-art .lockup-legwork{font-size:clamp(18px,17cqi,44px)}
 #app .home-editorial .funnel-course-art .lockup-boss{font-size:clamp(30px,30cqi,70px)}
+
+/* Guest entrance — photo-led on phones; keep the learner's existing home untouched. */
+#app .guest-school{--ink:#19191b;--accent:#cf003c;--line:#ebf1f6;--edge:clamp(16px,4vw,48px);--measure:var(--container);color:var(--ink);font-family:var(--font-body,system-ui);background:white}
+#app .guest-school :is(h1,h2,h3,p,small,li,summary,.lesson-catalog-meta,.lesson-catalog-meta span){color:var(--ink);opacity:1}
+#app .guest-school :is(h1,h2,h3){font-family:var(--font-body,system-ui);text-transform:none;text-wrap:balance;overflow-wrap:anywhere}
+#app .guest-school h2{margin:0 0 18px;font-size:clamp(25px,3vw,38px);font-weight:700;line-height:1.14;letter-spacing:-.045em}
+#app .guest-school h3{font-size:clamp(18px,2vw,24px);line-height:1.18;letter-spacing:-.027em;margin:0 0 7px;font-weight:650}
+#app .guest-school p{margin:0;font:400 16px/1.5 var(--font-body,system-ui)}
+#app .guest-school .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+#app .guest-school .funnel-hero{max-width:var(--measure);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:clamp(24px,4vw,48px);padding:var(--page-lead) var(--edge);min-height:0!important}
+#app .guest-school .funnel-hero-copy{order:-1;padding:0}
+#app .guest-school .funnel-hero-photo img{display:block;width:100%;height:auto;aspect-ratio:5/4;max-height:none;object-fit:cover;object-position:center 40%;border-radius:14px;background:#f0f3f5}
+#app .guest-school .photo-credit{color:var(--ink);font:400 11px/1.4 var(--font-body,system-ui);margin:5px 0 0;padding:0;text-align:right}
+#app .guest-school .photo-credit a{color:inherit;text-decoration:underline}
+#app .guest-school .funnel-kicker{font-size:13px;font-weight:550;letter-spacing:.015em;text-transform:none;margin-bottom:10px}
+#app .guest-school .funnel-hero h1{margin:0 0 14px;color:var(--ink);font:750 clamp(40px,4.6vw,72px)/1.03 var(--font-body,system-ui);letter-spacing:-.055em}
+#app .guest-school .funnel-hero h1 span{display:block;color:var(--accent)}
+#app .guest-school .funnel-intro{max-width:40ch;margin-bottom:22px}
+#app .guest-school .funnel-hero-actions{display:grid;gap:2px;max-width:380px}
+#app .guest-school :is(.guest-cta,.guest-watch,.guest-try,.guest-story){display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:44px;font:600 15px/1.35 var(--font-body,system-ui);text-transform:none;letter-spacing:0;text-decoration:none}
+#app .guest-school .guest-cta{width:100%;min-height:48px;padding:10px 16px;border:0;border-radius:12px;background:var(--accent);color:white}
+#app .guest-school :is(.guest-story,.guest-try){color:var(--accent)}
+#app .guest-school :is(.guest-story,.guest-try):hover{text-decoration:underline;text-underline-offset:4px}
+#app .guest-school .guest-cta:hover,#app .guest-school .funnel-course:hover .guest-cta{background:#ac0032}
+#app .guest-school .funnel-trust{max-width:var(--measure);display:grid;grid-template-columns:1fr 1fr;gap:0;align-items:center;text-align:center;padding:16px var(--edge);border:0;background:#f5f6f8}
+#app .guest-school .funnel-trust>div{display:grid;gap:2px}
+#app .guest-school .funnel-trust>div+div{border-left:1px solid #dbe3ea}
+#app .guest-school .funnel-trust strong{color:var(--ink);font:700 clamp(22px,2.5vw,34px)/1.12 var(--font-body,system-ui);letter-spacing:-.035em}
+#app .guest-school .funnel-trust span{font-size:13px;color:var(--ink)}
+#app .guest-school .guest-main{max-width:var(--measure);margin:auto;padding:clamp(32px,5vw,64px) var(--edge);display:grid;gap:clamp(32px,5vw,64px)}
+#app .guest-school .guest-offers{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);gap:clamp(20px,4vw,48px);align-items:start}
+#app .guest-school .guest-offers:has(>:only-child){grid-template-columns:minmax(0,1fr)}
+#app .guest-school .funnel-course{display:grid;grid-template-columns:minmax(0,1fr);gap:0;padding:0;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:white;color:var(--ink)}
+#app .guest-school .funnel-course-art{display:grid;place-items:center;aspect-ratio:2.7/1;padding:10px;container-type:inline-size;background:#f2f5f6}
+#app .guest-school .funnel-course-art .legwork-lockup{width:min(83%,230px);aspect-ratio:auto;grid-template-rows:auto auto;gap:4px;line-height:.9}
+#app .guest-school .funnel-course-art .lockup-legwork{font-size:clamp(22px,9cqi,40px)}
+#app .guest-school .funnel-course-art .lockup-boss{font-size:clamp(32px,14cqi,62px)}
+#app .guest-school .funnel-product-photo img{border-radius:0}
+#app .guest-school .funnel-course-copy{padding:clamp(16px,3vw,28px)}
+#app .guest-school .guest-benefits{display:grid;gap:5px;list-style:none;padding:0;margin:14px 0 17px}
+#app .guest-school .guest-benefits li{display:flex;align-items:center;gap:8px;font-size:14px}
+#app .guest-school .guest-benefits svg{color:var(--accent);flex:none}
+#app .guest-school .funnel-course-copy>p+.guest-cta{margin-top:16px}
+#app .guest-school .guest-trial{min-width:0;padding:clamp(20px,3.5vw,38px);margin:0;background:#f8f3f5;color:var(--ink);border:0;border-radius:16px}
+#app .guest-school .guest-trial-eyebrow{display:flex;align-items:center;gap:7px;color:var(--accent);font-size:13px;font-weight:650;margin-bottom:12px}
+#app .guest-school .guest-trial-eyebrow span{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#fff}
+#app .guest-school .home-free-layout,#app .guest-school .home-free-copy{display:block}
+#app .guest-school .funnel-demo-cover:has(img[hidden]){display:none}
+#app .guest-school .home-free-copy h2{font-size:clamp(25px,2.8vw,35px);line-height:1.13;margin:0 0 9px;color:var(--ink)}
+#app .guest-school .guest-demo-info{border-top:1px solid #e4dce1;margin:19px 0 16px;padding-top:15px}
+#app .guest-school .guest-demo-info h3{font-size:18px;color:var(--ink)}
+#app .guest-school .guest-watch{width:100%;color:var(--ink);border:1px solid #82777d;border-radius:12px;background:white;min-height:48px}
+#app .guest-school .guest-trial small{display:block;font-size:12px;line-height:1.45;margin-top:9px;text-align:center}
+#app .guest-school .guest-format{display:grid;grid-template-columns:40px minmax(0,1fr) 20px;gap:14px;align-items:center;padding:14px 0;color:var(--ink);text-decoration:none;border-bottom:1px solid var(--line)}
+#app .guest-school .guest-glyph{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#f0f4f7}
+#app .guest-school .guest-format h3{font-size:18px;margin:0 0 2px}
+#app .guest-school .guest-format p{font-size:14px}
+#app .guest-school .guest-format:hover h3{text-decoration:underline;text-underline-offset:3px}
+#app .guest-school .funnel-teacher{gap:clamp(20px,4vw,48px)}
+#app .guest-school .funnel-teacher h2{margin-bottom:8px}
+#app .guest-school .funnel-teacher p{max-width:42ch}
+#app .guest-school .funnel-teacher-photo img{aspect-ratio:16/10;object-position:center 30%;border-radius:14px}
+#app .guest-school .funnel-faq{min-width:0}
+#app .guest-school .home-reviews-published{width:100%;padding:0}
+@media(max-width:760px){
+ #app .guest-school .funnel-hero{grid-template-columns:minmax(0,1fr);align-items:stretch;gap:20px}
+ #app .guest-school .funnel-hero-photo img{aspect-ratio:16/9}
+ #app .guest-school .funnel-hero-copy,#app [data-guest-home] .sk-home-copy{order:0}
+ #app .guest-school .funnel-hero-copy,#app .guest-school .funnel-hero-actions{width:100%;max-width:none}
+ #app .guest-school .funnel-hero h1{font-size:clamp(32px,8.4vw,46px)}
+ #app .guest-school .funnel-intro{margin-bottom:16px}
+ #app .guest-school .guest-offers{grid-template-columns:minmax(0,1fr);gap:28px}
+ #app .guest-school .guest-main{gap:32px}
+ #app .guest-school .guest-trial{padding:20px}
+ #app .guest-school .funnel-teacher-photo img{max-height:none}
+}
+#app .guest-school .guest-try{color:var(--ink)}
+#app .guest-school :is(.guest-cta,.guest-watch){justify-content:space-between;text-align:left;padding-inline:18px}
+#app .guest-school .guest-trial-eyebrow{justify-content:space-between;letter-spacing:.045em;text-transform:uppercase}
+/* Frame the existing portrait around Svitlana’s face. Do not force a crop
+   on an owner-supplied replacement, or change other pages’ shared footer. */
+#app .guest-school .funnel-teacher-photo:not(.media-slot) img{object-position:50% 65%}
+body:has(#app .guest-school) .site-footer :is(.footer-brand p,.footer-links a,.footer-bottom,.footer-bottom a,.footer-bottom span){color:#19191b;opacity:1}
+/* Native details retains expanded state and keyboard activation. The empty
+   decorative pseudo-element draws +/- without adding spoken characters. */
+#app .guest-school .funnel-faq details{padding:0;border:0;border-bottom:1px solid var(--line)}
+#app .guest-school .funnel-faq summary{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:52px;padding:10px 2px;cursor:pointer;list-style:none;font:550 16px/1.4 var(--font-body,system-ui)}
+#app .guest-school .funnel-faq summary::-webkit-details-marker{display:none}
+#app .guest-school .funnel-faq summary::after{content:"";display:block;flex:0 0 16px;width:16px;height:16px;background:linear-gradient(currentColor,currentColor) center/12px 1.5px no-repeat,linear-gradient(currentColor,currentColor) center/1.5px 12px no-repeat}
+#app .guest-school .funnel-faq details[open]>summary::after{background-size:12px 1.5px,0 0}
+#app .guest-school .funnel-faq details>p{margin:0 0 16px;max-width:68ch}
+@media(forced-colors:active){#app .guest-school .funnel-faq summary::after{forced-color-adjust:none;color:ButtonText}}

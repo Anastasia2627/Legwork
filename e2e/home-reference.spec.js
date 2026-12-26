@@ -49,3 +49,43 @@ for(const poster of ['missing','available','broken'])test('Free lesson entrance 
  const entry=row.locator('.funnel-free-button');await expect(entry).toHaveAttribute('href','#/lesson/24');await entry.click();
  await expect(page.locator('.lesson-landing h1')).toBeVisible();
 });
+
+for(const [lang,heading,accent,question] of [
+ ['en','Master legwork.','Move your own way.','Can I try a class before buying?'],
+ ['es','Domina el legwork.','Muévete a tu manera.','¿Puedo probar una clase antes de comprar?'],
+ ['uk','Опануй legwork.','Рухайся по-своєму.','Чи можна спробувати урок до покупки?']
+])test('Guest hierarchy, source photos and readable copy at six widths in '+lang,async({page})=>{
+ await page.addInitScript(language=>localStorage.setItem('legwork_lang',language),lang);
+ await page.route('**/api/content',r=>r.fulfill({json:{pages:{},documents:{}}}));
+ await page.route('**/api/media',r=>r.fulfill({json:{assets:{}}}));
+ await page.goto('/#/');
+ const home=page.locator('.guest-school');
+ await expect(home.locator('h1')).toHaveText(heading+' '+accent);
+ await expect(home.locator('.funnel-faq summary').nth(1)).toHaveText(question);
+ await expect(home.locator('.funnel-hero-photo img')).toHaveAttribute('fetchpriority','high');
+ await expect(home.locator('.funnel-teacher-photo img')).toHaveAttribute('loading','lazy');
+ await expect(home.locator('.guest-offers > section').first()).toHaveClass(/guest-program/);
+ await expect(home.locator('.guest-offers > section').last()).toHaveClass(/guest-trial/);
+ for(const width of [320,360,390,768,1024,1440]){
+  await page.setViewportSize({width,height:900});
+  for(const selector of ['.funnel-hero h1','.funnel-intro','.funnel-trust span','.guest-trial p','.guest-format p','.funnel-faq summary','.funnel-hero .guest-try']){
+   await expect(home.locator(selector).first()).toHaveCSS('color','rgb(25, 25, 27)');
+  }
+  await expect(home.locator('h1 span')).toHaveCSS('color','rgb(207, 0, 60)');
+  const photo=await home.locator('.funnel-hero-photo img').boundingBox(),copy=await home.locator('.funnel-hero-copy').boundingBox();
+  if(width<=760)expect(photo.y+photo.height).toBeLessThanOrEqual(copy.y);
+  else expect(copy.x+copy.width).toBeLessThanOrEqual(photo.x);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+ }
+});
+
+test('Guest FAQ opens and closes from keyboard; only a real numbered demo title supplies its localized number',async({page})=>{
+ await page.addInitScript(()=>localStorage.setItem('legwork_lang','uk'));
+ await page.goto('/#/');
+ const detail=page.locator('.guest-school .funnel-faq details').first(),summary=detail.locator('summary');
+ await summary.focus();await summary.press('Enter');await expect(detail).toHaveAttribute('open','');
+ await summary.press('Space');await expect(detail).not.toHaveAttribute('open','');
+ expect((await summary.boundingBox()).height).toBeGreaterThanOrEqual(44);
+ await expect(page.locator('.guest-demo-info h3')).toHaveText('Leg Throw Over the Pole');
+ await expect(page.locator('.guest-demo-info .lesson-catalog-meta')).toContainText('Урок 8');
+});

@@ -30,7 +30,8 @@ test('No false duration or free availability promise',async({page})=>{
  await page.goto('/#/');await expect(page.locator('.funnel-hero .free-entry-context')).toContainText('Fixture technique');await expect(page.locator('.funnel-hero .free-entry-context')).not.toContainText(/min|Duration not listed/);
  await page.route('**/api/lessons',route=>route.fulfill({json:{lessons:[{...demo,playback_ready:false}]}}));
  await page.reload();await expect(page.locator('.funnel-hero .free-entry-context')).toHaveCount(0);
- await expect(page.locator('.funnel-hero [data-funnel-entry=free]')).toContainText('Explore courses');
+ await expect(page.locator('.funnel-hero [data-funnel-entry=free]')).toHaveCount(0);
+ await expect(page.locator('.funnel-hero .funnel-primary')).toHaveAttribute('href','#/course');
 });
 test('Confirmed free completion offers an optional program link, Undo removes it',async({page})=>{
  const fixture=await catalogFixture(page,{student:true});
@@ -63,12 +64,12 @@ test('Reduced motion leaves skeleton static and uses instant section scrolling',
  expect(await page.evaluate(()=>window.sectionScrolls.includes('smooth'))).toBe(false);
 });
 
-for(const width of [390,1440])test('Home loading hero is copy-first and matches the loaded photograph at '+width,async({page})=>{
+for(const width of [390,1440])test('Guest loading hero uses the same reading order and dimensions as the loaded photograph at '+width,async({page})=>{
  let release;const hold=new Promise(resolve=>{release=resolve});await page.setViewportSize({width,height:900});await catalogFixture(page,{hold});
  await page.goto('/#/',{waitUntil:'domcontentloaded'});
  const hero=page.locator('.sk-layout-home .sk-hero'),copy=page.locator('.sk-layout-home .sk-home-copy');let before;
- try{await expect(hero).toBeVisible();before=await hero.boundingBox();const content=await copy.boundingBox();if(width<760)expect(content.y+content.height).toBeLessThanOrEqual(before.y+1);else expect(content.x+content.width).toBeLessThanOrEqual(before.x+1)}finally{release()}
- const image=page.locator('img.funnel-hero-photo, .funnel-hero-photo img').first();await expect(image).toBeVisible();const after=await image.boundingBox();const cta=await page.locator('.funnel-hero [data-funnel-entry="free"]').boundingBox();if(width<760){expect(cta.y+cta.height).toBeLessThan(after.y);expect(cta.y+cta.height).toBeLessThan(800)}else expect(cta.x+cta.width).toBeLessThan(after.x);expect(Math.abs(after.width-before.width)).toBeLessThanOrEqual(3);expect(Math.abs(after.height-before.height)).toBeLessThanOrEqual(5);
+ try{await expect(hero).toBeVisible();before=await hero.boundingBox();const content=await copy.boundingBox();if(width<760)expect(before.y+before.height).toBeLessThanOrEqual(content.y+1);else expect(content.x+content.width).toBeLessThanOrEqual(before.x+1)}finally{release()}
+ const image=page.locator('img.funnel-hero-photo, .funnel-hero-photo img').first();await expect(image).toBeVisible();const after=await image.boundingBox();const cta=await page.locator('.funnel-hero [data-funnel-entry="free"]').boundingBox();if(width<760){expect(after.y+after.height).toBeLessThan(cta.y);expect(cta.y+cta.height).toBeLessThan(800)}else expect(cta.x+cta.width).toBeLessThan(after.x);expect(Math.abs(after.width-before.width)).toBeLessThanOrEqual(3);expect(Math.abs(after.height-before.height)).toBeLessThanOrEqual(5);
 });
 
 test('Free invitation headings remain readable on their actual light surface at desktop and phone widths',async({page})=>{
@@ -79,7 +80,7 @@ test('Free invitation headings remain readable on their actual light surface at 
   await page.setViewportSize({width,height:900});
   await expect(section.getByRole('heading',{level:2})).toBeVisible();
   await expect(section.getByRole('heading',{level:3})).toBeVisible();
-  await expect(section.getByRole('heading',{level:2})).toContainText('Your first class is on me.');
+  await expect(section.getByRole('heading',{level:2})).toContainText('Start with one lesson');
   await expect(section.getByRole('heading',{level:3})).toContainText('Fixture technique');
   const contrast=await section.locator('.home-free-copy :is(h2,h3)').evaluateAll(headings=>{
    const rgba=value=>value.match(/[\d.]+/g).map(Number);
@@ -101,7 +102,7 @@ test('Free invitation headings remain readable on their actual light surface at 
   expect(contrast).toHaveLength(2);
   for(const result of contrast){
    expect(result).not.toBeNull();
-   expect(result.background).toEqual([255,255,255]);
+   expect(result.background).toEqual([248,243,245]);
    expect(result.foreground[3]??1).toBe(1);
    expect(result.ratio).toBeGreaterThanOrEqual(4.5);
   }

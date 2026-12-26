@@ -17,12 +17,13 @@ export const MEDIA = Object.freeze({
   source: 'https://tsn.ua/ukrayina/z-odyagu-sami-motuzochki-simeyna-likarka-iz-zaporizhzhya-vrazila-ukrayinciv-shok-kontentom-video-1909108.html'
  })
 });
-export function mediaFigure(key, className='photo-frame'){
+export function mediaFigure(key, className='photo-frame', {priority,credit}={}){
  const asset=MEDIA[key];
  if(!asset)return '';
  const safeClass=className.replace(/[^a-zA-Z0-9\s_-]/g,'');
  const firstScreen=/(?:^|\s)(?:hero-portrait|home-hero-photo|course-photo)(?:\s|$)/.test(safeClass);
- const mode=firstScreen?' loading="eager" fetchpriority="high"':' loading="lazy"';
+ const mode=(priority??firstScreen)?' loading="eager" fetchpriority="high"':' loading="lazy"';
+ const caption=String(credit??('Image: '+asset.credit)).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
  const dimensions=key==='portrait'?' width="683" height="1024"':' width="1200" height="630"';
- return '<figure class="'+safeClass+'"><img class="media-photo"'+mode+dimensions+' decoding="async" src="'+asset.src+'" alt="'+asset.alt+'"><figcaption class="photo-credit">Image: '+asset.credit+'</figcaption></figure>';
+ return '<figure class="'+safeClass+'"><img class="media-photo"'+mode+dimensions+' decoding="async" src="'+asset.src+'" alt="'+asset.alt+'"><figcaption class="photo-credit">'+caption+'</figcaption></figure>';
 }

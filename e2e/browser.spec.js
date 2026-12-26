@@ -16,7 +16,7 @@ test.afterEach(async({page})=>{
 test('Public navigation and catalog filters',async({page,browser,baseURL},info)=>{
  test.setTimeout(90000);await page.route('https://**',route=>route.abort());
  await page.goto('/#/');
- await expect(page.locator('.funnel-hero h1')).toHaveText('Find your own way to move.');
+ await expect(page.locator('.funnel-hero h1')).toHaveText('Master legwork. Move your own way.');
  await page.goto('/#/course');
  await expect(page.locator('.lab-course-identity')).toHaveText('Legwork Lab');
  await expect(page.locator('#prices .price-card')).toHaveCount(2);
