@@ -54,11 +54,28 @@ export async function mountMentorshipWorkspace(root,{state,api,esc,t,notice,askC
   try{const {draft}=await api('/admin/mentorships/'+id+'/draft');if(n!==editorRequest||!root.isConnected)return;draftRev=draft?.revision||0;
    const recommended=new Set((draft?.recommendations||m.recommendations||[]).map(x=>x.kind+':'+x.id)),products=[...(state.lessons||[]).map(x=>({kind:'lesson',...x})),...(state.bundles||[]).map(x=>({kind:'bundle',...x}))];
    host.innerHTML='<form class="form studio-mentor-feedback" data-review-editor><label>'+tr('Teacher feedback','Comentarios de la profesora')+'<textarea class="field" name="feedback" maxlength="8000" rows="7">'+e(draft?.feedback??m.feedback??'')+'</textarea></label><details class="studio-editor-options studio-review-recommendations" '+(recommended.size?'open':'')+'><summary>'+tr('Recommendations','Recomendaciones')+(recommended.size?' · '+recommended.size:'')+'</summary><label>'+tr('Recommended lessons and bundles (up to 5)','Clases y paquetes recomendados (hasta 5)')+'<select class="field" name="recommendations" multiple size="6">'+products.map(x=>'<option value="'+x.kind+':'+Number(x.id)+'" '+(recommended.has(x.kind+':'+x.id)?'selected':'')+'>'+e(x.title)+'</option>').join('')+'</select></label></details><div class="studio-mentor-savebar"><span role="status" data-save-status></span>'+btn(t('Save draft','Guardar borrador'),'data-save-draft')+'<button type="submit" class="btn btn-red">'+tr(m.status==='answered'?'Update feedback':'Send feedback',m.status==='answered'?'Actualizar comentarios':'Enviar comentarios')+'</button></div></form>';
-   const f=host.querySelector('form'),status=f.querySelector('[data-save-status]'),sync=()=>{status.textContent=dirty()?t('Unsaved changes','Cambios sin guardar'):draftRev?t('Draft saved','Borrador guardado'):'';f.querySelector('[data-save-draft]').disabled=busy||!dirty();f.querySelector('[type=submit]').disabled=busy||!f.elements.feedback.value.trim();};
+   const f=host.querySelector('form'),status=f.querySelector('[data-save-status]'),sync=()=>{if(busy)return;status.setAttribute('role','status');status.textContent=dirty()?t('Unsaved changes','Cambios sin guardar'):draftRev?t('Draft saved','Borrador guardado'):'';f.querySelector('[data-save-draft]').disabled=busy||!dirty();f.querySelector('[type=submit]').disabled=busy||!f.elements.feedback.value.trim();};
    baseline=JSON.stringify(values());f.addEventListener('input',sync);f.addEventListener('change',sync);sync();
    const submit=async publish=>{if(busy)return;const v=values();if(v.recommendations.length>5){notice(t('Choose up to five recommendations','Elige hasta cinco recomendaciones'));return}if(publish&&(!v.feedback.trim()||!askConfirmation(t('Send this feedback to the student?','¿Enviar estos comentarios a la alumna?'))))return;
-    busy=true;for(const b of f.querySelectorAll('button'))b.disabled=true;status.textContent=t('Saving…','Guardando…');
-    try{if(publish){await api('/admin/mentorships/'+id,'PATCH',{...v,expected_draft_revision:draftRev});baseline=JSON.stringify(v);notice(t('Feedback sent','Comentarios enviados'));await load()}else{const r=await api('/admin/mentorships/'+id+'/draft','PUT',{...v,expected_revision:draftRev});draftRev=r.revision;baseline=JSON.stringify(v);sync()}}catch(err){status.textContent=err.message;notice(err.message)}finally{busy=false;for(const b of f.querySelectorAll('button'))b.disabled=false;if(f.isConnected)sync()}
+    const current=()=>root.isConnected&&f.isConnected&&state.user?.id===owner&&n===editorRequest&&selected===id;
+    let errorMessage='';busy=true;
+    // Keep the displayed text and recommendations equal to the captured payload until the queue refresh finishes.
+    f.elements.feedback.readOnly=true;f.elements.recommendations.disabled=true;
+    for(const b of f.querySelectorAll('button'))b.disabled=true;
+    status.setAttribute('role','status');status.textContent=t('Saving…','Guardando…');
+    try{
+     if(publish){const r=await api('/admin/mentorships/'+id,'PATCH',{...v,expected_draft_revision:draftRev});if(!current())return;
+      if(r?.ok!==true)throw Error(state.lang==='uk'?'Не вдалося підтвердити надсилання відгуку.':t('Could not confirm that the feedback was sent.','No se pudo confirmar el envío de los comentarios.'));
+      baseline=JSON.stringify(v);notice(t('Feedback sent','Comentarios enviados'));await load();
+     }else{const r=await api('/admin/mentorships/'+id+'/draft','PUT',{...v,expected_revision:draftRev});if(!current())return;
+      if(!Number.isSafeInteger(r?.revision)||r.revision<=draftRev)throw Error(state.lang==='uk'?'Не вдалося підтвердити збереження чернетки.':t('Could not confirm the saved draft.','No se pudo confirmar que el borrador se haya guardado.'));
+      draftRev=r.revision;baseline=JSON.stringify(v);
+     }
+    }catch(err){if(current())errorMessage=err.message}finally{
+     busy=false;if(current()){f.elements.feedback.readOnly=false;f.elements.recommendations.disabled=false;sync();
+      if(errorMessage){status.setAttribute('role','alert');status.textContent=errorMessage}
+     }
+    }
    };
    f.querySelector('[data-save-draft]').onclick=()=>submit(false);f.addEventListener('submit',ev=>{ev.preventDefault();ev.stopPropagation();void submit(true)});
   }catch(err){if(n===editorRequest)retry(host,err,()=>open(id))}
