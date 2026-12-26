@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {renderPaymentStatus,paymentHistoryMarkup} from '../public/checkout.js';
-import {publicRouteKeys} from '../public/ux-routing.js';
+import {publicRouteKeys,isPublicCourseRoute} from '../public/ux-routing.js';
 
 const app=readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -49,7 +49,7 @@ test('direct policy route requests the existing public media for validated exter
  const line=app.match(/^const routePublicKeys=.*$/m)?.[0];
  assert.ok(line);
  const state={cart:[],bundleCart:[]};
- const routeKeys=new Function('publicRouteKeys','state','purchaseReturnValid','loginDestination',line+';return routePublicKeys')(publicRouteKeys,state,()=>false,null);
+ const routeKeys=new Function('publicRouteKeys','state','purchaseReturnValid','loginDestination','isPublicCourseRoute','confirmedAnonymous','knownEmptyCourseBag',line+';return routePublicKeys')(publicRouteKeys,state,()=>false,null,isPublicCourseRoute,false,()=>true);
  assert.deepEqual(routeKeys('policy/privacy'),['courses','content','media']);
  assert.deepEqual(routeKeys('verify-certificate/ABC'),['courses','content']);
  assert.deepEqual(routeKeys('lesson/42'),['courses','lessons','content','media']);

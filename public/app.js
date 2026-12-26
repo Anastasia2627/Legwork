@@ -1,4 +1,4 @@
-import {publicRouteKeys,chooseResumeLesson} from './ux-routing.js?v=20261226-home1';
+import {publicRouteKeys,isPublicCourseRoute,chooseResumeLesson} from './ux-routing.js?v=20261226-course-critical1';
 import {catalogSeo,seoImageSlot,approvedSeoImage} from './catalog-seo.js?v=20261226-catalog1';
 import {explicitCopy} from './public-copy.js';
 import {approvedPrerequisites} from './lesson-prerequisites.js?v=20261226-prep1';
@@ -39,7 +39,7 @@ const readUi=(store,key)=>{try{return store.getItem(key)}catch{return null}};
 const writeUi=(store,key,value)=>{try{store.setItem(key,value);return store.getItem(key)===value}catch{return false}};
 const removeUi=(store,key)=>{try{store.removeItem(key)}catch{}};
 const preferredLanguage=readUi(uiLocal,'legwork_lang');
-let cartTemporary=false;
+let cartTemporary=false,confirmedAnonymous=false;
 
 const readCart=()=>{try{const v=JSON.parse(localStorage.getItem('legwork_cart')||'[]');return Array.isArray(v)?[...new Set(v.filter(Number.isSafeInteger))].slice(0,30):[]}catch{return []}};
 const readBundleCart=()=>{try{const ids=JSON.parse(localStorage.getItem('legwork_bundle_cart')||'[]');return Array.isArray(ids)?[...new Set(ids.filter(Number.isSafeInteger))].slice(0,30):[]}catch{return []}};
@@ -94,7 +94,7 @@ window.addEventListener('online',()=>practiceStore?.sync?.());
 window.addEventListener('focus',()=>practiceStore?.sync?.());
 const practiceRows=(kind,items,study=false)=>practice().list(kind).map(id=>items.find(l=>Number(l.id)===id)).filter(Boolean).slice(0,kind==='saved'||kind==='review'?200:6).map(l=>lessonCard(l,study)).join('');
 const practiceShelf=(title,rows)=>rows?'<section class="practice-shelf"><div class="shop-shelf-title"><h3>'+title+'</h3></div><div class="shop-lesson-rail">'+rows+'</div></section>':'';
-const clearAccountState=()=>{studentExploreView=null;practiceStore=null;practiceOwner=null;if(state.user){for(const key of ['order','payment'])forgetCommerceReview(key,state.user);for(const id of ['courseForm','lessonForm'])try{sessionStorage.removeItem('legwork_creation_draft_v1_'+state.user.id+'_'+id)}catch{}}state.user=null;state.dashboard=null;state.admin=null;delete state.studentDirectoryPreferences;delete state.commercePreferences;delete state.marketingPreferences;delete state.mentorWorkspace;state.tab='overview';state.libraryCategory='all';state.libraryFilter='all';state.libraryGroups=new Set();state.librarySearch='';delete state.homeworkTab;};
+const clearAccountState=()=>{confirmedAnonymous=false;studentExploreView=null;practiceStore=null;practiceOwner=null;if(state.user){for(const key of ['order','payment'])forgetCommerceReview(key,state.user);for(const id of ['courseForm','lessonForm'])try{sessionStorage.removeItem('legwork_creation_draft_v1_'+state.user.id+'_'+id)}catch{}}state.user=null;state.dashboard=null;state.admin=null;delete state.studentDirectoryPreferences;delete state.commercePreferences;delete state.marketingPreferences;delete state.mentorWorkspace;state.tab='overview';state.libraryCategory='all';state.libraryFilter='all';state.libraryGroups=new Set();state.librarySearch='';delete state.homeworkTab;};
 const api=async(url,method='GET',data,{signal}={})=>{
  const previousUser=state.user;
  let r,d;
@@ -3475,7 +3475,12 @@ let bundlePublicRevision=0;
 function invalidatePublicBundles(){bundlePublicRevision++;publicLoaded.delete('bundles');publicPending.delete('bundles');state.bundles=[]}
 const publicKeys=['courses','lessons','bundles','content','media'];
 const publicDataReady=()=>publicKeys.every(key=>publicLoaded.has(key));
-const routePublicKeys=route=>{const keys=publicRouteKeys(route,{hasCart:state.cart.length+state.bundleCart.length>0||purchaseReturnValid(loginDestination?.hash)});if(/^policy\//.test(route)&&!keys.includes('media'))keys.push('media');return keys.filter(key=>!/^lesson\/\d+$/.test(route)||key!=='bundles')};
+function knownEmptyCourseBag(){
+ if(state.cart.length+state.bundleCart.length>0||purchaseReturnValid(loginDestination?.hash))return false;
+ // Unknown/unreadable or nonempty persisted bag is not a confirmed empty bag.
+ try{return ['legwork_cart','legwork_bundle_cart'].every(key=>{const raw=uiLocal.getItem(key);if(raw===null)return true;const ids=JSON.parse(raw);return Array.isArray(ids)&&ids.length===0})}catch{return false}
+}
+const routePublicKeys=route=>{const keys=publicRouteKeys(route,{hasCart:state.cart.length+state.bundleCart.length>0||purchaseReturnValid(loginDestination?.hash),confirmedGuest:isPublicCourseRoute(route)&&confirmedAnonymous&&!state.user&&knownEmptyCourseBag()});if(/^policy\//.test(route)&&!keys.includes('media'))keys.push('media');return keys.filter(key=>!/^lesson\/\d+$/.test(route)||key!=='bundles')};
 function loadPublicKey(key){
  if(publicLoaded.has(key))return Promise.resolve(true);
  if(publicPending.has(key))return publicPending.get(key);
@@ -3499,11 +3504,18 @@ function loadPublicKey(key){
  }).catch(()=>{if(retired())return loadPublicKey('bundles');if(key==='content'&&!state.content)state.content=EDITORIAL_DEFAULTS;if(key==='courses')state.courseServiceIssue=true;else state.serviceIssue=true;return false;}).finally(()=>{if(key!=='bundles'||publicPending.get(key)===request)publicPending.delete(key)});
  publicPending.set(key,request);return request;
 }
-async function ensurePublicData(route=null){
+async function ensurePublicData(route=null,{identityReady=null}={}){
  const keys=route===null?publicKeys:routePublicKeys(route);
  if(/^lesson\/\d+$/.test(route))void loadPublicKey('bundles');
- await Promise.all(keys.map(loadPublicKey));
- if(keys.includes('lessons')&&keys.includes('bundles'))state.catalogFailed=!publicLoaded.has('lessons')||!publicLoaded.has('bundles');
+ // On a direct course link we can start the four required reads in parallel
+ // with /me, and decide whether bundles are essential once identity is known.
+ // Signed-in, unknown identity and any unconfirmed/nonempty bag still await it.
+ const deferBundle=identityReady&&keys.includes('bundles')&&isPublicCourseRoute(route)&&!state.user&&knownEmptyCourseBag();
+ const reads=keys.filter(key=>!deferBundle||key!=='bundles').map(loadPublicKey);
+ if(deferBundle)reads.push(identityReady.then(()=>routePublicKeys(route).includes('bundles')?loadPublicKey('bundles'):true));
+ await Promise.all(reads);
+ const required=deferBundle?routePublicKeys(route):keys;
+ if(required.includes('lessons')&&required.includes('bundles'))state.catalogFailed=!publicLoaded.has('lessons')||!publicLoaded.has('bundles');
 }
 async function navigate({publicAttempted=null}={}){const navigation=++navigationSequence,expectedHash=location.hash,expectedUser=state.user;if(pendingHomeProgramDestination!==expectedHash)pendingHomeProgramDestination=null;const currentNavigation=()=>navigation===navigationSequence&&location.hash===expectedHash&&state.user===expectedUser;releaseAdminLessonPreviews();closeCart(false);closeShopFilters(false);setMobileMenu(false);window.scrollTo({top:0,left:0,behavior:'instant'});const route=currentRoute().split('?')[0];if(route!=='shop')pendingCartCatalogFocus=false;if(!state.catalogReady){renderPageLoading(route);return}
  if(selectedCoursePlan){
@@ -3521,7 +3533,7 @@ async function navigate({publicAttempted=null}={}){const navigation=++navigation
  if(currentNavigation())focusHomeProgramDestination();
  if(/#(?:prices|request)$/.test(expectedHash))setTimeout(()=>{if(currentNavigation())scrollPublicSection(expectedHash)},50)}catch(e){if(currentNavigation()){if(route.startsWith('study/')&&e.status===403&&!publicDataReady()){await ensurePublicData();if(!currentNavigation())return}if(route.startsWith('study/')&&e.status===403&&state.lessons.some(l=>Number(l.id)===Number(route.split('/')[1])&&!l.free)){const id=Number(route.split('/')[1]);redirectLockedLesson(id);}else layout(publicState(t('Unable to load','No se pudo cargar'),e.status>=400&&e.status<500?e.message:t('The service is temporarily unavailable. Try again.','El servicio no está disponible temporalmente. Inténtalo de nuevo.'),'<button type="button" class="btn btn-outline" data-route-retry>'+t('Try again','Reintentar')+'</button> '+btn(t('View website','Ver sitio web'),'','btn-outline'),true));}}}
 async function init(){
- state.catalogReady=false;state.catalogFailed=false;publicLoaded.clear();state.serviceIssue=false;state.courseServiceIssue=false;
+ state.catalogReady=false;state.catalogFailed=false;publicLoaded.clear();state.serviceIssue=false;state.courseServiceIssue=false;confirmedAnonymous=false;
  if(!location.hash.startsWith('#/'))state.lang=/^\/es(?:\/|$)/.test(location.pathname)?'es':state.lang==='uk'?'uk':'en';
  const requestedLanguage=state.lang;
  // The static skeleton covers slow language loads. Start public data and identity
@@ -3531,10 +3543,12 @@ async function init(){
  // A direct classroom link needs identity and the selected lesson, not the
  // entire storefront, editorial documents, or media catalog.
  const initialRoute=currentRoute().split('?')[0],directStudy=initialRoute.startsWith('study/');
- const publicLoad=directStudy?null:ensurePublicData(initialRoute);
- try{const identity=await api('/me');state.user=identity?.user||null;state.features=identity?.features||{}}
- catch{state.user=null;state.features={};state.serviceIssue=true}
- await Promise.all([localeReady,publicLoad]);
+ const identityReady=(async()=>{
+  try{const identity=await api('/me');state.user=identity?.user||null;state.features=identity?.features||{};confirmedAnonymous=identity?.user===null}
+  catch{state.user=null;state.features={};state.serviceIssue=true;confirmedAnonymous=false}
+ })();
+ const publicLoad=directStudy?null:ensurePublicData(initialRoute,{identityReady});
+ await Promise.all([localeReady,publicLoad,identityReady]);
  state.catalogReady=true;
  await navigate({publicAttempted:publicLoad?initialRoute:null});
  if(localeFailed)notice(languageLoadError(requestedLanguage));

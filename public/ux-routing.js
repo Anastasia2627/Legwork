@@ -1,10 +1,15 @@
 // Only public read data is cached. Identity, payment and learning access are not cached here.
 const all=['courses','lessons','bundles','content','media'];
-export function publicRouteKeys(route,{hasCart=false}={}){
+export function isPublicCourseRoute(route){
+ const path=String(route||'').split(/[?#]/)[0];
+ return /^(?:courses|course(?:\/[^/]+)?)$/.test(path);
+}
+export function publicRouteKeys(route,{hasCart=false,confirmedGuest=false}={}){
  const clean=String(route||'').split('?')[0];
  let keys;
  if(/^(?:login|register|forgot-password|reset-password\/[^/]+)$/.test(clean))keys=['courses','content','media'];
  else if(!clean&&!hasCart)keys=['courses','lessons','content','media'];
+ else if(confirmedGuest===true&&!hasCart&&isPublicCourseRoute(route))keys=['courses','lessons','content','media'];
  else if(/^(?:policy\/|verify-certificate\/|verify-email\/|unsubscribe\/)/.test(clean))keys=['courses','content'];
  else keys=all;
  return hasCart?Array.from(new Set([...keys,'lessons','bundles'])):[...keys];
