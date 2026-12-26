@@ -1237,10 +1237,17 @@ function bindStudentMentorship(root){
  if(!root)return;
  const dialog=root.querySelector('#mentorNewDialog'),form=root.querySelector('#studentMentorshipForm');
  const selectTab=key=>{let shown=0;root.querySelectorAll('[data-mentor-status]').forEach(card=>{card.hidden=card.dataset.mentorStatus!==key;if(!card.hidden)shown++});root.querySelectorAll('[data-mentor-tab]').forEach(tab=>tab.setAttribute('aria-pressed',String(tab.dataset.mentorTab===key)));const empty=root.querySelector('.mentor-empty-view');if(empty)empty.hidden=shown>0};
- const sync=()=>{const deep=form.elements.package.value==='Deep';form.querySelector('.mentor-deep-fields').hidden=!deep;const offer=state.mentorshipOffers.find(o=>o.package===form.elements.package.value&&o.published);form.querySelector('.mentor-submit').textContent=offer?t('Continue to payment','Continuar al pago'):t('Send review request','Enviar solicitud de revisión')};
+ // A text field's change event can arrive between pointerdown and the
+ // submit click on WebKit. Do not replace the button's child in that gesture.
+ const sync=()=>{
+  const pack=form.elements.package.value,fields=form.querySelector('.mentor-deep-fields'),submit=form.querySelector('.mentor-submit'),hidden=pack!=='Deep';
+  const offer=state.mentorshipOffers.find(o=>o.package===pack&&o.published),label=offer?t('Continue to payment','Continuar al pago'):t('Send review request','Enviar solicitud de revisión');
+  if(fields.hidden!==hidden)fields.hidden=hidden;
+  if(submit.textContent!==label)submit.textContent=label;
+ };
  const requested=new URLSearchParams(location.hash.split('?')[1]||'').get('package');if(['Basic','Deep'].includes(requested)){form.elements.package.value=requested;if(dialog&&!dialog.open)dialog.showModal();}
  form.addEventListener('input',()=>{if(form.dataset.resultUncertain==='true')return;const error=form.querySelector('#mentorFormError');if(error){error.hidden=true;error.textContent=''}form.elements.video_url.removeAttribute('aria-invalid')});
- form.addEventListener('change',sync);sync();
+ form.addEventListener('change',event=>{if(event.target?.name==='package')sync()});sync();
  const snapshot=()=>JSON.stringify(Object.fromEntries(new FormData(form)));
  let baseline=snapshot(),baselinePackage=form.elements.package.value;
  const dirty=()=>snapshot()!==baseline;
