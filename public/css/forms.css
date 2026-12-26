@@ -48,6 +48,19 @@ body :is(input:not([type]),input:is([type=text],[type=search],[type=email],[type
 .site-footer{--form-fill:var(--surface);--form-fill-hover:var(--workspace-canvas)}
 .site-footer #footerEmail,#app .shop-main.public-catalog #shopSort{--form-border:var(--control-border)}
 
+/* Student search/filters and the Studio lesson toolbar share the public field language.
+   Scope only these reachable controls; leave editorial, security and account forms untouched. */
+#studentExploreSearch,#studentLibrarySearch,#studentExploreFilter select.field,
+.admin-workspace #adminMount #studio-school .studio-lesson-tools,#app .cabinet #studentLanguage{
+ --form-fill:var(--surface);--form-fill-hover:var(--workspace-canvas);--form-fill-readonly:var(--workspace-canvas);
+ --form-ink:var(--text-primary);--form-placeholder:var(--text-readable);--form-focus:var(--brand-primary);
+ --form-border:var(--control-border);
+}
+#app .cabinet #studentLanguage{--form-fill:transparent;border:1px solid var(--control-border)}
+@media(max-width:850px){
+ #studentExploreSearch,#studentLibrarySearch,#studentExploreFilter select.field{--form-fill:var(--workspace-canvas);--form-fill-hover:#f0f0f2}
+}
+
 /* Public authentication: shared login, registration and account recovery. */
 #app .auth-minimal{
  --form-fill:#f5f5f7;--form-fill-hover:#f0f0f2;--form-fill-readonly:#f5f5f7;
