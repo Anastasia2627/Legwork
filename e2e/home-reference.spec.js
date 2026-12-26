@@ -34,3 +34,18 @@ test('Original biography and awards remain on About',async({page})=>{
  await expect(history.locator('.home-awards-category')).toHaveCount(3);
  await expect(page.locator('#bookSubscribeForm')).toBeVisible();
 });
+
+for(const poster of ['missing','available','broken'])test('Free lesson entrance with '+poster+' poster',async({page})=>{
+ if(poster!=='missing'){
+  await page.route('**/api/lessons',r=>r.fulfill({json:{lessons:[{...demo,cover_url:'/assets/demo-poster.png'}]}}));
+  await page.route('**/assets/demo-poster.png',r=>poster==='broken'?r.fulfill({status:404,body:''}):r.fulfill({contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jlh8AAAAASUVORK5CYII=','base64')}));
+ }
+ await page.goto('/#/');
+ const row=page.locator('.home-free-layout'),cover=row.locator('.funnel-demo-cover');
+ await row.scrollIntoViewIfNeeded();
+ if(poster==='available'){await expect(cover).toBeVisible();await expect.poll(()=>cover.locator('img').evaluate(el=>el.naturalWidth)).toBeGreaterThan(0)}
+ else{await expect(cover).toBeHidden();await expect(row).toHaveCSS('display','block')}
+ await expect(row.getByRole('heading',{level:3})).toContainText('Leg Throw Over the Pole');
+ const entry=row.locator('.funnel-free-button');await expect(entry).toHaveAttribute('href','#/lesson/24');await entry.click();
+ await expect(page.locator('.lesson-landing h1')).toBeVisible();
+});

@@ -319,6 +319,21 @@ body:has(.funnel-home) .footer-signup{display:none}
  #app .home-editorial .funnel-final{align-items:flex-start}
 }
 
+/* No supplied poster (or an unavailable one): the class becomes a text row,
+   not an empty 16:9 video tile. The same real lesson link remains usable. */
+#app .home-editorial .home-free-visual:has(img[hidden]){display:none}
+#app .home-editorial .home-free-layout:not(:has(.home-free-visual img:not([hidden]))){display:block;border-block:1px solid var(--border);padding-block:var(--space-6)}
+@media(min-width:761px){
+ #app .home-editorial .home-free-layout:not(:has(.home-free-visual img:not([hidden]))) .home-free-copy{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"heading lesson" "intro meta" "intro action" "intro note";column-gap:clamp(20px,4vw,48px);align-content:start;align-items:start}
+ #app .home-editorial .home-free-copy h2{grid-area:heading}
+ #app .home-editorial .home-free-copy>h2+p{grid-area:intro}
+ #app .home-editorial .home-free-copy h3{grid-area:lesson}
+ #app .home-editorial .home-free-copy>.lesson-catalog-meta{grid-area:meta}
+ #app .home-editorial .home-free-copy>.funnel-free-button{grid-area:action}
+ #app .home-editorial .home-free-copy>.funnel-note{grid-area:note}
+ #app .home-editorial .home-free-layout:not(:has(.home-free-visual img:not([hidden]))) h3{margin:0 0 6px}
+}
+
 /* About — biography, original media, experience and existing school links. */
 #app .about-public{color:#202124;background:#fff;font-family:var(--font-body,system-ui)}
 #app .about-public .section{padding:clamp(24px,4vw,48px) clamp(18px,5vw,64px);background:#fff}
