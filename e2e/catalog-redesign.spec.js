@@ -5,20 +5,20 @@ const lessons=Array.from({length:24},(_,i)=>lesson(i+1,i%2?{equipment:'Floor',le
 const free=lesson(25,{title:'Free preview',free:true,price:0,duration:null}),unready=lesson(26,{title:'Not ready preview',free:true,price:0,playback_ready:false,duration:null});
 const unknown=lesson(27,{title:'Unknown runtime',duration:null,equipment:''});
 const bundle={id:90,title:'Technique bundle',price:2200,lesson_ids:[1,3],direction:'Legwork'};
-async function fixture(page,{lang='en',student=false,fail=false}={}){
+async function fixture(page,{lang='en',student=false,fail=false,savedIds=[]}={}){
  await page.addInitScript(l=>localStorage.setItem('legwork_lang',l),lang);
- let failed=fail,writes=0;const saved=new Set();
+ let failed=fail,writes=0,savedChanges=0;const saved=new Set(savedIds);
  const user=student?{id:80,role:'student',name:'Fixture student'}:null;
  const catalog=[...lessons,free,unready,unknown];
  await page.route('**/api/**',r=>{
   const path=new URL(r.request().url()).pathname,method=r.request().method();
   if(method!=='GET'&&(/^\/api\/(orders|payments|auth)/.test(path)))writes++;
-  if(path==='/api/account/saved-classes'){if(method==='POST')for(const [id,active] of r.request().postDataJSON().changes||[])active?saved.add(id):saved.delete(id);return r.fulfill({json:{ids:[...saved]}})}
+  if(path==='/api/account/saved-classes'){if(method==='POST')for(const [id,active] of r.request().postDataJSON().changes||[]){savedChanges++;active?saved.add(id):saved.delete(id)}return r.fulfill({json:{ids:[...saved]}})}
   if(path==='/api/lessons'&&failed)return r.fulfill({status:503,json:{error:'Unavailable fixture'}});
   const data={'/api/me':{user},'/api/courses':{courses:[{id:1,title:'Legwork Lab',slug:'legwork-lab',price:16000,guru_price:36000}]},'/api/lessons':{lessons:catalog},'/api/bundles':{bundles:[bundle]},'/api/content':{pages:{},documents:{}},'/api/media':{assets:{}},'/api/dashboard':{enrollments:[],lessonAccess:[1],progress:[],orders:[],mentorships:[]},'/api/account/saved-classes':{ids:[]},'/api/account/practice-collections':{revision:0,collections:[]},'/api/account/activity':{ok:true},'/api/account/notifications':{items:[]}};
   return Object.hasOwn(data,path)?r.fulfill({json:data[path]}):r.fulfill({status:503,json:{error:'Isolated fixture'}});
  });
- return {recover:()=>failed=false,writes:()=>writes};
+ return {recover:()=>failed=false,writes:()=>writes,savedChanges:()=>savedChanges};
 }
 
 test('300ms query debounce keeps the same input and category actions preserve search and sort',async({page})=>{
@@ -61,8 +61,8 @@ test('Filter panel persists selections, chips and sort through detail back and b
  await card.click();await expect(page.locator('.lesson-detail-purchase h1')).toBeVisible();await page.goBack();
  await expect(page.locator('#shopSearch')).toHaveValue('Technique');await expect(page.locator('.shop-active-filters [data-shop-filter=equipment]')).toBeVisible();
  await page.setViewportSize({width:1440,height:900});
- await expect(panel).toBeVisible();await expect(panel).not.toHaveAttribute('role','dialog');await expect(panel).not.toHaveAttribute('inert','');await expect(toggle).toBeHidden();
- await panel.locator('[data-shop-clear]').click();
+ await expect(panel).toBeHidden();await expect(toggle).toBeVisible();await toggle.click();await expect(panel).toHaveAttribute('role','dialog');await expect(panel).not.toHaveAttribute('inert','');
+ await panel.locator('[data-shop-clear]').click();await page.keyboard.press('Escape');await expect(toggle).toBeFocused();
  await expect(page.locator('.shop-active-filters [data-shop-filter=equipment]')).toHaveCount(0);
  await expect(page.locator('#shopSearch')).toHaveValue('Technique');await expect(page.locator('#shopSort')).toHaveValue('title');
 });
@@ -76,22 +76,23 @@ test('Pending clear before detail navigation saves the actual empty query and re
  await expect(page).toHaveURL(/#\/shop\?sort=title$/);await expect(input).toHaveValue('');
 });
 
-test('Cart, bookmark, owned, unavailable, free and missing data actions remain independent',async({page})=>{
- const f=await fixture(page,{student:true});await page.setViewportSize({width:320,height:740});await page.goto('/#/shop');
+test('Cart, owned, unavailable, free and missing data actions preserve existing saved data without catalog favorites',async({page})=>{
+ const f=await fixture(page,{student:true,savedIds:[3]});await page.setViewportSize({width:320,height:740});await page.goto('/#/shop');
  const card=id=>page.locator('[data-shop-card="lesson:'+id+'"]');
  await expect(card(1).locator('.public-catalog-action')).toHaveAttribute('href','#/study/1');
  await expect(card(25).locator('.public-catalog-action')).toHaveAttribute('href','#/study/25');
  await expect(card(26)).toHaveClass(/is-unavailable/);await expect(card(26).locator('a,button')).toHaveCount(0);
  await expect(card(27).locator('.lesson-catalog-meta')).toHaveCount(0);
- const paid=card(3),before=await paid.boundingBox(),save=paid.locator('[data-practice-save]');
- await save.click();await expect(save).toHaveAttribute('aria-pressed','true');await expect(page).toHaveURL(/#\/shop$/);
+ const paid=card(3),before=await paid.boundingBox();await expect(page.locator('.shop-main [data-practice-save]')).toHaveCount(0);
+ await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('legwork_practice_v1_80')||'{}').saved)).toEqual([3]);
  await paid.locator('[data-cart]').click();await expect(paid.locator('[data-cart]')).toHaveAttribute('aria-pressed','true');
  await expect(page.locator('#cartDrawer')).not.toHaveClass(/open/);await expect(page.locator('#toast')).toContainText('Lesson added to bag');
  const after=await paid.boundingBox();expect(after.width).toBeCloseTo(before.width,0);expect(after.height).toBeCloseTo(before.height,0);
  await expect(paid.locator('h3 a')).toHaveAttribute('href','#/lesson/3');
  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('legwork_cart')))).toEqual([3]);
  await page.locator('#cartBtn').click();await expect(page.locator('.cart-item-price')).toHaveText('$12.50');
- expect(f.writes()).toBe(0);
+ expect(f.writes()).toBe(0);expect(f.savedChanges()).toBe(0);
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('legwork_practice_v1_80')).saved)).toEqual([3]);
 });
 
 test('API failure retry restores truthful catalog and no image or video is fabricated',async({page})=>{
@@ -111,4 +112,33 @@ for(const [lang,title,filters,freeLabel] of [['es','Videoclases','Filtros','Grat
  await expect(page.locator('.shop-results-grid h3')).toHaveText(['Free preview']);await expect(page.locator('.shop-results-grid .public-catalog-price')).toHaveText(freeLabel);
  await expect(page.locator('.shop-results-grid')).not.toContainText('Duration not listed');
  await page.locator('#shopFiltersToggle').click();await expect(page.locator('#shopFiltersResults')).not.toContainText('View results');
+});
+
+for(const width of [390,1440])test('Sparse real-shaped catalog offers only equipment at '+width,async({page})=>{
+ await fixture(page);await page.setViewportSize({width,height:820});
+ const sparse=Array.from({length:17},(_,i)=>lesson(i+1,{category:'Legwork',kind:'Element',teacher:'One teacher',level:'',equipment:'Any support',duration:0}));
+ const demo=lesson(24,{title:'Free lesson',free:true,price:0,level:'',equipment:'Pole',teacher:'One teacher',duration:11});
+ const notReady=lesson(25,{playback_ready:false,category:'Warm-up',kind:'Warm-up',level:'Beginner',equipment:'Any support',duration:10});
+ await page.route('**/api/lessons',r=>r.fulfill({json:{lessons:[...sparse,demo,notReady]}}));await page.route('**/api/bundles',r=>r.fulfill({json:{bundles:[]}}));
+ await page.goto('/#/shop');const toggle=page.locator('#shopFiltersToggle'),panel=page.locator('#shopFilterPanel');
+ await expect(toggle).toBeVisible();await expect(panel).toBeHidden();await toggle.click();
+ await expect(panel.locator('.shop-filter-group legend')).toHaveText(['Equipment']);
+ await expect(panel.locator('[data-shop-filter=equipment]')).toHaveCount(2);
+ await panel.locator('[data-shop-filter=equipment][data-shop-value=Pole]').click();await expect(toggle).toHaveAccessibleName('Filters (1)');
+ await page.keyboard.press('Escape');await expect(page.locator('.shop-results-grid h3')).toHaveText(['Free lesson']);
+ await page.locator('.shop-active-filters [data-shop-filter=equipment]').click();await expect(page.locator('.shop-results-grid article')).toHaveCount(19);
+ await page.locator('.shop-category-links [data-shop-category=free]').click();await expect(page.locator('.shop-active-filters [data-shop-filter=free]')).toHaveCount(0);
+ await expect(toggle).toHaveAccessibleName('Filters');
+});
+
+test('No differentiating facets means no filter control; legacy deep links and empty tabs remain reversible',async({page})=>{
+ await fixture(page);await page.route('**/api/lessons',r=>r.fulfill({json:{lessons:[lesson(1)]}}));await page.route('**/api/bundles',r=>r.fulfill({json:{bundles:[]}}));
+ await page.goto('/#/shop');const toggle=page.locator('#shopFiltersToggle');await expect(toggle).toBeHidden();
+ await page.locator('.shop-category-links [data-shop-category=kind]').click();await expect(page.locator('.shop-empty')).toBeVisible();
+ await page.locator('.shop-empty a').click();await expect(page.locator('.shop-results-grid h3')).toHaveText(['Technique 1']);
+ await page.goto('/#/shop?level=Advanced');await expect(toggle).toBeVisible();
+ await toggle.click();await expect(page.locator('#shopFilterPanel [data-shop-filter=level][data-shop-value=Advanced]')).toHaveAttribute('aria-pressed','true');
+ await page.locator('#shopFilterPanel [data-shop-filter=level][data-shop-value=Advanced]').click();
+ await expect(page.locator('#shopFilterPanel')).toBeHidden();await expect(toggle).toBeHidden();await expect(page.locator('#shopSearch')).toBeFocused();
+ await expect(page.locator('.shop-results-grid h3')).toHaveText(['Technique 1']);
 });

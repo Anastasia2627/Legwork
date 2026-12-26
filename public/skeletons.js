@@ -12,7 +12,7 @@ const detail=()=>'<div class="sk-detail"><i class="sk-media"></i><div class="sk-
 const dashboard=()=>title()+'<div class="sk-metrics">'+Array.from({length:4},()=>'<div class="sk-metric">'+line('short')+title()+'</div>').join('')+'</div><div class="sk-detail"><i class="sk-chart"></i>'+rows(3)+'</div>'+rows(3);
 const shapes={
  home:()=>'<div class="sk-home"><i class="sk-hero"></i><div class="sk-home-copy">'+line('short')+title()+title()+lines(2)+'<i class="sk-control sk-button"></i>'+line('medium')+'</div></div>',
- catalog:()=>'<div class="sk-catalog-heading">'+title()+line('medium')+'</div><div class="sk-catalog-layout"><div class="sk-catalog-facets">'+title()+lines(4)+lines(3)+'</div><div class="sk-catalog-products"><div class="sk-toolbar"><i class="sk-control"></i><i class="sk-square"></i></div><div class="sk-catalog-categories">'+Array.from({length:3},()=>line('short')).join('')+'</div><div class="sk-catalog-sort">'+line('short')+line('short')+'</div><div class="sk-grid">'+Array.from({length:8},tile).join('')+'</div></div></div>',
+ catalog:()=>'<div class="sk-catalog-heading">'+title()+line('medium')+'</div><div class="sk-catalog-layout"><div class="sk-catalog-products"><div class="sk-toolbar"><i class="sk-control"></i><i class="sk-square"></i></div><div class="sk-catalog-categories">'+Array.from({length:3},()=>line('short')).join('')+'</div><div class="sk-catalog-sort">'+line('short')+line('short')+'</div><div class="sk-grid">'+Array.from({length:8},tile).join('')+'</div></div></div>',
  courses:()=>title()+grid(),
  course:()=>detail()+'<div class="sk-metrics">'+Array.from({length:2},()=>'<div class="sk-metric">'+title()+lines(3)+'<i class="sk-control"></i></div>').join('')+'</div>',
  product:detail,

@@ -33,6 +33,7 @@ for(const [width,height] of [[320,568],[360,640],[375,667],[375,812],[390,844],[
 test('Mobile cart and filters isolate focus and release background on close and resize',async({page})=>{
  await page.setViewportSize({width:390,height:820});
  await setup(page);
+ await page.route('**/api/lessons',r=>r.fulfill({json:{lessons:lessons.map(l=>({...l,playback_ready:true}))}}));
  await page.goto('/#/shop');
  await expect(page.locator('#shopFiltersToggle')).toBeVisible();
  await page.locator('#shopFiltersToggle').click();
@@ -53,7 +54,9 @@ test('Mobile cart and filters isolate focus and release background on close and 
  await expect(page.locator('#app')).not.toHaveAttribute('inert','');
  await page.locator('#shopFiltersToggle').click();
  await page.setViewportSize({width:1200,height:820});
- await expect(panel).not.toHaveClass(/is-open/);
+ await expect(panel).toHaveClass(/is-open/);
+ await expect(page.locator('.shop-catalog')).toHaveAttribute('inert','');
+ await page.keyboard.press('Escape');await expect(panel).toBeHidden();await expect(page.locator('#shopFiltersToggle')).toBeFocused();
  await expect(page.locator('.shop-catalog')).not.toHaveAttribute('inert','');
 });
 
@@ -155,6 +158,7 @@ test('Unavailable products and policies use readable recovery layouts and locali
 test('Phone catalog and student library retain readable text and full-size controls',async({page})=>{
  await page.setViewportSize({width:320,height:680});
  await setup(page);
+ await page.route('**/api/lessons',r=>r.fulfill({json:{lessons:lessons.map(l=>({...l,playback_ready:true}))}}));
  await page.goto('/#/shop');
  const card=page.locator('.shop-results-grid .public-catalog-card').filter({has:page.getByRole('heading',{name:lessons[2].title,exact:true})});
  await expect(card).toBeVisible();
@@ -162,7 +166,8 @@ test('Phone catalog and student library retain readable text and full-size contr
  const height=locator=>locator.evaluate(el=>el.getBoundingClientRect().height);
  expect(await font(card.locator('h3'))).toBeGreaterThanOrEqual(14);
  expect(await font(card.locator('.lesson-catalog-meta'))).toBeGreaterThanOrEqual(12);
- for(const control of [card.locator('.public-catalog-action'),card.locator('.public-catalog-visual > .practice-save')]){
+ await expect(card.locator('[data-practice-save]')).toHaveCount(0);
+ for(const control of [card.locator('.public-catalog-action'),card.locator('h3 a')]){
   await control.scrollIntoViewIfNeeded();
   const target=await control.evaluate(el=>{const r=el.getBoundingClientRect();return {width:r.width,height:r.height,hit:el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))}});
   expect(target.width).toBeGreaterThanOrEqual(44);expect(target.height).toBeGreaterThanOrEqual(44);expect(target.hit).toBe(true);
@@ -217,19 +222,20 @@ test('Phone home media uses posters while intentional mentorship video controls 
  expect(requested).toEqual([]);
 });
 
-test('Premium phone catalog keeps two-column portrait covers and readable controls',async({page})=>{
+test('Phone catalog keeps two-column widescreen covers and readable controls',async({page})=>{
  await setup(page);
  await page.setViewportSize({width:390,height:844});
+ await page.route('**/api/lessons',r=>r.fulfill({json:{lessons:lessons.map(l=>({...l,playback_ready:true}))}}));
  await page.goto('/#/shop');
  const grid=page.locator('.shop-results-grid'),card=grid.locator('.public-catalog-card').filter({has:page.getByRole('heading',{name:lessons[2].title,exact:true})});
  await expect(card).toBeVisible();
  for(const width of [320,360,390,430]){
   await page.setViewportSize({width,height:844});await card.scrollIntoViewIfNeeded();
   const sizes=await card.evaluate(el=>{
-   const cover=el.querySelector('.public-catalog-cover').getBoundingClientRect(),title=el.querySelector('h3'),body=el.querySelector('.public-catalog-copy').getBoundingClientRect(),button=el.querySelector('.public-catalog-action').getBoundingClientRect(),save=el.querySelector('.public-catalog-visual > .practice-save').getBoundingClientRect();
-   return {columns:getComputedStyle(el.parentElement).gridTemplateColumns.split(' ').length,cover:cover.width,ratio:cover.height/cover.width,coverBottom:cover.bottom,bodyTop:body.top,title:parseFloat(getComputedStyle(title).fontSize),buttonHeight:button.height,buttonWidth:button.width,saveHeight:save.height,saveWidth:save.width};
+   const cover=el.querySelector('.public-catalog-cover').getBoundingClientRect(),title=el.querySelector('h3'),body=el.querySelector('.public-catalog-copy').getBoundingClientRect(),button=el.querySelector('.public-catalog-action').getBoundingClientRect();
+   return {columns:getComputedStyle(el.parentElement).gridTemplateColumns.split(' ').length,cover:cover.width,ratio:cover.height/cover.width,coverBottom:cover.bottom,bodyTop:body.top,title:parseFloat(getComputedStyle(title).fontSize),buttonHeight:button.height,buttonWidth:button.width};
   });
-  expect(sizes.columns).toBe(2);expect(sizes.cover).toBeGreaterThan(90);expect(sizes.ratio).toBeCloseTo(1.25,1);expect(sizes.coverBottom).toBeLessThanOrEqual(sizes.bodyTop);expect(sizes.title).toBeGreaterThanOrEqual(14);expect(sizes.buttonHeight).toBeGreaterThanOrEqual(44);expect(sizes.buttonWidth).toBeGreaterThanOrEqual(44);expect(sizes.saveHeight).toBeGreaterThanOrEqual(44);expect(sizes.saveWidth).toBeGreaterThanOrEqual(44);
+  expect(sizes.columns).toBe(2);expect(sizes.cover).toBeGreaterThan(90);expect(sizes.ratio).toBeCloseTo(9/16,1);expect(sizes.coverBottom).toBeLessThanOrEqual(sizes.bodyTop);expect(sizes.title).toBeGreaterThanOrEqual(14);expect(sizes.buttonHeight).toBeGreaterThanOrEqual(44);expect(sizes.buttonWidth).toBeGreaterThanOrEqual(44);await expect(card.locator('[data-practice-save]')).toHaveCount(0);
   await fits(page);
  }
 });

@@ -10,11 +10,11 @@ for(const width of [320,390,1440])test('Visible filter cue and single readable l
  });
  await page.goto('/#/shop');
  const button=page.locator('#shopFiltersToggle'),hint=page.locator('#shopFilterHint'),card=page.locator('.public-catalog-card').filter({hasText:'Fixture pole technique'});
- if(width<1000)await expect(button).toBeVisible();else await expect(page.locator('#shopFilterPanel')).toBeVisible();await expect(button).toContainText('Filters');await expect(hint).toContainText('Equipment');await expect(button).toHaveAttribute('aria-describedby','shopFilterHint');
+ await expect(button).toBeVisible();await expect(page.locator('#shopFilterPanel')).toBeHidden();await expect(button).toContainText('Filters');await expect(hint).toContainText('Equipment');await expect(button).toHaveAttribute('aria-describedby','shopFilterHint');
  await expect(card.locator('.lesson-catalog-meta')).toContainText('Pole');await expect(card.locator('.public-catalog-level')).toHaveCount(0);
  await expect(page.locator('.public-catalog-card').filter({hasText:'Fixture bundle'}).locator('.lesson-catalog-meta')).toContainText('2 classes');
- if(width<1000)await button.click();await page.locator('#shopFilterPanel [data-shop-filter=equipment][data-shop-value=Pole]').click();
+ await button.click();await page.locator('#shopFilterPanel [data-shop-filter=equipment][data-shop-value=Pole]').click();
  await expect(page).toHaveURL(/equipment=Pole/);await expect(page.locator('.public-catalog-card')).toHaveCount(1);
- if(width<1000){await page.keyboard.press('Escape');await expect(button).toBeFocused();}else await expect(page.locator('#shopFilterPanel')).toBeVisible();
+ await page.keyboard.press('Escape');await expect(button).toBeFocused();await expect(page.locator('#shopFilterPanel')).toBeHidden();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
 });

@@ -2,6 +2,7 @@ import {selectStudioNav,openStudioNav} from './helpers/studio-nav.js';
 import {test,expect} from '@playwright/test';
 import {randomUUID} from 'node:crypto';
 import {withReadyFreeLesson} from './helpers/ready-free-lesson.js';
+import {mockUsefulCatalog} from './helpers/compact-catalog-fixture.js';
 import {EDITORIAL_DEFAULTS} from '../public/editorial-fallback.js';
 
 const createdFixtureBundles=new WeakMap();
@@ -26,7 +27,7 @@ test('Public navigation and catalog filters',async({page,browser,baseURL},info)=
   await expect(card.locator('a.public-catalog-cover')).toHaveAttribute('href','#/lesson/'+lessonId);
   await expect(card.locator('h3 a')).toHaveAttribute('href','#/lesson/'+lessonId);
  });
- await page.setViewportSize({width:390,height:820});await page.reload();await expect(page.locator('.shop-results-grid .public-catalog-card').first()).toBeVisible();
+ await mockUsefulCatalog(page);await page.setViewportSize({width:390,height:820});await page.reload();await expect(page.locator('.shop-results-grid .public-catalog-card').first()).toBeVisible();
  await page.locator('#shopFiltersToggle').click();
  await page.locator('#shopFilterPanel [data-shop-filter="category"][data-shop-value="Legwork"]').click();
  await expect(page).toHaveURL(/category=Legwork/);
@@ -275,7 +276,7 @@ test('Language settings are reversible and translate the catalog, footer and car
   await expect(select).toBeVisible();
   await select.selectOption(value);
   await expect(page.locator('html')).toHaveAttribute('lang',value);
-  await page.goto('/#/shop');
+  await page.goto('/#/shop?level=Beginner');
   await expect(page.locator('#shopSearch')).toBeVisible();
   await expect(page.locator('body > .header select')).toHaveCount(0);
  }

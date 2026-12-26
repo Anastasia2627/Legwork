@@ -31,25 +31,28 @@ test('footer uses functional body typography instead of the old display lockup',
   assert.doesNotMatch(css, /h1,h2,\.section h2,\.home-section h2,\.site-footer \.footer-signup h3/);
 });
 
-test('shop cards have 4:3 covers and independent touch targets, with narrow card actions', () => {
+test('shop card and skeleton share cover ratio and independent real touch targets', () => {
   const css = readPublic('css/pages/shop.css');
-  assert.match(css, /#app \.shop-main\.public-catalog \.public-catalog-cover \{[^{}]*aspect-ratio: 4 \/ 3/);
-  for (const selector of ['.public-catalog-visual > .practice-save', '.public-catalog-action']) {
+  assert.match(css, /#app \.shop-main\.public-catalog \.public-catalog-cover \{[^{}]*aspect-ratio: var\(--catalog-cover-ratio\)/);
+  for (const selector of ['.public-catalog-action']) {
     const block = css.split('#app .shop-main.public-catalog ' + selector + ' {')[1]?.split('}')[0];
     assert.ok(block?.includes('min-width: 44px') && block.includes('min-height: 44px'), selector);
   }
   assert.match(css, /@container \(min-width: 195px\)/);
+  assert.match(css, /--catalog-cover-ratio: 16 \/ 9/);
+  assert.match(css, /#app \.shop-main\.public-catalog \.public-catalog-title \{[^{}]*-webkit-line-clamp:2/);
 });
 
-test('catalog and loading layout share responsive grid, sidebar and content geometry', () => {
+test('catalog and loading layout share responsive grid with no reserved filter sidebar', () => {
   const css = readPublic('css/pages/shop.css'), skeleton = readPublic('css/skeletons.css');
-  for(const prop of ['--catalog-width','--catalog-columns','--catalog-aside','--catalog-column-gap','--catalog-gutter']) {
+  for(const prop of ['--catalog-width','--catalog-columns','--catalog-cover-ratio','--catalog-column-gap','--catalog-gutter']) {
     assert.ok(css.includes(prop) && skeleton.includes('var('+prop+')'),prop);
   }
+  assert.doesNotMatch(css.slice(css.indexOf("/* Video catalog. Limit the layout")), /--catalog-aside/);
   assert.match(css, /--catalog-columns: 2/);
   assert.match(css, /@media \(min-width: 680px\)[\s\S]*?--catalog-columns: 3/);
   assert.match(css, /@media \(min-width: 1000px\)[\s\S]*?--catalog-columns: 4/);
-  assert.match(skeleton, /\.sk-tile>\.sk-media \{aspect-ratio:4\/3/);
+  assert.match(skeleton, /\.sk-tile>\.sk-media \{aspect-ratio:var\(--catalog-cover-ratio\)/);
 });
 
 test('320px lesson tab spacing retains all four native touch controls', () => {

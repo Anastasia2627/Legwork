@@ -72,32 +72,29 @@
 /* Match only the route surfaces that the loader is replacing. */
 /* Duplicate the catalog's real landmarks, not an unrelated wall of squares. */
 #app .route-skeleton.sk-layout-catalog {max-width:none; padding:var(--catalog-lead) var(--catalog-gutter) 40px}
-#app .sk-layout-catalog .sk-content {max-width:var(--catalog-width); margin:0 auto; gap:16px}
+#app .sk-layout-catalog .sk-content {max-width:var(--catalog-width); margin:0 auto; gap:12px}
 .sk-catalog-heading {display:grid;gap:8px}
-#app .sk-catalog-heading .sk-title {height:36px}
+#app .sk-catalog-heading .sk-title {height:32px}
 .sk-catalog-heading .sk-line {height:20px;width:min(380px,90%)}
 .sk-catalog-layout,.sk-catalog-products {min-width:0}
-.sk-catalog-facets {display:none}
-.sk-catalog-products .sk-toolbar {height:48px;margin-bottom:12px}
-.sk-catalog-products .sk-toolbar>.sk-control {height:48px}
+.sk-catalog-products .sk-toolbar {height:44px;margin-bottom:8px}
+.sk-catalog-products .sk-toolbar>.sk-control {height:44px}
 .sk-catalog-categories,.sk-catalog-sort {display:flex;align-items:center;gap:8px;min-width:0}
 .sk-catalog-categories {height:48px}
 .sk-catalog-categories .sk-line {width:min(92px,24%);height:44px}
-.sk-catalog-sort {height:44px;justify-content:space-between;margin:8px 0 12px}
+.sk-catalog-sort {height:44px;justify-content:space-between;margin:4px 0 8px}
 .sk-catalog-sort .sk-line {width:min(104px,35%)}
 #app .sk-layout-catalog .sk-grid {
   grid-template-columns:repeat(var(--catalog-columns),minmax(0,1fr));
   gap:var(--catalog-row-gap) var(--catalog-column-gap);
 }
-#app .sk-layout-catalog .sk-tile {grid-template-rows:auto 44px 20px 44px;align-items:center;gap:4px}
-#app .sk-layout-catalog .sk-tile>.sk-media {aspect-ratio:4/3;align-self:start;border-radius:12px;margin:0 0 4px}
-@media(min-width:680px){#app .sk-catalog-heading .sk-title{height:48px}}
-@media(min-width:1000px){
- .sk-catalog-layout {display:grid;grid-template-columns:var(--catalog-aside) minmax(0,1fr);gap:var(--catalog-aside-gap)}
- .sk-catalog-facets {display:grid;align-content:start;gap:28px;padding-right:16px}
- .sk-catalog-facets .sk-stack {gap:24px}
- .sk-catalog-products .sk-toolbar>.sk-square {display:none}
-}
+#app .sk-layout-catalog .sk-tile {grid-template-rows:auto 44px 16px 44px;align-items:center;gap:2px;background:var(--catalog-card-fill);border-radius:12px;padding-bottom:4px}
+#app .sk-layout-catalog .sk-tile>.sk-media {aspect-ratio:var(--catalog-cover-ratio);align-self:start;border-radius:12px 12px 0 0;margin:0 0 6px}
+#app .sk-layout-catalog .sk-tile > .sk-line {margin-inline:8px;max-width:calc(100% - 16px)}
+#app .sk-layout-catalog .sk-tile-actions {padding-inline:8px}
+@media(min-width:680px){#app .sk-catalog-heading .sk-title{height:40px}}
+
+@media(min-width:1000px){.sk-catalog-products .sk-toolbar{max-width:520px}}
 .route-skeleton.sk-layout-home{max-width:var(--container);padding:var(--page-lead) clamp(16px,4vw,48px)}
 .sk-layout-home .sk-home{grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,4vw,48px);align-items:center}
 .sk-layout-home .sk-hero{aspect-ratio:5/4;border-radius:var(--radius-surface)}
@@ -122,7 +119,7 @@
 }
 @media(max-width:359px){.sk-layout-home .sk-home-copy>.sk-title{height:31px}}
 
-.sk-layout-catalog .sk-toolbar>.sk-square{width:84px}
+.sk-layout-catalog .sk-toolbar>.sk-square{width:44px}
 .sk-layout-checkout .sk-checkout-method .sk-row>.sk-square{width:38px;height:38px}
 @media(max-width:359px){.sk-layout-checkout .sk-row>.sk-square{width:64px;height:51px}.sk-layout-checkout .sk-checkout-method .sk-row>.sk-square{width:38px;height:38px}}
 

@@ -1,7 +1,8 @@
 import {test,expect} from '@playwright/test';
+import {mockUsefulCatalog} from './helpers/compact-catalog-fixture.js';
 
 test('filter results action stays visible and matches the catalog count',async({page},testInfo)=>{
- await page.setViewportSize({width:320,height:620});
+ await mockUsefulCatalog(page);await page.setViewportSize({width:320,height:620});
  await page.goto('/#/shop');
  const toggle=page.locator('#shopFiltersToggle'),panel=page.locator('#shopFilterPanel');
  const count=page.locator('.shop-catalog-count'),results=panel.getByRole('button',{name:/View results/});

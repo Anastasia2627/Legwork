@@ -45,11 +45,11 @@ for(const width of [320,360,390,768,1024,1440])test('Catalog loading cover geome
  await page.goto('/#/shop',{waitUntil:'domcontentloaded'});
  const tile=page.locator('[data-skeleton=catalog] .sk-grid .sk-media').first();
  let geometry;
- try{await expect(tile).toBeVisible();geometry=await tile.boundingBox();expect(geometry.height/geometry.width).toBeCloseTo(0.75,2);
+ try{await expect(tile).toBeVisible();geometry=await tile.boundingBox();expect(geometry.height/geometry.width).toBeCloseTo(9/16,2);
  await expect(tile).toHaveCSS('animation-iteration-count','2');
  }finally{release()}
  const card=page.locator('.shop-results-grid .public-catalog-cover').first();await expect(card).toBeVisible();
- const final=await card.boundingBox();expect(final.height/final.width).toBeCloseTo(0.75,2);
+ const final=await card.boundingBox();expect(final.height/final.width).toBeCloseTo(9/16,2);
  for(const key of ['x','y','width','height'])expect(Math.abs(final[key]-geometry[key]),key+' at '+width+'px').toBeLessThanOrEqual(3);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
 });

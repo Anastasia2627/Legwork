@@ -1,13 +1,15 @@
 import {test,expect} from '@playwright/test';
+import {mockUsefulCatalog} from './helpers/compact-catalog-fixture.js';
 
 test('Classes follow reference structure without a grid of promotional panels',async({page})=>{
- await page.setViewportSize({width:1280,height:900});
+ await mockUsefulCatalog(page);await page.setViewportSize({width:1280,height:900});
  await page.goto('/#/shop');
  await expect(page.locator('.shop-heading h1')).toHaveText('Video lessons');
  await expect(page.locator('.shop-category-links')).toBeVisible();
  expect(await page.locator('.shop-promo').count()).toBe(0);
- await expect(page.locator('.shop-sidebar')).toBeVisible();
- await expect(page.locator('#shopFiltersToggle')).toBeHidden();
+ await expect(page.locator('.shop-sidebar')).toBeHidden();
+ await expect(page.locator('#shopFiltersToggle')).toBeVisible();
+ await page.locator('#shopFiltersToggle').click();await expect(page.locator('.shop-sidebar')).toHaveAttribute('aria-modal','true');await page.keyboard.press('Escape');await expect(page.locator('.shop-sidebar')).toBeHidden();
  await expect(page.locator('.shop-catalog #shopSearch')).toBeVisible();
  await expect(page.locator('.shop-results-grid .public-catalog-card').first()).toBeVisible();
  await expect(page.locator('[data-shop-view]')).toHaveCount(0);
@@ -17,7 +19,7 @@ test('Classes follow reference structure without a grid of promotional panels',a
 });
 
 test('Mobile Classes drawer, filter selection, and Escape work',async({page})=>{
- await page.setViewportSize({width:375,height:812});
+ await mockUsefulCatalog(page);await page.setViewportSize({width:375,height:812});
  await page.goto('/#/shop');
  await expect(page.locator('#shopFiltersToggle')).toBeVisible();
  await page.locator('#shopFiltersToggle').click();

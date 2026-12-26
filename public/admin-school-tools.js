@@ -1,4 +1,4 @@
-import {skeletonMarkup} from './skeletons.js?v=20261226-catalog1';
+import {skeletonMarkup} from './skeletons.js?v=20261226-compact-catalog1';
 import {icon,iconButton} from './ui-icons.js?v=20261213-tag';
 // Admin tools: bounded directory, explicit promo activation, and reporting.
 export function schoolTools({api,esc,t,money,notice,state,askConfirmation,root}){

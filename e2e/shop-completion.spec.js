@@ -693,7 +693,7 @@ test('Data saver suppresses decorative video requests but preserves explicit vid
  await expect(page.locator('.course-hero-layout .public-promo video')).toHaveAttribute('preload','none');
 });
 
-test('Product cards retain purchase labels, use accessible bookmarks and consistent covers',async({page})=>{
+test('Product cards retain purchase labels, direct title links and consistent covers',async({page})=>{
  await page.setViewportSize({width:390,height:844});
  await setup(page);
  await page.goto('/#/shop?sort=price_low');
@@ -704,18 +704,11 @@ test('Product cards retain purchase labels, use accessible bookmarks and consist
  await expect(action.locator('svg')).toBeVisible();
  await expect(card.locator('.lesson-catalog-meta')).toContainText('Pole');
  await expect(action).toHaveAccessibleName('Add to bag: '+productTitle);
- expect((await action.boundingBox()).width).toBeGreaterThanOrEqual(36);
- const save=card.locator('[data-practice-save]');
- await expect(save.locator('svg')).toBeVisible();
- expect(await save.evaluate(el=>getComputedStyle(el).position)).toBe('absolute');
- expect((await save.boundingBox()).width).toBeGreaterThanOrEqual(36);
- await expect(save).toHaveAccessibleName('Save class: '+productTitle);
- await expect(save).toHaveAttribute('aria-pressed','false');
- await save.click();
- await expect(save).toHaveAttribute('aria-pressed','true');
- await expect(save).toHaveAccessibleName('Remove from saved: '+productTitle);
+ const actionBox=await action.boundingBox();expect(actionBox.width).toBeGreaterThanOrEqual(44);expect(actionBox.height).toBeGreaterThanOrEqual(44);
+ await expect(card.locator('h3 a')).toHaveAccessibleName(productTitle);
+ await expect(page.locator('.shop-main.public-catalog [data-practice-save]')).toHaveCount(0);
  const ratio=await card.locator('.lesson-cover').evaluate(el=>{const r=el.getBoundingClientRect();return r.width/r.height});
- expect(ratio).toBeCloseTo(4/3,1);
+ expect(ratio).toBeCloseTo(16/9,1);
  await page.route('**/api/lessons',r=>r.fulfill({json:{lessons:lessons.map(l=>l.id===1?{...l,duration:0}:l)}}));
  await page.goto('/#/bundle/10');await page.reload();
  await expect(page.locator('.bundle-detail-lesson').first()).toContainText('Duration not listed');
