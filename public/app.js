@@ -3132,7 +3132,7 @@ function mentorRecommendationFields(m){
 }
 async function adminMentorshipQueuePanel(){
  const root=$('#adminMentorshipQueue');if(!root)return;
- const {mountMentorshipWorkspace}=await import('./admin-mentorship-workspace.js?v=20261226-mentor-snapshot1');
+ const {mountMentorshipWorkspace}=await import('./admin-mentorship-workspace.js?v=20261226-mentor-recheck1');
  if(root!==$('#adminMentorshipQueue'))return;
  await mountMentorshipWorkspace(root,{state,api,esc,t,notice,askConfirmation,onOfferSaved:invalidateMentorshipOffers});
 }

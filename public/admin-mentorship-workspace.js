@@ -54,25 +54,62 @@ export async function mountMentorshipWorkspace(root,{state,api,esc,t,notice,askC
   try{const {draft}=await api('/admin/mentorships/'+id+'/draft');if(n!==editorRequest||!root.isConnected)return;draftRev=draft?.revision||0;
    const recommended=new Set((draft?.recommendations||m.recommendations||[]).map(x=>x.kind+':'+x.id)),products=[...(state.lessons||[]).map(x=>({kind:'lesson',...x})),...(state.bundles||[]).map(x=>({kind:'bundle',...x}))];
    host.innerHTML='<form class="form studio-mentor-feedback" data-review-editor><label>'+tr('Teacher feedback','Comentarios de la profesora')+'<textarea class="field" name="feedback" maxlength="8000" rows="7">'+e(draft?.feedback??m.feedback??'')+'</textarea></label><details class="studio-editor-options studio-review-recommendations" '+(recommended.size?'open':'')+'><summary>'+tr('Recommendations','Recomendaciones')+(recommended.size?' · '+recommended.size:'')+'</summary><label>'+tr('Recommended lessons and bundles (up to 5)','Clases y paquetes recomendados (hasta 5)')+'<select class="field" name="recommendations" multiple size="6">'+products.map(x=>'<option value="'+x.kind+':'+Number(x.id)+'" '+(recommended.has(x.kind+':'+x.id)?'selected':'')+'>'+e(x.title)+'</option>').join('')+'</select></label></details><div class="studio-mentor-savebar"><span role="status" data-save-status></span>'+btn(t('Save draft','Guardar borrador'),'data-save-draft')+'<button type="submit" class="btn btn-red">'+tr(m.status==='answered'?'Update feedback':'Send feedback',m.status==='answered'?'Actualizar comentarios':'Enviar comentarios')+'</button></div></form>';
-   const f=host.querySelector('form'),status=f.querySelector('[data-save-status]'),sync=()=>{if(busy)return;status.setAttribute('role','status');status.textContent=dirty()?t('Unsaved changes','Cambios sin guardar'):draftRev?t('Draft saved','Borrador guardado'):'';f.querySelector('[data-save-draft]').disabled=busy||!dirty();f.querySelector('[type=submit]').disabled=busy||!f.elements.feedback.value.trim();};
+   const f=host.querySelector('form'),status=f.querySelector('[data-save-status]'),local=(en,es,uk)=>state.lang==='uk'?uk:t(en,es);
+   const current=()=>root.isConnected&&f.isConnected&&state.user?.id===owner&&n===editorRequest&&selected===id;
+   const verify=document.createElement('button');verify.type='button';verify.hidden=true;verify.className='btn btn-outline btn-small';verify.dataset.verifyFeedback='';
+   verify.textContent=local('Check saved version','Comprobar la versión guardada','Перевірити збережену версію');status.after(verify);
+   const comparison=document.createElement('details'),summary=document.createElement('summary'),serverText=document.createElement('p'),serverRecs=document.createElement('p');
+   summary.textContent=local('Compare saved feedback','Comparar comentarios guardados','Порівняти збережений відгук');comparison.append(summary,serverText,serverRecs);comparison.hidden=true;comparison.dataset.savedSnapshot='';verify.after(comparison);
+   let uncertain=null,checking=false,confirmedSubmission=null;
+   const uncertainMessage=()=>local('Save not confirmed. Your text is still here. Check the saved version before sending again.','No se confirmó el guardado. Tu texto sigue aquí. Comprueba la versión guardada antes de volver a enviarlo.','Збереження не підтверджено. Ваш текст залишився тут. Перевірте збережену версію перед повторною спробою.');
+   const sync=()=>{if(busy)return;verify.hidden=!uncertain;verify.disabled=checking;status.setAttribute('role',uncertain?'alert':'status');status.textContent=uncertain?(uncertain.message||uncertainMessage()):dirty()?t('Unsaved changes','Cambios sin guardar'):draftRev?t('Draft saved','Borrador guardado'):'';f.querySelector('[data-save-draft]').disabled=!!uncertain||!dirty();f.querySelector('[type=submit]').disabled=!!uncertain||!f.elements.feedback.value.trim()||confirmedSubmission===JSON.stringify(values())};
+   const snapshot=record=>{if(!record||typeof record.feedback!=='string'||!Array.isArray(record.recommendations)||record.recommendations.length>5||!record.recommendations.every(r=>r&&['lesson','bundle'].includes(r.kind)&&Number.isSafeInteger(r.id)&&r.id>0))return null;return {feedback:record.feedback,recommendations:record.recommendations.map(({kind,id})=>({kind,id}))}};
+   const sameSnapshot=(a,b,publish=false)=>!!a&&!!b&&(publish?a.feedback.trim()===b.feedback.trim():a.feedback===b.feedback)&&JSON.stringify(a.recommendations)===JSON.stringify(b.recommendations);
+   const conflict=record=>{if(record){serverText.textContent=record.feedback||local('No saved text','Sin texto guardado','Збереженого тексту немає');serverRecs.textContent=record.recommendations.map(r=>products.find(x=>x.kind===r.kind&&Number(x.id)===r.id)?.title||r.kind+' #'+r.id).join(', ');comparison.hidden=false}
+    status.setAttribute('role','alert');status.textContent=uncertain.message=record?local('A different version was saved. Compare it below; your editable text is still here. This editor will not overwrite it.','Se guardó otra versión. Compárala abajo; tu texto editable sigue aquí. Este editor no sobrescribirá esa versión.','Збережено іншу версію. Порівняйте її нижче; ваш текст залишився в редакторі. Цей редактор не перезапише збережену версію.'):local('A different version was saved. Your text is still here. Open this request in another tab to compare; this editor will not overwrite it.','Se guardó otra versión. Tu texto sigue aquí. Abre esta solicitud en otra pestaña para comparar; este editor no sobrescribirá esa versión.','Збережено іншу версію. Ваш текст залишився тут. Відкрийте запит в іншій вкладці для порівняння; цей редактор її не перезапише.')};
+   // Reconcile via existing read-only resources, not a second PUT/PATCH. Keep the editor intact.
+   verify.onclick=async()=>{
+    if(!uncertain||checking||!current())return;const intent=uncertain;checking=true;verify.disabled=true;
+    try{
+     const d=await api('/admin/mentorships/'+id+'/draft');if(!current())return;
+     if(!d||!(d.draft===null||snapshot(d.draft)&&Number.isSafeInteger(d.draft.revision)&&d.draft.revision>0))throw Error();
+     let recorded=d.draft&&snapshot(d.draft),applied=!!recorded;
+     // Never silently adopt a newer revision from an editor whose text the teacher has not reviewed.
+     if(d.draft&&d.draft.revision!==intent.revision&&(intent.publish||!sameSnapshot(recorded,intent.value))){conflict(recorded);return}
+     if(intent.publish){
+      const params=new URLSearchParams({q:m.email||m.name||'',status:'all',package:'all',sort:'newest',limit:'50',offset:'0'});
+      const result=await api('/admin/mentorship-queue?'+params);if(!current())return;
+      const row=result?.requests?.find(x=>Number(x.id)===id);
+      if(!row||row.payment_review_required||!['paid','answered'].includes(row.status))throw Error();
+      applied=row.status==='answered';recorded=snapshot({...row,feedback:row.feedback??''});if(!recorded)throw Error();
+      if(applied&&!sameSnapshot(recorded,intent.value,true)&&(m.status!=='answered'||!sameSnapshot(recorded,snapshot({...m,feedback:m.feedback??''}),true))){conflict(recorded);return}
+     }
+     const exact=applied&&sameSnapshot(recorded,intent.value,intent.publish);
+     if(!d.draft&&intent.revision>0&&!(intent.publish&&exact)){conflict();return}
+     draftRev=d.draft?.revision||0;baseline=JSON.stringify(exact?intent.value:(recorded||{feedback:'',recommendations:[]}));
+     if(exact&&intent.publish){confirmedSubmission=JSON.stringify(intent.value);f.querySelector('[type=submit]').textContent=t('Update feedback','Actualizar comentarios')}
+     uncertain=null;comparison.hidden=true;sync();
+     status.textContent=exact?local('The saved version matches what you submitted.','La versión guardada coincide con lo que enviaste.','Збережена версія збігається з надісланою.'):local('The saved version does not match yet. Your text is still here; the earlier request may still finish. Nothing was resent.','La versión guardada aún no coincide. Tu texto sigue aquí y la solicitud anterior aún podría completarse. No se ha reenviado nada.','Збережена версія наразі відрізняється. Ваш текст залишився тут; попередній запит ще може завершитися. Нічого не надіслано повторно.');
+    }catch{if(current()){status.setAttribute('role','alert');status.textContent=local('Could not verify the saved version. Your text is still here. Check again.','No se pudo verificar la versión guardada. Tu texto sigue aquí. Vuelve a comprobarlo.','Не вдалося перевірити збережену версію. Ваш текст залишився тут. Перевірте ще раз.')}}finally{checking=false;if(current())verify.disabled=false}
+   };
    baseline=JSON.stringify(values());f.addEventListener('input',sync);f.addEventListener('change',sync);sync();
-   const submit=async publish=>{if(busy)return;const v=values();if(v.recommendations.length>5){notice(t('Choose up to five recommendations','Elige hasta cinco recomendaciones'));return}if(publish&&(!v.feedback.trim()||!askConfirmation(t('Send this feedback to the student?','¿Enviar estos comentarios a la alumna?'))))return;
-    const current=()=>root.isConnected&&f.isConnected&&state.user?.id===owner&&n===editorRequest&&selected===id;
+   const submit=async publish=>{if(busy||uncertain||!current())return;const v=values();if(publish&&confirmedSubmission===JSON.stringify(v))return;if(v.recommendations.length>5){notice(t('Choose up to five recommendations','Elige hasta cinco recomendaciones'));return}if(publish&&(!v.feedback.trim()||!askConfirmation(t('Send this feedback to the student?','¿Enviar estos comentarios a la alumna?'))))return;
+    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),30000);
     let errorMessage='';busy=true;
     // Keep the displayed text and recommendations equal to the captured payload until the queue refresh finishes.
     f.elements.feedback.readOnly=true;f.elements.recommendations.disabled=true;
     for(const b of f.querySelectorAll('button'))b.disabled=true;
     status.setAttribute('role','status');status.textContent=t('Saving…','Guardando…');
     try{
-     if(publish){const r=await api('/admin/mentorships/'+id,'PATCH',{...v,expected_draft_revision:draftRev});if(!current())return;
+     if(publish){const r=await api('/admin/mentorships/'+id,'PATCH',{...v,expected_draft_revision:draftRev},{signal:controller.signal});if(!current())return;
       if(r?.ok!==true)throw Error(state.lang==='uk'?'Не вдалося підтвердити надсилання відгуку.':t('Could not confirm that the feedback was sent.','No se pudo confirmar el envío de los comentarios.'));
       baseline=JSON.stringify(v);notice(t('Feedback sent','Comentarios enviados'));await load();
-     }else{const r=await api('/admin/mentorships/'+id+'/draft','PUT',{...v,expected_revision:draftRev});if(!current())return;
+     }else{const r=await api('/admin/mentorships/'+id+'/draft','PUT',{...v,expected_revision:draftRev},{signal:controller.signal});if(!current())return;
       if(!Number.isSafeInteger(r?.revision)||r.revision<=draftRev)throw Error(state.lang==='uk'?'Не вдалося підтвердити збереження чернетки.':t('Could not confirm the saved draft.','No se pudo confirmar que el borrador se haya guardado.'));
       draftRev=r.revision;baseline=JSON.stringify(v);
      }
-    }catch(err){if(current())errorMessage=err.message}finally{
-     busy=false;if(current()){f.elements.feedback.readOnly=false;f.elements.recommendations.disabled=false;sync();
+    }catch(err){if(current()){if(controller.signal.aborted||!Number.isInteger(err.status)||err.status>=500)uncertain={publish,value:v,revision:draftRev};else errorMessage=err.message}}finally{
+     clearTimeout(timer);busy=false;if(current()){f.elements.feedback.readOnly=false;f.elements.recommendations.disabled=false;sync();
       if(errorMessage){status.setAttribute('role','alert');status.textContent=errorMessage}
      }
     }
