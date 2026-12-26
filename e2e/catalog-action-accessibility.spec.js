@@ -10,7 +10,11 @@ test('Catalog action names identify the exact product and survive save and bag s
   return Object.hasOwn(data,path)?route.fulfill({json:data[path]}):route.fulfill({status:503,json:{error:'Isolated fixture'}});
  });
  await page.goto('/#/shop');
- await expect(page.getByRole('navigation',{name:'Primary navigation',exact:true})).toBeVisible();
+ const navigation=page.getByRole('navigation',{name:'Primary navigation',exact:true}),menu=page.locator('#menuBtn');
+ if(await menu.isVisible()){
+  await expect(navigation).toBeHidden();await menu.click();await expect(menu).toHaveAttribute('aria-expanded','true');await expect(navigation).toBeVisible();
+  await menu.click();await expect(menu).toHaveAttribute('aria-expanded','false');await expect(navigation).toBeHidden();
+ }else await expect(navigation).toBeVisible();
  const cards=page.locator('.shop-results-grid .public-catalog-card'),card=cards.filter({has:page.getByRole('heading',{name:title,exact:true})});
  await expect(card).toHaveCount(1);
  const save=card.getByRole('button',{name:'Save class: '+title,exact:true});

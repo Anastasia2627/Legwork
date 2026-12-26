@@ -232,8 +232,6 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 
 
 /* Account and study pages: restrained surfaces; no behavior changes. */
-.cabinet-nav{background:#eee8e1}
-.cabinet-nav button.active{color:var(--red);background:#fffdfb}
 .dark-card{background:#312b28;border-radius:var(--radius-surface)}
 .badge-label{color:#70404b;background:#f1e3e1}
 .progress-bar i{background:var(--red)}

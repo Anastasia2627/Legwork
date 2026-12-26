@@ -102,6 +102,7 @@ body.is-admin-workspace :is(dialog.studio-student-modal,dialog.ui-confirm-dialog
 @media(max-width:850px){
  body.is-admin-workspace :is(dialog.studio-student-modal,dialog.studio-student-drawer,dialog.ui-confirm-dialog,dialog#quickLessonDialog) .field{font-size:16px}
  body.is-admin-workspace :is(dialog.studio-student-modal,dialog.ui-confirm-dialog,dialog#quickLessonDialog) :is(footer,.quick-lesson-footer) .btn{min-height:44px}
+ body.is-admin-workspace #quickLessonDialog .quick-lesson-head>button[data-close-quick-lesson]{flex:0 0 var(--mobile-touch);min-width:var(--mobile-touch);width:var(--mobile-touch);min-height:var(--mobile-touch);height:var(--mobile-touch)}
  html.is-mobile-keyboard-open body.is-admin-workspace :is(dialog.studio-student-modal,dialog.ui-confirm-dialog,dialog#quickLessonDialog,dialog.studio-filter-sheet)[open]{max-height:calc(var(--mobile-visible-height,100dvh) - 16px);margin-top:auto;margin-bottom:auto}
  html.is-mobile-keyboard-open body.is-admin-workspace dialog.studio-student-drawer[open]{height:var(--mobile-visible-height,100dvh);max-height:var(--mobile-visible-height,100dvh);top:var(--mobile-viewport-top,0px)}
  html.is-mobile-keyboard-open body.is-admin-workspace dialog.studio-homework-filter-sheet[open]{margin-bottom:0}

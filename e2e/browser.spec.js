@@ -2,6 +2,7 @@ import {selectStudioNav,openStudioNav} from './helpers/studio-nav.js';
 import {test,expect} from '@playwright/test';
 import {randomUUID} from 'node:crypto';
 import {withReadyFreeLesson} from './helpers/ready-free-lesson.js';
+import {EDITORIAL_DEFAULTS} from '../public/editorial-fallback.js';
 
 const createdFixtureBundles=new WeakMap();
 test.afterEach(async({page})=>{
@@ -171,44 +172,86 @@ test('Forgot password and invalid reset links show safe messages',async({page})=
  await expect(page.locator('#app h1, #app h2').first()).toContainText('INVALID RESET LINK');
 });
 
-test('Certificate verification and staff issuance controls appear in the interface',async({page})=>{
+test('Certificate verification and authorized staff controls appear without issuing a certificate',async({page})=>{
+ let writes=0;page.on('request',r=>{if(r.url().includes('/api/admin/certificates')&&r.method()!=='GET')writes++});
  await page.goto('/#/verify-certificate/invalid');
- await expect(page.locator('main')).toContainText('INVALID CERTIFICATE ID');
+ const verification=page.locator('.certificate-verification-page');
+ await expect(verification.getByRole('heading')).toHaveText('Certificate not found');
+ await expect(verification).toContainText('No issued certificate matches this reference.');
+ await expect(verification.locator('dl')).toHaveCount(0);
+ const guest=await page.request.get('/api/admin/certificates');expect(guest.status()).toBe(401);
  await page.goto('/#/login');
  await page.locator('#authForm [name="email"]').fill('Admin');
  await page.locator('#authForm [name="password"]').fill('LegworkTestAdminPassword-2026-only');
  await page.locator('#authForm button[type="submit"]').click();
  await expect(page).toHaveURL(/#\/admin\/overview$/);
  await expect(page.locator('#adminMount')).toBeVisible();
- await selectStudioNav(page,'[data-studio-tab="students"]');
- await expect(page.locator('#adminMount')).toContainText('COURSE CERTIFICATES');
- await expect(page.locator('#adminMount')).toContainText('ISSUED CERTIFICATES');
- await page.locator('.studio-owner-settings').click();
- await page.locator('.cabinet-nav [data-tab="achievements"]').click();
- await expect(page.locator('.cabinet-main')).toContainText('COURSE CERTIFICATES');
+ await selectStudioNav(page,'[data-studio-tab="certificates"]');
+ const workspace=page.locator('#studioCertificates');await expect(workspace).toBeVisible();
+ await expect(workspace.locator('[data-certificate-tab=issued]')).toBeVisible();
+ await expect(workspace.locator('[data-certificate-tab=ready]')).toBeVisible();
+ const owner=await page.request.get('/api/admin/certificates');expect(owner.ok()).toBeTruthy();
+ await page.locator('.studio-profile-menu > summary').click();
+ await page.locator('.studio-student-link').click();await expect(page).toHaveURL(/#\/account\?preview=student&tab=overview$/);
+ await page.goto('/#/account?preview=student&tab=achievements');
+ await expect(page.locator('.student-preview-notice')).toBeVisible();
+ await expect(page.locator('.achievement-certificates h3')).toHaveText('Certificates');
+ await expect(page.locator('#studioCertificates,[data-issue-certificate]')).toHaveCount(0);
+ expect(writes).toBe(0);
 });
 
-test('Admin can edit mentorship copy in English without changing Spanish',async({page})=>{
- await page.goto('/#/login');
- await page.locator('#authForm [name="email"]').fill('Admin');
- await page.locator('#authForm [name="password"]').fill('LegworkTestAdminPassword-2026-only');
- await page.locator('#authForm button[type="submit"]').click();
- await expect(page).toHaveURL(/#\/admin\/overview$/);
- await expect(page.locator('#adminMount')).toBeVisible();
- await selectStudioNav(page,'[data-studio-tab="website"]');
- const editor=page.locator('[data-editor-page="mentorship"][data-editor-lang="en"]');
- await expect(editor).toHaveCount(1);
- await editor.locator('xpath=..').locator('summary').click();
- await editor.locator('[name="headline"]').fill('PERSONAL DANCE VIDEO REVIEW');
- await editor.locator('[name="metaTitle"]').fill('Personal Mentorship · Legwork School');
- await editor.locator('button[type="submit"]').click();
- await expect(page.locator('#toast')).toContainText('Page text updated');
- await page.goto('/#/mentorship');
- await expect(page.locator('.ref-mentor-hero h1')).toHaveText('PERSONAL DANCE VIDEO REVIEW');
- await expect(page).toHaveTitle('Personal Mentorship · Legwork School');
- await page.locator('#langBtn').selectOption('es');
- await expect(page.locator('.ref-mentor-hero h1')).toContainText('RECIBE COMENTARIOS');
- await expect(page).toHaveTitle('Mentoría | Svitlana Yurchak');
+test('Admin edits mentorship copy in English without changing Spanish, with exact revisions',async({page})=>{
+ const content=structuredClone(EDITORIAL_DEFAULTS),revisions={'mentorship:en':4,'mentorship:es':9};
+ const originalEnglish=structuredClone(content.mentorship.en),originalSpanish=structuredClone(content.mentorship.es),writes=[];
+ const headline='PERSONAL DANCE VIDEO REVIEW',metaTitle='Personal Mentorship · Legwork School';
+ let conflict=true;
+ await page.addInitScript(()=>localStorage.setItem('legwork_lang','en'));
+ await page.route('https://**',route=>route.abort());
+ await page.route('**/api/**',route=>{
+  const req=route.request(),path=new URL(req.url()).pathname;
+  if(path==='/api/admin/content/mentorship/en'&&req.method()==='PUT'){
+   const body=req.postDataJSON();writes.push(body);
+   if(conflict){conflict=false;revisions['mentorship:en']++;return route.fulfill({status:409,json:{error:'Content changed; reload before saving'}})}
+   if(body.expected_revision!==revisions['mentorship:en'])return route.fulfill({status:409,json:{error:'Revision conflict'}});
+   content.mentorship.en={...body.values};revisions['mentorship:en']++;
+   return route.fulfill({json:{ok:true,revision:revisions['mentorship:en']}});
+  }
+  const data={'/api/me':{user:{id:900,role:'admin',name:'Fixture owner'}},'/api/courses':{courses:[]},'/api/lessons':{lessons:[]},'/api/bundles':{bundles:[]},'/api/content':{pages:content,documents:{}},'/api/media':{assets:{}},'/api/mentorship/offers':{offers:[]},'/api/admin/overview':{users:[],orders:[],mentorships:[],courses:[],lessons:[]},'/api/admin/content':{pages:['home','course','mentorship'],content,revisions}};
+  return req.method()==='GET'&&Object.hasOwn(data,path)?route.fulfill({json:data[path]}):route.fulfill({status:503,json:{error:'Isolated fixture'}});
+ });
+ const editorFor=async mode=>{
+  await page.goto('/#/admin/website');
+  const mobile=page.locator('[data-website-select]');await expect(mobile).toBeAttached();
+  if(await mobile.isVisible())await mobile.selectOption(mode);else await page.locator('[data-website-tab="'+mode+'"]').click();
+  const panel=page.locator('.website-editorial');await panel.locator('[data-page-open=mentorship]').click();
+  await panel.locator('[data-editor-language]').selectOption('en');
+  const editor=panel.locator('[data-editor-page=mentorship][data-editor-lang=en]');await expect(editor).toBeVisible();return editor;
+ };
+ const submit=async editor=>{
+  const pending=page.waitForResponse(r=>r.url().endsWith('/api/admin/content/mentorship/en')&&r.request().method()==='PUT');
+  await editor.locator('[type=submit]').click();return pending;
+ };
+ let editor=await editorFor('pages');await expect(editor).toHaveAttribute('data-revision','4');
+ await editor.locator('[name=headline]').fill(headline);
+ expect((await submit(editor)).status()).toBe(409);
+ await expect(page.locator('#toast')).toContainText(/changed since you opened/i);
+ await expect(editor.locator('[name=headline]')).toHaveValue(headline);
+ expect(writes[0]).toEqual({values:{...originalEnglish,headline},expected_revision:4});
+ expect(content.mentorship.en).toEqual(originalEnglish);expect(content.mentorship.es).toEqual(originalSpanish);
+ const accept=dialog=>dialog.accept();page.on('dialog',accept);
+ try{await page.reload()}finally{page.off('dialog',accept)}
+ editor=await editorFor('pages');await expect(editor).toHaveAttribute('data-revision','5');
+ await editor.locator('[name=headline]').fill(headline);expect((await submit(editor)).ok()).toBeTruthy();
+ await expect(page.locator('#toast')).toContainText('Page text updated for EN');
+ expect(writes[1]).toEqual({values:{...originalEnglish,headline},expected_revision:5});
+ await page.goto('/#/mentorship');await expect(page.locator('.mentor-public-hero h1')).toHaveText(headline);
+ editor=await editorFor('seo');await expect(editor).toHaveAttribute('data-revision','6');
+ await editor.locator('[name=metaTitle]').fill(metaTitle);expect((await submit(editor)).ok()).toBeTruthy();
+ await expect(page.locator('#toast')).toContainText('Page text updated for EN');
+ expect(writes[2]).toEqual({values:{...originalEnglish,headline,metaTitle},expected_revision:6});expect(writes).toHaveLength(3);
+ await page.goto('/#/mentorship');await expect(page.locator('.mentor-public-hero h1')).toHaveText(headline);await expect(page).toHaveTitle(metaTitle);
+ await page.goto('/es/mentorship');await expect(page.locator('html')).toHaveAttribute('lang','es');await expect(page.locator('.mentor-public-hero h1')).toHaveText(originalSpanish.headline);await expect(page).toHaveTitle(originalSpanish.metaTitle);
+ expect(content.mentorship.es).toEqual(originalSpanish);expect(revisions['mentorship:es']).toBe(9);expect(revisions['mentorship:en']).toBe(7);
 });
 
 test('Language settings are reversible and translate the catalog, footer and cart',async({page},info)=>{
