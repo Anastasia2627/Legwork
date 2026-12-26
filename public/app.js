@@ -3268,15 +3268,33 @@ function commerceReview(kind,user=state.user){
  return saved;
 }
 function rememberCommerceReview(kind,user,refs=[]){
- if(!user||user.role!=='student')return;
- const key=commerceReviewKey(kind,user),prior=commerceReview(kind,user);
- const saved={until:Date.now()+24*3600000,refs:[...new Set([...(prior?.refs||[]),...refs])].filter(ref=>/^(?:(?:lesson|bundle):[1-9]\d*|course:[1-9]\d*:(?:self|guru))$/.test(ref)).slice(0,60)};
- commerceReviews.set(key,saved);try{sessionStorage.setItem(key,JSON.stringify(saved))}catch{}
+ if(user!==state.user||user?.role!=='student'||!['order','payment'].includes(kind))return false;
+ const key=commerceReviewKey(kind,user),validRef=ref=>typeof ref==='string'&&/^(?:(?:lesson|bundle):[1-9]\d*|course:[1-9]\d*:(?:self|guru))$/.test(ref);
+ try{
+  const store=window.sessionStorage,raw=store.getItem(key),prior=raw===null?null:JSON.parse(raw);
+  // Never overwrite an unreadable prior outcome or rely on RAM for a charge-related request.
+  if(raw!==null&&(!prior||!Number.isFinite(prior.until)||!Array.isArray(prior.refs)||prior.refs.length>60||!prior.refs.every(validRef)||(kind==='order'&&!prior.refs.length)))throw Error();
+  const active=p=>p&&p.until>Date.now()?p.refs:[];
+  if(prior?.until>Date.now()&&(kind==='payment'||refs.some(ref=>prior.refs.includes(ref)))){
+   notice(explicitCopy(state.lang,'Review the previous request in Purchases before trying again.','Revisa la solicitud anterior en Compras antes de volver a intentarlo.','Перевірте попередній запит у покупках перед повторною спробою.'),'error');return false;
+  }
+  const all=[...new Set([...active(prior),...active(commerceReviews.get(key)),...refs])];
+  if(all.length>60||!all.every(validRef)||(kind==='order'&&!all.length))throw Error();
+  const saved={until:Date.now()+24*3600000,refs:all},encoded=JSON.stringify(saved);
+  store.setItem(key,encoded);if(store.getItem(key)!==encoded)throw Error();
+  commerceReviews.set(key,saved);return true;
+ }catch{
+  notice(kind==='order'?explicitCopy(state.lang,'No order request was sent because browser storage could not be verified. Review Purchases before trying again.','No se envió la solicitud: no se pudo verificar el almacenamiento del navegador. Revisa tus compras antes de volver a intentarlo.','Запит на покупку не надіслано: не вдалося перевірити сховище браузера. Перегляньте покупки перед повторною спробою.'):explicitCopy(state.lang,'No payment was started because browser storage could not be verified. Review Purchases before trying again.','No se inició el pago: no se pudo verificar el almacenamiento del navegador. Revisa tus compras antes de volver a intentarlo.','Оплату не розпочато: не вдалося перевірити сховище браузера. Перегляньте покупки перед повторною спробою.'),'error');return false;
+ }
 }
 function forgetCommerceReview(kind,user=state.user){
  if(!user)return;const key=commerceReviewKey(kind,user);commerceReviews.delete(key);try{sessionStorage.removeItem(key)}catch{}
 }
-function resolveOrderReview(user,refs){const review=commerceReview('order',user);if(!review)return;const remaining=review.refs.filter(ref=>!refs.includes(ref));forgetCommerceReview('order',user);if(remaining.length){const key=commerceReviewKey('order',user),saved={until:review.until,refs:remaining};commerceReviews.set(key,saved);try{sessionStorage.setItem(key,JSON.stringify(saved))}catch{}}}
+function resolveOrderReview(user,refs){const review=commerceReview('order',user);if(!review)return;const remaining=review.refs.filter(ref=>!refs.includes(ref));if(!remaining.length){forgetCommerceReview('order',user);return}
+ // Keep the conservative older marker if reducing it fails. Never erase unrelated unsettled requests.
+ const key=commerceReviewKey('order',user),saved={until:review.until,refs:remaining},raw=JSON.stringify(saved);
+ try{sessionStorage.setItem(key,raw);if(sessionStorage.getItem(key)===raw)commerceReviews.set(key,saved)}catch{}
+}
 let checkoutRenderSequence=0;
 async function checkoutPage(isCurrent=()=>true,preserved=null){
  if(!state.user){beginLogin({hash:location.hash||'#/checkout'});return}
@@ -4053,8 +4071,8 @@ if(button.id==='resendVerification'||button.hasAttribute('data-check-verificatio
 }
 if(button.id==='logout'){if(!confirmEditorLeave()||!await confirmAction((state.lang==='uk'?'Ви вийдете лише на цьому пристрої. Ваш прогрес збережеться.':t('You’ll only be signed out on this device. Your progress is saved.','Solo cerrarás sesión en este dispositivo. Tu progreso está guardado.')),{title:t('Log out?','¿Cerrar sesión?'),label:t('Log out','Cerrar sesión'),variant:'logout'}))return;await api('/auth/logout','POST');clearVerificationReturn(state.user);rememberLoginReturn(null);retainPromo('');loginDestination=null;mentorshipDraft=null;selectedCoursePlan=null;sessionStorage.removeItem('legwork_return_to_bag');clearAccountState();location.hash='#/';await navigate()}
 if(button.hasAttribute('data-acknowledge-payment-review')){if(purchaseActionsKnown()&&commerceReview('payment')&&askConfirmation(t('Only continue after reviewing pending or confirmed payment attempts. Unlock payment controls without starting a payment?','Continúa solo después de revisar los intentos pendientes o confirmados. ¿Desbloquear los controles sin iniciar un pago?'))){forgetCommerceReview('payment');await account()}return}
-if(button.dataset.paySingle){if(!purchaseActionsKnown()||commerceReview('payment')||paymentRequestPending||button.disabled||state.user?.role!=='student')return;const id=Number(button.dataset.paySingle);if(!Number.isSafeInteger(id)||id<=0)return;const user=state.user,hash=location.hash,tab=state.tab,isCurrent=()=>state.user===user&&location.hash===hash&&state.tab===tab&&button.isConnected;paymentRequestPending=true;button.disabled=true;button.setAttribute('aria-busy','true');rememberCommerceReview('payment',user);try{const sent=await beginCheckout([id],{api,isCurrent,confirmAction});if(isCurrent()){forgetCommerceReview('payment',user);if(!sent)await account()}}catch(error){if(isCurrent()){if(!error.paymentUncertain&&error.status!==409)forgetCommerceReview('payment',user);await account();notice(error.message,'error')}}finally{paymentRequestPending=false;button.disabled=false;button.removeAttribute('aria-busy')}return}
-if(button.dataset.resumePayment||button.id==='beginPayment'){if(!purchaseActionsKnown()||commerceReview('payment')||paymentRequestPending||button.disabled)return;const ids=[...document.querySelectorAll('[data-pay-order]:checked:not(:disabled)')].map(el=>Number(el.value));if(button.id==='beginPayment'&&!ids.length){notice('Select at least one pending order');return}const user=state.user,hash=location.hash,tab=state.tab;const isCurrent=()=>state.user===user&&location.hash===hash&&state.tab===tab&&button.isConnected;paymentRequestPending=true;button.disabled=true;button.setAttribute('aria-busy','true');rememberCommerceReview('payment',user);try{const sent=button.dataset.resumePayment?await resumeCheckout(Number(button.dataset.resumePayment),{api,isCurrent,confirmAction}):await beginCheckout(ids,{api,isCurrent,confirmAction});if(isCurrent()){forgetCommerceReview('payment',user);if(!sent)await account()}}catch(error){if(isCurrent()){if(!error.paymentUncertain&&error.status!==409)forgetCommerceReview('payment',user);await account();notice(error.message,'error')}}finally{paymentRequestPending=false;button.disabled=false;button.removeAttribute('aria-busy');updatePaymentSelection()}return}
+if(button.dataset.paySingle){if(!purchaseActionsKnown()||commerceReview('payment')||paymentRequestPending||button.disabled||state.user?.role!=='student')return;const id=Number(button.dataset.paySingle);if(!Number.isSafeInteger(id)||id<=0)return;const user=state.user,hash=location.hash,tab=state.tab,isCurrent=()=>state.user===user&&location.hash===hash&&state.tab===tab&&button.isConnected;if(!rememberCommerceReview('payment',user))return;paymentRequestPending=true;button.disabled=true;button.setAttribute('aria-busy','true');try{const sent=await beginCheckout([id],{api,isCurrent,confirmAction});if(isCurrent()){forgetCommerceReview('payment',user);if(!sent)await account()}}catch(error){if(isCurrent()){if(!error.paymentUncertain&&error.status!==409)forgetCommerceReview('payment',user);await account();notice(error.message,'error')}}finally{paymentRequestPending=false;button.disabled=false;button.removeAttribute('aria-busy')}return}
+if(button.dataset.resumePayment||button.id==='beginPayment'){if(!purchaseActionsKnown()||commerceReview('payment')||paymentRequestPending||button.disabled)return;const ids=[...document.querySelectorAll('[data-pay-order]:checked:not(:disabled)')].map(el=>Number(el.value));if(button.id==='beginPayment'&&!ids.length){notice('Select at least one pending order');return}const user=state.user,hash=location.hash,tab=state.tab;const isCurrent=()=>state.user===user&&location.hash===hash&&state.tab===tab&&button.isConnected;if(!rememberCommerceReview('payment',user))return;paymentRequestPending=true;button.disabled=true;button.setAttribute('aria-busy','true');try{const sent=button.dataset.resumePayment?await resumeCheckout(Number(button.dataset.resumePayment),{api,isCurrent,confirmAction}):await beginCheckout(ids,{api,isCurrent,confirmAction});if(isCurrent()){forgetCommerceReview('payment',user);if(!sent)await account()}}catch(error){if(isCurrent()){if(!error.paymentUncertain&&error.status!==409)forgetCommerceReview('payment',user);await account();notice(error.message,'error')}}finally{paymentRequestPending=false;button.disabled=false;button.removeAttribute('aria-busy');updatePaymentSelection()}return}
 if(button.dataset.paymentAccount){state.tab=button.dataset.paymentAccount;location.hash='#/account';return}
 if(button.dataset.paymentRefresh){if(button.disabled)return;button.disabled=true;const user=state.user,hash=location.hash;try{await renderPaymentStatus(Number(button.dataset.paymentRefresh),{api,layout,notice,t,schoolLinks:schoolPublicLinks,isCurrent:()=>state.user===user&&location.hash===hash&&button.isConnected})}finally{button.disabled=false}return}
 if(button.hasAttribute('data-open-student-bag')){showCart();return}
@@ -4096,7 +4114,8 @@ if(button.dataset.order){
    }
   }
   if(!current()||(!sameCode()&&codeChanged()))return;
-  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),30000);let result;rememberCommerceReview('order',user,[ref]);
+  if(!rememberCommerceReview('order',user,[ref]))return;
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),30000);let result;
   try{result=await api('/orders','POST',{kind,item_id:id,plan,...(kind==='course'&&plan==='guru'?{expected_guru_days:Number(button.dataset.displayGuruDays)||0}:{}),...promo},{signal:controller.signal});if(!result||typeof result.message!=='string')throw Error('Purchase request not confirmed')}
   catch(error){
    if(controller.signal.aborted||!Number.isInteger(error.status)||error.status>=500){if(state.user===user){notice(t('We could not confirm your purchase request. Check Purchases before trying again.','No pudimos confirmar tu solicitud. Revisa tus compras antes de volver a intentarlo.'));if(current()){const link=document.createElement('a');link.className='btn btn-outline btn-small';link.href='#/account?tab=orders';link.textContent=t('View purchases','Ver compras');link.dataset.orderRecovery='true';button.parentElement.querySelector('[data-order-recovery]')?.remove();button.after(link)}}return}
@@ -4181,8 +4200,8 @@ if(button.id==='continueCheckout'){
  if(user!==state.user||!button.isConnected||!checkoutActive()||location.hash!==checkoutHash||!state.checkoutReady||(!direct&&(revision!==cartRevision||JSON.stringify(items)!==JSON.stringify(state.cart)||JSON.stringify(packages)!==JSON.stringify(state.bundleCart))))return;
  if(!sameCode()){notice(t('Promo code changed. Review it and choose again.','El código promocional cambió. Revísalo y vuelve a elegir.'));return}
  if($('#checkoutTerms')&&!$('#checkoutTerms').checked)return;
- const writeController=new AbortController(),writeTimeout=setTimeout(()=>writeController.abort(),30000);
- let result;const reviewKeys=prices.map(ref=>ref.kind+':'+ref.id);rememberCommerceReview('order',user,reviewKeys);
+ const reviewKeys=prices.map(ref=>ref.kind+':'+ref.id);if(!rememberCommerceReview('order',user,reviewKeys))return;
+ const writeController=new AbortController(),writeTimeout=setTimeout(()=>writeController.abort(),30000);let result;
  try{result=await api('/orders/batch','POST',{lesson_ids:items,bundle_ids:packages,expected_prices:prices,...promo},{signal:writeController.signal});if(!Array.isArray(result?.orders)||!result.orders.length)throw Error('Purchase request not confirmed')}
  catch(error){
   if(writeController.signal.aborted||!Number.isInteger(error.status)||error.status>=500){
@@ -4193,8 +4212,7 @@ if(button.id==='continueCheckout'){
  }finally{clearTimeout(writeTimeout)}
  if(user!==state.user)return;resolveOrderReview(user,reviewKeys);const stillInBag=checkoutActive()&&location.hash===checkoutHash;if(!direct){state.cart=state.cart.filter(id=>!items.includes(id));state.bundleCart=state.bundleCart.filter(id=>!packages.includes(id));updateCart();retainPromo('')}notice(result.message);if(stillInBag){
   const active=()=>state.user===user&&checkoutActive()&&location.hash===checkoutHash;
-  if(online&&!commerceReview('payment',user)){
-   rememberCommerceReview('payment',user);
+  if(online&&!commerceReview('payment',user)&&rememberCommerceReview('payment',user)){
    try{const sent=await beginCheckout(result.orders.map(o=>o.id),{api,confirmAction,directLessonId:direct?.kind==='lesson'?direct.id:null,isCurrent:active});if(!active())return;forgetCommerceReview('payment',user);if(sent)return}
    catch(error){if(!active())return;if(!error.paymentUncertain&&error.status!==409)forgetCommerceReview('payment',user);notice(error.message,'error')}
   }
