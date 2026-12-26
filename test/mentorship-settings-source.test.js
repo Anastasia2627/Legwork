@@ -17,5 +17,7 @@ test('Mentorship Studio keeps the active settings workspace as its only offer ed
  assert.match(workspace,/api\('\/admin\/mentorship\/offers\/'\+encodeURIComponent\(panel\.dataset\.offer\),'PATCH',v\)/);
  for(const field of ['price_usd_cents','turnaround_business_days','published'])assert.ok(workspace.includes(field));
  assert.match(workspace,/askConfirmation\(t\('Save these exact terms for future requests\?'/);
- assert.doesNotMatch(app,/async function adminMentorshipOffersPanel\b|data-mentor-offer=/);
+ assert.match(app,/function invalidateMentorshipOffers\(\)\{delete publicOptionalLoads\.mentorship;state\.mentorshipOffers=\[\]\}/);
+ assert.match(workspace,/onOfferSaved\(\);baseline\.set\(panel\.dataset\.offer/);
+ assert.doesNotMatch(app,/async function adminMentorshipOffersPanel\b|data-mentor-offer=|form\.dataset\.mentorOffer/);
 });

@@ -3314,16 +3314,6 @@ else if(form.id==='adminMfaDisable'){
  clearAccountState();location.hash='#/login';await navigate();notice(result.message);return;
 }
 else if(form.id==='recoveryCheckpointForm'){if(form.dataset.sending==='true'||!await confirmAction('Record a 30-day recovery bookmark for the Cloudflare database?'))return;const submit=form.querySelector('button[type=submit]'),user=state.user;form.dataset.sending='true';submit.disabled=true;try{const result=await api('/admin/recovery/checkpoints','POST',{label:data.label,password:data.password});if(state.user===user&&form.isConnected){form.elements.password.value='';notice(result.message);await adminPanel()}}finally{delete form.dataset.sending;submit.disabled=false;form.elements.password.value=''}return}
-else if(form.dataset.mentorOffer){
- const price=data.price_usd_cents===''?null:Number(data.price_usd_cents);
- const days=data.turnaround_business_days===''?null:Number(data.turnaround_business_days);
- const published=form.querySelector('[name="published"]')?.checked===true;
- if(published&&!await confirmAction('Publish these exact instructor-approved package terms for NEW requests?'))return;
- await api('/admin/mentorship/offers/'+encodeURIComponent(form.dataset.mentorOffer),'PATCH',
-  {price_usd_cents:price,turnaround_business_days:days,published});
- invalidateMentorshipOffers();await loadOptionalPublic('mentorship');
- notice('Mentorship terms saved');await adminPanel();return;
-}
 else if(form.hasAttribute('data-lesson-material')){
  const file=form.querySelector('[name="pdf"]')?.files?.[0];
  if(!file||file.type!=='application/pdf'||file.size>1024*1024){notice('Choose a PDF up to 1 MiB');return}
