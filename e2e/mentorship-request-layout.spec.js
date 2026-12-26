@@ -28,8 +28,34 @@ test('review request fields and controls stay reachable without sideways scrolli
   return form.right<=document.documentElement.clientWidth+1&&document.documentElement.scrollWidth<=document.documentElement.clientWidth+1;
  });
  await expect.poll(fits).toBe(true);
+ // The WebKit trace shows a successful physical submit click but no local
+ // error. Record synthetic form events/validity so native constraints and
+ // late input changes can be distinguished without bypassing either.
+ await form.evaluate(element=>{
+  const events=[],field=element.elements.video_url;
+  const describe=node=>node?{tag:node.tagName,name:node.getAttribute?.('name'),type:node.getAttribute?.('type'),id:node.id||null}:null;
+  const validity=()=>({valid:field.validity.valid,typeMismatch:field.validity.typeMismatch,valueMissing:field.validity.valueMissing,customError:field.validity.customError});
+  const snapshot=()=>({active:describe(document.activeElement),urlIsExactFixture:field.value==='http://fixture.example.test/video',validity:validity(),errorHidden:element.querySelector('#mentorFormError').hidden,ariaInvalid:field.getAttribute('aria-invalid'),connected:element.isConnected});
+  for(const type of ['pointerdown','pointerup','click','input','change','invalid','submit','focusin','focusout']){
+   document.addEventListener(type,event=>{
+    const record={type,target:describe(event.target),withinForm:element.contains(event.target),defaultPrevented:event.defaultPrevented,...snapshot()};
+    events.push(record);if(events.length>40)events.shift();
+    setTimeout(()=>{record.preventedAfterTask=event.defaultPrevented;record.after=snapshot()},0);
+   },true);
+  }
+  window.__mentorFixtureDiagnostic=()=>({events,state:snapshot()});
+ });
  await url.fill('http://fixture.example.test/video');await goals.fill('Fixture goals');
- await submit.click();await expect(form.locator('#mentorFormError')).toBeVisible();await expect(url).toBeFocused();await expect(url).toBeInViewport();
+ try{
+  await submit.click();await expect(form.locator('#mentorFormError')).toBeVisible();await expect(url).toBeFocused();await expect(url).toBeInViewport();
+ }catch(error){
+  try{
+   const diagnostic=await page.evaluate(()=>window.__mentorFixtureDiagnostic?.());
+   console.log('MENTORSHIP_FIXTURE_DIAGNOSTIC '+JSON.stringify(diagnostic));
+   await testInfo.attach('mentorship-validation-events',{contentType:'application/json',body:JSON.stringify(diagnostic,null,2)});
+  }catch{/* original browser failure remains authoritative */}
+  throw error;
+ }
  expect(f.writes()).toBe(0);
  await url.fill('https://fixture.example.test/video');
  await form.locator('[name=experience]').fill('Fixture experience');
