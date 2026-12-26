@@ -98,6 +98,8 @@ test('Guest course purchase returns to the selected plan after login without cre
  await setup(page);
  let orders=0;
  await page.route('**/api/auth/login',r=>r.fulfill({json:{user:{id:99,name:'Test student',email:'test@example.org',role:'student'}}}));
+ // This synthetic account is newly signed in and has no course enrollment.
+ await page.route('**/api/dashboard',r=>r.fulfill({json:{enrollments:[],lessonAccess:[],progress:[],mentorships:[],orders:[]}}));
  await page.route(/\/api\/(?:orders(?:\/batch)?|payments\/checkout)$/,r=>{
   if(r.request().method()==='POST')orders++;
   return r.fulfill({status:500,json:{error:'Unexpected commerce request'}});
