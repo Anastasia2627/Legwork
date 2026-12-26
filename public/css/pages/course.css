@@ -242,26 +242,28 @@ figure.course-preview-screen.media-slot figcaption{position:absolute;right:12px;
 #app .lab-landing .lab-hero{padding-block:var(--page-lead)}
 #app .lab-landing .course-photo{border-radius:var(--radius-surface)}
 #app .lab-landing .course-photo :is(img,video){aspect-ratio:auto;max-height:540px;object-fit:contain;width:100%}
-#app .lab-landing .lab-program-label{font:700 12px/1.5 var(--font-body);color:var(--brand-primary);letter-spacing:.06em;text-transform:uppercase;margin:0 0 8px}
-#app .lab-landing .course-hero-copy h1{font:800 clamp(38px,6vw,66px)/1.05 var(--font-body);text-transform:none;letter-spacing:-.045em;margin:0 0 14px;color:#202124}
-#app .lab-landing .lab-description{font:400 16px/1.6 var(--font-body);color:#73757c}
-#app .lab-landing .lab-course-meta{font:400 13px/1.5 var(--font-body);color:#73757c;margin-bottom:24px}
+#app .lab-landing .lab-course-identity{font:700 14px/1.4 var(--font-body);color:var(--brand-primary);letter-spacing:.065em;text-transform:uppercase;margin:0 0 8px;overflow-wrap:anywhere}
+#app .lab-landing .course-hero-copy h1{font:750 clamp(36px,4.6vw,60px)/1.07 var(--font-body);text-transform:none;letter-spacing:-.04em;margin:0 0 12px;color:#202124;overflow-wrap:anywhere;text-wrap:balance}
+#app .lab-landing .lab-description,#app .lab-landing .lab-owner-description{font:400 16px/1.55 var(--font-body);color:var(--text-readable);margin:0 0 10px;max-width:58ch;overflow-wrap:anywhere}
+#app .lab-landing .lab-course-meta{font:500 14px/1.5 var(--font-body);color:var(--text-readable);margin:0 0 16px}
 #app .lab-landing .btn{font:500 15px/1.35 var(--font-body);text-transform:none;letter-spacing:0;border-radius:var(--radius-control);min-height:48px}
 #app .lab-landing .course-hero-actions .lab-text-link{font:400 14px/1.4 var(--font-body);text-decoration:underline;text-underline-offset:4px}
-#app .lab-landing .lab-section,#app .lab-landing .course-approved-reviews,#app .lab-landing .course-pricing-section{padding-block:var(--section-edge);border-top:0;background:#fff}
-#app .lab-landing .lab-section>.section-inner,#app .lab-landing .course-pricing-section>.section-inner{border-top:1px solid var(--border);padding-top:var(--space-4)}
-#app .lab-landing .section h2{font:600 clamp(20px,2.3vw,25px)/1.25 var(--font-body);letter-spacing:-.025em;text-transform:none;margin:0 0 16px;color:#202124}
+#app .lab-landing .lab-section,#app .lab-landing .course-approved-reviews,#app .lab-landing .course-pricing-section{padding-block:clamp(16px,1.5vw,20px);border-top:0;background:#fff}
+#app .lab-landing .lab-section>.section-inner,#app .lab-landing .course-approved-reviews>.section-inner,#app .lab-landing .course-pricing-section>.section-inner{border-top:1px solid var(--border);padding-top:var(--space-2)}
+#app .lab-landing .section h2{font:650 clamp(24px,2.6vw,30px)/1.2 var(--font-body);letter-spacing:-.025em;text-transform:none;margin:0 0 16px;color:#202124}
 #app .lab-landing .lab-program h2{font:700 clamp(28px,3.5vw,36px)/1.1 var(--font-body);letter-spacing:-.035em}
 #app .lab-landing #prices h2{font:800 clamp(32px,4.5vw,48px)/1.08 var(--font-body);letter-spacing:-.045em}
 #app .lab-landing .lab-outcome-details{margin:0 0 20px}
 #app .lab-landing .lab-outcome-details>summary{display:flex;justify-content:space-between;align-items:center;gap:12px;list-style:none;cursor:pointer;font:400 15px/1.4 var(--font-body);min-height:44px;color:#202124}
 #app .lab-landing .lab-outcome-details>summary::-webkit-details-marker{display:none}
-#app .lab-landing .lab-outcomes{margin:12px 0 20px}
-#app .lab-landing .lab-skill h3{font:500 15px/1.45 var(--font-body)}
-#app .lab-landing .lab-skill p{font:400 14px/1.55 var(--font-body);color:#73757c}
-#app .lab-landing .lab-teacher-row .course-author-portrait{width:56px;height:68px;border-radius:var(--radius-surface);object-fit:cover}
-#app .lab-landing .lab-teacher-name{font:500 16px/1.4 var(--font-body);color:#202124;text-decoration:underline;text-underline-offset:4px}
-#app .lab-landing .lab-teacher-row p{font:400 13px/1.5 var(--font-body);color:#73757c;margin:5px 0 0}
+#app .lab-landing .lab-outcomes{margin:0}
+#app .lab-landing .lab-skill h3{font:650 19px/1.3 var(--font-body);margin:0 0 5px;overflow-wrap:anywhere}
+#app .lab-landing .lab-skill p{font:400 15px/1.5 var(--font-body);color:var(--text-readable)}
+#app .lab-landing .lab-teacher-row .course-author-portrait{width:100px;height:auto;flex:0 0 100px;margin:0;border-radius:0;overflow:visible}
+#app .lab-landing .course-author-portrait img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:var(--radius-control)}
+#app .lab-landing .course-author-portrait figcaption{font-size:11px;line-height:1.4;color:var(--text-readable);margin-top:4px;overflow-wrap:anywhere}
+#app .lab-landing .lab-teacher-name{font:700 21px/1.3 var(--font-body);color:var(--text-primary);margin:0 0 6px}
+#app .lab-landing .lab-teacher-row p{font:400 15px/1.5 var(--font-body);color:var(--text-readable);margin:0}
 #app .lab-landing .course-program-group>summary{min-height:54px;padding:10px 0}
 #app .lab-landing .course-program-group>summary strong{font:650 17px/1.4 var(--font-body)}
 #app .lab-landing .course-program-group[open]>summary{border-bottom:2px solid var(--text-primary)}
@@ -298,7 +300,7 @@ figure.course-preview-screen.media-slot figcaption{position:absolute;right:12px;
  #app .lab-landing .lab-hero{padding-top:16px}
  #app .lab-landing .course-hero-layout{gap:18px}
  #app .lab-landing .course-photo :is(img,video){max-height:360px}
- #app .lab-landing .course-hero-copy h1{font-size:clamp(38px,10vw,52px)}
+ #app .lab-landing .course-hero-copy h1{font-size:clamp(32px,8.8vw,36px);text-wrap:wrap}
  #app .lab-landing .lab-description{font-size:15px}
  #app .lab-landing .lab-lesson-thumb{flex-basis:72px;width:72px}
  #app .lab-landing .course-curriculum-lesson>summary{gap:8px}
@@ -307,15 +309,82 @@ figure.course-preview-screen.media-slot figcaption{position:absolute;right:12px;
 }
 @media(max-width:359px){#app .lab-landing .lab-lesson-thumb{flex-basis:58px;width:58px}#app .lab-landing .lab-lesson-duration{font-size:11px}#app .lab-landing .course-pricing-section .price-card{padding:15px}}
 
-/* Without genuine media, do not give a duplicate title or a vacant cover
-   the same visual priority as the real course title and decision. */
-#app .lab-landing .course-hero-layout:has(>.ux-course-placeholder){grid-template-columns:minmax(0,1fr)}
-#app .lab-landing .course-hero-layout>.ux-course-placeholder{display:none}
-@media(min-width:761px){
- #app .lab-landing .course-hero-layout:has(>.ux-course-placeholder) .course-hero-copy{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);column-gap:clamp(24px,5vw,64px);align-content:center}
- #app .lab-landing .course-hero-layout:has(>.ux-course-placeholder) .course-hero-copy>:not(.course-hero-actions){grid-column:1}
- #app .lab-landing .course-hero-layout:has(>.ux-course-placeholder) .course-hero-actions{grid-column:2;grid-row:1/span 4;align-self:center;justify-self:end;width:min(100%,440px)}
+/* A product-specific conversion hero: outcome + one clear primary action. */
+#app .lab-landing .course-hero-layout{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);align-items:center;gap:clamp(24px,4vw,52px)}
+#app .lab-landing .course-hero-layout.no-course-media{grid-template-columns:minmax(0,1fr)}
+#app .lab-landing .course-hero-copy{min-width:0;max-width:720px}
+#app .lab-landing .course-hero-actions{max-width:320px}
+#app .lab-landing .lab-plan-jump{font-weight:650;white-space:normal;text-align:center}
+#app .lab-landing .lab-hero-aside{display:grid;min-width:0;gap:16px;align-content:center}
+#app .lab-landing .lab-hero-aside .course-photo{width:100%;height:auto;min-height:0;aspect-ratio:auto;max-height:none;background:transparent}
+#app .lab-landing .lab-hero-aside .course-photo :is(img,video){display:block;height:auto;width:100%;max-height:360px;object-fit:contain}
+#app .lab-landing .lab-hero-aside .course-photo figcaption{font-size:11px;color:var(--text-readable);overflow-wrap:anywhere}
+#app .lab-landing .lab-demo-link{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0;padding:20px;background:var(--workspace-canvas);border:1px solid var(--border);border-radius:var(--radius-surface);color:var(--text-primary);text-decoration:none;text-align:left}
+#app .lab-landing .lab-demo-link:hover{border-color:var(--control-border)}
+#app .lab-landing .lab-demo-link:focus-visible{outline:2px solid var(--brand-primary);outline-offset:3px}
+#app .lab-landing .lab-demo-art{display:block;overflow:hidden;border-radius:var(--radius-control)}
+#app .lab-landing .lab-demo-art:not(:has(img:not([hidden]))){display:none}
+#app .lab-landing .lab-demo-art img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
+#app .lab-landing .lab-demo-art img[hidden]{display:none}
+#app .lab-landing .lab-demo-copy{display:grid;gap:8px;min-width:0;margin:0;overflow-wrap:anywhere}
+#app .lab-landing .lab-demo-kicker{font:650 13px/1.4 var(--font-body);color:var(--brand-primary)}
+#app .lab-landing .lab-demo-title{font:700 23px/1.22 var(--font-body);color:var(--text-primary)}
+#app .lab-landing .lab-demo-action{display:flex;align-items:center;gap:8px;font:650 15px/1.4 var(--font-body);color:var(--text-primary);text-decoration:underline;text-underline-offset:4px;min-height:44px}
+#app .lab-landing .lab-demo-copy small{font:400 13px/1.45 var(--font-body);color:var(--text-readable)}
+#app .lab-landing .lab-outcomes:not(.has-media) .lab-skill-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 32px}
+#app .lab-landing .lab-skill{padding:8px 0;border-bottom:1px solid var(--border)}
+#app .lab-landing .lab-outcome-details{margin:12px 0 0}
+#app .lab-landing .lab-outcome-details .course-result-promo{max-width:720px}
+#app .lab-landing .lab-audience-list,#app .lab-landing .lab-format-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 32px;list-style:none;margin:0;padding:0}
+#app .lab-landing .lab-audience-list li,#app .lab-landing .lab-format-list li{min-width:0;padding:10px 0;border-bottom:1px solid var(--border)}
+#app .lab-landing :is(.lab-audience-list,.lab-format-list) h3{font:650 19px/1.3 var(--font-body);margin:0 0 6px;overflow-wrap:anywhere}
+#app .lab-landing :is(.lab-audience-list,.lab-format-list) p{font:400 15px/1.5 var(--font-body);margin:0;color:var(--text-readable);overflow-wrap:anywhere}
+#app .lab-landing .lab-format-list{counter-reset:lab-step;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+#app .lab-landing .lab-format-list li{counter-increment:lab-step}
+#app .lab-landing .lab-format-list li::before{content:counter(lab-step,decimal-leading-zero);display:block;margin:0 0 8px;color:var(--brand-primary);font:650 22px/1.2 var(--font-body);font-variant-numeric:tabular-nums}
+#app .lab-landing .lab-section-plan-link,#app .lab-landing .lab-teacher-link{display:inline-flex;align-items:center;gap:6px;min-height:44px;color:var(--text-primary);font:600 15px/1.4 var(--font-body);text-decoration:underline;text-underline-offset:4px}
+#app .lab-landing .lab-section-plan-link{margin-top:8px}
+#app .lab-landing .lab-teacher-row{align-items:flex-start}
+#app .lab-landing .lab-free-lower{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:center}
+#app .lab-landing .lab-free-lower>p{font:400 16px/1.55 var(--font-body);color:var(--text-readable);margin:0;max-width:44ch}
+#app .lab-landing .lab-price-unavailable{grid-column:1/-1;color:inherit;font:500 14px/1.5 var(--font-body);margin:4px 0 0}
+#app .lab-landing .course-sticky{display:none}
+@media(max-width:760px){
+ #app .lab-landing .course-hero-layout{grid-template-columns:minmax(0,1fr);gap:16px}
+ #app .lab-landing .course-hero-actions{max-width:none}
+ #app .lab-landing .lab-hero-aside{gap:12px}
+ #app .lab-landing .lab-demo-link{padding:16px;gap:10px}
+ #app .lab-landing .lab-demo-link:has(.lab-demo-art img:not([hidden])){grid-template-columns:minmax(0,32%) minmax(0,1fr);align-items:start}
+ #app .lab-landing .lab-demo-title{font-size:19px}
+ #app .lab-landing .lab-description,#app .lab-landing .lab-owner-description{font-size:15px}
+ #app .lab-landing .lab-course-meta{font-size:13px}
+ #app .lab-landing .lab-section h2,#app .lab-landing .course-approved-reviews h2{font-size:24px}
+ #app .lab-landing .lab-about h2{font-size:26px}
+ #app .lab-landing .lab-program h2,#app .lab-landing #prices h2{font-size:28px}
+ #app .lab-landing .lab-skill-list,#app .lab-landing .lab-outcomes:not(.has-media) .lab-skill-list,#app .lab-landing .lab-audience-list,#app .lab-landing .lab-format-list,#app .lab-landing .lab-free-lower{grid-template-columns:minmax(0,1fr);gap:8px}
+ #app .lab-landing .lab-format-list li{display:grid;grid-template-columns:36px minmax(0,1fr);column-gap:10px;align-items:start}
+ #app .lab-landing .lab-format-list li::before{grid-column:1;grid-row:1/span 2}
+ #app .lab-landing .lab-format-list li>:is(h3,p){grid-column:2}
+ #app .lab-landing .lab-section-plan-link{display:none}
+ #app .lab-landing .lab-teacher-name,#app .lab-landing .price-card h3{font-size:20px}
+ #app .lab-landing .lab-free-lower>p{font-size:15px}
+ #app .lab-landing .lab-hero-aside .course-photo :is(img,video){max-height:230px}
+ #app .lab-landing .lab-hero-aside .course-photo{margin:0}
+ #app .lab-landing .lab-lesson-copy small,#app .lab-landing .lab-lesson-duration{font-size:13px}
+ #app .lab-landing .course-program-group>summary strong{font-size:18px}
+ #app .lab-landing .course-pricing-intro{font-size:15px}
+ #app .lab-landing .price-card .course-includes li{font-size:15px}
+ #app .lab-landing .course-sticky:not([hidden]){position:fixed;z-index:25;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);align-items:center;gap:12px;left:var(--mobile-visual-left,0px);right:0;bottom:var(--mobile-visual-bottom,0px);width:min(100%,var(--mobile-visual-width,100vw));padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));background:var(--surface);border-top:1px solid var(--border);box-shadow:0 -4px 18px #20212412}
+ #app .lab-landing .lab-sticky-price{min-width:0;display:grid;gap:2px;overflow-wrap:anywhere}
+ #app .lab-landing .lab-sticky-price small{font:500 13px/1.2 var(--font-body);color:var(--text-readable)}
+ #app .lab-landing .lab-sticky-price strong{font:700 clamp(20px,5vw,26px)/1.15 var(--font-body);letter-spacing:-.025em}
+ #app .lab-landing .lab-sticky-price strong span{font:400 12px/1.3 var(--font-body);color:var(--text-readable)}
+ #app .lab-landing .course-sticky .btn{min-width:0;min-height:48px;max-height:none;width:100%;padding:10px 12px}
+ html:has(#app .lab-landing .course-sticky:not([hidden])){scroll-padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))}
+ body:has(#app .lab-landing .course-sticky:not([hidden])) #toast{bottom:calc(90px + env(safe-area-inset-bottom,0px))}
+ html.is-mobile-keyboard-open #app .lab-landing .course-sticky,body:has(#nav.open,#cartDrawer.open,dialog[open]) #app .lab-landing .course-sticky{display:none!important}
 }
+@media(max-height:480px) and (orientation:landscape){#app .lab-landing .course-sticky{display:none!important}}
 
 /* The plan decision is a distinct focal zone, not another repeated rule-delimited list. */
 #app .lab-landing #prices{background:var(--workspace-canvas)}
@@ -324,3 +393,11 @@ figure.course-preview-screen.media-slot figcaption{position:absolute;right:12px;
 #app .lab-landing .price-card.featured .btn:focus-visible{outline-color:#fff}
 #app .lab-landing .price-card .guru-period-context{grid-column:1/-1}
 #app .lab-landing .course-faq h2{font-weight:600}
+
+/* An unavailable approved photo must not masquerade as a usable visual. */
+#app .lab-landing :is(.course-photo,.course-author-portrait,.course-result-promo,.course-review-frame,.course-approved-reviews)[hidden]{display:none!important}
+#app .lab-landing .lab-hero-aside:not(:has(>:not([hidden]))){display:none}
+#app .lab-landing .course-hero-layout:has(>.lab-hero-aside):not(:has(>.lab-hero-aside>:not([hidden]))){grid-template-columns:minmax(0,1fr)}
+#app .lab-landing .lab-outcomes.has-media:not(:has(>.course-result-promo:not([hidden]))){grid-template-columns:minmax(0,1fr)}
+
+#app .lab-landing .lab-editorial-kicker{font:500 13px/1.45 var(--font-body);color:var(--text-readable);margin:0 0 8px;overflow-wrap:anywhere}

@@ -17,7 +17,7 @@ test('Public navigation and catalog filters',async({page,browser,baseURL},info)=
  await page.goto('/#/');
  await expect(page.locator('.funnel-hero h1')).toHaveText('Find your own way to move.');
  await page.goto('/#/course');
- await expect(page.locator('.lab-hero h1')).toHaveText('Legwork Lab');
+ await expect(page.locator('.lab-course-identity')).toHaveText('Legwork Lab');
  await expect(page.locator('#prices .price-card')).toHaveCount(2);
  await withReadyFreeLesson(browser,baseURL,async({lessonId,title})=>{
   await page.goto('/#/shop');await page.reload();

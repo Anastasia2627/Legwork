@@ -477,7 +477,7 @@ test('Flagship title matches the published catalog on home and course pages',asy
  await page.goto('/#/');
  await expect(page.locator('.home-program-primary')).toContainText('Legwork Lab');
  await page.locator('.home-program-primary').click();
- await expect(page.locator('.lab-hero h1')).toHaveText('Legwork Lab');
+ await expect(page.locator('.lab-course-identity')).toHaveText('Legwork Lab');
 });
 
 test('Mobile new student can register from a demo, confirm email, and return to its classroom',async({page})=>{
@@ -663,7 +663,7 @@ test('Spanish public catalog retains its language across direct navigation and m
  await expect(page.locator('html')).toHaveAttribute('lang','en');
  await expect(page).toHaveTitle('Online Pole Dance Classes & Bundles | Legwork');
  await page.goto('/es/courses');
- await expect(page.locator('.lab-hero h1')).toHaveText(course.title);
+ await expect(page.locator('.lab-course-identity')).toHaveText(course.title);
  await expect(page.locator('html')).toHaveAttribute('lang','es');
  await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href',/\/es\/course$/);
  await expect(page.locator('link[rel=alternate][hreflang=en]')).toHaveAttribute('href',/\/course$/);

@@ -4,7 +4,7 @@ const lessons=[
  {id:1,title:'Prestart · The basics',curriculum_group:'prestart',duration:10},
  {id:2,title:'Leg Wave',curriculum_group:'unassigned',duration:12},
  {id:3,title:'Lesson 8 · Leg Throw Over the Pole (Free Demo)',curriculum_group:'tutorial',duration:14,free:1}
-].map((l,i)=>({course_id:1,slug:'legwork-lab',sort_order:i,category:'Legwork',kind:'Element',level:'Beginner',equipment:'Pole',price:1500,free:0,...l}));
+].map((l,i)=>({course_id:1,slug:'legwork-lab',sort_order:i,category:'Legwork',kind:'Element',level:'Beginner',equipment:'Pole',price:1500,free:0,playback_ready:true,...l}));
 async function fixture(page,courses=[course],catalog=lessons){
  await page.route('**/api/**',route=>{
   const path=new URL(route.request().url()).pathname;
@@ -17,10 +17,10 @@ test('Single published program links resolve to the canonical course with both e
  const routes=[['courses',/#\/course$/],['course',/#\/course$/],['course/legwork-lab',/#\/course\/legwork-lab$/],['course#prices',/#\/course#prices$/],['shop?program=1',/#\/course#prices$/]];
  for(const [route,hash] of routes){
   await page.goto('/#/'+route);await expect(page).toHaveURL(hash);
-  await expect(page.locator('.lab-hero h1')).toHaveText(course.title);
+  await expect(page.locator('.lab-course-identity')).toHaveText(course.title);
   await expect(page.locator('#prices .price-card')).toHaveCount(2);
   await expect(page.locator('#prices [data-order="course"][data-id="1"]')).toHaveCount(2);
-  await expect(page.locator('.course-hero-actions a[href="#/lesson/3"]')).toBeVisible();
+  await expect(page.locator('.lab-hero .lab-demo-link[href="#/lesson/3"]')).toBeVisible();
   await expect(page.locator('#courseMenuToggle')).toBeHidden();
   await expect(page.locator('#nav [data-i18n="courses"]')).toHaveAttribute('href','#/course');
   await expect(page.locator('#courseProgramAccordion .course-curriculum-lesson')).toHaveCount(3);

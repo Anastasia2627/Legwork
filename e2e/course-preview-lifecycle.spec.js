@@ -73,7 +73,8 @@ test('Public outcome preview stays inert until disclosure, retires errors on clo
  const summary=disclosure.locator(':scope > summary');
  const video=disclosure.locator('video[data-outcome-preview-src]');
  const feedback=disclosure.locator('.promo-video-recovery');
- await expect(summary).toContainText('What you will learn');
+ await expect(page.locator('.lab-outcomes .lab-skill').first()).toBeVisible();
+ await expect(summary).toContainText('Watch a technique preview');
  await expect(video).toHaveCount(1);
  await expect(disclosure).not.toHaveAttribute('open','');
  expect(await video.evaluate(v=>({src:v.hasAttribute('src'),poster:v.hasAttribute('poster'),source:v.querySelector('source'),paused:v.paused,autoplay:v.autoplay}))).toEqual({src:false,poster:false,source:null,paused:true,autoplay:false});

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {EDITORIAL_DEFAULTS} from '../public/editorial-fallback.js';
 
 const app=readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
 const learning=readFileSync(new URL('../public/learning.js',import.meta.url),'utf8');
@@ -15,10 +16,10 @@ function renderCourse(lang){
  assert.ok(start>0&&end>start);
  let markup='';
  const state={lang,user:null,courses:[{id:1,slug:'legwork-lab',title:'Legwork Lab',description:'Owner description & custom copy',price:16000,guru_price:48000}],lessons:[{id:9,course_id:1,title:'Class',duration:22,free:0,curriculum_group:'tutorial',playback_ready:true}],documents:{'faq-course':{en:[['Owner question?','Owner FAQ & custom answer']]}}};
- const deps={state,esc,t:(en,es)=>lang==='es'?es:en,publicLoc:(en,es,uk)=>esc(lang==='uk'?uk:lang==='es'?es:en),
+ const deps={state,esc,EDITORIAL_DEFAULTS,t:(en,es)=>lang==='es'?es:en,publicLoc:(en,es,uk)=>esc(lang==='uk'?uk:lang==='es'?es:en),
   money:c=>'$'+(c/100),orderedCourseLessons:(rows,id)=>rows.filter(row=>row.course_id===id),
   totalListedMinutes:rows=>rows.reduce((sum,row)=>sum+row.duration,0),featuredFreeLesson:()=>null,
-  stripFreeDemoSuffix:title=>title,lessonArtwork:()=>'',publicPromo:()=>'',mediaInline:()=>'',approvedMediaKeys:()=>[],
+  stripFreeDemoSuffix:title=>title,lessonArtwork:()=>'',publicPromo:()=>'',mediaInline:()=>'',mediaPicture:()=>'',approvedMediaKeys:()=>[],
   approvedMedia:()=>'',publicClip:()=>'',lazyPublicLessonArtwork:()=>'',durationLabel:n=>n+' min',guruPeriodText:()=>'',
   icon:()=>'',freeEntryContext:()=>'',btn:()=>'',editableFaq:()=>'<p>'+esc(state.documents['faq-course'].en[0][1])+'</p>',
   section:(title,body)=>'<section><h2>'+title+'</h2>'+body+'</section>',layout:value=>markup=value

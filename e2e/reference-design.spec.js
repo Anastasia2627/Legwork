@@ -46,7 +46,7 @@ test('Courses menu exposes only published courses without invented future offers
 
 test('Course program shows the complete published curriculum and comparison with usable disclosure controls',async({page})=>{
  await page.setViewportSize({width:1280,height:850});await catalogFixture(page);await page.goto('/#/course');
- await expect(page.locator('.lab-hero h1')).toHaveText(courseFixture.title);
+ await expect(page.locator('.lab-course-identity')).toHaveText(courseFixture.title);
  await page.locator('.course-plan-comparison summary').click();await expect(page.locator('.course-plan-comparison table')).toBeVisible();
  const groups=page.locator('#courseProgramAccordion .course-program-group');
  await expect(groups).toHaveCount(2);

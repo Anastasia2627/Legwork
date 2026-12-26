@@ -34,7 +34,7 @@ test('Homepage and course feature lesson 8 while Prestart stays free and the ori
  expect(orders).toBe(0);
  await page.goto('/#/course');
  await expect(page).toHaveURL(/#\/course$/);
- await expect(page.locator('.course-hero-actions a[href="#/study/24"]')).toBeVisible();
+ await expect(page.locator('.lab-hero .lab-demo-link[href="#/study/24"]')).toBeVisible();
  const prestartGroup=page.locator('#courseProgramAccordion [data-accordion-group="prestart"]');
  await prestartGroup.locator(':scope > summary').click();
  const prestartRow=prestartGroup.locator('.course-curriculum-lesson').filter({hasText:prestart.title});

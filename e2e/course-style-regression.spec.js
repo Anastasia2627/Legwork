@@ -24,14 +24,14 @@ async function expectCourseHero(page,width){
   };
  });
  expect(sizes.font).toContain('DM Sans');
- expect(sizes.heroSize).toBeGreaterThanOrEqual(38);
- expect(sizes.heroSize).toBeLessThanOrEqual(width<=760?52:66);
+ expect(sizes.heroSize).toBeGreaterThanOrEqual(32);
+ expect(sizes.heroSize).toBeLessThanOrEqual(width<=760?36:60);
  expect(sizes.heroSize).toBeGreaterThan(sizes.programSize);
  expect(sizes.programSize).toBeGreaterThan(sizes.aboutSize);
  expect(sizes.body).toBeGreaterThanOrEqual(16);
  expect(sizes.textFits).toBe(true);
  expect(sizes.lines).toBeLessThanOrEqual(6);
- expect(sizes.ctaHeight).toBeGreaterThanOrEqual(44);
+ expect(sizes.ctaHeight).toBeGreaterThanOrEqual(48);
  expect(sizes.ctaFits).toBe(true);
  expect(sizes.overlap).toBe(false);
  expect(sizes.overflow).toBe(false);
@@ -43,7 +43,8 @@ test('course page shows a readable hierarchy, clear choices and loaded styles',a
  await page.goto('/#/course');
  await expect(page.locator('.lab-hero h1')).toBeVisible();
  expect(failedStyles).toEqual([]);
- await page.locator('.lab-outcome-details summary').click();
+ await expect(page.locator('.lab-course-identity')).toHaveText('Legwork Lab');
+ await expect(page.locator('.lab-hero h1')).toHaveText('Improve your legwork without exhausting stretching.');
  await expect(page.locator('.lab-outcomes .lab-skill')).toHaveCount(5);
  await expect(page.locator('.lab-outcomes .lab-skill').first()).toBeVisible();
  await expect(page.locator('.course-pricing-section .price-card')).toHaveCount(2);
@@ -81,6 +82,7 @@ test('long course titles wrap without clipping or pushing the primary action out
  let title=original.title,withCover=false;
  await page.route('**/api/courses',r=>r.fulfill({json:{courses:[{...original,title}]}}));
  await page.route('**/api/lessons',r=>r.fulfill({json:{lessons:lessons.map(l=>({...l,cover_url:'',thumbnail_available:0}))}}));
+ await page.route('**/api/content',r=>r.fulfill({json:{pages:{course:{en:{headline:title, intro:'Owner-custom intro'}}},documents:{}}}));
  await page.route('**/api/media',r=>r.fulfill({json:{assets:withCover?{course_hero:{type:'image',url:'/fixture-course-cover.svg',alt:'Synthetic cover geometry'}}:{}}}));
  await page.route('**/fixture-course-cover.svg',r=>r.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400"><rect width="640" height="400" fill="#f5f5f7"/></svg>'}));
  const titles=['Advanced Legwork, Floorwork and Transitions Technique','Advanced FlexibilityWithoutExhaustingStretching'];
@@ -91,7 +93,9 @@ test('long course titles wrap without clipping or pushing the primary action out
    for(const width of widths){
     await page.setViewportSize({width,height:844});
     await page.goto('/?hero-fixture='+index+'-'+Number(media)+'-'+width+'#/course');
+    await expect(page.locator('.lab-course-identity')).toHaveText(title);
     await expect(page.locator('.lab-hero h1')).toHaveText(title);
+    await expect(page.locator('.lab-description')).toHaveText('Owner-custom intro');
     if(withCover){
      await expect(page.locator('.course-photo img')).toBeVisible();
      await page.locator('.course-photo img').evaluate(el=>el.decode());
