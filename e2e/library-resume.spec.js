@@ -108,3 +108,34 @@ test('Unavailable bought lesson can still be bookmarked and appears in saved lib
  await saved.locator('.student-save-icon').click();await expect.poll(()=>f.saved).toEqual([]);await expect(saved).toHaveCount(0);
  expect(f.writes).toEqual([{path:'/api/account/saved-classes',payload:{owner:88,changes:[[1,true]]}},{path:'/api/account/saved-classes',payload:{owner:88,changes:[[1,false]]}}]);
 });
+
+for(const [input,view] of [['click','search'],['Enter','filter']])test('Rapid '+input+' and '+view+' restore both manual disclosure states before native toggle delivery',async({page})=>{
+ const f=await fixture(page);await page.goto('/#/account?tab=lessons');
+ const card=program(page),summary=open(card),details=card.locator('details');
+ await page.locator('[data-library-search-toggle]').click();
+ for(const wantOpen of [true,false]){
+  await expect(details).toHaveJSProperty('open',!wantOpen);
+  // Exercise actual native activation; the next UI input can be processed
+  // before the deferred toggle event. Do not wait for that event or fake open.
+  await details.evaluate((old,view)=>{
+   const observer=new MutationObserver(()=>{
+    observer.disconnect();
+    if(view==='search'){
+     const field=document.querySelector('#studentLibrarySearch');
+     for(const value of ['Next ready','']){field.value=value;field.dispatchEvent(new Event('input',{bubbles:true}));}
+    }else{
+     for(const status of ['done','all']){
+      document.querySelector('[data-library-filter-open]').click();
+      document.querySelector('[data-library-filter="'+status+'"]').click();
+     }
+    }
+    window.libraryReplacements=(window.libraryReplacements||0)+Number(!old.isConnected);
+   });
+   observer.observe(old,{attributeFilter:['open']});
+  },view);
+  if(input==='click')await summary.click();else{await summary.focus();await summary.press('Enter');}
+  await expect.poll(()=>page.evaluate(()=>window.libraryReplacements)).toBe(wantOpen?1:2);
+  expect(await details.evaluate(el=>el.open)).toBe(wantOpen);
+ }
+ expect(f.writes).toEqual([]);
+});

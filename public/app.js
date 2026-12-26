@@ -1635,14 +1635,18 @@ function studentLibraryMarkup(model,progress,courseNames,orders=[],archivedIds=n
  const filterMarkup='<dialog id="studentLibraryFilterDialog" class="student-explore-filter library-filter-dialog" aria-labelledby="studentLibraryFilterTitle"><div class="student-explore-filter-head"><h3 id="studentLibraryFilterTitle">'+loc('Filters','Filtros','Фільтри')+'</h3>'+studentDialogClose(loc('Close','Cerrar','Закрити'),'data-library-filter-close="1"')+'</div><div class="library-filter-options">'+filters.map(([key,label])=>'<button type="button" data-library-filter="'+key+'" aria-pressed="'+(filter===key)+'">'+label+(filter===key?icon('check',18):'')+'</button>').join('')+'</div></dialog>';
  return '<div class="library-heading student-explore-heading"><h2>'+loc('My library','Mi biblioteca','Моя бібліотека')+'</h2><div class="student-explore-actions"><button type="button" class="student-explore-icon" data-library-search-toggle="1" aria-controls="studentLibrarySearchPanel" aria-expanded="'+Boolean(state.librarySearch)+'" aria-label="'+loc('Search lessons','Buscar clases','Пошук уроків')+'">'+icon('search',22)+'</button><button type="button" class="student-explore-icon" data-library-filter-open="1" aria-haspopup="dialog" aria-controls="studentLibraryFilterDialog" data-filter-active="'+(filter!=='all')+'" aria-label="'+loc('Filters','Filtros','Фільтри')+'">'+icon('sliders-horizontal',22)+'</button></div></div><div class="library-search student-explore-search" id="studentLibrarySearchPanel"'+(state.librarySearch?'':' hidden')+'><input class="field" id="studentLibrarySearch" type="search" maxlength="120" placeholder="'+loc('Search lessons','Buscar clases','Пошук уроків')+'" aria-label="'+loc('Search lessons','Buscar clases','Пошук уроків')+'" value="'+esc(state.librarySearch||'')+'"></div>'+tabsMarkup+filterMarkup+'<p class="student-library-count library-count" role="status">'+shownIds.size+' '+loc('lessons','clases','уроків')+'</p><div id="studentLibraryResults">'+(result||'<div class="account-library-empty"><p>'+loc('No classes in this view.','No hay clases en esta vista.','У цьому розділі немає уроків.')+'</p>'+(active?'<button type="button" class="btn btn-outline" data-library-reset="1">'+loc('Show all classes','Ver todas las clases','Показати всі уроки')+'</button>':'<a class="btn btn-outline" href="#/account?tab=explore">'+loc('Explore classes','Explorar clases','Переглянути каталог')+'</a>')+'</div>')+'</div>';
 }
-document.addEventListener('toggle',event=>{
- const group=event.target;
- if(!group?.matches?.('#studentLibraryResults [data-library-group]')||!group.isConnected||group.hasAttribute('data-library-auto-open')||state.librarySearch||(state.libraryFilter||'all')!=='all')return;
- if(!state.libraryGroups)state.libraryGroups=new Set();
- if(group.open)state.libraryGroups.add(group.dataset.libraryGroup);else state.libraryGroups.delete(group.dataset.libraryGroup);
-},true);
+function rememberLibraryDisclosure(group){
+ if(!group?.matches?.('#studentLibraryResults details[data-library-group]:not([data-library-auto-open])')||
+    !group.isConnected||!state.user||group.closest('#studentLibraryMount')?.dataset.libraryOwner!==String(state.user.id))return;
+ const openGroups=state.libraryGroups??=new Set();
+ if(group.open)openGroups.add(group.dataset.libraryGroup);else openGroups.delete(group.dataset.libraryGroup);
+}
+document.addEventListener('toggle',event=>rememberLibraryDisclosure(event.target),true);
 function refreshStudentLibrary(focusFilter){
- const mount=$('#studentLibraryMount'),d=state.dashboard;if(!mount||!d||!state.user)return;
+ const mount=$('#studentLibraryMount'),d=state.dashboard;if(!mount||!d||!state.user||mount.dataset.libraryOwner!==String(state.user.id))return;
+ // Native <details> changes open immediately, but its toggle event is queued.
+ // Read the outgoing manual groups before replacing them with filtered results.
+ mount.querySelectorAll('#studentLibraryResults details[data-library-group]:not([data-library-auto-open])').forEach(rememberLibraryDisclosure);
  const lessons=[...new Map([...state.lessons,...(d.archived_lessons||[])].map(l=>[Number(l.id),l])).values()];
  const model=studentLearningModel(lessons,d,state.user.role),names=new Map([...state.courses,...d.enrollments].map(c=>[Number(c.id),c.title]));
  const fresh=document.createElement('div');fresh.innerHTML=studentLibraryMarkup(model,d.progress,names,d.orders,new Set((d.archived_lessons||[]).map(l=>Number(l.id))));
@@ -1965,7 +1969,7 @@ if(tab==='orders'){
  body=(!actionsKnown?'<div class="notice" role="status"><p>'+t('Payment information could not be verified. Review your purchases, and refresh before making or cancelling a payment request.','No pudimos comprobar la información de pago. Revisa tus compras y actualiza antes de pagar o cancelar una solicitud.')+'</p><button type="button" class="btn btn-outline btn-small" data-tab="orders">'+t('Retry checks','Volver a comprobar')+'</button></div>':'')+studentPurchasesMarkup({...d,orders:Array.isArray(d.orders)?d.orders:[]},courseNames,model,paymentHistory.payments,paymentConfig,actionsKnown);
 }
 if(tab==='explore')body=studentExploreMarkup(model);
-if(tab==='lessons')body='<div id="studentLibraryMount">'+studentLibraryMarkup(model,d.progress,courseNames,d.orders,new Set((d.archived_lessons||[]).map(l=>Number(l.id))))+'</div>'+(state.user.role==='student'?'<section id="practiceCollectionsMount"></section>':'');
+if(tab==='lessons')body='<div id="studentLibraryMount" data-library-owner="'+Number(state.user.id)+'">'+studentLibraryMarkup(model,d.progress,courseNames,d.orders,new Set((d.archived_lessons||[]).map(l=>Number(l.id))))+'</div>'+(state.user.role==='student'?'<section id="practiceCollectionsMount"></section>':'');
 if(tab==='homework')body=studentHomeworkMarkup(model,reviews,courseNames);
 if(tab==='reviews'){const offers=Array.isArray(data.mentorshipOffers?.offers)?data.mentorshipOffers.offers:[];state.mentorshipOffers=offers;body=studentMentorshipMarkup(d.mentorships,offers,preview);}
 if(tab==='achievements'){
