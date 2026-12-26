@@ -47,7 +47,10 @@ test('Locked lesson opens over the catalog; close and sign-in preserve context',
  await page.keyboard.press('Escape');await expect(trigger).toBeFocused();
  await trigger.click();
  await dialog.locator('[data-purchase-now]').click();
- await dialog.locator('[data-purchase-login]').click();
+ const authChoice=page.locator('.student-purchase-sheet.purchase-auth-choice');
+ await expect(authChoice.getByRole('heading')).toHaveText('Вітаємо в LEGWORK');
+ await authChoice.locator('[data-purchase-login]').click();
+ await expect(page).toHaveURL(/#\/login$/);
  await expect(page.locator('#authForm')).toBeVisible();
  expect(await page.evaluate(()=>sessionStorage.getItem('legwork_login_return'))).toBe('#/checkout?buy=lesson:26');
  expect(calls.filter(path=>path.startsWith('/api/learning/'))).toEqual([]);

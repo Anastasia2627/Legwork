@@ -22,7 +22,11 @@ test('Structured classroom displays source sections and opens clips only on requ
  await page.goto('/#/study/2');
  await expect(page.locator('.study-title')).toContainText(lesson.title);
  await expect(page.locator('.study-group-heading')).toHaveCount(2);
- await expect(page.getByRole('progressbar',{name:'Course progress'}).first()).toHaveAttribute('aria-valuenow','0');
+ const syllabusToggle=page.locator('#toggleSyllabus'),sidebar=page.locator('#studySidebar');
+ const mobileSyllabus=await syllabusToggle.isVisible();
+ if(mobileSyllabus){await syllabusToggle.click();await expect(sidebar).toBeVisible();}
+ await expect(sidebar.getByRole('progressbar',{name:'Course progress'})).toHaveAttribute('aria-valuenow','0');
+ if(mobileSyllabus){await sidebar.locator('[data-study-syllabus-close]').click();await expect(syllabusToggle).toBeFocused();}
  await expect(page.locator('.study-primary-video')).toBeVisible();
  await expect(page.getByRole('tab',{name:'Lesson'})).toHaveAttribute('aria-selected','true');
  await expect(page.locator('.study-instruction')).toHaveCount(4);

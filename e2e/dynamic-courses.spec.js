@@ -54,7 +54,7 @@ for(const available of [true,false])test('Dynamic course hides partial runtime a
  const lessons=sample.map((lesson,i)=>({...lesson,free:1,duration:i?null:12,playback_ready:!i&&available}));
  await page.route('**/api/lessons',route=>route.fulfill({json:{lessons}}));
  await page.goto('/#/course/wave-lab');
- await expect(page.locator('.course-hero-copy .meta')).toHaveText('2 lessons');
+ await expect(page.locator('.course-hero-copy > .meta')).toHaveText('2 lessons');
  const demo=page.locator('.course-hero-actions a[href^="#/lesson/"]');
  if(available)await expect(demo).toHaveAttribute('href','#/lesson/99002');else await expect(demo).toHaveCount(0);
 });
