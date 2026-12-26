@@ -20,7 +20,7 @@ const shapes={
  mentorship:()=>detail()+form(),
  auth:route=>{const fields=/^forgot-password(?:\/|$)/.test(route)?1:/^register(?:\?|$)/.test(route)?3:2;return '<div class="sk-form">'+title()+line('medium')+Array.from({length:fields},()=>'<div class="sk-stack">'+line('short')+'<i class="sk-control"></i></div>').join('')+'<i class="sk-control sk-button"></i></div>'},
  policy:()=>title()+lines(7)+lines(6),
- study:()=>'<div class="sk-study"><div><i class="sk-media"></i>'+line('short')+title()+line('short')+'<div class="sk-toolbar sk-study-tabs">'+line('short')+line('short')+line('short')+'</div>'+title()+lines(4)+'</div><aside>'+rows(5)+'</aside></div>',
+ study:()=>'<div class="sk-study"><div><div class="sk-study-position">'+line('short')+'<div><i class="sk-square"></i><i class="sk-square"></i></div></div>'+title()+line('short')+'<i class="sk-media"></i><div class="sk-study-actions"><i class="sk-control"></i><i class="sk-square"></i></div><div class="sk-toolbar sk-study-tabs">'+line('short')+line('short')+line('short')+'</div>'+title()+lines(4)+'</div><aside>'+title()+line('short')+'<div class="sk-study-rail">'+Array.from({length:5},()=>'<div><i class="sk-study-dot"></i>'+lines(2)+'</div>').join('')+'</div></aside></div>',
  checkout:()=>'<div class="sk-checkout"><div class="sk-checkout-block">'+title()+rows(2)+'</div><div class="sk-checkout-block sk-checkout-promo">'+line('medium')+'</div><div class="sk-checkout-block sk-checkout-method">'+title()+rows(1)+'</div><div class="sk-checkout-block">'+lines(2)+title()+'</div><i class="sk-control"></i></div>',
  status:()=>'<div class="sk-status"><i class="sk-square"></i>'+title()+lines(3)+'</div>',
  overview:dashboard,
