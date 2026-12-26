@@ -480,3 +480,268 @@ body.is-student-workspace #app{max-width:none;width:100%;padding:0;margin:0}
 .ux-practice-reminder label{display:flex;align-items:center;gap:8px}
 .ux-practice-reminder input[type=time]{max-width:180px}
 .ux-practice-reminder [role=status]:empty{display:none}
+
+/* Approved student overview: greeting first, one next-step card and quiet
+   supporting information. Scope the new surfaces to the overview route. */
+#app .cabinet [data-student-section="overview"] {
+  background:var(--surface);
+}
+#app [data-student-section="overview"] .student-overview {
+  max-width:840px; margin:0 auto; min-width:0; width:100%;
+  display:grid; align-content:start; gap:24px; color:var(--text-primary);
+}
+#app [data-student-section="overview"] .overview-welcome {margin:0; min-width:0}
+#app [data-student-section="overview"] .overview-welcome h1 {
+  font:700 28px/1.15 var(--font-body); letter-spacing:-.045em; margin:0 0 6px;
+  color:var(--text-primary); text-transform:none; overflow-wrap:anywhere;
+}
+#app [data-student-section="overview"] .overview-welcome p {
+  font:400 14px/20px var(--font-body); color:var(--text-readable); margin:0;
+}
+#app [data-student-section="overview"] .overview-verification {
+  min-width:0; margin:0; padding:12px 14px 4px; border:1px solid var(--border);
+  background:#f4f7fa; color:var(--text-primary); border-radius:12px; box-shadow:none;
+}
+#app [data-student-section="overview"] .overview-verification-head {
+  display:flex; gap:10px; align-items:flex-start; min-width:0;
+}
+#app [data-student-section="overview"] .overview-verification-icon {
+  width:30px;height:30px;flex:0 0 30px;display:grid;place-items:center;
+  background:#e8eef3;color:#4f5a67;border-radius:8px;
+}
+#app [data-student-section="overview"] .overview-verification-icon svg {width:16px;height:16px}
+#app [data-student-section="overview"] .overview-verification-head > div {min-width:0; flex:1}
+#app [data-student-section="overview"] .overview-verification-head h2 {
+  font:700 15px/20px var(--font-body); color:var(--text-primary); letter-spacing:-.01em; margin:0 0 4px;
+}
+#app [data-student-section="overview"] .overview-verification-head p {
+  font:400 13px/18px var(--font-body); color:var(--text-readable); overflow-wrap:anywhere; margin:0;
+}
+#app [data-student-section="overview"] .overview-verification [data-verification-controls] {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:stretch; gap:4px 8px;
+  margin:4px 0 0 40px; min-width:0;
+}
+#app [data-student-section="overview"] .overview-verification [data-verification-controls] button {
+  color:#45505c; border:0; background:transparent; box-shadow:none; min-height:44px; min-width:44px;
+  padding:4px 2px; font:650 12px/16px var(--font-body); border-radius:8px; text-align:center;
+  white-space:normal; overflow-wrap:anywhere;
+}
+#app [data-student-section="overview"] .overview-verification #resendVerification {color:var(--brand-primary)}
+#app [data-student-section="overview"] .overview-verification button[hidden] {display:none}
+#app [data-student-section="overview"] .overview-verification button:disabled {opacity:.58; cursor:not-allowed}
+#app [data-student-section="overview"] .overview-verification [data-verification-status] {
+  grid-column:1/-1; color:var(--text-primary); font:500 13px/18px var(--font-body); margin:4px 0 8px;
+  overflow-wrap:anywhere;
+}
+#app [data-student-section="overview"] .overview-verification [data-verification-status][hidden] {display:none}
+#app [data-student-section="overview"] .account-partial-warning {
+  margin:0; border:1px solid var(--border); border-radius:12px; padding:12px;
+  background:var(--warning-bg); color:var(--text-primary); min-width:0;
+}
+#app [data-student-section="overview"] .account-partial-warning p {margin:0 0 4px; overflow-wrap:anywhere}
+#app [data-student-section="overview"] .account-partial-warning .btn {min-height:44px;white-space:normal}
+
+#app [data-student-section="overview"] .overview-resume {min-width:0;margin:0}
+#app [data-student-section="overview"] .overview-resume > h2,
+#app [data-student-section="overview"] .overview-empty > h2 {
+  color:var(--text-primary); font:700 20px/25px var(--font-body); letter-spacing:-.025em;
+  margin:0 0 12px; overflow-wrap:anywhere;
+}
+#app [data-student-section="overview"] .overview-resume-card {
+  display:grid; grid-template-columns:100px minmax(0,1fr); align-items:center;
+  gap:12px; min-width:0; padding:14px; color:var(--text-primary);
+  background:#f4f7fa; border:1px solid var(--border); border-radius:16px; box-shadow:none;
+}
+#app [data-student-section="overview"] .overview-hero-media {
+  display:grid; place-items:center; position:relative; aspect-ratio:16 / 9;
+  width:100%; height:auto; min-height:0; min-width:0; overflow:hidden; background:#e7edf2;
+  border-radius:9px; color:#8593a0;
+}
+#app [data-student-section="overview"] .overview-hero-media img {
+  display:block; position:absolute; inset:0; width:100%; height:100%; object-fit:cover;
+}
+#app [data-student-section="overview"] .overview-hero-media img[hidden],
+#app [data-student-section="overview"] .overview-hero-media [hidden] {display:none}
+#app [data-student-section="overview"] .overview-hero-media svg {display:block;width:19px;height:19px;color:#8593a0;flex:none}
+#app [data-student-section="overview"] .overview-resume-copy {
+  display:flex;flex-direction:column;align-items:stretch;justify-content:center;
+  gap:4px;min-width:0; color:var(--text-primary);
+}
+#app [data-student-section="overview"] .overview-lesson-meta {
+  display:flex; flex-wrap:wrap; gap:4px 6px; align-items:center;
+  color:var(--text-readable); min-width:0; font:400 12px/16px var(--font-body);
+}
+#app [data-student-section="overview"] .overview-lesson-meta > i {
+  width:3px;height:3px;background:#8e98a1;border-radius:50%;flex:none;
+}
+#app [data-student-section="overview"] .overview-resume-copy h3 {
+  font:700 16px/20px var(--font-body); color:var(--text-primary); letter-spacing:-.015em;
+  margin:0; overflow-wrap:anywhere; text-transform:none;
+}
+#app [data-student-section="overview"] .overview-resume-copy small {
+  font:400 12px/16px var(--font-body); color:var(--text-readable); white-space:normal; overflow-wrap:anywhere;
+}
+#app [data-student-section="overview"] .overview-resume-copy .overview-progress {
+  height:4px; border-radius:99px; margin:4px 0 0; overflow:hidden; background:#dbe4ec;
+}
+#app [data-student-section="overview"] .overview-progress i {background:var(--brand-primary)}
+#app [data-student-section="overview"] .overview-progress-meta {
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 8px;min-width:0;
+}
+#app [data-student-section="overview"] .overview-progress-meta strong {
+  font:650 12px/16px var(--font-body); color:var(--text-primary);
+}
+#app [data-student-section="overview"] .overview-cta {
+  grid-column:1/-1; grid-row:auto; display:flex; align-items:center; justify-content:center;
+  min-height:48px; width:100%; min-width:0; margin:2px 0 0; padding:10px 12px;
+  gap:8px; border:0; border-radius:10px; background:var(--brand-primary); color:#fff;
+  font:700 14px/20px var(--font-body); white-space:normal; text-align:center;
+  text-transform:none; letter-spacing:0; overflow-wrap:anywhere;
+}
+#app [data-student-section="overview"] .overview-cta svg {width:17px;height:17px;flex:none}
+#app [data-student-section="overview"] .overview-empty {
+  background:#f4f7fa; border:1px solid var(--border); border-radius:16px; padding:14px;
+  color:var(--text-primary);
+}
+#app [data-student-section="overview"] .overview-empty p {font:400 14px/20px var(--font-body);color:var(--text-readable);margin:0 0 12px}
+
+#app [data-student-section="overview"] .overview-metrics {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0; margin:0;
+  border-block:1px solid var(--border);
+}
+#app [data-student-section="overview"] .overview-metric {
+  display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 8px;align-items:center;
+  min-height:64px;min-width:0;padding:10px 12px;color:var(--text-primary);
+  border-radius:0;background:transparent;
+}
+#app [data-student-section="overview"] .overview-metric:only-child {grid-column:1/-1}
+#app [data-student-section="overview"] .overview-metric + .overview-metric {border-inline-start:1px solid var(--border)}
+#app [data-student-section="overview"] .overview-metric svg {width:20px;height:20px;color:var(--text-readable);flex:none}
+#app [data-student-section="overview"] .overview-metric strong {font:700 20px/24px var(--font-body);overflow-wrap:anywhere}
+#app [data-student-section="overview"] .overview-metric small {grid-column:1/-1;color:var(--text-readable);font:400 12px/16px var(--font-body);overflow-wrap:anywhere}
+#app [data-student-section="overview"] .overview-activity {margin:0}
+#app [data-student-section="overview"] .overview-section-head h3 {font:650 18px/24px var(--font-body); margin:0}
+#app [data-student-section="overview"] .overview-week {min-height:44px;max-width:480px}
+#app [data-student-section="overview"] .overview-week-day > span {width:32px;height:32px;background:#edf2f6;color:var(--text-readable)}
+#app [data-student-section="overview"] .overview-week-day.has-activity > span {background:var(--brand-primary);color:#fff}
+#app [data-student-section="overview"] .overview-week-day.is-future > span {background:transparent;color:#73757c}
+
+#app [data-student-section="overview"] .overview-actions,
+#app [data-student-section="overview"] .overview-tools {
+  margin:0; border-block:1px solid var(--border); padding:0; min-width:0;
+}
+#app [data-student-section="overview"] .overview-action,
+#app [data-student-section="overview"] .overview-achievements,
+#app [data-student-section="overview"] .student-practice-tools > summary {
+  min-height:60px; width:100%; min-width:0; padding:10px 0;
+  display:grid; grid-template-columns:36px minmax(0,1fr) 18px; gap:12px; align-items:center;
+  margin:0; border:0; text-decoration:none; border-radius:0;
+  color:var(--text-primary); background:transparent; text-align:start;
+  font:700 15px/20px var(--font-body); overflow-wrap:anywhere;
+}
+#app [data-student-section="overview"] .overview-action + .overview-action,
+#app [data-student-section="overview"] .overview-achievements + .student-practice-tools {
+  border-top:1px solid var(--border);
+}
+#app [data-student-section="overview"] .overview-action-icon,
+#app [data-student-section="overview"] .overview-tool-icon {
+  display:grid; place-items:center; width:36px; height:36px; flex:none;
+  background:#f4f7fa; color:#4b5561; border-radius:10px;
+}
+#app [data-student-section="overview"] :is(.overview-action-icon,.overview-tool-icon) svg {
+  width:20px;height:20px;flex:none;
+}
+#app [data-student-section="overview"] .overview-action-copy small {
+  font:400 13px/18px var(--font-body);color:var(--text-readable); overflow-wrap:anywhere;
+}
+#app [data-student-section="overview"] :is(.overview-action,.overview-achievements,.student-practice-tools > summary) > svg:last-child {
+  width:17px;height:17px;color:var(--text-readable);flex:none;
+}
+#app [data-student-section="overview"] .student-practice-tools {
+  background:none; padding:0; margin:0; border:0; box-shadow:none; border-radius:0; min-width:0;
+}
+#app [data-student-section="overview"] .student-practice-tools > summary {cursor:pointer;list-style:none}
+#app [data-student-section="overview"] .student-practice-tools > summary::-webkit-details-marker {display:none}
+#app [data-student-section="overview"] .student-practice-tools > summary::after {content:none}
+#app [data-student-section="overview"] .student-practice-tools[open] > summary > svg:last-child {transform:rotate(180deg)}
+#app [data-student-section="overview"] .student-practice-tools[open] > section:last-child {padding-bottom:8px}
+#app [data-student-section="overview"] .student-overview :is(button,a,summary):focus-visible {
+  outline:2px solid var(--focus-ring); outline-offset:2px;
+}
+@media(hover:hover){
+  #app [data-student-section="overview"] .overview-cta:hover {background:var(--brand-hover)}
+  #app [data-student-section="overview"] .overview-verification button:not(:disabled):hover {background:#e8eef3}
+  #app [data-student-section="overview"] :is(.overview-action,.overview-achievements,.student-practice-tools > summary):hover {background:#f8fafc}
+}
+#app .cabinet:has(> [data-student-section="overview"]) .student-topbar :is(.shared-header-action,.overview-avatar,.overview-notification-menu > summary,.student-more-menu > summary) {
+  min-width:44px;min-height:44px;width:44px;height:44px;
+}
+#app .cabinet:has(> [data-student-section="overview"]) .student-topbar .overview-avatar {
+  position:relative;isolation:isolate;background:transparent;color:var(--text-primary);font:700 14px/20px var(--font-body);
+}
+#app .cabinet:has(> [data-student-section="overview"]) .student-topbar .overview-avatar::before {
+  content:"";position:absolute;inset:5px;z-index:-1;border-radius:50%;background:#eef1f4;
+}
+@media(min-width:851px){
+  #app .cabinet:has(> [data-student-section="overview"]) .cabinet-nav button {min-height:44px}
+  #app .cabinet [data-student-section="overview"] {padding:28px clamp(24px,4vw,56px) 48px}
+  #app [data-student-section="overview"] .overview-welcome h1 {font-size:34px;line-height:1.2}
+  #app [data-student-section="overview"] .overview-verification {padding:14px 16px 4px}
+  #app [data-student-section="overview"] .overview-verification [data-verification-controls] {
+    grid-template-columns:repeat(2,minmax(0,auto));justify-content:start;gap:4px 24px;
+  }
+  #app [data-student-section="overview"] .overview-resume-card {grid-template-columns:minmax(140px,190px) minmax(0,1fr);gap:12px 20px;padding:18px}
+  #app [data-student-section="overview"] .overview-hero-media {grid-row:1/span 2;grid-column:1;align-self:center}
+  #app [data-student-section="overview"] .overview-resume-copy {grid-column:2}
+  #app [data-student-section="overview"] .overview-resume-copy h3 {font-size:20px;line-height:1.25}
+  #app [data-student-section="overview"] .overview-resume-card > .overview-cta {grid-column:2;grid-row:2;max-width:280px;justify-self:start}
+  #app [data-student-section="overview"] .overview-empty > .overview-cta {max-width:280px}
+}
+@media(max-width:850px){
+  #app .cabinet:has(> [data-student-section="overview"]) .student-topbar.shared-header {
+    min-height:calc(64px + env(safe-area-inset-top,0px)); height:auto;
+    padding-inline:max(16px,env(safe-area-inset-left,0px)) max(12px,env(safe-area-inset-right,0px));
+    background:#fff;border-bottom:1px solid var(--border);
+  }
+  #app .cabinet [data-student-section="overview"] {
+    padding:20px max(16px,env(safe-area-inset-right,0px)) calc(92px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));
+  }
+  #app [data-student-section="overview"] .student-overview {gap:24px}
+  #app [data-student-section="overview"] .overview-welcome + .overview-verification {margin-top:-6px}
+  #app .cabinet:has(> [data-student-section="overview"]) .cabinet-primary-nav {
+    display:grid;grid-template-columns:repeat(5,minmax(0,1fr)); align-items:stretch;
+    gap:1px; position:fixed;left:0;right:0;bottom:0;width:100%; max-width:none; min-height:0;
+    margin:0; padding:7px max(8px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px));
+    border:0;border-top:1px solid var(--border);border-radius:0;box-shadow:none;background:#fff;
+  }
+  #app .cabinet:has(> [data-student-section="overview"]) .cabinet-primary-nav button {
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:52px;
+    min-width:44px;max-width:100%;margin:0;padding:4px 1px;border:0;border-radius:10px;
+    font:650 10px/12px var(--font-body);white-space:normal;overflow:visible;text-align:center;color:var(--text-readable);
+  }
+  #app .cabinet:has(> [data-student-section="overview"]) .cabinet-primary-nav button > span {
+    display:block;max-width:100%;min-width:0;white-space:normal;overflow:visible;
+    overflow-wrap:anywhere;text-overflow:clip;line-height:1.2;
+  }
+  #app .cabinet:has(> [data-student-section="overview"]) .cabinet-primary-nav button > span[data-mobile-label] {font-size:0}
+  #app .cabinet:has(> [data-student-section="overview"]) .cabinet-primary-nav button > span[data-mobile-label]::after {
+    font:650 10px/12px var(--font-body);white-space:normal;overflow-wrap:anywhere;
+  }
+  #app .cabinet:has(> [data-student-section="overview"]) .cabinet-primary-nav button svg {width:21px;height:21px}
+  #app .cabinet:has(> [data-student-section="overview"]) .cabinet-primary-nav button[aria-current="page"] {
+    color:var(--brand-primary);background:var(--brand-soft);
+  }
+  #app .cabinet:has(> [data-student-section="overview"]) .cabinet-primary-nav button:focus-visible {outline:2px solid var(--focus-ring);outline-offset:1px}
+}
+@media(max-width:350px){
+  #app .cabinet [data-student-section="overview"] {padding-inline:12px}
+  #app [data-student-section="overview"] .overview-verification {padding-inline:12px}
+  #app [data-student-section="overview"] .overview-verification [data-verification-controls] {margin-left:0}
+  #app [data-student-section="overview"] .overview-resume-card {grid-template-columns:86px minmax(0,1fr);padding:12px;gap:10px}
+  #app [data-student-section="overview"] .overview-resume-copy h3 {font-size:15px;line-height:19px}
+  #app [data-student-section="overview"] .overview-week-day > span {width:28px;height:28px}
+}
+@media(max-width:850px) and (max-height:480px) and (orientation:landscape){
+  #app .cabinet:has(> [data-student-section="overview"]) .cabinet-primary-nav {position:static;max-width:480px;margin:8px auto}
+  #app .cabinet [data-student-section="overview"] {padding-bottom:24px}
+}

@@ -97,7 +97,7 @@ test('Optional practice modules load only when the student opens practice tools'
  expect(loaded).toHaveLength(2);
 });
 
-test('Student floating navigation and learning overview fit narrow phone screens',async({page})=>{
+test('Student overview uses a compact full-width dock and other tabs retain floating navigation',async({page})=>{
  const user={id:99099,name:'Mobile learner',role:'student',email:'perf@example.org'};
  const responses={
  '/api/me':{user},'/api/account/notifications':{items:[]},'/api/account/saved-classes':{ids:[]},'/api/account/practice-collections':{revision:0,collections:[]},'/api/dashboard':{enrollments:[],lessonAccess:[],progress:[],mentorships:[],orders:[]},
@@ -116,17 +116,22 @@ test('Student floating navigation and learning overview fit narrow phone screens
  for(const width of [320,360,390,430]){
   await page.setViewportSize({width,height:844});
   const dims=await nav.evaluate(el=>({left:el.getBoundingClientRect().left,right:el.getBoundingClientRect().right,bottom:el.getBoundingClientRect().bottom,position:getComputedStyle(el).position,buttons:[...el.querySelectorAll('button')].map(b=>({width:b.getBoundingClientRect().width,height:b.getBoundingClientRect().height})),scroll:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth}));
-  expect(dims.position).toBe('fixed');expect(dims.left).toBeGreaterThanOrEqual(10);expect(dims.right).toBeLessThanOrEqual(width-10);expect(dims.bottom).toBeLessThan(844);
+  expect(dims.position).toBe('fixed');expect(Math.abs(dims.left)).toBeLessThanOrEqual(1);expect(Math.abs(dims.right-width)).toBeLessThanOrEqual(1);expect(Math.abs(dims.bottom-844)).toBeLessThanOrEqual(1);
   expect(dims.buttons.every(b=>b.width>=44&&b.height>=44)).toBeTruthy();expect(dims.scroll).toBeLessThanOrEqual(dims.viewport+1);
  }
  await expect(nav.locator('button')).toHaveCount(5);
- for(const key of ['overview','lessons','explore','homework','profile'])await expect(nav.locator('[data-tab='+key+'] span')).toBeVisible();
+ for(const key of ['overview','lessons','explore','homework','profile']){
+   const label=nav.locator('[data-tab='+key+'] span');await expect(label).toBeVisible();
+   expect(await label.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
+ }
  await nav.getByRole('button',{name:'My library'}).click();
  await expect(page.locator('#studentLibraryMount')).toBeVisible();
  await expect(nav.getByRole('button',{name:'My library'})).toHaveAttribute('aria-current','page');
  const empty=page.locator('#studentLibraryMount .account-library-empty');await expect(empty).toBeVisible();
  for(const width of [320,360,390,430]){
   await page.setViewportSize({width,height:844});
+  const libraryNav=await nav.boundingBox();
+  expect(libraryNav.x).toBeGreaterThanOrEqual(10);expect(libraryNav.x+libraryNav.width).toBeLessThanOrEqual(width-10);expect(libraryNav.y+libraryNav.height).toBeLessThan(844);
   const label=nav.locator('[data-tab=lessons] span');
   await expect.poll(()=>label.evaluate(el=>el.scrollWidth-el.clientWidth),{timeout:1000}).toBeLessThanOrEqual(1);
  }
