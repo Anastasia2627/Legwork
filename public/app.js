@@ -1873,7 +1873,7 @@ async function account(){
  const current=()=>renderSequence===accountRenderSequence&&location.hash===expectedHash&&state.user===expectedUser&&state.tab===tab;
  let overviewHeaderActions='';
  const shell=body=>studentShell(body,tab,preview,overviewHeaderActions);
- if(tab==='staff'&&state.features?.staff&&(state.user.staff||state.user.staff_mfa)){layout(shell('<h2>'+t('STAFF WORKSPACE','ÁREA DE TRABAJO')+'</h2><div id="staffMount">'+skeletonMarkup('table',t('Loading your account','Cargando tu cuenta'))+'</div>'));const {renderStaff}=await import('./staff-workspace.js?v=20261206-polish');if(current())await renderStaff({api,esc,t,notice,askConfirmation,root:$('#staffMount'),reload:account,assignment:state.user.staff});return;}
+ if(tab==='staff'&&state.features?.staff&&(state.user.staff||state.user.staff_mfa)){layout(shell('<h2>'+t('STAFF WORKSPACE','ÁREA DE TRABAJO')+'</h2><div id="staffMount">'+skeletonMarkup('table',t('Loading your account','Cargando tu cuenta'))+'</div>'));const {renderStaff}=await import('./staff-workspace.js?v=20261226-row-save1');if(current())await renderStaff({api,esc,t,notice,askConfirmation,root:$('#staffMount'),reload:account,assignment:state.user.staff,current,copy:(en,es,uk)=>explicitCopy(state.lang,en,es,uk)});return;}
  if(tab==='admin'){if(state.user.role!=='admin'){state.tab='overview';return account()}history.replaceState(history.state,'','/#/admin/overview');return openAdminWorkspace('overview')}
  layout(shell(skeletonMarkup(skeletonKind('account',tab),t('Loading your account','Cargando tu cuenta'))));
  const needed={
