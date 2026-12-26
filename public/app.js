@@ -893,10 +893,24 @@ window.addEventListener('scroll',()=>{
  clearTimeout(catalogScrollTimer);catalogScrollTimer=setTimeout(saveCatalogPosition,180);
 },{passive:true});
 window.addEventListener('pagehide',saveCatalogPosition);
+// Commit catalog context in the destination history entry, not after an async
+// route render. Reload/back/forward may occur before the hash listener runs.
+function pushCatalogNavigation(event,href,destinationState){
+ if(href===location.hash)return false;
+ const oldURL=location.href;
+ try{history.pushState(destinationState,'',href)}catch{return false}
+ pendingCatalogOrigin=null;pendingCatalogReturn=null;
+ event.preventDefault();
+ // pushState does not emit hashchange. Use the same route lifecycle as a native
+ // hash navigation, including the shared header and cleanup listeners.
+ window.dispatchEvent(new HashChangeEvent('hashchange',{oldURL,newURL:location.href}));
+ return true;
+}
 app.addEventListener('click',event=>{
  const anchor=event.target.closest?.('a[href]');
- if(!anchor||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||anchor.target==='_blank')return;
+ if(!anchor||event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||(anchor.target&&anchor.target!=='_self')||anchor.hasAttribute('download'))return;
  const href=anchor.getAttribute('href');
+ if(href===location.hash&&/^#\/(?:lesson|bundle)\/\d+$/.test(href))return;
  
  if(event.detail===0&&anchor.hasAttribute('data-home-program-entry'))pendingHomeProgramDestination=href;
  if(catalogKey()){
@@ -904,11 +918,15 @@ app.addEventListener('click',event=>{
   const input=$('#shopSearch'),params=new URLSearchParams(location.hash.split('?')[1]||'');
   if(input){const term=input.value.trim().slice(0,120);if(term!==(params.get('q')||'')){clearTimeout(shopSearchTimer);if(term)params.set('q',term);else params.delete('q');history.replaceState(null,'','#/shop'+(params.size?'?'+params.toString():''));}}
   const view=saveCatalogPosition();
-  if(view&&/^#\/(?:lesson|bundle)\/\d+$/.test(href))pendingCatalogOrigin={target:href,view};
+  if(view&&/^#\/(?:lesson|bundle)\/\d+$/.test(href)){
+   const origin={target:href,view};
+   if(!pushCatalogNavigation(event,href,{legworkCatalogOrigin:origin}))pendingCatalogOrigin=origin;
+  }
  }else if(anchor.hasAttribute('data-catalog-return')&&catalogOrigin?.hash===href){
-  pendingCatalogReturn=catalogOrigin;
+  if(!pushCatalogNavigation(event,href,{legworkCatalog:catalogOrigin}))pendingCatalogReturn=catalogOrigin;
  }else if(catalogOrigin&&/^#\/(?:lesson|bundle)\/\d+$/.test(href)){
-  pendingCatalogOrigin={target:href,view:catalogOrigin};
+  const origin={target:href,view:catalogOrigin};
+  if(!pushCatalogNavigation(event,href,{legworkCatalogOrigin:origin}))pendingCatalogOrigin=origin;
  }
 },{capture:true});
 function refreshShopFilter(params,control,{clearSearch=false,replace=false,focusSearch=false}={}){

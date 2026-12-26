@@ -138,3 +138,97 @@ test('Filtered catalog origin and scroll survive opening a related lesson and a 
  await page.locator('.public-state-actions [data-catalog-return]').click();await expect(page).toHaveURL(/#\/shop\?q=Technique&sort=title$/);
  expect(f.orders()).toBe(0);
 });
+
+test('Catalog origin is committed before the detail route can reload',async({page})=>{
+ await page.addInitScript(()=>window.addEventListener('hashchange',event=>{
+  if(location.hash!=='#/lesson/1'||sessionStorage.getItem('reload-catalog-origin-test')!=='1')return;
+  sessionStorage.removeItem('reload-catalog-origin-test');event.stopImmediatePropagation();location.reload();
+ },{capture:true}));
+ const rows=[target,paid,free];const f=await fixture(page,{rows});
+ await page.setViewportSize({width:390,height:844});await page.goto('/#/shop?q=Technique&sort=title');
+ const link=page.locator('.shop-results-grid [data-shop-card="lesson:1"] h3 a');
+ await expect(link).toBeVisible();
+ f.change(rows.map(l=>l.id===1?{...l,playback_ready:false}:l));
+ // Simulate reloading in the earliest same-document navigation notification,
+ // before the normal route listener or its asynchronous work can persist state.
+ await page.evaluate(()=>sessionStorage.setItem('reload-catalog-origin-test','1'));
+ await link.click();
+ await expect(page.locator('.public-state h1')).toHaveText('Video not available yet');
+ await expect(page.locator('.public-state-actions [data-catalog-return]')).toHaveAttribute('href','#/shop?q=Technique&sort=title');
+ await page.locator('.public-state-actions [data-catalog-return]').click();await expect(page).toHaveURL(/#\/shop\?q=Technique&sort=title$/);
+ expect(f.orders()).toBe(0);
+});
+
+test('Catalog entries retain independent origin on browser back and forward, not on direct links',async({page})=>{
+ const filler=Array.from({length:20},(_,i)=>lesson(100+i,{course_id:2,title:'Technique '+String(i).padStart(2,'0')}));
+ const f=await fixture(page,{rows:[target,paid,free,...filler]});
+ const origin='#/shop?q=Technique&sort=title';
+ await page.setViewportSize({width:390,height:844});await page.goto('/'+origin);
+ const link=page.locator('.shop-results-grid [data-shop-card="lesson:1"] h3 a');await link.scrollIntoViewIfNeeded();
+ await link.click();await expect(page.locator('.lesson-breadcrumbs a')).toHaveAttribute('href',origin);
+ const saved=await page.evaluate(()=>history.state.legworkCatalogOrigin.view);
+ expect(saved.hash).toBe(origin);expect(saved.y).toBeGreaterThan(150);
+ await page.locator('.lesson-related-catalog [data-shop-card="lesson:3"] .public-catalog-cover').click();await expect(page).toHaveURL(/#\/lesson\/3$/);
+ await page.reload();await expect(page.locator('.lesson-breadcrumbs a')).toHaveAttribute('href',origin);
+ expect(await page.evaluate(()=>history.state.legworkCatalogOrigin)).toEqual({target:'#/lesson/3',view:saved});
+ await page.goBack();await expect(page).toHaveURL(/#\/lesson\/1$/);await expect(page.locator('.lesson-breadcrumbs a')).toHaveAttribute('href',origin);
+ expect(await page.evaluate(()=>history.state.legworkCatalogOrigin)).toEqual({target:'#/lesson/1',view:saved});
+ await page.goBack();await expect(page).toHaveURL(/#\/shop\?q=Technique&sort=title$/);
+ await expect.poll(async()=>Math.abs(await page.evaluate(()=>scrollY)-saved.y)).toBeLessThan(80);
+ await page.goForward();await expect(page).toHaveURL(/#\/lesson\/1$/);await expect(page.locator('.lesson-breadcrumbs a')).toHaveAttribute('href',origin);
+ await page.goForward();await expect(page).toHaveURL(/#\/lesson\/3$/);await expect(page.locator('.lesson-breadcrumbs a')).toHaveAttribute('href',origin);
+ await page.goto('/#/lesson/2');await expect(page.locator('.lesson-detail-purchase h1')).toHaveText(paid.title);
+ await expect(page.locator('.lesson-breadcrumbs a')).toHaveAttribute('href','#/shop');
+ await expect(page.locator('.lesson-breadcrumbs [data-catalog-return]')).toHaveCount(0);
+ expect(f.orders()).toBe(0);
+});
+
+test('Catalog history does not intercept same-hash, modified, redirected or canceled link activation',async({page})=>{
+ const f=await fixture(page,{rows:[target,paid,free]});
+ await page.goto('/#/shop?q=Technique&sort=title');
+ await page.locator('.shop-results-grid [data-shop-card="lesson:1"] h3 a').click();
+ await expect(page.locator('.lesson-breadcrumbs a')).toHaveAttribute('href','#/shop?q=Technique&sort=title');
+ const link=page.locator('.lesson-related-catalog [data-shop-card="lesson:3"] .public-catalog-cover');
+ // Observe whether the app intercepted each activation before suppressing its
+ // native browser action. Avoid creating real popups/downloads in this fixture.
+ const results=await link.evaluate(anchor=>{
+  const cases=[{href:location.hash},{init:{ctrlKey:true}},{init:{metaKey:true}},{init:{shiftKey:true}},{init:{altKey:true}},{init:{button:1}},{target:'_blank'},{target:'named-window'},{download:true},{canceled:true}];
+  return cases.map(c=>{
+   const original=anchor.getAttribute('href'),originalTarget=anchor.getAttribute('target');
+   if(c.href)anchor.setAttribute('href',c.href);
+   if(c.target)anchor.setAttribute('target',c.target);
+   if(c.download)anchor.setAttribute('download','');
+   const before=location.hash,length=history.length,state=JSON.stringify(history.state);let prevented;
+   if(c.canceled)window.addEventListener('click',e=>e.preventDefault(),{capture:true,once:true});
+   document.addEventListener('click',e=>{prevented=e.defaultPrevented;e.preventDefault()},{once:true});
+   anchor.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,...c.init}));
+   anchor.setAttribute('href',original);
+   if(originalTarget===null)anchor.removeAttribute('target');else anchor.setAttribute('target',originalTarget);
+   anchor.removeAttribute('download');
+   return{prevented,expected:!!c.canceled,unchanged:location.hash===before&&history.length===length&&JSON.stringify(history.state)===state};
+  });
+ });
+ for(const result of results){expect(result.prevented).toBe(result.expected);expect(result.unchanged).toBe(true)}
+ const length=await page.evaluate(()=>history.length);
+ await link.click();await expect(page).toHaveURL(/#\/lesson\/3$/);
+ expect(await page.evaluate(()=>history.length)).toBe(length+1);expect(f.orders()).toBe(0);
+});
+
+test('Catalog retains normal hash navigation if the history push cannot be committed',async({page})=>{
+ const f=await fixture(page,{rows:[target,paid,free]});
+ const origin='#/shop?q=Technique&sort=title';
+ await page.goto('/'+origin);
+ const link=page.locator('.shop-results-grid [data-shop-card="lesson:1"] h3 a');
+ await expect(link).toBeVisible();
+ await page.evaluate(()=>{
+  const push=history.pushState;
+  history.pushState=function(state,title,url){
+   if(url==='#/lesson/1'){history.pushState=push;throw new DOMException('Isolated test failure','SecurityError')}
+   return push.apply(this,arguments);
+  };
+ });
+ await link.click();await expect(page).toHaveURL(/#\/lesson\/1$/);
+ await expect(page.locator('.lesson-breadcrumbs a')).toHaveAttribute('href',origin);
+ await page.reload();await expect(page.locator('.lesson-breadcrumbs a')).toHaveAttribute('href',origin);
+ expect(f.orders()).toBe(0);
+});
