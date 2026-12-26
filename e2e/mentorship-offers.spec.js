@@ -81,7 +81,13 @@ test('Owner publishes approved mentorship terms, student order keeps its exact s
   const again=await settings();await again.locator('[data-offer=Basic] [name=published]').uncheck();await save(again,unpublished);expect(writes).toBe(2);
   expect(await publicBasic(student)).toMatchObject({published:false,price_usd_cents:null,turnaround_business_days:null});
   await student.goto('/#/mentorship');await student.reload();
-  await expect(basic).toContainText('Price and turnaround confirmed by the school');
+  await expect(basic).toContainText('On request');
+  const sharedTerms=student.locator('#mentor-shared-terms');
+  if(await sharedTerms.isVisible()){
+   await expect(sharedTerms).toHaveText('Price and turnaround confirmed by the school');
+   await expect(basic.locator('[data-mentor-entry=Basic]')).toHaveAttribute('aria-describedby','mentor-shared-terms');
+  }else await expect(basic).toContainText('Price and turnaround confirmed by the school');
+  await expect(basic).not.toContainText('$25');
   await readSnapshot();await student.goto('/#/account?tab=reviews');
   await expect(student.locator('.mentor-request-card .mentor-next-action')).toHaveText('$25 USD · 7 business days after payment confirmation');
   expect(paymentWrites).toBe(0);
