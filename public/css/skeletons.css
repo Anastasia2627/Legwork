@@ -133,12 +133,23 @@
 .sk-layout-explore .sk-explore-icons{display:flex;gap:2px;flex:none}
 .sk-layout-explore .sk-explore-tabs{display:flex;align-items:center;gap:clamp(8px,3vw,22px);min-height:44px;min-width:0}
 .sk-layout-explore .sk-explore-tabs>.sk-line{width:auto;max-width:80px;flex:1 1 0;min-width:0}
-.sk-layout-explore .sk-explore-rows{display:grid;gap:12px;min-width:0}
-.sk-layout-explore .sk-explore-row{display:grid;grid-template-columns:112px minmax(0,1fr) 20px;align-items:center;gap:14px;min-width:0}
-.sk-layout-explore .sk-explore-row>.sk-media{aspect-ratio:5/4;border-radius:var(--radius-surface)}
+ .sk-layout-explore .sk-explore-program{display:grid;grid-template-columns:100px minmax(0,1fr) 24px;align-items:center;gap:12px;min-width:0;padding:12px;background:#f4f7fa;border:1px solid var(--border);border-radius:var(--radius-surface)}
+.sk-layout-explore .sk-explore-program>.sk-media{aspect-ratio:16/9;border-radius:9px}
+.sk-layout-explore .sk-explore-section-title{width:min(142px,55%);height:20px}
+.sk-layout-explore .sk-explore-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;min-width:0}
+.sk-layout-explore .sk-explore-row{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;background:#f4f7fa;border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.sk-layout-explore .sk-explore-row>.sk-media{aspect-ratio:16/9;border-radius:0}
+.sk-layout-explore .sk-explore-card-copy{display:grid;gap:4px;min-width:0;padding:9px 10px 8px}
+.sk-layout-explore .sk-explore-card-footer{display:flex;justify-content:space-between;align-items:center;gap:6px;min-height:34px}
+.sk-layout-explore .sk-explore-card-footer>.sk-square{width:30px;height:30px}
 .sk-layout-explore .sk-explore-chevron{width:12px;height:16px;justify-self:center;border-radius:var(--radius-small)}
-@media(min-width:851px){.sk-layout-explore .sk-explore-rows{gap:16px}.sk-layout-explore .sk-explore-row{grid-template-columns:144px minmax(0,1fr) 20px;gap:18px}}
-@media(max-width:359px){.sk-layout-explore .sk-explore-row{grid-template-columns:88px minmax(0,1fr) 16px;gap:10px}}
+.sk-layout-explore .sk-explore-mentor{display:grid;grid-template-columns:44px minmax(0,1fr) 24px;align-items:center;gap:12px;padding:10px 0;border-block:1px solid var(--border)}
+.sk-layout-explore .sk-explore-grid>.sk-explore-row:nth-child(n+3){display:none}
+@media(min-width:680px){.sk-layout-explore .sk-explore-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.sk-layout-explore .sk-explore-grid>.sk-explore-row:nth-child(3){display:grid}}
+@media(min-width:851px){.sk-layout-explore .sk-explore-program{grid-template-columns:144px minmax(0,1fr) 24px;gap:16px;padding:14px}}
+@media(min-width:1100px){.sk-layout-explore .sk-explore-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.sk-layout-explore .sk-explore-grid>.sk-explore-row:nth-child(4){display:grid}}
+@media(max-width:359px){.sk-layout-explore .sk-explore-program{grid-template-columns:84px minmax(0,1fr) 20px;gap:8px;padding:10px}.sk-layout-explore .sk-explore-grid{gap:8px}.sk-layout-explore .sk-explore-card-copy{padding:8px}}
+
 
 /* The profile opens editors in dialogs; the initial surface is identity and settings rows. */
 .route-skeleton.sk-layout-profile{max-width:720px}
