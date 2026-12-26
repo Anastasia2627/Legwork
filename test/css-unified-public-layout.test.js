@@ -58,9 +58,10 @@ test('catalog and loading layout share responsive grid with no reserved filter s
 test('320px lesson tab spacing retains all four native touch controls', () => {
   const js = readPublic('learning.js'), css = readPublic('css/mobile.css');
   assert.match(js, /const overview=addTab\('overview',[^\n]+materials=addTab\('materials',[^\n]+homework=guru\?addTab\('homework',[^\n]+notes=addTab\('notes'/);
-  assert.match(css, /\.study-content \.study-tabs button\{flex:none;white-space:nowrap;padding:8px 0;min-height:44px/);
-  assert.match(css, /@media\(max-width:359px\)\{\.study-content \.study-tabs\{gap:var\(--space-2\)\}/);
-  assert.match(readPublic('css/tokens.css'), /--space-2:8px/);
+  assert.match(css, /\.study-content \.study-tabs button\{flex:1 1 0;min-width:44px;max-width:145px;white-space:normal;padding:8px 4px;min-height:44px/);
+  assert.match(css, /@media\(max-width:359px\)\{\.study-content \.study-tabs button\{font-size:12px\}/);
+  assert.match(css, /\.study-content \.study-tabs\{display:flex;gap:0;flex-wrap:nowrap;overflow:visible/);
+  assert.match(css, /\.study-content \.study-tabs button\{max-width:none\}/);
 });
 
 test('student purchase sheet footer does not inherit spacious website footer padding', () => {
