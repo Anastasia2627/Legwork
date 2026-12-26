@@ -260,10 +260,12 @@ test('Editorial classroom keeps primary actions before lesson resources on phone
   await page.setViewportSize({width,height:844});
   const geometry=await page.locator('.study-content').evaluate(el=>{
    const box=s=>el.querySelector(s).getBoundingClientRect();
-   return {video:box('.study-primary-video').bottom,title:box('.study-title').top,complete:box('#studyComplete').height,actions:box('.study-controls').bottom,tabs:box('.study-tabs').top};
+   return {videoTop:box('.study-primary-video').top,videoBottom:box('.study-primary-video').bottom,title:box('.study-title').bottom,complete:box('#studyComplete').height,bookmark:box('#studyBookmark').height,actionsTop:box('.study-controls').top,actions:box('.study-controls').bottom,tabs:box('.study-tabs').top};
   });
-  expect(geometry.video).toBeLessThanOrEqual(geometry.title);
-  expect(geometry.complete).toBeGreaterThanOrEqual(44);
+  expect(geometry.title).toBeLessThanOrEqual(geometry.videoTop);
+  expect(geometry.videoBottom).toBeLessThanOrEqual(geometry.actionsTop);
+  expect(geometry.complete).toBeGreaterThanOrEqual(48);
+  expect(geometry.bookmark).toBeGreaterThanOrEqual(48);
   expect(geometry.actions).toBeLessThanOrEqual(geometry.tabs);
   await fits(page);
  }

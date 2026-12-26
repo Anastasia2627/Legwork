@@ -15,12 +15,15 @@ function purchaseView(lang){
 }
 const orders=['cancelled','refunded','failed','approved','paid','pending','unknown'].map((status,index)=>({id:index+1,item_id:100+index,kind:'course',plan:'self',status,amount:1500,created_at:'2026-12-26'}));
 test('the grouped purchase filter has a truthful native button label in EN, ES and UK',()=>{
- const expected={en:'Cancelled / refunded / failed',es:'Cancelados / reembolsados / fallidos',uk:'Скасовані / повернені / невдалі'};
+ const expected={en:'Cancelled / refunded / failed / unknown status',es:'Cancelados / reembolsados / fallidos / estado desconocido',uk:'Скасовані / повернені / невдалі / невідомий статус'};
  for(const [lang,label] of Object.entries(expected)){
   const {studentPurchasesMarkup}=purchaseView(lang);
   const html=studentPurchasesMarkup({orders,mentorships:[]},new Map(),{groups:new Map(),purchased:[]},[],{enabled:false},true);
-  const button=html.match(/<button type="button" data-purchase-tab="cancelled" aria-pressed="false">([^<]+)<\/button>/);
-  assert.equal(button?.[1],label);
+  const button=html.match(/<button type="button" data-no-action-icon data-purchase-tab="cancelled" aria-pressed="false" aria-label="([^"]+)"><span>([^<]+)<\/span> <small>(\d+)<\/small><\/button>/);
+  const short=({en:'Other',es:'Otros',uk:'Інші'})[lang];
+  assert.equal(button?.[1],short+' · '+label+' · 4');
+  assert.equal(button?.[2],short);
+  assert.equal(button?.[3],'4');
   assert.equal((html.match(/data-purchase-category="cancelled"/g)||[]).length,3);
   assert.equal((html.match(/data-purchase-category="paid"/g)||[]).length,2);
   assert.equal((html.match(/data-purchase-category="pending"/g)||[]).length,1);
