@@ -60,13 +60,18 @@ test('Mobile sticky uses the lower actual plan, hides around pricing/overlays/de
  await afterHero();await expect(bar).toBeVisible();await expect(bar).toContainText('$199');
  expect((await plan.boundingBox()).height).toBeGreaterThanOrEqual(48);
  expect(await bar.evaluate(el=>{const b=el.getBoundingClientRect();return b.left>=0&&b.right<=innerWidth+1&&b.bottom<=innerHeight+1})).toBe(true);
- // Scroll up a little as a real visitor would to reveal the auto-hiding header.
- await page.evaluate(()=>window.scrollBy({top:-40,behavior:'instant'}));
- await expect(page.locator('body>.header')).not.toHaveClass(/is-scroll-hidden/);
+ const header=page.locator('body>.header');
+ const revealHeader=async()=>{
+  // A visible purchase bar does not mean the header has processed the downward
+  // scroll yet. Observe the hidden state before simulating a separate up gesture.
+  await expect(header).toHaveClass(/is-scroll-hidden/);
+  await page.evaluate(()=>window.scrollBy({top:-40,behavior:'instant'}));
+  await expect(header).not.toHaveClass(/is-scroll-hidden/);
+ };
+ await revealHeader();
  await page.locator('#menuBtn').click();await expect(bar).toBeHidden();
  await page.locator('#menuBtn').click();await afterHero();await expect(bar).toBeVisible();
- await page.evaluate(()=>window.scrollBy({top:-40,behavior:'instant'}));
- await expect(page.locator('body>.header')).not.toHaveClass(/is-scroll-hidden/);
+ await revealHeader();
  await page.locator('#cartBtn').click();await expect(bar).toBeHidden();await page.locator('#closeCart').click();await afterHero();await expect(bar).toBeVisible();
  await page.setViewportSize({width:1440,height:900});await expect(bar).toBeHidden();
  await page.setViewportSize({width:320,height:844});await afterHero();await expect(bar).toBeVisible();
