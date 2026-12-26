@@ -16,18 +16,18 @@ async function mentorshipFixture(page,signedIn=false){
 }
 
 
-test('Approved reference system uses bold typography, brand red, white surfaces and soft controls',async({page})=>{
+test('Guest entrance uses library typography, brand red, white surfaces and soft controls',async({page})=>{
  await page.setViewportSize({width:1280,height:900});await catalogFixture(page);await page.goto('/#/');
  await expect(page.locator('.funnel-hero h1')).toBeVisible();
  const design=await page.evaluate(()=>{
   const css=s=>getComputedStyle(document.querySelector(s)),cta=css('.funnel-hero-actions .funnel-primary');
   return {font:css('.funnel-hero h1').fontFamily,header:css('.header').backgroundColor,cta:cta.backgroundColor,radius:parseFloat(cta.borderTopLeftRadius),heading:css('.funnel-hero h1').textTransform,body:getComputedStyle(document.body).backgroundColor};
  });
- expect(design.font).toContain('Archivo Black');
+ expect(design.font).toContain('DM Sans');
  expect(design.header).toBe('rgb(255, 255, 255)');
  expect(design.cta).toBe('rgb(207, 0, 60)');
  expect(design.radius).toBeGreaterThanOrEqual(12);expect(design.radius).toBeLessThanOrEqual(16);
- expect(design.heading).toBe('uppercase');expect(design.body).toBe('rgb(255, 255, 255)');
+ expect(design.heading).toBe('none');expect(design.body).toBe('rgb(255, 255, 255)');
  await expect(page.locator('.home-program-primary')).toContainText('Legwork Lab');
  await expect(page.locator('.home-courses a[href^="#/course/"]')).toHaveCount(0);
 });

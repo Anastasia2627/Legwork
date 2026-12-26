@@ -75,10 +75,10 @@
 .sk-layout-catalog .sk-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:28px 18px}
 .sk-layout-catalog .sk-tile>.sk-media{aspect-ratio:4/5;border-radius:var(--radius-surface)}
 .sk-layout-catalog .sk-tile{gap:9px}
-.route-skeleton.sk-layout-home{max-width:1280px;padding:clamp(30px,4vw,60px) clamp(18px,5vw,64px)}
-.sk-layout-home .sk-home{grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,5vw,64px);align-items:center}
-.sk-layout-home .sk-hero{aspect-ratio:4/5;max-height:650px;border-radius:var(--radius-surface)}
-.sk-layout-home .sk-home-copy{display:grid;gap:18px;min-width:0;max-width:540px}
+.route-skeleton.sk-layout-home{max-width:var(--container);padding:clamp(24px,4vw,48px) clamp(16px,4vw,48px)}
+.sk-layout-home .sk-home{grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,4vw,48px);align-items:center}
+.sk-layout-home .sk-hero{aspect-ratio:5/4;border-radius:var(--radius-surface)}
+.sk-layout-home .sk-home-copy{order:-1;display:grid;gap:18px;min-width:0;max-width:540px}
 .sk-layout-home .sk-home-copy>.sk-title{height:clamp(40px,5.4vw,76px);width:100%}
 .sk-layout-home .sk-button{width:min(440px,100%);min-height:48px}
 .sk-layout-checkout .sk-checkout{display:grid;gap:20px;max-width:580px;margin:0 auto;width:100%}
@@ -93,9 +93,9 @@
 @media(max-width:1000px){.sk-layout-catalog .sk-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:760px){
  .sk-layout-catalog .sk-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 12px}
- .route-skeleton.sk-layout-home{padding:0 clamp(18px,5vw,64px) 30px}
+ .route-skeleton.sk-layout-home{padding:24px clamp(16px,4vw,48px)}
  .sk-layout-home .sk-home{grid-template-columns:minmax(0,1fr);gap:20px;align-items:stretch}
- .sk-layout-home .sk-hero{aspect-ratio:4/5;max-height:420px}
+ .sk-layout-home .sk-hero{aspect-ratio:16/9}
  .sk-layout-home .sk-home-copy>.sk-title{height:clamp(32px,9.8vw,52px)}
 }
 @media(max-width:359px){.route-skeleton.sk-layout-catalog{padding-inline:12px}.sk-layout-catalog .sk-grid{gap:18px 10px}.sk-layout-home .sk-home-copy>.sk-title{height:31px}}
