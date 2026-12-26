@@ -45,13 +45,17 @@
 .sk-layout-lessons .sk-library-rows{display:grid;gap:12px;min-width:0}
 .sk-layout-lessons .sk-library-section-title{height:18px;width:min(140px,55%)}
 .sk-layout-lessons .sk-library-row{display:grid;grid-template-columns:112px minmax(0,1fr) 20px;align-items:center;gap:14px;min-width:0;flex:1}
-.sk-layout-lessons .sk-library-row>.sk-media{aspect-ratio:5/4;border-radius:var(--radius-surface)}
+.sk-layout-lessons :is(.sk-library-row,.sk-library-group-head)>.sk-media{aspect-ratio:16/9;border-radius:9px}
+.sk-layout-lessons .sk-library-group{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0;padding:12px;border:1px solid var(--border);border-radius:var(--radius-control);background:#f4f7fa}
+.sk-layout-lessons .sk-library-group-head{display:grid;grid-template-columns:100px minmax(0,1fr);align-items:center;gap:12px;min-width:0}
+.sk-layout-lessons .sk-library-resume{height:44px;width:100%;border-radius:var(--radius-control)}
+.sk-layout-lessons .sk-library-disclosure{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px;border-top:1px solid #dce5ec;grid-column:1/-1}
 .sk-layout-lessons .sk-library-chevron{width:12px;height:16px;justify-self:center;border-radius:var(--radius-small)}
 .sk-layout-lessons .sk-library-lesson-row{display:flex;align-items:center;gap:4px;min-width:0}
-.sk-layout-lessons .sk-library-save{width:40px;height:44px;flex:none;border-radius:var(--radius-pill)}
-@media(min-width:851px){.sk-layout-lessons .sk-library-row{grid-template-columns:144px minmax(0,1fr) 20px;gap:18px}}
+.sk-layout-lessons .sk-library-save{width:44px;height:44px;flex:none;border-radius:var(--radius-pill)}
+@media(min-width:851px){.sk-layout-lessons .sk-library-row{grid-template-columns:144px minmax(0,1fr) 20px;gap:18px}.sk-layout-lessons .sk-library-group{grid-template-columns:minmax(0,1fr) minmax(0,160px);gap:8px 20px;padding:14px}.sk-layout-lessons .sk-library-group-head{grid-template-columns:144px minmax(0,1fr)}}
 @media(max-width:850px){.cabinet-main>.route-skeleton.sk-layout-lessons{padding:4px 0 16px}}
-@media(max-width:359px){.sk-layout-lessons .sk-library-row{grid-template-columns:82px minmax(0,1fr) 14px;gap:8px}.sk-layout-lessons .sk-library-save{width:36px}}
+@media(max-width:359px){.sk-layout-lessons .sk-library-row{grid-template-columns:82px minmax(0,1fr) 14px;gap:8px}.sk-layout-lessons .sk-library-group{padding:10px;gap:6px}.sk-layout-lessons .sk-library-group-head{grid-template-columns:82px minmax(0,1fr);gap:8px}}
 
 /* Do not paint intermediate editor panels as independent requests finish. */
 .admin-studio-group[aria-busy="true"] > :not(.admin-studio-group-title):not(.studio-space-tabs):not(.studio-group-skeleton){display:none!important}

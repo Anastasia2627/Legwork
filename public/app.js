@@ -5,7 +5,7 @@ import {approvedPrerequisites} from './lesson-prerequisites.js?v=20261226-prep1'
 import {courseRoute,findCourseByRoute,orderPublicCourses,courseEntryRoute as catalogEntryRoute,publicRoutePath as catalogRoutePath,isLocalizedPublicRoute,orderedCourseLessons} from './catalog-navigation.js?v=1';
 import {headerMarkup,headerIcon,schoolBrand} from './workspace-header.js?v=20261226-module-coherence2';
 import {apiErrorMessage} from './error-messages.js?v=20261209-playback';
-import {skeletonKind,skeletonMarkup} from './skeletons.js?v=20261226-compact-catalog1';
+import {skeletonKind,skeletonMarkup} from './skeletons.js?v=20261226-library-resume1';
 import {icon,iconButton,studioGlyph} from './ui-icons.js?v=20261213-tag';
 import {workspaceIcon,achievementMarkup,bindStudentWorkspace} from './student-workspace.js?v=20261226-module-coherence2';
 import {loadLanguage,translatePage,translateText} from './i18n-runtime.js?v=20261212-authcopy1';
@@ -24,8 +24,8 @@ import {accessibleLessons,learningProgress,courseLearningProgress,studentLearnin
 import {homeworkDisplayLessons,homeworkReviewTimestamp,homeworkStatus} from './student-homework-model.js?v=1';
 import {updateAdminLessonPreview,releaseAdminLessonPreviews} from './admin-lesson-preview.js?v=20261208-usd';
 const loadEditorialEditor=()=>import('./editorial-admin.js?v=20261226-module-coherence2');
-import {studentCertificatesMarkup,adminCertificatesMarkup,verifyCertificateView,bindCertificateWorkspace,copyCertificateLink} from './certificates.js?v=20261226-profile-skeleton1';
-const renderStudy=(...args)=>import('./learning.js?v=20261226-profile-skeleton1').then(m=>m.renderStudy(...args));
+import {studentCertificatesMarkup,adminCertificatesMarkup,verifyCertificateView,bindCertificateWorkspace,copyCertificateLink} from './certificates.js?v=20261226-library-resume1';
+const renderStudy=(...args)=>import('./learning.js?v=20261226-library-resume1').then(m=>m.renderStudy(...args));
 import {beginCheckout,resumeCheckout,renderPaymentStatus,orderSelectionMarkup,paymentHistoryMarkup,updatePaymentSelection} from './checkout.js?v=20261226-payment-history1';
 import {usageMetrics} from './ux-metrics.js?v=20261226-consent2';
 import {mountPracticeReminder} from './practice-reminder.js?v=1';
@@ -1484,14 +1484,25 @@ function libraryProductGroups(model,orders,bundles){
  const singles=model.purchased.filter(l=>!programIds.has(Number(l.id))&&!bundleIds.has(Number(l.id)));
  return {programs,bundles:bundleGroups,singles,free:model.previews};
 }
-function studentLibraryVideo(l,model){
- const loc=(en,es,uk)=>esc(state.lang==='uk'?uk:state.lang==='es'?es:en);
- const id=Number(l.id),done=[1,true].includes(model.progress.get(id)?.completed),purchased=model.purchased.some(x=>Number(x.id)===id),started=practice().has('studied',id);
- const label=done?loc('Completed','Completada','Завершено'):started?loc('Started','Iniciada','Розпочато'):l.free&&!purchased?loc('Free class','Clase gratis','Безкоштовний урок'):loc('Not started','Sin empezar','Не розпочато');
- const art=lessonArtwork(l),title=String(l.title||'').replace(/\s*\(Free Demo\)\s*$/i,'');
- return '<article class="library-lesson-row"><a class="library-row-link" href="#/study/'+id+'" aria-label="'+loc('Open lesson','Abrir clase','Відкрити урок')+' '+esc(title)+'"><span class="library-row-cover student-library-cover">'+icon('play',20)+(art?'<img data-lesson-artwork src="'+esc(art)+'" alt="" loading="lazy" decoding="async">':'')+'</span><span class="library-row-copy"><strong>'+esc(title)+'</strong><small>'+[l.level?translateText(l.level,state.lang):'',durationLabel(l.duration)].filter(Boolean).map(esc).join(' · ')+'</small><small class="library-lesson-state'+(done?' is-done':'')+'">'+(done?icon('circle-check',15):'')+label+'</small></span><span class="library-row-arrow">'+icon('chevron-right',18)+'</span></a>'+savedButton(id,true)+'</article>';
+// Public playback readiness is explicit. Authenticated archived records omit
+// this flag, but their existing classroom entitlement must not be lost.
+function libraryLessonAvailability(lesson,archivedIds){
+ const id=Number(lesson.id);
+ return lesson.playback_ready===true?'ready':lesson.playback_ready===false?'unavailable':archivedIds.has(id)?'archived':'unknown';
 }
-function studentLibraryMarkup(model,progress,courseNames,orders=[]){
+function studentLibraryVideo(l,model,archivedIds){
+ const loc=publicLoc;
+ const id=Number(l.id),done=[1,true].includes(model.progress.get(id)?.completed),purchased=model.purchased.some(x=>Number(x.id)===id),started=practice().has('studied',id);
+ const availability=libraryLessonAvailability(l,archivedIds),ready=availability==='ready',open=ready||availability==='archived';
+ const label=done?loc('Completed','Completada','Завершено'):started?loc('Started','Iniciada','Розпочато'):l.free&&!purchased?loc('Free class','Clase gratis','Безкоштовний урок'):loc('Not started','Sin empezar','Не розпочато');
+ const limit=availability==='unavailable'?loc('Video unavailable','Vídeo no disponible','Відео недоступне'):loc('Video status unavailable','Estado del vídeo no disponible','Статус відео недоступний');
+ const art=lessonArtwork(l),title=stripFreeDemoSuffix(String(l.title||'')),minutes=Number(l.duration);
+ const meta=[l.level?esc(translateText(l.level,state.lang)):'',Number.isFinite(minutes)&&minutes>0?esc(minutes)+' '+loc('min','min','хв'):''].filter(Boolean).join(' · ');
+ const contents='<span class="library-row-cover student-library-cover" aria-hidden="true">'+icon('image',20)+(art?'<img data-lesson-artwork src="'+esc(art)+'" alt="" loading="lazy" decoding="async">':'')+'</span><span class="library-row-copy"><strong data-no-i18n>'+esc(title)+'</strong>'+(meta?'<small>'+meta+'</small>':'')+(ready||done?'<small class="library-lesson-state'+(done?' is-done':'')+'">'+(done?icon('circle-check',15):'')+label+'</small>':'')+(!ready?'<small class="library-lesson-state library-unavailable">'+limit+'</small>':'')+'</span>'+(open?'<span class="library-row-arrow">'+icon('chevron-right',18)+'</span>':'');
+ const row=open?'<a class="library-row-link" href="#/study/'+id+'" aria-label="'+loc('Open lesson','Abrir clase','Відкрити урок')+' '+esc(title)+(!ready?' · '+limit:'')+'">'+contents+'</a>':'<div class="library-row-link library-row-unavailable">'+contents+'</div>';
+ return '<article class="library-lesson-row" data-library-availability="'+availability+'">'+row+savedButton(id,true,title)+'</article>';
+}
+function studentLibraryMarkup(model,progress,courseNames,orders=[],archivedIds=new Set()){
  const loc=(en,es,uk)=>esc(state.lang==='uk'?uk:state.lang==='es'?es:en);
  const category=state.libraryCategory||'all',filter=state.libraryFilter||'all',query=String(state.librarySearch||'').trim(),search=catalogSearch(query);
  const tabs=[['all',loc('All','Todo','Усі')],['programs',loc('Programs','Programas','Програми')],['classes',loc('Classes','Clases','Уроки')],['bundles',loc('Bundles','Paquetes','Комплекти')],['saved',loc('Saved','Guardadas','Збережені')]];
@@ -1501,14 +1512,19 @@ function studentLibraryMarkup(model,progress,courseNames,orders=[]){
  const matches=l=>{const fields=[l.title,l.category,l.level,l.kind,l.equipment,l.focus,l.tags,courseNames.get(Number(l.course_id))].filter(Boolean);return search([...fields,...fields.map(v=>translateText(v,state.lang))].join(' '),l.tags||'')};
  const groups=libraryProductGroups(model,orders,state.bundles);
  const shownIds=new Set();
- const list=rows=>rows.map(l=>studentLibraryVideo(l,model)).join('');
+ const list=rows=>rows.map(l=>studentLibraryVideo(l,model,archivedIds)).join('');
  const groupCard=(g,kind)=>{
   const groupMatch=query&&search(g.title||'',''),visible=g.lessons.filter(l=>matchesStatus(l)&&(groupMatch||matches(l)));
   if(!visible.length&&(g.lessons.length||query||filter!=='all'))return '';
   visible.forEach(l=>shownIds.add(Number(l.id)));
-  const stats=learningProgress(g.lessons,progress),art=g.lessons.find(l=>lessonArtwork(l)),cover=art?lessonArtwork(art):'',next=visible.find(l=>!isDone(l))||visible[0];
+  const stats=learningProgress(g.lessons,progress),art=g.lessons.find(l=>lessonArtwork(l)),cover=art?lessonArtwork(art):'';
+  const ready=visible.filter(l=>libraryLessonAvailability(l,archivedIds)==='ready'),next=ready.find(l=>!isDone(l))||ready[0],key=kind+':'+g.id;
   const label=stats.total?stats.completed+' / '+stats.total+' '+loc('lessons completed','clases completadas','уроків завершено'):loc('No lessons available yet','Aún no hay clases disponibles','Поки немає доступних уроків');
-  return '<details class="library-product-group" data-library-group="'+kind+':'+g.id+'"'+(query||filter!=='all'||state.libraryGroups?.has(kind+':'+g.id)?' open':'')+'><summary class="library-row-link"><span class="library-row-cover student-library-cover">'+icon(kind==='programs'?'book-open':'layers',22)+(cover?'<img data-lesson-artwork src="'+esc(cover)+'" alt="" loading="lazy" decoding="async">':'')+'</span><span class="library-row-copy"><strong>'+esc(g.title||'')+'</strong><small>'+label+'</small>'+(stats.total?'<span class="library-group-progress" role="progressbar" aria-label="'+loc('Learning progress','Progreso de aprendizaje','Прогрес навчання')+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+stats.percent+'"><i style="width:'+stats.percent+'%"></i></span>':'')+'</span><span class="library-row-arrow">'+icon('chevron-down',18)+'</span></summary><div class="library-group-content">'+(next?'<a class="library-continue" href="#/study/'+Number(next.id)+'">'+(isDone(next)?loc('Review lesson','Repasar clase','Повторити урок'):loc('Continue learning','Continuar aprendiendo','Продовжити навчання'))+icon('arrow-right',16)+'</a>':'')+list(visible)+'</div></details>';
+  const id='library-group-'+kind+'-'+g.id,forcedOpen=!!query||filter!=='all',title=esc(g.title||'');
+  const head='<div class="library-group-head"><span class="library-row-cover student-library-cover" aria-hidden="true">'+icon(kind==='programs'?'book-open':'layers',22)+(cover?'<img data-lesson-artwork src="'+esc(cover)+'" alt="" loading="lazy" decoding="async">':'')+'</span><div class="library-row-copy"><h4 id="'+id+'" data-no-i18n>'+title+'</h4><small>'+label+'</small>'+(stats.total?'<span class="library-group-progress" role="progressbar" aria-label="'+loc('Learning progress','Progreso de aprendizaje','Прогрес навчання')+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+stats.percent+'"><i style="width:'+stats.percent+'%"></i></span>':'')+'</div></div>';
+  const action=next?'<a class="library-continue" href="#/study/'+Number(next.id)+'" aria-label="'+(isDone(next)?loc('Review lesson','Repasar clase','Повторити урок'):loc('Continue learning','Continuar aprendiendo','Продовжити навчання'))+' · '+esc(stripFreeDemoSuffix(String(next.title||'')))+'">'+(isDone(next)?loc('Review lesson','Repasar clase','Повторити урок'):loc('Continue learning','Continuar aprendiendo','Продовжити навчання'))+icon('arrow-right',16)+'</a>':visible.length?'<p class="library-group-status">'+(visible.every(l=>libraryLessonAvailability(l,archivedIds)==='archived')?loc('Video status unavailable','Estado del vídeo no disponible','Статус відео недоступний'):loc('No playable lessons in this view','No hay clases reproducibles en esta vista','У цьому розділі немає уроків з доступним відео'))+'</p>':'';
+  const details=visible.length?'<details class="library-product-group" data-library-group="'+key+'"'+(forcedOpen?' data-library-auto-open':'')+(forcedOpen||state.libraryGroups?.has(key)?' open':'')+'><summary class="library-group-summary" aria-label="'+loc('Lessons','Clases','Уроки')+' · '+visible.length+' · '+title+'"><span>'+loc('Lessons','Clases','Уроки')+' · '+visible.length+'</span><span class="library-row-arrow">'+icon('chevron-down',18)+'</span></summary><div class="library-group-content">'+list(visible)+'</div></details>':'';
+  return '<article class="library-group-card" aria-labelledby="'+id+'">'+head+action+details+'</article>';
  };
  const section=(title,html)=>html?'<section class="library-section"><h3>'+title+'</h3>'+html+'</section>':'';
  let result='';
@@ -1529,7 +1545,7 @@ function studentLibraryMarkup(model,progress,courseNames,orders=[]){
 }
 document.addEventListener('toggle',event=>{
  const group=event.target;
- if(!group?.matches?.('#studentLibraryResults [data-library-group]')||state.librarySearch||(state.libraryFilter||'all')!=='all')return;
+ if(!group?.matches?.('#studentLibraryResults [data-library-group]')||!group.isConnected||group.hasAttribute('data-library-auto-open')||state.librarySearch||(state.libraryFilter||'all')!=='all')return;
  if(!state.libraryGroups)state.libraryGroups=new Set();
  if(group.open)state.libraryGroups.add(group.dataset.libraryGroup);else state.libraryGroups.delete(group.dataset.libraryGroup);
 },true);
@@ -1537,12 +1553,10 @@ function refreshStudentLibrary(focusFilter){
  const mount=$('#studentLibraryMount'),d=state.dashboard;if(!mount||!d||!state.user)return;
  const lessons=[...new Map([...state.lessons,...(d.archived_lessons||[])].map(l=>[Number(l.id),l])).values()];
  const model=studentLearningModel(lessons,d,state.user.role),names=new Map([...state.courses,...d.enrollments].map(c=>[Number(c.id),c.title]));
- const fresh=document.createElement('div');fresh.innerHTML=studentLibraryMarkup(model,d.progress,names,d.orders);
+ const fresh=document.createElement('div');fresh.innerHTML=studentLibraryMarkup(model,d.progress,names,d.orders,new Set((d.archived_lessons||[]).map(l=>Number(l.id))));
  const search=mount.querySelector('#studentLibrarySearch'),count=mount.querySelector('.student-library-count'),newCount=fresh.querySelector('.student-library-count'),results=mount.querySelector('#studentLibraryResults'),newResults=fresh.querySelector('#studentLibraryResults');
  if(!search||!count||!newCount||!results||!newResults){mount.replaceChildren(...fresh.childNodes);translatePage(mount,state.lang);return}
  if(search.value!==(state.librarySearch||''))search.value=state.librarySearch||'';
- const openGroups=new Set([...results.querySelectorAll('[data-library-group][open]')].map(g=>g.dataset.libraryGroup));
- if(!focusFilter&&!state.librarySearch)for(const group of newResults.querySelectorAll('[data-library-group]'))if(openGroups.has(group.dataset.libraryGroup))group.open=true;
  if(focusFilter){
   const tabs=mount.querySelector('.library-tabs'),nextTabs=fresh.querySelector('.library-tabs'),fromTab=tabs?.contains(document.activeElement);
   if(tabs&&nextTabs)tabs.replaceWith(nextTabs);
@@ -1780,7 +1794,7 @@ if(tab==='orders'){
  body=(!actionsKnown?'<div class="notice" role="status"><p>'+t('Payment information could not be verified. Review your purchases, and refresh before making or cancelling a payment request.','No pudimos comprobar la información de pago. Revisa tus compras y actualiza antes de pagar o cancelar una solicitud.')+'</p><button type="button" class="btn btn-outline btn-small" data-tab="orders">'+t('Retry checks','Volver a comprobar')+'</button></div>':'')+studentPurchasesMarkup({...d,orders:Array.isArray(d.orders)?d.orders:[]},courseNames,model,paymentHistory.payments,paymentConfig,actionsKnown);
 }
 if(tab==='explore')body=studentExploreMarkup(model);
-if(tab==='lessons')body='<div id="studentLibraryMount">'+studentLibraryMarkup(model,d.progress,courseNames,d.orders)+'</div>'+(state.user.role==='student'?'<section id="practiceCollectionsMount"></section>':'');
+if(tab==='lessons')body='<div id="studentLibraryMount">'+studentLibraryMarkup(model,d.progress,courseNames,d.orders,new Set((d.archived_lessons||[]).map(l=>Number(l.id))))+'</div>'+(state.user.role==='student'?'<section id="practiceCollectionsMount"></section>':'');
 if(tab==='homework')body=studentHomeworkMarkup(model,reviews,courseNames);
 if(tab==='reviews'){const offers=Array.isArray(data.mentorshipOffers?.offers)?data.mentorshipOffers.offers:[];state.mentorshipOffers=offers;body=studentMentorshipMarkup(d.mentorships,offers,preview);}
 if(tab==='achievements'){
@@ -1826,9 +1840,9 @@ const lessonPreviewMarkup='<section class="admin-lesson-preview" data-preview-ro
  '<p class="admin-preview-image-status" data-preview-image-status role="status"></p>'+
  '<div class="admin-preview-video"><span data-preview-video>No video yet</span><a data-preview-video-link href="#" hidden target="_blank" rel="noopener noreferrer">Check on YouTube ↗</a></div>'+
  '<p class="admin-preview-note">Preview only. Video playback, ownership and access are checked separately. Save the lesson to publish these changes.</p></section>';
-async function commerceTool(name){const root=$('#adminMount'),user=state.user;const {studioCommerce}=await import('./admin-commerce.js?v=20261226-profile-skeleton1');if(!root||root!==$('#adminMount')||user!==state.user||state.tab!=='admin')return;return studioCommerce({api,esc,t,money,notice,state,askConfirmation,root})[name]();}
-async function marketingTool(name){const root=$('#adminMount'),user=state.user;const {studioMarketing}=await import('./admin-marketing.js?v=20261226-bundle-cache2');if(!root||root!==$('#adminMount')||user!==state.user||state.tab!=='admin')return;return studioMarketing({api,esc,t,notice,state,askConfirmation,root,onBundlesSaved:invalidatePublicBundles})[name]();}
-const schoolToolsModule=()=>import('./admin-school-tools.js?v=20261226-doc-save2');
+async function commerceTool(name){const root=$('#adminMount'),user=state.user;const {studioCommerce}=await import('./admin-commerce.js?v=20261226-library-resume1');if(!root||root!==$('#adminMount')||user!==state.user||state.tab!=='admin')return;return studioCommerce({api,esc,t,money,notice,state,askConfirmation,root})[name]();}
+async function marketingTool(name){const root=$('#adminMount'),user=state.user;const {studioMarketing}=await import('./admin-marketing.js?v=20261226-library-resume1');if(!root||root!==$('#adminMount')||user!==state.user||state.tab!=='admin')return;return studioMarketing({api,esc,t,notice,state,askConfirmation,root,onBundlesSaved:invalidatePublicBundles})[name]();}
+const schoolToolsModule=()=>import('./admin-school-tools.js?v=20261226-library-resume1');
 async function schoolTool(name){const root=$('#adminMount'),user=state.user;const {schoolTools}=await schoolToolsModule();if(!root||root!==$('#adminMount')||user!==state.user||state.tab!=='admin')return;return schoolTools({api,esc,t,money,notice,state,askConfirmation,root})[name]();}
 // Existing course/lesson edits and excluded creation fields are never written to browser storage.
 const guardedEditorSelector='form[data-course-edit],form[data-lesson-full],form[data-lesson-material],#lessonForm,form[data-homework-review],form[data-editor-page],#studioGeneralForm,#studioAttentionPreferences';
@@ -2967,7 +2981,7 @@ async function adminExtras(a){
 }
 async function adminHomeworkPanel(a){
  const section=$('#adminMount > #studio-homework');if(!section)return;
- const {mountHomeworkWorkspace}=await import('./admin-homework-workspace.js?v=20261226-profile-skeleton1');
+ const {mountHomeworkWorkspace}=await import('./admin-homework-workspace.js?v=20261226-library-resume1');
  if(!section.isConnected)return;
  // A slow homework request must not render outside its own Studio view.
  const panel=document.createElement('section');panel.id='studioHomeworkHeading';section.append(panel);
@@ -2986,7 +3000,7 @@ function mentorRecommendationFields(m){
 }
 async function adminMentorshipQueuePanel(){
  const root=$('#adminMentorshipQueue');if(!root)return;
- const {mountMentorshipWorkspace}=await import('./admin-mentorship-workspace.js?v=20261226-offer-cache1');
+ const {mountMentorshipWorkspace}=await import('./admin-mentorship-workspace.js?v=20261226-library-resume1');
  if(root!==$('#adminMentorshipQueue'))return;
  await mountMentorshipWorkspace(root,{state,api,esc,t,notice,askConfirmation,onOfferSaved:invalidateMentorshipOffers});
 }

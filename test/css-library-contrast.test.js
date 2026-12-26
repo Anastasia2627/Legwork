@@ -18,7 +18,7 @@ function contrast(a, b) {
 test('library tabs and lesson metadata use readable text on both cabinet surfaces', () => {
   const app = readPublic('app.js');
   assert.match(app, /class="library-tabs"/);
-  assert.match(app, /class="library-row-copy"><strong>[^\n]*<small>/);
+  assert.match(app, /class="library-row-copy"><strong data-no-i18n>[^\n]*<small>/);
   const css = readPublic('css/mobile.css');
   const tabs = css.match(/#studentLibraryMount \.library-tabs button\{([^{}]*)\}/)?.[1];
   const metadata = css.match(/#studentLibraryMount \.library-row-copy small\{([^{}]*)\}/)?.[1];
@@ -34,6 +34,9 @@ test('library tabs and lesson metadata use readable text on both cabinet surface
   assert.ok(cabinet && text && surface);
   assert.ok(contrast(text, cabinet) >= 4.5, 'desktop canvas text needs at least 4.5:1');
   assert.ok(contrast(text, surface) >= 4.5, 'mobile white surface text needs at least 4.5:1');
+  const groupSurface=css.match(/#studentLibraryMount \.library-group-card\{[^{}]*background:(#[\da-f]{6})/i)?.[1];
+  assert.ok(groupSurface && contrast(text,groupSurface)>=4.5,'group metadata needs at least 4.5:1 on its pale surface');
+  assert.match(tabs,/min-width:44px/);
 
   const index = readPublic('index.html');
   assert.equal([...index.matchAll(/href="\/css\/mobile\.css\?v=[^"]+"/g)].length, 1);

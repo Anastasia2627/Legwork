@@ -23,14 +23,18 @@ test('student library loading shape is a grouped list at all widths', () => {
   assert.match(markup, /class="sk-content" aria-hidden="true"/);
   assert.match(markup, /class="sk-library-head"/);
   assert.match(markup, /class="sk-library-tabs"/);
-  assert.equal([...markup.matchAll(/class="sk-library-row"/g)].length, 4);
+  assert.equal([...markup.matchAll(/class="sk-library-row"/g)].length, 3);
   assert.equal([...markup.matchAll(/class="sk-library-lesson-row"/g)].length, 3);
+  assert.match(markup, /class="sk-library-group"[^>]*><div class="sk-library-group-head"/);
+  assert.match(markup, /class="sk-control sk-library-resume"/);
+  assert.match(markup, /class="sk-library-disclosure"/);
   assert.doesNotMatch(markup, /<(?:button|a|input|select|textarea)\b|\btabindex=|sk-grid|sk-library-mobile|sk-library-desktop/);
 
   const css = readPublic('css/skeletons.css');
   assert.match(css, /\.sk-layout-lessons \.sk-library-row\{[^{}]*grid-template-columns:112px minmax\(0,1fr\) 20px/);
   assert.match(css, /@media\(min-width:851px\)\{[^\n]*grid-template-columns:144px minmax\(0,1fr\) 20px/);
   assert.match(css, /@media\(max-width:359px\)\{[^\n]*grid-template-columns:82px minmax\(0,1fr\) 14px/);
-  assert.match(css, /\.sk-layout-lessons \.sk-library-row>\.sk-media\{aspect-ratio:5\/4/);
+  assert.match(css, /\.sk-layout-lessons :is\(\.sk-library-row,\.sk-library-group-head\)>\.sk-media\{aspect-ratio:16\/9/);
+  assert.match(css, /\.sk-layout-lessons \.sk-library-save\{width:44px;height:44px/);
   assert.doesNotMatch(css, /\.sk-library-(?:desktop|mobile|segment|search|course)\b/);
 });
