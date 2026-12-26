@@ -43,12 +43,23 @@ test('Admin filters structured lessons and saves one public media field without 
  await selectStudioNav(page,'[data-studio-tab="website"]');
  await expect(page.locator('[data-website-select]')).toBeAttached();
  if(await page.locator('[data-website-select]').isVisible())await page.locator('[data-website-select]').selectOption('media');else await page.locator('[data-website-tab="media"]').click();
- const form=page.locator('[data-media-slot="school_contact"]');
+ const form=page.locator('[data-media-slot="school_contact"]'),mediaRow=form.locator('xpath=..');
  await expect(form).toBeAttached();
- await form.locator('xpath=..').locator(':scope > summary').click();
+ await mediaRow.locator(':scope > summary').click();
+ await expect(mediaRow).toHaveJSProperty('open',true);
  await form.locator('[name="url"]').fill('https://example.org/contact');
  await form.locator('button[type="submit"]').click();
  await expect(form.locator('.media-save-result')).toHaveText('Saved');
+ // The gallery editor is an intentional foreground drawer. Close it through
+ // its real control before navigating, rather than clicking behind the drawer.
+ const closeMedia=form.locator('.website-media-drawer-head').getByRole('button',{name:'Close',exact:true});
+ await expect(closeMedia).toBeVisible();
+ await expect(closeMedia).toBeEnabled();
+ await closeMedia.click();
+ await expect(mediaRow).toHaveJSProperty('open',false);
+ await expect(form).toBeHidden();
+ await expect(form.locator('.media-save-result')).toHaveText('Saved');
+ expect(writes).toBe(1);
  const attachNavGeometry=async(name)=>{
   try{await info.attach(name,{contentType:'application/json',body:JSON.stringify(await page.evaluate(()=>{
    const identify=el=>el?{tag:el.tagName,id:el.id,classes:el.getAttribute('class')||''}:null;
@@ -61,9 +72,9 @@ test('Admin filters structured lessons and saves one public media field without 
    return {layout:{width:innerWidth,height:innerHeight,scrollX,scrollY,clientWidth:root.clientWidth,clientHeight:root.clientHeight},visual:{left,top,width,height,scale:visual?.scale},keyboard:root.classList.contains('is-mobile-keyboard-open'),variables:Object.fromEntries(['width','height','left','top','bottom'].map(key=>[key,style.getPropertyValue('--mobile-visual-'+key)])),target:describe(target),nav:describe(document.querySelector('.admin-studio-index')),saved:describe(document.querySelector('.media-save-result')),hit};
   }),null,2)})}catch{/* No actionability changes when diagnostics fail. */}
  };
- await attachNavGeometry('studio-school-after-media-save-before-click');
+ await attachNavGeometry('studio-school-after-media-close-before-click');
  try{await selectStudioNav(page,'[data-studio-tab="school"]')}
- catch(error){await attachNavGeometry('studio-school-after-media-save-click-error');throw error}
+ catch(error){await attachNavGeometry('studio-school-after-media-close-click-error');throw error}
  await expect(page.locator('#adminLessonCourse')).toHaveValue('701');
  await expect(page.locator('#admin-lesson-detail-711 [name="title"]')).toHaveValue('Unsaved working title');
  expect(writes).toBe(1);
@@ -173,10 +184,16 @@ test('Media save updates the actual status badge, preserves a failed draft, and 
  await expect(mobile).toBeAttached();
  if(await mobile.isVisible())await mobile.selectOption('media');else await page.locator('[data-website-tab="media"]').click();
  const form=page.locator('[data-media-slot="school_contact"]'),row=page.locator('.media-admin-row').filter({has:form});
- await row.locator(':scope > summary').click();
+ const summary=row.locator(':scope > summary');await summary.click();
+ const close=form.locator('.website-media-drawer-head button');await expect(close).toBeFocused();
  const badge=row.locator('[data-media-status]'),url=form.locator('[name=url]'),status=form.locator('.media-save-result'),submit=form.locator('[type=submit]');
  await expect(badge).toHaveText('Missing');
- await url.fill(target);await submit.click();
+ await url.fill(target);await url.press('Escape');
+ await expect(row).not.toHaveAttribute('open','');await expect(form).toBeHidden();await expect(summary).toBeFocused();expect(writes).toBe(0);
+ await summary.press('Enter');await expect(close).toBeFocused();await expect(url).toHaveValue(target);
+ await close.click();await expect(summary).toBeFocused();await expect(form).toBeHidden();
+ await summary.click();await expect(close).toBeFocused();await expect(url).toHaveValue(target);
+ await submit.click();
  await expect(status).toBeVisible();await expect(status).toHaveText('We could not confirm that your changes were saved. Check the current status before trying again.');await expect(submit).toBeEnabled();
  await expect(url).toHaveValue(target);await expect(badge).toHaveClass(/is-neutral/);await expect(row).toHaveAttribute('data-media-filled','no');
  expect(writes).toBe(1);

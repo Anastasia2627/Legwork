@@ -2610,6 +2610,28 @@ async function adminPrivacyPanel(){
  const list=response.requests.map(item=>'<div class="item-row account-privacy-request"><div><strong>'+esc(item.email)+'</strong><p class="meta">#'+Number(item.id)+' · '+esc(item.created_at)+'</p></div>'+(item.status==='pending'?'<button class="btn btn-outline btn-small" type="button" data-review-closure="'+Number(item.id)+'">'+loc('Mark for review','Marcar para revisión','Позначити для розгляду')+'</button>':'<span class="badge-label">'+loc('Under review','En revisión','На розгляді')+'</span>')+'</div>').join('')||'<p class="description">'+loc('No account closure requests.','No hay solicitudes de cierre de cuenta.','Немає запитів на закриття акаунта.')+'</p>';
  root.insertAdjacentHTML('beforeend','<details class="studio-editor-options studio-student-privacy"><summary id="studioPrivacyHeading">'+loc('Account closure requests','Solicitudes de cierre de cuenta','Запити на закриття акаунтів')+'</summary><div class="studio-student-privacy-body"><p class="description">'+loc('Marking a request for review does not delete the account.','Marcar una solicitud para revisión no elimina la cuenta.','Позначення запиту для розгляду не видаляє акаунт.')+'</p><div class="stack">'+list+'</div></div></details>');
 }
+// These are nonmodal visual drawers. Keep explicit keyboard entry and exit
+// without claiming modal semantics or disabling the rest of the desktop Studio.
+function bindMediaDrawerFocus({row,form,summary,closeButton,isCurrent,otherRows}){
+ let requestedOpen=false;
+ const canClose=()=>isCurrent()&&row.open&&!form.querySelector('[type=submit]').disabled;
+ const close=()=>{if(!canClose())return false;row.open=false;if(summary.isConnected)summary.focus({preventScroll:true});return true};
+ summary.addEventListener('click',event=>{
+  if(row.open&&isCurrent()&&form.querySelector('[type=submit]').disabled){requestedOpen=false;event.preventDefault();return}
+  requestedOpen=event.isTrusted&&!row.open&&isCurrent();
+ });
+ closeButton.onclick=close;
+ form.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&close()){event.preventDefault();event.stopPropagation()}
+ });
+ row.addEventListener('toggle',()=>{
+  const userOpened=requestedOpen;requestedOpen=false;
+  if(!row.open||!isCurrent())return;
+  for(const other of otherRows()){if(other===row)continue;const submit=other.querySelector('[type=submit]');if(submit&&!submit.disabled)other.open=false}
+  const active=document.activeElement;
+  if(userOpened&&(active===document.body||summary.contains(active))&&closeButton.isConnected)closeButton.focus({preventScroll:true});
+ });
+}
 async function adminMediaPanel(){
  const root=$('#adminMount'),data=await api('/admin/media');
  if(!root||root!==$('#adminMount'))return;
@@ -2630,8 +2652,12 @@ async function adminMediaPanel(){
  const update=()=>{const words=search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);let visible=0;for(const row of browser.querySelectorAll('.media-admin-row')){const match=words.every(word=>row.dataset.mediaSearch.includes(word))&&(type.value==='all'||type.value===row.dataset.mediaType)&&(status.value==='all'||status.value===row.dataset.mediaFilled);row.hidden=!match;if(match)visible++}browser.querySelector('#adminMediaCount').textContent=visible+' / '+data.slots.length+' '+t('media slots','campos de medios')};
 
  const cards=browser.querySelector(':scope > .stack');cards.classList.add('website-media-cards','is-grid');
+ const drawerOwner=state.user;
  const syncGallery=()=>{for(const row of cards.querySelectorAll('.media-admin-row')){const summary=row.querySelector('summary'),url=row.querySelector('input[name="url"]')?.value||'';summary.querySelector('.website-media-thumb')?.remove();if(row.dataset.mediaType==='image'&&row.dataset.mediaFilled==='yes'&&url){const img=document.createElement('img');img.className='website-media-thumb';img.alt='';img.loading='lazy';img.src=url;summary.prepend(img)}else{const placeholder=document.createElement('span');placeholder.className='website-media-thumb';placeholder.setAttribute('aria-hidden','true');placeholder.innerHTML=icon(row.dataset.mediaType==='video'?'play':row.dataset.mediaType==='link'?'link':'image',24);summary.prepend(placeholder)}}};
- for(const row of cards.querySelectorAll('.media-admin-row')){const form=row.querySelector('form'),head=document.createElement('div');collapseEditorFields(form,['credit','source_url'],t('Image credits','Créditos de imagen'));head.className='website-media-drawer-head';head.innerHTML='<strong>'+esc(row.querySelector('summary strong').textContent)+'</strong>'+iconButton('x',t('Close','Cerrar'))+'';form.prepend(head);head.querySelector('button').onclick=()=>{if(!form.querySelector('[type=submit]').disabled)row.open=false};row.addEventListener('toggle',()=>{if(row.open)for(const other of cards.querySelectorAll('details[open]'))if(other!==row&&!other.querySelector('[type=submit]').disabled)other.open=false})}
+ for(const row of cards.querySelectorAll('.media-admin-row')){
+  const form=row.querySelector('form'),summary=row.querySelector('summary'),head=document.createElement('div');collapseEditorFields(form,['credit','source_url'],t('Image credits','Créditos de imagen'));head.className='website-media-drawer-head';head.innerHTML='<strong>'+esc(row.querySelector('summary strong').textContent)+'</strong>'+iconButton('x',t('Close','Cerrar'))+'';form.prepend(head);
+  bindMediaDrawerFocus({row,form,summary,closeButton:head.querySelector('button'),isCurrent:()=>root===$('#adminMount')&&state.user===drawerOwner&&state.tab==='admin'&&root.dataset.activeGroup==='website'&&studioRoute(location.hash)==='website'&&row.isConnected&&panel.isConnected&&!panel.hidden&&!row.hidden,otherRows:()=>cards.querySelectorAll(':scope > .media-admin-row[open]')});
+ }
  search.addEventListener('input',update);type.addEventListener('change',update);status.addEventListener('change',update);browser.addEventListener('media-updated',()=>{update();syncGallery()});update();syncGallery();
 }
 function studioLessonStatusMarkup(lesson,hasVideo){
