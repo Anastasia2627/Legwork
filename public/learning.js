@@ -5,6 +5,7 @@ import {icon,iconElement} from './ui-icons.js?v=20261213-tag';
 import {skeletonMarkup} from './skeletons.js?v=20261226-classroom1';
 import {medal} from './student-workspace.js?v=20261226-awards1';
 import {translateText} from './i18n-runtime.js?v=20261212-authcopy1';
+import {homeworkReviewTimestamp} from './student-homework-model.js?v=1';
 /**
  * Student lesson workspace: two-column desktop player, collapsible mobile syllabus.
  * Lesson metadata and individual playback grants are issued by separate authorized APIs.
@@ -167,7 +168,7 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
  const spanish=lang==='es';
  const feedbackExpiry=course.guru_feedback_expires_at,feedbackExpired=Number.isFinite(feedbackExpiry)&&feedbackExpiry<=Date.now();
  const privateHomework=typeof l.homework_url==='string'&&l.homework_url.startsWith('/api/learning/homework-files/');
- const feedbackTime=typeof l.reviewed_at==='number'&&l.reviewed_at>0?l.reviewed_at:typeof l.reviewed_at==='string'&&l.reviewed_at.trim()?Date.parse(l.reviewed_at):NaN;
+ const feedbackTime=typeof l.reviewed_at==='number'&&l.reviewed_at>0?l.reviewed_at:typeof l.reviewed_at==='string'&&l.reviewed_at.trim()?homeworkReviewTimestamp(l.reviewed_at):NaN;
  const feedbackDate=Number.isFinite(feedbackTime)&&Number.isFinite(new Date(feedbackTime).getTime())?new Intl.DateTimeFormat(lang||'en',{dateStyle:'medium',timeZone:'UTC'}).format(new Date(feedbackTime)):'';
  const content=l.content||{};
  const label=(en,es)=>spanish?es:lang==='uk'?translateText(en,'uk'):en;

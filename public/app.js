@@ -25,7 +25,7 @@ import {homeworkDisplayLessons,homeworkReviewTimestamp,homeworkStatus} from './s
 import {updateAdminLessonPreview,releaseAdminLessonPreviews} from './admin-lesson-preview.js?v=20261208-usd';
 const loadEditorialEditor=()=>import('./editorial-admin.js?v=20261226-module-coherence2');
 import {studentCertificatesMarkup,adminCertificatesMarkup,verifyCertificateView,bindCertificateWorkspace,copyCertificateLink} from './certificates.js?v=20261226-classroom1';
-const renderStudy=(...args)=>import('./learning.js?v=20261226-classroom1').then(m=>m.renderStudy(...args));
+const renderStudy=(...args)=>import('./learning.js?v=20261226-classroom2').then(m=>m.renderStudy(...args));
 import {beginCheckout,resumeCheckout,renderPaymentStatus,orderSelectionMarkup,paymentHistoryMarkup,updatePaymentSelection} from './checkout.js?v=20261226-payment-history1';
 import {usageMetrics} from './ux-metrics.js?v=20261226-consent2';
 import {mountPracticeReminder} from './practice-reminder.js?v=1';
