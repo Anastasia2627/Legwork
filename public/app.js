@@ -5,9 +5,9 @@ import {approvedPrerequisites} from './lesson-prerequisites.js?v=20261226-prep1'
 import {courseRoute,findCourseByRoute,orderPublicCourses,courseEntryRoute as catalogEntryRoute,publicRoutePath as catalogRoutePath,isLocalizedPublicRoute,orderedCourseLessons} from './catalog-navigation.js?v=1';
 import {headerMarkup,headerIcon,schoolBrand} from './workspace-header.js?v=20261226-module-coherence2';
 import {apiErrorMessage} from './error-messages.js?v=20261209-playback';
-import {skeletonKind,skeletonMarkup} from './skeletons.js?v=20261226-homework-queue1';
+import {skeletonKind,skeletonMarkup} from './skeletons.js?v=20261226-awards1';
 import {icon,iconButton,studioGlyph} from './ui-icons.js?v=20261213-tag';
-import {workspaceIcon,achievementMarkup,bindStudentWorkspace} from './student-workspace.js?v=20261226-module-coherence2';
+import {workspaceIcon,achievementMarkup,bindStudentWorkspace} from './student-workspace.js?v=20261226-awards1';
 import {loadLanguage,translatePage,translateText} from './i18n-runtime.js?v=20261212-authcopy1';
 import {practiceLibrary} from './practice-library.js?v=20261225-collections5';
 import {mountPracticeActivity} from './practice-activity.js?v=1';
@@ -24,8 +24,8 @@ import {accessibleLessons,learningProgress,courseLearningProgress,studentLearnin
 import {homeworkDisplayLessons,homeworkReviewTimestamp,homeworkStatus} from './student-homework-model.js?v=1';
 import {updateAdminLessonPreview,releaseAdminLessonPreviews} from './admin-lesson-preview.js?v=20261208-usd';
 const loadEditorialEditor=()=>import('./editorial-admin.js?v=20261226-module-coherence2');
-import {studentCertificatesMarkup,adminCertificatesMarkup,verifyCertificateView,bindCertificateWorkspace,copyCertificateLink} from './certificates.js?v=20261226-homework-queue1';
-const renderStudy=(...args)=>import('./learning.js?v=20261226-homework-queue1').then(m=>m.renderStudy(...args));
+import {studentCertificatesMarkup,adminCertificatesMarkup,verifyCertificateView,bindCertificateWorkspace,copyCertificateLink} from './certificates.js?v=20261226-awards1';
+const renderStudy=(...args)=>import('./learning.js?v=20261226-awards1').then(m=>m.renderStudy(...args));
 import {beginCheckout,resumeCheckout,renderPaymentStatus,orderSelectionMarkup,paymentHistoryMarkup,updatePaymentSelection} from './checkout.js?v=20261226-payment-history1';
 import {usageMetrics} from './ux-metrics.js?v=20261226-consent2';
 import {mountPracticeReminder} from './practice-reminder.js?v=1';
@@ -1883,7 +1883,7 @@ async function account(){
  const unavailableSections=failed.length?'<div class="notice account-partial-warning" role="status"><p>'+publicLoc('Some account information could not be loaded. Your available lessons remain accessible. Missing information may be incomplete; refresh before making a payment.','No se pudo cargar toda la información de tu cuenta. Tus clases disponibles siguen accesibles. Actualiza antes de realizar un pago.','Не вдалося завантажити деякі дані акаунта. Доступні уроки залишаються доступними. Оновіть дані перед оплатою.')+'</p><button type="button" class="btn btn-outline btn-small" data-tab="'+tab+'">'+t('Refresh account','Actualizar cuenta')+'</button></div>':'';
  const paymentConfigKnown=validCheckoutConfig(data.paymentConfig),ledgerKnown=validPaymentLedger(data.paymentHistory);
 
- const d=data.dashboard||{enrollments:[],lessonAccess:[],progress:[],mentorships:[],orders:[]},achievement=data.achievement||{streak:0,badges:[],completed:0},homeworkReviews=data.homeworkReviews||{reviews:[]},paymentConfig=paymentConfigKnown?data.paymentConfig:null,paymentHistory=ledgerKnown?data.paymentHistory:{payments:[]},emailStatus=data.emailStatus,certificateData=data.certificateData||{certificates:[]},deletionStatus=data.deletionStatus,sessionStatus=data.sessionStatus;
+ const d=data.dashboard||{enrollments:[],lessonAccess:[],progress:[],mentorships:[],orders:[]},achievement=data.achievement||{},homeworkReviews=data.homeworkReviews||{reviews:[]},paymentConfig=paymentConfigKnown?data.paymentConfig:null,paymentHistory=ledgerKnown?data.paymentHistory:{payments:[]},emailStatus=data.emailStatus,certificateData=data.certificateData||{certificates:[]},deletionStatus=data.deletionStatus,sessionStatus=data.sessionStatus;
  if(data.dashboard&&!preview){state.dashboard=d;if(tab==='explore')state.catalogAccess={user:state.user,courses:new Set(d.enrollments.map(c=>Number(c.id))),lessons:new Set(d.lessonAccess.map(Number))};}
  const libraryLessons=[...new Map([...state.lessons,...(d.archived_lessons||[])].map(l=>[Number(l.id),l])).values()];const model=studentLearningModel(libraryLessons,d,preview?'student':state.user.role),owned=model.ordered,nextOwned=model.unfinished||model.revisit;const {percent,completed:completedAccessible,total:accessibleTotal}=learningProgress(owned,d.progress);const courseNames=new Map([...state.courses,...d.enrollments].map(c=>[Number(c.id),c.title]));const availableIds=new Set(owned.map(l=>Number(l.id)));const reviews=homeworkReviews.reviews.filter(r=>availableIds.has(Number(r.lesson_id)));let body='';
 if(tab==='overview'){
@@ -1971,9 +1971,9 @@ const lessonPreviewMarkup='<section class="admin-lesson-preview" data-preview-ro
  '<p class="admin-preview-image-status" data-preview-image-status role="status"></p>'+
  '<div class="admin-preview-video"><span data-preview-video>No video yet</span><a data-preview-video-link href="#" hidden target="_blank" rel="noopener noreferrer">Check on YouTube ↗</a></div>'+
  '<p class="admin-preview-note">Preview only. Video playback, ownership and access are checked separately. Save the lesson to publish these changes.</p></section>';
-async function commerceTool(name){const root=$('#adminMount'),user=state.user;const {studioCommerce}=await import('./admin-commerce.js?v=20261226-homework-queue1');if(!root||root!==$('#adminMount')||user!==state.user||state.tab!=='admin')return;return studioCommerce({api,esc,t,money,notice,state,askConfirmation,root})[name]();}
-async function marketingTool(name){const root=$('#adminMount'),user=state.user;const {studioMarketing}=await import('./admin-marketing.js?v=20261226-homework-queue1');if(!root||root!==$('#adminMount')||user!==state.user||state.tab!=='admin')return;return studioMarketing({api,esc,t,notice,state,askConfirmation,root,onBundlesSaved:invalidatePublicBundles})[name]();}
-const schoolToolsModule=()=>import('./admin-school-tools.js?v=20261226-homework-queue1');
+async function commerceTool(name){const root=$('#adminMount'),user=state.user;const {studioCommerce}=await import('./admin-commerce.js?v=20261226-awards1');if(!root||root!==$('#adminMount')||user!==state.user||state.tab!=='admin')return;return studioCommerce({api,esc,t,money,notice,state,askConfirmation,root})[name]();}
+async function marketingTool(name){const root=$('#adminMount'),user=state.user;const {studioMarketing}=await import('./admin-marketing.js?v=20261226-awards1');if(!root||root!==$('#adminMount')||user!==state.user||state.tab!=='admin')return;return studioMarketing({api,esc,t,notice,state,askConfirmation,root,onBundlesSaved:invalidatePublicBundles})[name]();}
+const schoolToolsModule=()=>import('./admin-school-tools.js?v=20261226-awards1');
 async function schoolTool(name){const root=$('#adminMount'),user=state.user;const {schoolTools}=await schoolToolsModule();if(!root||root!==$('#adminMount')||user!==state.user||state.tab!=='admin')return;return schoolTools({api,esc,t,money,notice,state,askConfirmation,root})[name]();}
 // Existing course/lesson edits and excluded creation fields are never written to browser storage.
 const guardedEditorSelector='form[data-course-edit],form[data-lesson-full],form[data-lesson-material],#lessonForm,form[data-homework-review],form[data-editor-page],#studioGeneralForm,#studioAttentionPreferences';
@@ -3112,7 +3112,7 @@ async function adminExtras(a){
 }
 async function adminHomeworkPanel(a){
  const section=$('#adminMount > #studio-homework');if(!section)return;
- const {mountHomeworkWorkspace}=await import('./admin-homework-workspace.js?v=20261226-homework-queue1');
+ const {mountHomeworkWorkspace}=await import('./admin-homework-workspace.js?v=20261226-awards1');
  if(!section.isConnected)return;
  // A slow homework request must not render outside its own Studio view.
  const panel=document.createElement('section');panel.id='studioHomeworkHeading';section.append(panel);
@@ -3131,7 +3131,7 @@ function mentorRecommendationFields(m){
 }
 async function adminMentorshipQueuePanel(){
  const root=$('#adminMentorshipQueue');if(!root)return;
- const {mountMentorshipWorkspace}=await import('./admin-mentorship-workspace.js?v=20261226-homework-queue1');
+ const {mountMentorshipWorkspace}=await import('./admin-mentorship-workspace.js?v=20261226-awards1');
  if(root!==$('#adminMentorshipQueue'))return;
  await mountMentorshipWorkspace(root,{state,api,esc,t,notice,askConfirmation,onOfferSaved:invalidateMentorshipOffers});
 }

@@ -1,5 +1,5 @@
 import {compactStudioToolbar,resetStudioToolbar} from './studio-toolbar.js?v=20261226-module-coherence2';
-import {skeletonMarkup} from './skeletons.js?v=20261226-homework-queue1';
+import {skeletonMarkup} from './skeletons.js?v=20261226-awards1';
 import {icon,iconButton} from './ui-icons.js?v=20261213-tag';
 // Shared finance and marketing workspaces. No payment credentials or raw callback payloads.
 export function studioCommerce({root,state,api,esc,t,notice,askConfirmation}){

@@ -1165,45 +1165,75 @@ form[aria-busy="true"] button:disabled,button[aria-busy="true"]{cursor:progress}
 @media(min-width:851px){.homework-tabs{grid-template-columns:repeat(3,minmax(0,1fr));max-width:560px;gap:12px}.homework-tabs button{font-size:14px}.homework-row{grid-template-columns:34px minmax(0,1fr) 20px;gap:14px}.homework-row[data-homework-ordinal="false"]{grid-template-columns:minmax(0,1fr) 20px}.homework-ordinal{align-self:center;padding-top:0}.homework-copy{grid-template-columns:minmax(0,1fr) minmax(0,220px);align-items:center;gap:12px}.homework-copy strong{font-size:16px}.homework-copy .homework-state{justify-content:flex-end;text-align:right}.homework-course-head h3{font-size:20px}.homework-feedback-card{padding:14px}}
 @media(max-width:359px){.homework-tabs{gap:4px}.homework-tabs button{font-size:12px;gap:3px}.homework-tab-count{font-size:11px}.homework-row{grid-template-columns:22px minmax(0,1fr) 16px;gap:9px;padding-block:10px}.homework-row[data-homework-ordinal="false"]{grid-template-columns:minmax(0,1fr) 16px}.homework-copy strong{font-size:14px}.homework-course-head h3{font-size:17px}.homework-feedback-card{grid-template-columns:36px minmax(0,1fr) 18px;padding:10px;gap:9px}.homework-feedback-icon{width:36px;height:36px}}
 
-/* Achievements: a quiet personal collection, not a competitive leaderboard. */
+/* Achievements: personal milestones, earned collection and quiet UTC history. */
 .student-achievements,.achievement-certificates{max-width:900px;margin:0 auto;color:#202124;min-width:0}
-.student-achievements{display:grid;gap:24px}
+.student-achievements{display:grid;gap:18px}
 .student-achievements>h2{font:700 clamp(26px,4vw,34px)/1.2 var(--font-body,system-ui);letter-spacing:-.025em;text-transform:none;margin:0}
-.student-achievements .overview-metric:first-child>svg{color:#cf003c}
-.student-achievements h3,.achievement-certificates h3{font:700 19px/1.35 var(--font-body,system-ui);text-transform:none;letter-spacing:-.015em}
-.award-calendar-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+.student-achievements h3,.achievement-certificates h3{font:700 20px/1.3 var(--font-body,system-ui);text-transform:none;letter-spacing:-.015em}
+.award-editorial-layout{display:grid;gap:24px;grid-template-columns:minmax(0,1fr);align-items:start}
+.award-editorial-layout>section{min-width:0}
+.award-hero{background:#242427;color:#fff;border-radius:16px;padding:20px 18px;min-width:0}
+.student-achievements .award-editorial-metrics{grid-template-columns:minmax(0,1fr) minmax(0,.72fr);gap:18px;align-items:center}
+.student-achievements .award-editorial-metrics .overview-metric{background:transparent;color:#fff;padding:0;border-radius:0;gap:3px}
+.student-achievements .award-editorial-metrics .overview-metric>small{color:#dadadd;font:500 12px/1.4 var(--font-body,system-ui);display:flex;align-items:center;gap:7px}
+.award-streak>small svg{color:#ff6e91;flex:none}
+.student-achievements .award-editorial-metrics .award-streak>strong{font:800 clamp(45px,8vw,62px)/1 var(--font-body,system-ui);letter-spacing:-.04em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.student-achievements .award-streak>strong small{font:600 15px/1.3 var(--font-body,system-ui);color:#fff;letter-spacing:0;white-space:nowrap}
+.student-achievements .award-editorial-metrics .award-completed{border-left:1px solid #ffffff26;padding-left:18px}
+.student-achievements .award-editorial-metrics .award-completed>strong{font:700 34px/1.05 var(--font-body,system-ui);letter-spacing:-.03em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;grid-row:1}
+.award-week-head{margin:17px 0 9px;padding-top:12px;border-top:1px solid #ffffff26;display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;font:500 11px/1.4 var(--font-body,system-ui);color:#d3d3d8}
+.award-recent-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;text-align:center}
+.award-week-cell{display:grid;gap:4px;justify-items:center;min-width:0;font:500 11px/1.3 var(--font-body,system-ui);color:#d3d3d8}
+.award-week-cell>i{width:min(100%,30px);height:25px;border-radius:6px;background:#ffffff16;color:#fff;display:grid;place-items:center;font-style:normal}
+.award-week-cell>i.has-activity{background:var(--brand-primary)}
+.award-week-cell>i.is-unknown{background:transparent;border:1px dashed #ffffff55;color:#d3d3d8}
+.award-week-cell[aria-current=date]>i{outline:1px solid #fff;outline-offset:2px}
+.award-calendar{padding-top:20px;border-top:1px solid var(--border)}
+.award-calendar-head{display:flex;flex-direction:column;gap:10px;margin-bottom:8px}
 .award-calendar-head h3{margin:0}
-.award-month-controls{display:flex;align-items:center;gap:5px}
-.award-month-controls button,.award-close{display:grid;place-items:center;min-width:40px;min-height:40px;border:0;border-radius:50%;background:transparent;color:#202124}
-.award-month-controls button:disabled{opacity:.3}
-.award-month-controls strong{font:600 13px/1.35 var(--font-body,system-ui);white-space:nowrap}
-.award-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px 4px;justify-items:center;align-items:center;max-width:490px;margin:0 auto}
-.award-weekday{font-size:12px;color:#73757c}
-.award-day{display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:50%;background:#f5f5f7;color:#73757c;font:500 13px var(--font-body,system-ui);font-variant-numeric:tabular-nums}
-.award-day.has-activity{background:#cf003c;color:white}
-.award-day.is-unknown{background:transparent;color:#a8a8ad}
-.award-day[aria-current=date]{outline:1px solid #202124;outline-offset:2px}
-.award-calendar-description{min-height:18px;font-size:12px;color:#73757c;text-align:center;margin:12px 0 0}
-.award-collection{padding-top:20px;border-top:1px solid var(--border)}
-.student-achievements .legwork-medal-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 6px;margin:0}
-.student-achievements .legwork-medal-grid>.description{grid-column:1/-1;margin:0;line-height:1.5}
-.student-achievements .legwork-medal-item{border:0;border-radius:var(--radius-surface);background:transparent;box-shadow:none;min-width:0;padding:6px 2px;gap:4px}
-.student-achievements .legwork-medal-item strong{font:600 13px/1.4 var(--font-body,system-ui);overflow-wrap:anywhere}
-.student-achievements .legwork-medal-item small{font-size:11px;color:#73757c}
-.student-achievements .legwork-medal-item:has(.is-locked) strong{color:#73757c}
-.collection-medal{width:84px;height:90px;color:#9c7b44;flex:none}
+.award-month-controls{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;text-align:center;gap:8px}
+.award-month-controls button,.award-close{display:grid;place-items:center;min-width:44px;min-height:44px;border:0;border-radius:10px;background:#f4f7fa;color:#505d68;padding:0}
+.award-close{border-radius:50%;background:transparent;color:#202124}
+.award-month-controls button:disabled{opacity:.38}
+.award-month-controls strong{font:650 14px/1.35 var(--font-body,system-ui);overflow-wrap:anywhere;color:#343c45}
+.award-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;justify-items:center;align-items:center;max-width:440px;margin:0 auto}
+.award-weekday{font-size:11px;color:#596671;padding:4px 0 7px}
+.award-day{box-sizing:border-box;display:grid;place-items:center;width:100%;max-width:44px;aspect-ratio:1;min-height:24px;border:0;padding:0;border-radius:10px;background:#f4f7fa;color:#46535e;font:600 13px/1 var(--font-body,system-ui);font-variant-numeric:tabular-nums}
+.award-day.has-activity{background:var(--brand-primary);color:#fff}
+.award-day.is-unknown{background:transparent;color:#67737e;font-weight:400}
+.award-day[aria-current=date]{outline:1px solid #202124;outline-offset:-1px}
+.award-day:focus-visible,.award-day[aria-current=date]:focus-visible,.award-month-controls button:focus-visible{outline:2px solid var(--focus-ring);outline-offset:1px}
+.award-calendar-legend{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin:12px 0 0;font-size:11px;color:#596671}
+.award-calendar-legend span{display:flex;align-items:center;gap:5px}
+.award-calendar-legend i{width:11px;height:11px;border-radius:3px;background:#e9eff4;flex:none}
+.award-calendar-legend i.has-activity{background:var(--brand-primary)}
+.award-calendar-legend i.is-unknown{background:transparent;border:1px dashed #82909c}
+.award-calendar-description{min-height:18px;font-size:12px;color:#596671;margin:8px 0 0;line-height:1.45}
+.award-collection{min-width:0}
+.award-locked{padding-top:20px;border-top:1px solid var(--border)}
+.award-collection .overview-section-head{align-items:baseline;margin-bottom:12px}
+.award-collection .overview-section-head small{font-size:12px;color:#596671;flex:none}
+.award-collection-count b{font-size:15px;color:#202124}
+.student-achievements .legwork-medal-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px;margin:0}
+.student-achievements .legwork-medal-grid>.description,.award-collection>.description{grid-column:1/-1;margin:0;line-height:1.5}
+.student-achievements .legwork-medal-item{border:0;border-radius:var(--radius-surface);background:transparent;box-shadow:none;min-width:44px;min-height:44px;padding:4px 0;gap:4px}
+.student-achievements .legwork-medal-item strong{font:600 12px/16px var(--font-body,system-ui);overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-height:32px}
+.student-achievements .legwork-medal-item small{font-size:11px;color:#596671}
+.student-achievements .legwork-medal-item:has(.collection-medal:is(.is-locked,.is-unknown)) strong{color:#596671}
+.collection-medal{width:76px;height:82px;color:#9c7b44;flex:none}
 .collection-medal .collection-ribbon{fill:#cf003c}
 .collection-medal .collection-medal-rim{fill:#d9bc85;stroke:#b99a61;stroke-width:1}
 .collection-medal .collection-medal-face{fill:#f7edda;stroke:#bfa16b;stroke-width:1}
 .collection-medal .collection-medal-inner{fill:none;stroke:#d9bc85;stroke-width:.7}
-.collection-medal.is-locked{color:#99999f}
-.collection-medal.is-locked .collection-ribbon{fill:#e0e0e4}
-.collection-medal.is-locked .collection-medal-rim{fill:#e0e0e4;stroke:#c9c9cf}
-.collection-medal.is-locked .collection-medal-face{fill:#f5f5f7;stroke:#c9c9cf}
-.collection-medal.is-locked .collection-medal-inner{stroke:#d9d9de}
+.collection-medal:is(.is-locked,.is-unknown){color:#85868c}
+.collection-medal:is(.is-locked,.is-unknown) .collection-ribbon{fill:#e0e0e4}
+.collection-medal:is(.is-locked,.is-unknown) .collection-medal-rim{fill:#e0e0e4;stroke:#c9c9cf}
+.collection-medal:is(.is-locked,.is-unknown) .collection-medal-face{fill:#f5f5f7;stroke:#c9c9cf}
+.collection-medal:is(.is-locked,.is-unknown) .collection-medal-inner{stroke:#d9d9de}
 .student-achievements .student-award-dialog{border:0;border-radius:var(--radius-dialog);width:min(430px,calc(100% - 32px));max-height:90dvh;padding:0;background:white}
 .student-award-dialog::backdrop{background:#20212470}
 .student-award-dialog .student-award-content{position:relative;padding:30px 24px 24px}
+.student-achievements .award-locked .collection-medal{width:62px;height:68px}
 .student-award-dialog .collection-medal{width:135px;height:144px}
 .student-award-dialog .award-close{position:absolute;right:12px;top:10px}
 .student-award-dialog .student-award-content>.btn{width:100%;min-height:46px;border-radius:var(--radius-control)}
@@ -1212,9 +1242,10 @@ form[aria-busy="true"] button:disabled,button[aria-busy="true"]{cursor:progress}
 .achievement-certificates .certificate-student-card{border:0;border-radius:var(--radius-surface);background:#f5f5f7;padding:16px;box-shadow:none}
 .achievement-certificates .certificate-preview{max-width:360px;border:1px solid #cf003c}
 .achievement-certificates .certificate-actions .btn{border-radius:var(--radius-control);text-transform:none}
-@media(min-width:851px){.student-achievements .legwork-medal-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:18px 10px}.collection-medal{width:96px;height:102px}.award-calendar-grid{margin-left:0}.award-calendar-description{text-align:left}.achievement-certificates .certificate-student-card:has(.certificate-preview){display:grid;grid-template-columns:minmax(160px,260px) minmax(0,1fr);align-items:center;gap:20px}}
+@media(min-width:851px){.achievement-certificates .certificate-student-card:has(.certificate-preview){display:grid;grid-template-columns:minmax(160px,260px) minmax(0,1fr);align-items:center;gap:20px}}
 @media(max-width:850px){.student-achievements .student-award-dialog{margin:auto 0 0;width:100%;max-width:none;max-height:92dvh;border-radius:var(--radius-dialog) var(--radius-dialog) 0 0}.student-award-dialog .student-award-content{padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}}
-@media(max-width:359px){.award-day{width:32px;height:32px}.collection-medal{width:72px;height:78px}.student-achievements .legwork-medal-item strong{font-size:12px}}
+@media(min-width:1100px){.student-achievements{gap:24px}.award-editorial-layout{grid-template-columns:minmax(0,1fr) minmax(320px,.86fr);gap:24px;align-items:start}.award-hero{grid-column:1;grid-row:1;padding:24px}.award-earned{grid-column:1;grid-row:2}.award-calendar{grid-column:2;grid-row:1/3;background:#fff;border:0;padding:20px;border-radius:14px;align-self:stretch}.award-locked{grid-column:1/-1}.student-achievements .award-locked .legwork-medal-grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:18px 10px}.student-achievements .award-earned .collection-medal{width:90px;height:96px}.student-achievements .award-locked .collection-medal{width:70px;height:76px}.award-week-cell>i{width:min(100%,34px);height:28px}.student-achievements .award-editorial-metrics .award-streak>strong{font-size:67px}}
+@media(max-width:359px){.award-hero{padding:17px 14px}.student-achievements .award-editorial-metrics{gap:12px}.student-achievements .award-editorial-metrics .award-completed{padding-left:12px}.student-achievements .award-editorial-metrics .award-streak>strong{font-size:49px}.award-week-cell>i{width:min(100%,26px);height:23px}.student-achievements .award-earned .collection-medal{width:66px;height:72px}.student-achievements .legwork-medal-grid{gap:10px 6px}.student-achievements .legwork-medal-item strong{font-size:12px}}
 @media(prefers-reduced-motion:no-preference){.study-award-notice .study-award-art{animation:award-appear .36s cubic-bezier(.2,.75,.3,1) both}@keyframes award-appear{from{opacity:0;transform:scale(.8) translateY(5px)}to{opacity:1;transform:scale(1) translateY(0)}}}
 
 /* Purchases: concise order history, with payment actions tied to actual order state. */

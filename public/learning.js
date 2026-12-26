@@ -2,8 +2,8 @@ import {loadYouTubeApi,youtubeEmbedUrl,youtubeErrorKind,YOUTUBE_FRAME_SANDBOX} f
 import {apiErrorMessage} from './error-messages.js?v=20261209-playback';
 import {headerMarkup,headerIcon,schoolBrand} from './workspace-header.js?v=20261226-module-coherence2';
 import {icon,iconElement} from './ui-icons.js?v=20261213-tag';
-import {skeletonMarkup} from './skeletons.js?v=20261226-homework-queue1';
-import {medal} from './student-workspace.js?v=20261226-module-coherence2';
+import {skeletonMarkup} from './skeletons.js?v=20261226-awards1';
+import {medal} from './student-workspace.js?v=20261226-awards1';
 import {translateText} from './i18n-runtime.js?v=20261212-authcopy1';
 /**
  * Student lesson workspace: two-column desktop player, collapsible mobile syllabus.
