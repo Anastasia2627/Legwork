@@ -705,9 +705,9 @@ body:has(.ref-mentor-hero) .ref-prices .price-card.featured{border:2px solid var
 .home-connection-card strong{font:700 20px/1.25 var(--font-body);overflow-wrap:anywhere}
 .home-connection-card small{font:600 12px/1.5 var(--font-body);color:var(--red)}
 .home-connection-image{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:var(--radius-surface);margin-bottom:8px}
-#footerPublicLinks{display:flex;flex-wrap:wrap;gap:10px 18px;justify-content:flex-end;min-width:0}
+#footerPublicLinks{display:flex;flex-wrap:wrap;gap:0 14px;justify-content:flex-end;min-width:0}
 #footerPublicLinks[hidden]{display:none}
-#footerPublicLinks a{font-size:12px;color:var(--ink)}
+#footerPublicLinks a{display:inline-flex;align-items:center;min-height:44px;min-width:44px;max-width:100%;padding:4px 2px;overflow-wrap:anywhere;font-size:12px;color:var(--ink)}
 @media(max-width:760px){#footerPublicLinks{justify-content:flex-start}.site-footer .footer-bottom{align-items:flex-start;flex-wrap:wrap}}
 
 /* Curriculum grouping uses public metadata only, never private lesson URLs. */

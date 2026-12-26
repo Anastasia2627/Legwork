@@ -22,6 +22,7 @@ test('Legacy Ukrainian reload falls back to English; direct Spanish URL selects 
  await expect(page.locator('html')).toHaveAttribute('lang','en');
  await expect(page.locator('#shopSearch')).toHaveAttribute('placeholder','Search classes');
  await expect(page.locator('footer .footer-links a').first()).toHaveText('Home');
+ await expect(page.locator('[data-footer-catalog]')).toHaveText('Video lessons');
  expect(paths.filter(p=>p==='/uk-ui.js')).toHaveLength(0);
  expect(paths.some(p=>p.startsWith('/es-')||p==='/i18n-es.js')).toBeFalsy();
  paths.length=0;
@@ -31,6 +32,7 @@ test('Legacy Ukrainian reload falls back to English; direct Spanish URL selects 
  await expect(page.locator('main h1')).toHaveText('Videoclases');
  await expect(page.locator('#shopSearch')).toHaveAttribute('placeholder','Buscar clases');
  await expect(page.locator('footer .footer-links a').first()).toHaveText('Inicio');
+ await expect(page.locator('[data-footer-catalog]')).toHaveText('Videoclases');
  for(const path of ['/i18n-es.js','/es-public.js'])expect(paths.filter(p=>p===path)).toHaveLength(1);
  expect(paths).not.toContain('/uk-ui.js');
  expect(await page.evaluate(()=>localStorage.getItem('legwork_lang'))).toBe('es');
@@ -53,9 +55,11 @@ test('language changes in student settings load once and restore the English foo
  await choose.selectOption('es');
  await expect(page.locator('html')).toHaveAttribute('lang','es');
  await expect(page.locator('footer .footer-links a').first()).toHaveText('Inicio');
+ await expect(page.locator('[data-footer-catalog]')).toHaveText('Videoclases');
  await choose.selectOption('en');
  await expect(page.locator('html')).toHaveAttribute('lang','en');
  await expect(page.locator('footer .footer-links a').first()).toHaveText('Home');
+ await expect(page.locator('[data-footer-catalog]')).toHaveText('Video lessons');
  expect(paths.filter(p=>p==='/uk-ui.js')).toHaveLength(0);
  expect(paths.filter(p=>p==='/es-public.js')).toHaveLength(1);
 });
