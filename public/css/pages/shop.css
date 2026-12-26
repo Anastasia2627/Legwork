@@ -482,13 +482,13 @@
 #cartDrawer .cart-undo-row p{margin:0;color:#202124;font-size:12px}
 #cartDrawer .cart-undo-row .btn{flex:none;border:0;background:none;color:#cf003c;padding:8px;text-decoration:none;min-height:44px}
 @media(max-width:760px){
- #cartDrawer.drawer{inset:auto 0 0;width:100%;height:auto;max-height:94dvh;border-radius:var(--radius-dialog) var(--radius-dialog) 0 0;padding:10px max(18px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-left,0px));transform:translateY(105%);transition:transform .25s ease;box-shadow:none}
+ #cartDrawer.drawer{inset:auto auto var(--mobile-visual-bottom,0px) var(--mobile-visual-left,0px);width:min(100%,var(--mobile-visual-width,100%));height:auto;max-height:calc(var(--mobile-visual-height,100dvh)*.94);border-radius:var(--radius-dialog) var(--radius-dialog) 0 0;padding:10px max(18px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-left,0px));transform:translateY(105%);transition:transform .25s ease;box-shadow:none}
  #cartDrawer.drawer.open{transform:translateY(0)}
  #cartDrawer.drawer::before{content:"";display:block;flex:none;width:34px;height:4px;border-radius:var(--radius-pill);background:#d7d7dc;margin:0 auto 12px}
  #cartDrawer #cartBody{padding:0;flex:0 1 auto}
  #cartDrawer #cartBody .cart-summary{padding-top:16px}
  #cartDrawer .cart-promo summary{min-height:30px}
- html.is-mobile-keyboard-open #cartDrawer.drawer{top:auto;bottom:max(0px,calc(100dvh - var(--mobile-visible-height,100dvh) - var(--mobile-viewport-top,0px)));height:auto;max-height:var(--mobile-visible-height,100dvh)}
+ html.is-mobile-keyboard-open #cartDrawer.drawer{top:auto;bottom:var(--mobile-visual-bottom,max(0px,calc(100dvh - var(--mobile-visible-height,100dvh) - var(--mobile-viewport-top,0px))));height:auto;max-height:var(--mobile-visual-height,var(--mobile-visible-height,100dvh))}
 }
 @media(max-width:359px){#cartDrawer.drawer{padding-inline:14px}#cartDrawer #cartBody .cart-item{grid-template-columns:60px minmax(0,1fr) 40px;gap:9px}#cartDrawer .cart-item-cover{width:60px}#cartDrawer .cart-remove{width:40px;min-width:40px}}
 @media(prefers-reduced-motion:reduce){#cartDrawer.drawer{transition:none}}

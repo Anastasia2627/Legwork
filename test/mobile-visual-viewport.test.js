@@ -20,7 +20,7 @@ test('mobile visual geometry fits the actual viewport inside a resized layout vi
   assert.equal(mobileVisualGeometry({layoutWidth:411,layoutHeight:Infinity}),null);
 });
 
-test('purchase sheet alone uses visual viewport bounds, retaining existing keyboard contract', () => {
+test('purchase sheet uses visual viewport bounds, retaining existing keyboard contract', () => {
   const viewport = readPublic('mobile-viewport.js'), mobile = readPublic('css/mobile.css');
   assert.match(viewport, /const geometry=mobile\.matches\?mobileVisualGeometry/);
   assert.match(viewport, /else doc\.style\.removeProperty\('--mobile-visual-'\+key\)/);
@@ -36,4 +36,18 @@ test('short landscape caps the current custom player host without altering its 1
   assert.match(css, /\.lgw-player-viewport\{position:relative;width:100%;aspect-ratio:16\/9;background:#101216\}/);
   assert.match(css, /@media\(max-height:520px\) and \(orientation:landscape\)\{\.study-primary-video \.study-video-host\.lgw-custom-player\{max-width:calc\(\(min\(100dvh,var\(--mobile-visual-height,100dvh\)\) - 70px\)\*16\/9\);margin-inline:auto\}\}/);
   assert.match(css, /\.lgw-player-shell:fullscreen \.lgw-player-viewport,\.lgw-player-shell\.is-expanded \.lgw-player-viewport\{flex:1;min-height:0;aspect-ratio:auto\}/);
+});
+
+
+test('mobile bag drawer and its keyboard variant share the same actual visual bounds', () => {
+  const css = readPublic('css/pages/shop.css'), app=readPublic('app.js');
+  assert.match(css, /@media\(max-width:760px\)\{\s*#cartDrawer\.drawer\{inset:auto auto var\(--mobile-visual-bottom,0px\) var\(--mobile-visual-left,0px\);width:min\(100%,var\(--mobile-visual-width,100%\)\);height:auto;max-height:calc\(var\(--mobile-visual-height,100dvh\)\*\.94\)/);
+  assert.match(css, /html\.is-mobile-keyboard-open #cartDrawer\.drawer\{top:auto;bottom:var\(--mobile-visual-bottom,max\(0px,calc\(100dvh - var\(--mobile-visible-height,100dvh\) - var\(--mobile-viewport-top,0px\)\)\)\);height:auto;max-height:var\(--mobile-visual-height,var\(--mobile-visible-height,100dvh\)\)/);
+  assert.match(css, /#cartDrawer #cartBody\{min-height:0;flex:1;display:flex;flex-direction:column;overflow-y:auto/);
+  assert.match(app, /id="cartUndo"/);
+  assert.match(app, /removedButton&&\$\('#cartUndo'\)\?\$\('#cartUndo'\)/);
+  const geometry=mobileVisualGeometry({layoutWidth:411,layoutHeight:891,clientWidth:360,clientHeight:780,visualWidth:360,visualHeight:780,scale:1});
+  const drawerBottom=891-geometry.bottom, drawerTop=drawerBottom-geometry.height*.94;
+  assert.equal(drawerBottom,780);
+  assert.ok(drawerTop>=0&&geometry.left+geometry.width===360);
 });

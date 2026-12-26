@@ -1766,9 +1766,20 @@ function mountStudioAttention(root,user){
  attention.innerHTML='<h2>'+esc(loc('To review','Por revisar','На перевірку'))+'</h2><div data-studio-overview-queues aria-live="polite"><p>'+esc(loc('Loading…','Cargando…','Завантаження…'))+'</p></div>';
  overview?.querySelector('.studio-kpis')?.after(attention);
  const queueList=attention.querySelector('[data-studio-overview-queues]');
+ let queueNavigation=0;
  const openWorkQueue=async(group,code)=>{
+  const ticket=++queueNavigation,origin=document.activeElement;
+  const section=root.querySelector('#studio-'+group),initial=section?.querySelector(':scope > .admin-studio-group-title');
   await root._activateStudio?.(group,{focus:true,scroll:true});
-  if(!root.isConnected||state.user!==user||root.dataset.activeGroup!==group)return;
+  if(ticket!==queueNavigation||!root.isConnected||state.user!==user||state.tab!=='admin'||root.dataset.activeGroup!==group||location.hash!=='#/admin/'+group)return;
+  // Lazy commerce replaces the visible group title with its own heading.
+  // Retain newer user focus while repairing focus lost to that replacement.
+  const active=document.activeElement,visible=el=>Boolean(el?.isConnected&&el.getClientRects().length);
+  if(!active||active===document.body||active===origin||active===initial||active===nav.querySelector('.notification-toggle')){
+   const candidates=[section?.querySelector(':scope > .studio-commerce .studio-commerce-head h3'),initial,section?.querySelector(':scope > nav.studio-space-tabs [aria-current="page"]')];
+   const target=candidates.find(visible);
+   if(target&&target!==active){if(!target.hasAttribute('tabindex')&&!target.matches('button,a[href]'))target.tabIndex=-1;target.focus({preventScroll:true})}
+  }
   if(code==='privacy_requests'){
    const details=root.querySelector('#studio-students .studio-student-privacy');
    if(details){details.open=true;const summary=details.querySelector('summary');summary?.scrollIntoView({block:'start'});summary?.focus({preventScroll:true});}
@@ -1784,7 +1795,7 @@ function mountStudioAttention(root,user){
    row.onclick=()=>void openWorkQueue(item.group,item.code);queueList.append(row);
   }
  };
- const center=mountNotifications(nav,{api,lang:state.lang,admin:true,isCurrent:()=>root.isConnected&&state.user===user&&state.tab==='admin',activate:openWorkQueue,settings:()=>root._activateStudio?.('system',{focus:true,scroll:true}),attentionSummary:renderQueues});
+ const center=mountNotifications(nav,{api,lang:state.lang,admin:true,isCurrent:()=>root.isConnected&&state.user===user&&state.tab==='admin',activate:openWorkQueue,settings:()=>openWorkQueue('system'),attentionSummary:renderQueues});
  if(center){root._reloadStudioAttention=center.load;return center.initial;}
 }
 
@@ -2899,6 +2910,7 @@ function parseYouTube(url){try{const u=new URL(url);let id='';if(['youtu.be','ww
 let cartPreviousFocus=null,pendingCartCatalogFocus=false,returnToBag=false,cartUndo=null,cartRevision=0,cartRequestPending=false,paymentRequestPending=false;
 function setMobileMenu(open){if(!open){document.querySelector('.header-course-menu')?.classList.remove('is-open');document.querySelector('#courseMenuToggle')?.setAttribute('aria-expanded','false');}
  const nav=$('#nav'),toggle=$('#menuBtn');
+ if(!nav||!toggle)return;
  nav.classList.toggle('open',open);
  toggle.setAttribute('aria-expanded',String(open));
  toggle.setAttribute('aria-label',open?t('Close navigation menu','Cerrar menú de navegación'):t('Open navigation menu','Abrir menú de navegación'));
@@ -3855,23 +3867,23 @@ document.addEventListener('submit',async e=>{
  }catch(err){notice(err.message,'error')}
  finally{pendingSimpleForms.delete(form);form.removeAttribute('aria-busy');if(submit)submit.disabled=false}
 });
-$('#menuBtn').onclick=()=>setMobileMenu(!$('#nav').classList.contains('open'));
-$('#nav').addEventListener('click',e=>{
+if($('#menuBtn'))$('#menuBtn').onclick=()=>setMobileMenu(!$('#nav')?.classList.contains('open'));
+$('#nav')?.addEventListener('click',e=>{
  const link=e.target.closest('a');
  if(!link)return;
- const mobileOpen=$('#nav').classList.contains('open');
+ const mobileOpen=e.currentTarget.classList.contains('open');
  setMobileMenu(false);
  if(mobileOpen&&!e.defaultPrevented&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey)$('#app').focus({preventScroll:true});
 });
-document.addEventListener('click',e=>{if($('#nav').classList.contains('open')&&!e.target.closest('.header'))setMobileMenu(false);if(!e.target.closest('.header-course-menu')){$('.header-course-menu')?.classList.remove('is-open');$('#courseMenuToggle')?.setAttribute('aria-expanded','false')}});
+document.addEventListener('click',e=>{if($('#nav')?.classList.contains('open')&&!e.target.closest('.header'))setMobileMenu(false);if(!e.target.closest('.header-course-menu')){$('.header-course-menu')?.classList.remove('is-open');$('#courseMenuToggle')?.setAttribute('aria-expanded','false')}});
 $('#cartBtn').onclick=async()=>{const route=location.hash;showCart();if(state.cart.length+state.bundleCart.length&&(!publicLoaded.has('lessons')||!publicLoaded.has('bundles'))){const retry=$('#cartRetryCatalog');if(retry)retry.disabled=true;try{await ensurePublicData('shop');if(route===location.hash&&$('#cartDrawer').classList.contains('open'))showCart()}finally{if(retry?.isConnected)retry.disabled=false}}};$('#closeCart').onclick=()=>closeCart();$('#shade').onclick=()=>closeCart();
 document.addEventListener('keydown',e=>{
  const drawer=$('#cartDrawer');
  if(e.key==='Escape'){
   if(drawer.classList.contains('open')){e.preventDefault();closeCart();return}
   if($('#shopFilterPanel')?.classList.contains('is-open')){e.preventDefault();closeShopFilters();return}
-   if($('.header-course-menu')?.classList.contains('is-open')){$('.header-course-menu').classList.remove('is-open');$('#courseMenuToggle').setAttribute('aria-expanded','false');$('#courseMenuToggle').focus();return}
-   if($('#nav').classList.contains('open')){setMobileMenu(false);$('#menuBtn').focus()}
+   if($('.header-course-menu')?.classList.contains('is-open')){$('.header-course-menu').classList.remove('is-open');$('#courseMenuToggle')?.setAttribute('aria-expanded','false');$('#courseMenuToggle')?.focus();return}
+   if($('#nav')?.classList.contains('open')){setMobileMenu(false);$('#menuBtn')?.focus()}
  }
  const modal=drawer.classList.contains('open')?drawer:$('#shopFilterPanel.is-open');
  if(e.key==='Tab'&&modal){
@@ -3886,7 +3898,9 @@ const mobileFiltersQuery=matchMedia('(max-width:820px)');
 mobileFiltersQuery.addEventListener('change',e=>{if(!e.matches)closeShopFilters(false)});
 const mobileNavQuery=matchMedia('(max-width:1080px)');
 function syncMobileNavOrder(){
- const nav=$('#nav'),toggle=$('#menuBtn'),actions=toggle.parentElement.querySelector('.actions');
+ const nav=$('#nav'),toggle=$('#menuBtn');
+ if(!nav||!toggle?.parentElement)return;
+ const actions=toggle.parentElement.querySelector('.actions');
  if(mobileNavQuery.matches){
   if(toggle.nextElementSibling!==nav)toggle.after(nav);
  }else{
@@ -3898,7 +3912,7 @@ syncMobileNavOrder();
 mobileNavQuery.addEventListener('change',syncMobileNavOrder);
 document.addEventListener('focusin',e=>{
  const nav=$('#nav');
- if(nav.classList.contains('open')&&e.target!==$('#menuBtn')&&!nav.contains(e.target))setMobileMenu(false);
+ if(nav?.classList.contains('open')&&e.target!==$('#menuBtn')&&!nav.contains(e.target))setMobileMenu(false);
 });
 const languageLoadError=lang=>lang==='uk'?'Не вдалося завантажити український переклад. Оновіть сторінку та спробуйте ще раз.':lang==='es'?'No se pudo cargar la traducción al español. Actualiza la página y vuelve a intentarlo.':'The translation could not load. Refresh the page and try again.';
 let languageSelection=0;

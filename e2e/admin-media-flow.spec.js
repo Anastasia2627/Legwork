@@ -1,7 +1,7 @@
 import {selectStudioNav,openStudioNav} from './helpers/studio-nav.js';
 import {test,expect} from '@playwright/test';
 
-test('Admin filters structured lessons and saves one public media field without resetting other editors',async({page})=>{
+test('Admin filters structured lessons and saves one public media field without resetting other editors',async({page},info)=>{
  const course=(id,title)=>({id,title,slug:'course-'+id,description:'Test course',active:1,price:16000,guru_price:36000});
  const courses=[course(701,'First program'),course(702,'Second program')];
  const lesson=(id,course_id,title,structured_video_count)=>({id,course_id,title,structured_video_count,category:'Legwork',kind:'Element',level:'Beginner',duration:10,price:1500,sort_order:1,published:1,video_url:'',cover_url:'',tags:'',focus:'',equipment:'Pole',teacher:'Test coach',free:0});
@@ -49,8 +49,21 @@ test('Admin filters structured lessons and saves one public media field without 
  await form.locator('[name="url"]').fill('https://example.org/contact');
  await form.locator('button[type="submit"]').click();
  await expect(form.locator('.media-save-result')).toHaveText('Saved');
- 
- await selectStudioNav(page,'[data-studio-tab="school"]');
+ const attachNavGeometry=async(name)=>{
+  try{await info.attach(name,{contentType:'application/json',body:JSON.stringify(await page.evaluate(()=>{
+   const identify=el=>el?{tag:el.tagName,id:el.id,classes:el.getAttribute('class')||''}:null;
+   const describe=el=>{if(!el)return null;const rect=el.getBoundingClientRect(),style=getComputedStyle(el);return {...identify(el),rect:rect.toJSON(),position:style.position,zIndex:style.zIndex,display:style.display}};
+   const target=document.querySelector('.studio-nav-items [data-studio-tab="school"]'),rect=target?.getBoundingClientRect(),visual=window.visualViewport;
+   const left=visual?.offsetLeft||0,top=visual?.offsetTop||0,width=visual?.width||innerWidth,height=visual?.height||innerHeight;
+   const cx=rect?Math.max(left,rect.left):0,cy=rect?Math.max(top,rect.top):0,ex=rect?Math.min(left+width,rect.right):0,ey=rect?Math.min(top+height,rect.bottom):0;
+   const hit=cx<ex&&cy<ey?document.elementsFromPoint((cx+ex)/2,(cy+ey)/2).slice(0,5).map(identify):[];
+   const root=document.documentElement,style=getComputedStyle(root);
+   return {layout:{width:innerWidth,height:innerHeight,scrollX,scrollY,clientWidth:root.clientWidth,clientHeight:root.clientHeight},visual:{left,top,width,height,scale:visual?.scale},keyboard:root.classList.contains('is-mobile-keyboard-open'),variables:Object.fromEntries(['width','height','left','top','bottom'].map(key=>[key,style.getPropertyValue('--mobile-visual-'+key)])),target:describe(target),nav:describe(document.querySelector('.admin-studio-index')),saved:describe(document.querySelector('.media-save-result')),hit};
+  }),null,2)})}catch{/* No actionability changes when diagnostics fail. */}
+ };
+ await attachNavGeometry('studio-school-after-media-save-before-click');
+ try{await selectStudioNav(page,'[data-studio-tab="school"]')}
+ catch(error){await attachNavGeometry('studio-school-after-media-save-click-error');throw error}
  await expect(page.locator('#adminLessonCourse')).toHaveValue('701');
  await expect(page.locator('#admin-lesson-detail-711 [name="title"]')).toHaveValue('Unsaved working title');
  expect(writes).toBe(1);
@@ -101,7 +114,9 @@ test('Owner tool finder and promo search retain draft forms and suppress duplica
  await expect(pending).toContainText('101');await pending.click();
  await expect(page).toHaveURL(/#\/admin\/business$/);
  await expect(page.locator('#studio-business')).toBeVisible();
- await expect(page.locator('#studio-business > :first-child')).toBeFocused();
+ const ordersHeading=page.locator('#studio-business .studio-commerce-head h3');
+ await expect(ordersHeading).toBeVisible();await expect(ordersHeading).toContainText('Orders');
+ await expect(ordersHeading).toBeFocused();
  await selectStudioNav(page,'[data-studio-tab="overview"]');
  await expect(page.locator('#studio-school')).toBeHidden();
  await selectStudioNav(page,'[data-studio-tab="courses"]');
