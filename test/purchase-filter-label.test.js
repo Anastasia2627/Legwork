@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 
 const source=readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
-const start=source.indexOf('function purchaseState('),end=source.indexOf('function bindStudentPurchases(',start);
+const start=source.indexOf('function studentDialogClose('),end=source.indexOf('function bindStudentPurchases(',start);
 assert.ok(start>=0&&end>start);
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function purchaseView(lang){
@@ -43,4 +43,12 @@ test('the existing category key and payment/cancellation guards remain unchanged
  assert.equal(purchaseState(pending,[active],config,true).canCancel,false);
  assert.equal(purchaseState(pending,[],config,false).canPay,false);
  assert.equal(purchaseState(pending,[],config,false).canCancel,false);
+});
+
+test('purchase detail close and filtered empty use the shared student components without changing selectors',()=>{
+ const {studentPurchasesMarkup}=purchaseView('en');
+ const html=studentPurchasesMarkup({orders,mentorships:[]},new Map(),{groups:new Map(),purchased:[]},[],{enabled:false},true);
+ assert.match(html,/<button type="button" class="student-explore-icon" data-purchase-close aria-label="Close" title="Close">/);
+ assert.match(html,/<p class="purchase-empty description student-filter-empty" role="status" hidden>No purchases in this view\.<\/p>/);
+ assert.match(html,/data-purchase-open="1"/);
 });

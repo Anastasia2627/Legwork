@@ -11,7 +11,7 @@
 }
 body :is(input:not([type]),input:is([type=text],[type=search],[type=email],[type=password],[type=url],[type=tel],[type=number],[type=date],[type=datetime-local],[type=time],[type=month],[type=week],[type=file]),textarea,select):not(:where(#langBtn,[data-unstyled-field])){
  background-color:var(--form-fill)!important;
- border-color:transparent!important;
+ border-color:var(--form-border,transparent)!important;
  border-radius:var(--radius-control)!important;
  box-shadow:none!important;
  color:var(--form-ink)!important;
@@ -38,6 +38,15 @@ body :is(input:not([type]),input:is([type=text],[type=search],[type=email],[type
  }
  body :is(input,textarea,select):focus-visible{outline-color:Highlight!important}
 }
+
+/* Public catalogue and newsletter use the same neutral field language as auth.
+   Inherit existing invalid/disabled/forced-colors behavior; leave workspace/security forms alone. */
+#app .shop-main.public-catalog,.site-footer{
+ --form-fill:var(--workspace-canvas);--form-fill-hover:#f0f0f2;--form-fill-readonly:var(--workspace-canvas);
+ --form-ink:var(--text-primary);--form-placeholder:var(--text-readable);--form-focus:var(--brand-primary);
+}
+.site-footer{--form-fill:var(--surface);--form-fill-hover:var(--workspace-canvas)}
+.site-footer #footerEmail,#app .shop-main.public-catalog #shopSort{--form-border:var(--control-border)}
 
 /* Public authentication: shared login, registration and account recovery. */
 #app .auth-minimal{

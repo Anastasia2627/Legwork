@@ -4,7 +4,7 @@
 html{scroll-padding-top:76px}
 body{background:#fff;color:var(--ink);font:400 16px/1.55 var(--font-body)}
 h1,h2,h3,.display{letter-spacing:0}
-h1,h2,.section h2,.home-section h2,.site-footer .footer-signup h3,
+h1,h2,.section h2,.home-section h2,
 .ref-course-hero h1,.ref-mentor-hero h1,.shop-heading h1,
 .home-hero h1,.home-program-primary .program-name{font-family:var(--font-logo);font-weight:800;text-transform:uppercase;letter-spacing:.002em}
 h1{font-size:clamp(49px,6.5vw,92px);line-height:.94}
@@ -38,7 +38,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .header .header-cta{min-height:38px;padding:10px 17px}
 .site-footer{background:#efefef;color:#202022;border-top:1px solid var(--border)}
 .site-footer .footer-brand p,.site-footer .footer-bottom span{color:#656467}
-.site-footer .footer-signup h3{font-size:clamp(30px,3.4vw,46px);line-height:1.01}
+.site-footer .footer-signup h3{font:600 clamp(20px,2vw,24px)/1.25 var(--font-body);letter-spacing:-.02em;text-transform:none;color:var(--text-primary)}
 .site-footer .footer-bottom{border-color:#d5d5d5}
 
 /* 01 / ABOUT — full-width movement, timeline, four reasons, one flagship. */
