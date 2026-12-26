@@ -1390,7 +1390,7 @@ form[aria-busy="true"] button:disabled,button[aria-busy="true"]{cursor:progress}
 @media(max-width:359px){.purchase-tabs button{font-size:12px;padding-inline:2px}.purchase-history-open{gap:6px;grid-template-columns:minmax(0,1fr) minmax(65px,auto) 14px}.purchase-history-amount{max-width:106px}.purchase-row.is-pending{padding:12px}.purchase-copy>strong{font-size:14px}}
 
 /* One notification centre in both workspaces. */
-.shared-header-action.notification-toggle{position:relative;display:grid;place-items:center;width:40px;min-width:40px;height:40px;border:0;background:transparent;color:#202124}
+.shared-header-action.notification-toggle{position:relative;display:grid;place-items:center;width:44px;min-width:44px;height:44px;border:0;background:transparent;color:#202124}
 .notification-dot{position:absolute;width:8px;height:8px;border:1.5px solid white;border-radius:50%;background:#cf003c;right:7px;top:7px}
 .notification-panel{position:fixed;inset:auto;top:var(--notification-top,72px);right:var(--notification-right,16px);margin:0;width:min(420px,calc(100vw - 24px));max-width:none;max-height:min(680px,calc(100dvh - var(--notification-top,72px) - 12px));padding:20px;border:0;border-radius:var(--radius-dialog);overflow:auto;overscroll-behavior:contain;background:white;color:#202124;box-shadow:0 12px 40px #20212420;font-family:var(--font-body,system-ui);text-align:left}
 .notification-panel::backdrop{background:#20212430}
@@ -1424,7 +1424,7 @@ form[aria-busy="true"] button:disabled,button[aria-busy="true"]{cursor:progress}
 .notification-queues summary{cursor:pointer;font-size:13px;font-weight:600}
 .notification-queue-row{display:flex;justify-content:space-between;gap:10px;align-items:center;width:100%;padding:12px 0;min-height:44px;border:0;background:transparent;color:#202124;text-align:left;font-size:13px}
 .notification-panel button:focus-visible{outline:2px solid #cf003c;outline-offset:2px}
-@media(max-width:850px){.notification-panel{inset:auto 0 0;margin:0;width:100%;max-height:92dvh;border-radius:var(--radius-dialog) var(--radius-dialog) 0 0;padding:12px 18px calc(20px + env(safe-area-inset-bottom,0px));box-shadow:none}.notification-panel::backdrop{background:#20212470}.notification-grip{display:block;width:34px;height:4px;border-radius:99px;background:#d5d5d8;margin:0 auto 10px}.shared-header-action.notification-toggle{width:36px;min-width:36px;height:40px}}
+@media(max-width:850px){.notification-panel{inset:auto 0 0;margin:0;width:100%;max-height:92dvh;border-radius:var(--radius-dialog) var(--radius-dialog) 0 0;padding:12px 18px calc(20px + env(safe-area-inset-bottom,0px));box-shadow:none}.notification-panel::backdrop{background:#20212470}.notification-grip{display:block;width:34px;height:4px;border-radius:99px;background:#d5d5d8;margin:0 auto 10px}}
 @media(max-width:359px){.notification-tabs{gap:16px}.notification-panel{padding-inline:14px}.notification-row{gap:9px}}
 
 /* Profile: light typography, flat navigation, compact settings sheets. */

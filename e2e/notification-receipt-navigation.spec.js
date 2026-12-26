@@ -104,3 +104,35 @@ test('late first-account receipt cannot clear the next learner’s unread badge'
   await expect(f.bell).toHaveAttribute('aria-label','Notifications · 1');expect(f.keys).toEqual([[f.event.key]]);
  }finally{f.release()}
 });
+
+for(const lang of ['en','es'])for(const admin of [false,true])test('Notification bell has a 44px keyboard and touch target without crowded header / '+(admin?'Studio':'learner')+' / '+lang,async({page})=>{
+ test.setTimeout(60000);
+ const f=await fixture(page,{admin,lang});
+ try{
+  await page.keyboard.press('Escape');await expect(f.panel).toBeHidden();
+  const routes=admin?[['#/admin/overview','#studio-overview'],['#/admin/system','#studio-system']]:[['#/account?tab=overview','.student-overview'],['#/account?tab=profile','.student-profile-page'],['#/account?tab=explore','#studentExplore'],['#/account?tab=orders','#studentPurchases'],['#/study/2?tab=homework','.study-content']];
+  for(const [hash,selector] of routes){
+   await page.goto('/'+hash);await expect(page.locator(selector)).toBeVisible();
+   await expect(f.bell).toBeVisible();
+   for(const width of [320,360,390,768,1440]){
+    await page.setViewportSize({width,height:900});
+    const metrics=await f.bell.evaluate(bell=>{
+     const rect=el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height}};
+     const header=bell.closest('.shared-header'),brand=header?.querySelector('.shared-header-brand'),box=rect(bell);
+     const peers=[...bell.parentElement.querySelectorAll(':scope > a,:scope > button')].filter(el=>el!==bell&&el.getClientRects().length).map(rect);
+     const overlaps=(a,b)=>a.left<b.right-.5&&a.right>b.left+.5&&a.top<b.bottom-.5&&a.bottom>b.top+.5;
+     return {box,brand:brand&&brand.getClientRects().length?rect(brand):null,peerOverlap:peers.some(r=>overlaps(box,r)),overflow:document.documentElement.scrollWidth-innerWidth};
+    });
+    expect(metrics.box.width).toBeGreaterThanOrEqual(44);expect(metrics.box.height).toBeGreaterThanOrEqual(44);
+    expect(metrics.box.left).toBeGreaterThanOrEqual(0);expect(metrics.box.right).toBeLessThanOrEqual(width+1);
+    expect(metrics.overflow).toBeLessThanOrEqual(1);expect(metrics.peerOverlap).toBe(false);
+    if(metrics.brand&&hash.startsWith('#/account'))expect(metrics.brand.width).toBeGreaterThanOrEqual(108);
+    await f.bell.focus();await expect(f.bell).toBeFocused();
+    await page.keyboard.press('Enter');await expect(f.panel).toBeVisible();
+    await expect(f.panel.locator('.notification-row')).toBeVisible();
+    await page.keyboard.press('Escape');await expect(f.panel).toBeHidden();await expect(f.bell).toBeFocused();
+   }
+  }
+  expect(f.keys).toEqual([]);
+ }finally{f.release()}
+});
