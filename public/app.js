@@ -799,14 +799,25 @@ document.addEventListener('error',ev=>{
  const img=ev.target;if(!(img instanceof HTMLImageElement)||!img.matches('[data-lesson-artwork]'))return;
  const host=img.closest('.lesson-cover,.course-program-visual,.lesson-detail-media,.bundle-cover,.bundle-detail-cover,.cart-item-cover,.bundle-detail-lesson,.student-library-cover,.student-explore-cover');
  img.hidden=true;host?.classList.add('artwork-unavailable');if(host?.classList.contains('lesson-cover'))host.classList.remove('has-image');
- // A public detail without an actual image/teaser is copy-first. Do not leave
- // a large empty pseudo-player if an approved image cannot be displayed.
+ // The approved image occupies a stable 16:9 frame. A missing/broken
+ // image is decorative, never a fake video player or fake access claim.
  if(host?.matches('.lesson-landing .lesson-detail-media:not(.lesson-teaser-player)')){
-  const layout=host.closest('.lesson-detail-layout'),wasFocused=host.contains(document.activeElement);
-  host.remove();layout?.classList.remove('has-lesson-media');layout?.classList.add('no-media');
-  const notice=layout?.querySelector('.lesson-media-notice');if(notice)notice.hidden=false;
-  if(wasFocused)layout?.querySelector('.lesson-detail-purchase .btn')?.focus({preventScroll:true});
+  setLessonCoverArtwork(host,false);
  }
+
+},true);
+function setLessonCoverArtwork(host,ready){
+ const cover=host.querySelector('.lesson-landing-cover'),image=cover?.querySelector('img[data-lesson-artwork]'),placeholder=cover?.querySelector('.lesson-landing-placeholder');
+ if(!cover||!image||!placeholder)return;
+ const mediaAction=cover.querySelector('.lesson-landing-play'),wasFocused=mediaAction?.contains(document.activeElement);
+ image.hidden=!ready;placeholder.hidden=ready;if(mediaAction)mediaAction.hidden=!ready;
+ cover.classList.toggle('is-placeholder',!ready);host.classList.toggle('has-placeholder',!ready);if(ready)host.classList.remove('artwork-unavailable');
+ if(!ready&&wasFocused)host.closest('.lesson-detail-layout')?.querySelector('.lesson-detail-purchase .btn')?.focus({preventScroll:true});
+}
+document.addEventListener('load',ev=>{
+ const img=ev.target;if(!(img instanceof HTMLImageElement)||!img.matches('[data-lesson-artwork]'))return;
+ const host=img.closest('.lesson-landing .lesson-detail-media:not(.lesson-teaser-player)');
+ if(host&&img.naturalWidth>0)setLessonCoverArtwork(host,true);
 },true);
 // Show only supplied catalog metadata, keeping labels independently translatable.
 function publicLessonMetadata(l,preview=false){
@@ -1120,15 +1131,13 @@ function lessonLanding(route){
  const art=lessonArtwork(item),owned=catalogOwned(item),available=item.free||owned,accessUnknown=catalogAccessUnknown()&&!item.free,paused=item.sale_paused===1&&!owned,clip=publicClip(item),id=Number(item.id),validPrice=Number.isSafeInteger(item.price)&&item.price>=0;
  const loc=publicLoc;
  const course=state.courses.find(c=>Number(c.id)===Number(item.course_id));
- const title=stripFreeDemoSuffix(item.title),hasMedia=!!(art||clip);
+ const title=stripFreeDemoSuffix(item.title);
  if(!paused)practice().visit('recent',id);
  const accessLabel=state.user?loc('Open lesson','Abrir clase','Відкрити урок'):loc('Get free access','Acceso gratuito','Отримати безкоштовний доступ');
- const mediaAction=available&&state.user?'<a class="lesson-landing-play" href="#/study/'+id+'" aria-label="'+accessLabel+'">'+icon('play',26)+'</a>':item.free?'<button class="lesson-landing-play" type="button" data-landing-unlock="'+id+'" aria-label="'+accessLabel+'">'+icon('lock',24)+'</button>':'';
- const media=clip?'<video controls playsinline preload="none" '+(art?'poster="'+esc(art)+'" ':'')+'src="'+esc(clip)+'" aria-label="'+loc('Public preview','Vista previa pública','Публічне прев’ю')+'"></video>':art?'<div class="lesson-landing-cover"><img data-lesson-artwork src="'+esc(art)+'" alt="" decoding="async">'+mediaAction+'</div>':'';
- const mediaBlock=hasMedia?'<div class="lesson-detail-media'+(clip?' lesson-teaser-player':'')+'">'+media+(clip?'<p class="lesson-landing-note">'+(knownPaidPreview(item,clip)?loc('Class preview · full lesson requires access','Vista previa de la clase · la clase completa requiere acceso','Прев’ю уроку · для повного уроку потрібен доступ'):loc('Preview','Vista previa','Прев’ю'))+'</p>':'')+'</div>':'';
- // No empty locked player. A short note is enough when the school has not
- // supplied a public preview; it also becomes visible if a cover fails.
- const noMediaNotice=!available&&!paused&&!accessUnknown&&!clip?'<p class="lesson-media-notice lesson-media-status" '+(art?'hidden':'')+'>'+icon('lock',16)+'<span>'+loc('No public preview','Sin vista previa pública','Немає публічного прев’ю')+'</span></p>':'';
+ const mediaAction=available&&state.user?'<a class="lesson-landing-play" hidden href="#/study/'+id+'" aria-label="'+accessLabel+'">'+icon('play',26)+'</a>':item.free?'<button class="lesson-landing-play" hidden type="button" data-landing-unlock="'+id+'" aria-label="'+accessLabel+'">'+icon('lock',24)+'</button>':'';
+ const placeholder='<span class="lesson-landing-placeholder" aria-hidden="true">'+icon('image',26)+'</span>';
+ const media=clip?'<video controls playsinline preload="none" '+(art?'poster="'+esc(art)+'" ':'')+'src="'+esc(clip)+'" aria-label="'+loc('Public preview','Vista previa pública','Публічне прев’ю')+'"></video>':'<div class="lesson-landing-cover is-placeholder">'+placeholder+(art?'<img data-lesson-artwork src="'+esc(art)+'" alt="" decoding="async" hidden>'+mediaAction:'')+'</div>';
+ const mediaBlock='<div class="lesson-detail-media'+(clip?' lesson-teaser-player':' has-placeholder')+'">'+media+(clip?'<p class="lesson-landing-note">'+(knownPaidPreview(item,clip)?loc('Class preview · full lesson requires access','Vista previa de la clase · la clase completa requiere acceso','Прев’ю уроку · для повного уроку потрібен доступ'):loc('Preview','Vista previa','Прев’ю'))+'</p>':'')+'</div>';
  const action=accessUnknown?catalogAccessNotice():paused?'<p class="lesson-landing-note">'+loc('This lesson is not sold separately at the moment.','Esta clase no se vende por separado en este momento.','Цей урок зараз не продається окремо.')+'</p>'+btn(loc('View course','Ver curso','Переглянути курс'),course?.slug?(course.slug==='legwork-lab'?'course':'course/'+encodeURIComponent(course.slug)):'courses','btn-dark'):!available&&!validPrice?'<p class="lesson-landing-note" role="status">'+loc('Price not available yet','Precio aún no disponible','Ціна поки недоступна')+'</p>':available&&state.user?'<a class="btn btn-red" href="#/study/'+id+'">'+accessLabel+'</a>':'<button class="btn btn-red" type="button" '+(item.free&&!state.user?'data-landing-unlock="'+id+'"':'data-catalog-purchase="lesson:'+id+'"')+'>'+(available?accessLabel:loc('Buy now','Comprar ahora','Купити зараз'))+'</button>';
  const accessNote=item.free&&!state.user?'<p class="lesson-landing-note">'+loc('Free account. No payment required.','Cuenta gratuita. No se requiere pago.','Безкоштовний акаунт. Без оплати.')+'</p>':'';
  const signIn=!state.user&&!paused?'<p class="lesson-landing-signin">'+loc('Already have an account?','¿Ya tienes una cuenta?','Вже маєш акаунт?')+' <button type="button" class="lesson-signin-link" data-landing-sign-in="'+id+'">'+loc('Log in','Iniciar sesión','Увійти')+'</button></p>':'';
@@ -1139,7 +1148,7 @@ function lessonLanding(route){
  const relatedMarkup=related.length?'<section class="ux-recent public-catalog lesson-related-catalog" aria-labelledby="lessonRelatedTitle"><h2 id="lessonRelatedTitle">'+loc('Related classes','Clases relacionadas','Схожі уроки')+'</h2><div class="ux-saved-grid">'+related.map(l=>shopCatalogCard(l)).join('')+'</div></section>':'';
  const info=item.free?loc('Free lesson','Clase gratis','Безкоштовний урок'):owned?loc('In your library','En tu biblioteca','У твоїй бібліотеці'):'';
  const description=String(item.description||'').trim();
- layout('<section class="section lesson-detail lesson-landing"><div class="section-inner"><nav class="lesson-breadcrumbs" aria-label="'+loc('Lesson navigation','Navegación de la clase','Навігація уроку')+'">'+catalogBackLink(explicitCopy(state.lang,'Classes','Clases','Уроки'),true)+'</nav><div class="lesson-detail-layout '+(hasMedia?'has-lesson-media':'no-media')+'">'+mediaBlock+'<div class="lesson-detail-purchase"><h1 data-no-i18n>'+esc(title)+'</h1>'+(info?'<p class="lesson-landing-context">'+info+'</p>':'')+lessonDetailMetadata(item)+(description?'<p class="lesson-description" data-no-i18n>'+esc(description)+'</p>':'')+noMediaNotice+(!available&&!paused&&!accessUnknown&&validPrice?'<p class="price">'+money(item.price)+'</p>':'')+action+accessNote+signIn+'</div></div>'+prepMarkup+more+relatedMarkup+'</div></section>');
+ layout('<section class="section lesson-detail lesson-landing"><div class="section-inner"><nav class="lesson-breadcrumbs" aria-label="'+loc('Lesson navigation','Navegación de la clase','Навігація уроку')+'">'+catalogBackLink(explicitCopy(state.lang,'Classes','Clases','Уроки'),true)+'</nav><div class="lesson-detail-layout has-lesson-media">'+mediaBlock+'<div class="lesson-detail-purchase"><h1 data-no-i18n>'+esc(title)+'</h1>'+(info?'<p class="lesson-landing-context">'+info+'</p>':'')+lessonDetailMetadata(item)+(description?'<p class="lesson-description" data-no-i18n>'+esc(description)+'</p>':'')+(!available&&!paused&&!accessUnknown&&validPrice?'<p class="price">'+money(item.price)+'</p>':'')+action+accessNote+signIn+'</div></div>'+prepMarkup+more+relatedMarkup+'</div></section>');
 }
 // Keep a guest's draft only in memory during the sign-in flow, not in browser storage.
 let mentorshipDraft=null;

@@ -852,8 +852,8 @@
 }
 
 
-/* Individual public lessons: keep the decision above the fold and never
-   reserve a full video frame for media that is not publicly available. */
+/* Individual public lessons: a quiet, replaceable 16:9 cover slot with
+   the shortest possible transition from media to the purchase decision. */
 #app .lesson-landing {
   --lesson-gutter:16px;
   padding:12px var(--lesson-gutter) 40px;
@@ -869,7 +869,7 @@
 }
 #app .lesson-landing .lesson-breadcrumbs > a:hover {color:var(--brand-primary);text-decoration:underline}
 #app .lesson-landing .lesson-detail-layout {
-  display:grid; grid-template-columns:minmax(0,1fr); align-items:start; gap:16px;
+  display:grid; grid-template-columns:minmax(0,1fr); align-items:start; gap:12px;
   max-width:100%; min-width:0; margin:0;
 }
 #app .lesson-landing .lesson-detail-purchase {
@@ -903,20 +903,20 @@
   gap:0 4px; margin:0; font:400 13px/20px var(--font-body); text-align:start;
 }
 #app .lesson-landing .lesson-signin-link {padding-inline:4px; margin:0; min-height:44px; white-space:normal}
-#app .lesson-landing .lesson-media-status {
-  display:flex; align-items:center; gap:8px; min-width:0;
-  padding:8px 12px; margin:0; color:var(--text-readable); background:#f4f7fa;
-  border-radius:12px; font:400 13px/20px var(--font-body); overflow-wrap:anywhere;
-}
-#app .lesson-landing .lesson-media-status[hidden] {display:none}
-#app .lesson-landing .lesson-media-status svg {width:18px;height:18px;flex:none}
-#app .lesson-landing .lesson-detail-media.artwork-unavailable:not(.lesson-teaser-player) {display:none}
 #app .lesson-landing .lesson-detail-media {min-width:0; width:100%; margin:0; padding:0}
 #app .lesson-landing .lesson-detail-media > :is(video,.lesson-landing-cover) {
   width:100%; height:auto; min-height:0; max-height:none; aspect-ratio:16 / 9;
   border-radius:12px; background:#edf2f6; overflow:hidden; object-fit:contain;
 }
 #app .lesson-landing .lesson-detail-media > video {display:block;background:#202124}
+#app .lesson-landing .lesson-landing-cover {position:relative;background:#edf2f6}
+#app .lesson-landing .lesson-landing-cover > .lesson-landing-placeholder {
+  position:absolute; inset:0; display:grid; place-items:center; width:100%; height:100%;
+  aspect-ratio:auto; background:#edf2f6; color:#8697a8; border:0; border-radius:0;
+}
+#app .lesson-landing .lesson-landing-placeholder svg {width:24px;height:24px}
+#app .lesson-landing .lesson-landing-cover > :is(img,.lesson-landing-play,.lesson-landing-placeholder)[hidden] {display:none}
+
 #app .lesson-landing .lesson-landing-cover > img {
   display:block; width:100%; height:100%; max-height:none; object-fit:cover; border-radius:0;
 }
@@ -954,14 +954,13 @@
 }
 @media(min-width:680px){
   #app .lesson-landing {--lesson-gutter:20px; padding-top:20px}
-  #app .lesson-landing .lesson-detail-layout {gap:24px}
   #app .lesson-landing .lesson-detail-purchase h1 {font-size:36px;line-height:1.16}
   #app .lesson-landing .ux-lesson-membership h2 {flex:0 1 auto; width:auto; max-width:100%; margin-right:4px}
   #app .lesson-landing .lesson-related-catalog.public-catalog {margin-top:32px}
 }
 @media(min-width:900px){
   #app .lesson-landing {--lesson-gutter:clamp(20px,3vw,48px);}
-  #app .lesson-landing .lesson-detail-layout:has(>.lesson-detail-media:not(.artwork-unavailable),>.lesson-teaser-player) {
+  #app .lesson-landing .lesson-detail-layout:has(>.lesson-detail-media) {
     grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);
     gap:32px;
   }

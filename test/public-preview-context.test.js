@@ -85,8 +85,9 @@ test('invalid, absent, free, unavailable, paused or nonpaid preview claims are s
  assert.doesNotMatch(missing.detail,/data-catalog-purchase=/);
  assert.match(missing.detail,/Price not available yet/);
  const noCover=render({changes:{public_preview_url:'',duration:0}});
- assert.doesNotMatch(noCover.detail,/class="lesson-detail-media/);
- assert.match(noCover.detail,/No public preview/);
+ assert.match(noCover.detail,/class="lesson-detail-media has-placeholder"/);
+ assert.match(noCover.detail,/class="lesson-landing-placeholder" aria-hidden="true"/);
+ assert.doesNotMatch(noCover.detail,/No public preview|lesson-landing-play|lesson-landing-locked|<video/);
  const bundled=render({bundle:true});
  assert.doesNotMatch(bundled.card,/Preview available/);
  assert.match(bundled.card,/data-cart-bundle="5"/);

@@ -20,11 +20,13 @@ async function fixture(page,{lang='en',student=false,accessUnknown=false,rows=[t
  return {requests,orders:()=>orders,savedChanges:()=>savedChanges,change:newRows=>lessons=newRows};
 }
 
-test('Copy-first locked detail and related cards stay honest and preserve purchase actions',async({page})=>{
+test('Neutral replacement-ready cover and related cards stay honest and preserve purchase actions',async({page})=>{
  const f=await fixture(page);await page.setViewportSize({width:390,height:844});await page.emulateMedia({reducedMotion:'reduce'});await page.goto('/#/lesson/1');
  const detail=page.locator('.lesson-detail-purchase'),related=page.locator('.lesson-related-catalog'),buy=detail.locator('[data-catalog-purchase="lesson:1"]');
- await expect(detail.locator('h1')).toHaveText(target.title);await expect(page.locator('.lesson-detail-layout')).toHaveClass(/no-media/);
- await expect(page.locator('.lesson-detail-media')).toHaveCount(0);await expect(detail.locator('.lesson-media-notice')).toHaveText('No public preview');
+ await expect(detail.locator('h1')).toHaveText(target.title);await expect(page.locator('.lesson-detail-layout')).toHaveClass(/has-lesson-media/);
+ const frame=page.locator('.lesson-detail-media .lesson-landing-cover'),placeholder=frame.locator('.lesson-landing-placeholder');await expect(placeholder).toBeVisible();await expect(placeholder).toHaveAttribute('aria-hidden','true');
+ await expect(frame.locator('img,a,button,video,.lesson-landing-locked')).toHaveCount(0);await expect(detail.locator('.lesson-media-notice')).toHaveCount(0);
+ await expect(detail).not.toContainText('No public preview');
  await expect(detail.locator('.lesson-catalog-meta')).toHaveText('Any support');
  await expect(detail).not.toContainText('Duration not listed');await expect(detail).not.toContainText(course.title);
  await expect(detail.locator('.price')).toHaveText('$15');await expect(buy).toBeInViewport({ratio:1});
@@ -53,29 +55,47 @@ for(const [lang,notice,equipment,heading] of [
 ])test('Lesson UI uses '+lang+' and never invents a missing duration',async({page})=>{
  await fixture(page,{lang});await page.goto('/#/lesson/1');
  await expect(page.locator('html')).toHaveAttribute('lang',lang);await expect(page.locator('.lesson-detail-purchase h1')).toHaveText(target.title);
- await expect(page.locator('.lesson-media-notice')).toHaveText(notice);await expect(page.locator('.lesson-detail-purchase .lesson-catalog-meta')).toHaveText(equipment);
+ await expect(page.locator('.lesson-landing-placeholder')).toBeVisible();await expect(page.locator('.lesson-detail-purchase')).not.toContainText(notice);await expect(page.locator('.lesson-detail-purchase .lesson-catalog-meta')).toHaveText(equipment);
  await expect(page.locator('.lesson-related-catalog h2')).toHaveText(heading);await expect(page.locator('.lesson-related-catalog .public-catalog-price').first()).not.toContainText('Duration not listed');
 });
 
-test('Approved cover stays widescreen, failed image collapses to truthful copy-first layout',async({page})=>{
+test('Approved cover stays widescreen and failed image keeps the same decorative gray slot',async({page})=>{
  let broken=false;
  await fixture(page,{rows:[{...target,cover_url:'/assets/lesson-test-cover.svg'},paid]});
  await page.route('**/assets/lesson-test-cover.svg',r=>broken?r.fulfill({status:404,body:''}):r.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360"><rect width="640" height="360" fill="#708090"/></svg>'}));
  await page.setViewportSize({width:390,height:844});await page.goto('/#/lesson/1');
  const cover=page.locator('.lesson-landing-cover'),img=cover.locator('img'),detail=page.locator('.lesson-detail-purchase');
- await expect(cover).toBeVisible();await expect.poll(()=>img.evaluate(i=>i.naturalWidth)).toBe(640);
+ await expect(cover).toBeVisible();await expect.poll(()=>img.evaluate(i=>i.naturalWidth)).toBe(640);await expect(img).toBeVisible();
  await expect(page.locator('.lesson-detail-layout')).toHaveClass(/has-lesson-media/);
- await expect(detail.locator('.lesson-media-notice')).toBeHidden();
+ await expect(cover.locator('.lesson-landing-placeholder')).toBeHidden();await expect(detail.locator('.lesson-media-notice')).toHaveCount(0);
  await expect(cover.locator('button,a,.lesson-landing-locked')).toHaveCount(0);
- broken=true;await page.reload();await expect(page.locator('.lesson-detail-media')).toHaveCount(0);await expect(page.locator('.lesson-detail-layout')).toHaveClass(/no-media/);
- await expect(detail.locator('.lesson-media-notice')).toBeVisible();await expect(detail.locator('.price')).toHaveText('$15');await expect(detail.locator('[data-catalog-purchase]')).toBeVisible();
+ const before=await cover.boundingBox(),ctaBefore=await detail.locator('[data-catalog-purchase]').boundingBox();
+ broken=true;await page.reload();await expect(page.locator('.lesson-detail-media')).toHaveClass(/artwork-unavailable/);await expect(page.locator('.lesson-detail-layout')).toHaveClass(/has-lesson-media/);
+ await expect(cover.locator('.lesson-landing-placeholder')).toBeVisible();await expect(img).toBeHidden();
+ const after=await cover.boundingBox(),ctaAfter=await detail.locator('[data-catalog-purchase]').boundingBox();expect(Math.abs(before.width-after.width)).toBeLessThanOrEqual(1);expect(Math.abs(before.height-after.height)).toBeLessThanOrEqual(1);expect(Math.abs(ctaBefore.y-ctaAfter.y)).toBeLessThanOrEqual(1);
+ await expect(detail.locator('.lesson-media-notice')).toHaveCount(0);await expect(detail.locator('.price')).toHaveText('$15');await expect(detail.locator('[data-catalog-purchase]')).toBeVisible();
+});
+
+test('An owned actual image replaces the decorative slot without layout shift or a fake play control while loading',async({page})=>{
+ const f=await fixture(page,{student:true,rows:[{...target,cover_url:'/assets/lesson-delayed-cover.svg'},paid]});
+ let release;const held=new Promise(resolve=>release=resolve);
+ await page.route('**/assets/lesson-delayed-cover.svg',async r=>{await held;await r.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360"><rect width="640" height="360" fill="#708090"/></svg>'})});
+ try{
+  await page.setViewportSize({width:390,height:844});await page.goto('/#/lesson/1',{waitUntil:'domcontentloaded'});
+  const frame=page.locator('.lesson-landing-cover'),placeholder=frame.locator('.lesson-landing-placeholder'),image=frame.locator('img'),play=frame.locator('.lesson-landing-play'),cta=page.locator('.lesson-detail-purchase a[href="#/study/1"]');
+  await expect(placeholder).toBeVisible();await expect(image).toBeHidden();await expect(play).toBeHidden();await expect(cta).toBeVisible();
+  const before=await frame.boundingBox(),ctaBefore=await cta.boundingBox();
+  release();await expect(image).toBeVisible();await expect(placeholder).toBeHidden();await expect(play).toBeVisible();await expect(play).toHaveAttribute('href','#/study/1');
+  const after=await frame.boundingBox(),ctaAfter=await cta.boundingBox();expect(Math.abs(before.width-after.width)).toBeLessThanOrEqual(1);expect(Math.abs(before.height-after.height)).toBeLessThanOrEqual(1);expect(Math.abs(ctaBefore.y-ctaAfter.y)).toBeLessThanOrEqual(1);
+  expect(f.requests.some(p=>p.startsWith('/api/learning/'))).toBe(false);expect(f.orders()).toBe(0);
+ }finally{release()}
 });
 
 test('Owned and free actions are direct and saved data remains independent',async({page})=>{
  const f=await fixture(page,{student:true});await page.goto('/#/lesson/1');
  const detail=page.locator('.lesson-detail-purchase'),related=page.locator('.lesson-related-catalog');
  await expect(detail.locator('.lesson-landing-context')).toHaveText('In your library');await expect(detail.locator('.price,[data-catalog-purchase]')).toHaveCount(0);
- await expect(detail.locator('a[href="#/study/1"]')).toBeVisible();await expect(page.locator('.lesson-detail-media,.lesson-media-notice')).toHaveCount(0);
+ await expect(detail.locator('a[href="#/study/1"]')).toBeVisible();await expect(page.locator('.lesson-landing-placeholder')).toBeVisible();await expect(page.locator('.lesson-media-notice,.lesson-landing-play')).toHaveCount(0);
  await expect(related.locator('[data-shop-card="lesson:4"] .public-catalog-action')).toHaveAttribute('href','#/study/4');
  await expect(related.locator('[data-shop-card="lesson:3"] .public-catalog-action')).toHaveAttribute('href','#/study/3');
  await expect(related.locator('[data-practice-save]')).toHaveCount(0);
