@@ -24,7 +24,7 @@ import {accessibleLessons,learningProgress,courseLearningProgress,studentLearnin
 import {homeworkDisplayLessons,homeworkReviewTimestamp,homeworkStatus} from './student-homework-model.js?v=1';
 import {updateAdminLessonPreview,releaseAdminLessonPreviews} from './admin-lesson-preview.js?v=20261208-usd';
 const loadEditorialEditor=()=>import('./editorial-admin.js?v=20261226-module-coherence2');
-import {studentCertificatesMarkup,adminCertificatesMarkup,verifyCertificateView,bindCertificateWorkspace,copyCertificateLink} from './certificates.js?v=20261226-homework-queue1';
+import {studentCertificatesMarkup,adminCertificatesMarkup,verifyCertificateView,bindCertificateWorkspace,copyCertificateLink} from './certificates.js?v=20261226-verified-record1';
 const renderStudy=(...args)=>import('./learning.js?v=20261226-homework-queue1').then(m=>m.renderStudy(...args));
 import {beginCheckout,resumeCheckout,renderPaymentStatus,orderSelectionMarkup,paymentHistoryMarkup,updatePaymentSelection} from './checkout.js?v=20261226-payment-history1';
 import {usageMetrics} from './ux-metrics.js?v=20261226-consent2';

@@ -70,9 +70,18 @@ export async function copyCertificateLink(serial,notice){
  const url=location.origin+'/'+verifyLink(serial);
  try{await navigator.clipboard.writeText(url);notice(say('Verification link copied','Enlace de verificación copiado'))}catch{notice(say('Copy unavailable. Open Verify online to copy the address.','No se pudo copiar. Abre Verificar en línea para copiar la dirección.'))}
 }
+// Authoritative verdict only from a complete record for the ID actually requested.
+function verifiedRecord(c,serial){
+ if(!c||typeof c.valid!=='boolean'||c.serial!==serial||!/^([a-f0-9]{8}-)([a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(c.serial))return false;
+ if(![c.student_name,c.course_title].every(value=>typeof value==='string'&&value.trim()))return false;
+ if(typeof c.issued_at!=='string')return false;
+ const day=c.issued_at.slice(0,10);
+ if(!/^\d{4}-\d{2}-\d{2}(?:[T ](?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,3})?Z?)?$/.test(c.issued_at))return false;
+ const ms=Date.parse(day+'T00:00:00Z');return Number.isFinite(ms)&&new Date(ms).toISOString().slice(0,10)===day;
+}
 export async function verifyCertificateView(serial,{api,layout,isCurrent=()=>true}){
  const show=(title,body)=>{if(isCurrent())layout('<section class="certificate-verification-page"><div class="certificate-verification-surface"><small>LEGWORK / '+say('Certificate verification','Verificación del certificado')+'</small><h1>'+title+'</h1>'+body+'<a class="btn btn-outline" href="#/">'+say('Back to school','Volver a la escuela')+'</a></div></section>')};
  if(!safeSerial(serial))return show(say('Certificate not found','Certificado no encontrado'),'<p>'+say('No issued certificate matches this reference.','Ningún certificado coincide con esta referencia.')+'</p>');
- try{const c=await api('/certificates/verify/'+serial);show(c.valid?say('Verified certificate','Certificado verificado'):say('Certificate revoked','Certificado revocado'),chip(c.valid?'issued':'revoked')+'<dl><dt>'+say('Student','Alumno')+'</dt><dd>'+esc(c.student_name)+'</dd><dt>'+say('Course','Curso')+'</dt><dd>'+esc(c.course_title)+'</dd><dt>'+say('Issued','Emitido')+'</dt><dd>'+esc(date(c.issued_at))+'</dd><dt>'+say('Certificate ID','Número de certificado')+'</dt><dd>'+esc(c.serial)+'</dd></dl><p>'+ (c.valid?say('Issued by Legwork Online School. Confirms course completion, not professional accreditation.','Emitido por Legwork Online School. Certifica la finalización del curso, no una acreditación profesional.'):say('This certificate has been revoked by the school.','La escuela ha revocado este certificado.'))+'</p>')}
+ try{const c=await api('/certificates/verify/'+serial);if(!verifiedRecord(c,serial))throw Error('Incomplete verification result');show(c.valid?say('Verified certificate','Certificado verificado'):say('Certificate revoked','Certificado revocado'),chip(c.valid?'issued':'revoked')+'<dl><dt>'+say('Student','Alumno')+'</dt><dd>'+esc(c.student_name)+'</dd><dt>'+say('Course','Curso')+'</dt><dd>'+esc(c.course_title)+'</dd><dt>'+say('Issued','Emitido')+'</dt><dd>'+esc(date(c.issued_at))+'</dd><dt>'+say('Certificate ID','Número de certificado')+'</dt><dd>'+esc(c.serial)+'</dd></dl><p>'+ (c.valid?say('Issued by Legwork Online School. Confirms course completion, not professional accreditation.','Emitido por Legwork Online School. Certifica la finalización del curso, no una acreditación profesional.'):say('This certificate has been revoked by the school.','La escuela ha revocado este certificado.'))+'</p>')}
  catch(error){show(error.status===404?say('Certificate not found','Certificado no encontrado'):say('Verification unavailable','Verificación no disponible'),'<p>'+ (error.status===404?say('No issued certificate matches this reference.','Ningún certificado coincide con esta referencia.'):say('Try again later.','Inténtalo más tarde.'))+'</p>')}
 }
