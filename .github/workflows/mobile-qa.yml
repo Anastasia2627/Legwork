@@ -1,7 +1,7 @@
 name: LEGWORK mobile browser QA
 on:
   push:
-    branches: [main]
+    branches: [main, integrate/astra-maintainability-20261226]
     paths:
       - 'public/**'
       - 'e2e/**'
