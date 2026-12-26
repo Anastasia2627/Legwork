@@ -27,7 +27,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .header .tiny-link,.header .icon-btn{font-size:12px;font-weight:600}
 .header .header-cta{background:var(--ink);border-color:var(--ink);min-height:39px;padding:11px 16px}
 .header .header-cta:hover{background:#453d39}
-.site-footer{background:#eae4dd;padding-top:66px;color:var(--ink);border-color:#d5cbc2}
+.site-footer{background:#eae4dd;padding-top:var(--page-lead);color:var(--ink);border-color:#d5cbc2}
 .site-footer .footer-layout{gap:clamp(30px,5vw,85px)}
 .site-footer .footer-brand .logo{font-family:var(--font-body);font-weight:600;letter-spacing:.065em;font-size:16px}
 .site-footer .footer-brand p{color:#695f59}

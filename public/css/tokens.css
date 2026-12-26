@@ -8,6 +8,9 @@
  --font-body:'DM Sans',Arial,sans-serif;--font-display:'Archivo Black',Impact,sans-serif;
  --font-logo:'Barlow Condensed','Arial Narrow',Impact,sans-serif;
  --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:20px;--space-6:24px;--space-8:32px;--space-10:40px;--space-12:48px;--space-16:64px;
+ /* Vertical flow: adjacent section edges add together; do not apply to controls or safe areas. */
+ --section-edge:clamp(var(--space-4),2vw,var(--space-6));
+ --page-lead:clamp(var(--space-5),3vw,var(--space-8));
  --radius-small:8px;--radius-control:12px;--focus-ring:var(--info);--control-border:#7D8995;--motion-fast:160ms;--motion-normal:200ms;--radius-surface:16px;--radius-dialog:20px;--radius-pill:999px;--radius:var(--radius-control);
  --control-public:44px;--control-workspace:38px;--container:1240px;
  --mobile-gutter:16px;--mobile-touch:44px;--mobile-section-gap:24px;--mobile-header:56px;--mobile-bottom-nav:62px;

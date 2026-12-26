@@ -48,9 +48,9 @@ test('current block catalogue no longer inherits the old sidebar inset at 1024px
   assert.match(css, /@media\(max-width:1150px\)\{[^{}]*\.shop-layout\{grid-template-columns:190px minmax\(0,1fr\)\}\s*\.shop-catalog\{padding-left:26px\}/);
   assert.match(css, /#app \.public-catalog \.shop-layout\{display:block;max-width:1200px;margin:auto\}/);
   assert.match(css, /#app \.public-catalog \.shop-catalog\{min-width:0;padding-inline:0\}/);
-  assert.match(css, /#app \.public-catalog \.shop-results-grid\{display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\);gap:28px 18px\}/);
+  assert.match(css, /#app \.public-catalog \.shop-results-grid\{display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\);gap:var\(--space-5\) 18px\}/);
   assert.match(skeleton, /\.sk-layout-catalog \.sk-content\{max-width:1200px;margin:0 auto\}/);
-  assert.match(skeleton, /\.sk-layout-catalog \.sk-grid\{grid-template-columns:repeat\(4,minmax\(0,1fr\)\);gap:28px 18px\}/);
+  assert.match(skeleton, /\.sk-layout-catalog \.sk-grid\{grid-template-columns:repeat\(4,minmax\(0,1fr\)\);gap:var\(--space-5\) 18px\}/);
 });
 
 test('320px lesson tab spacing retains all four native touch controls', () => {

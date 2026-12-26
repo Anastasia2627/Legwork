@@ -156,3 +156,25 @@ test('Approved video-only reviews appear on the correct public pages without aut
  await page.goto('/#/mentorship');
  await expect(page.locator('.mentor-review-track video')).toHaveAttribute('aria-label','Mentorship review');
 });
+
+test('Course section edges stay compact without reducing touch targets or viewport fit',async({page})=>{
+ await catalogFixture(page);
+ await page.goto('/#/course');
+ const section=page.locator('#app .lab-landing .lab-section').first();
+ await expect(section).toBeVisible();
+ for(const width of [320,390,768,1440]){
+  await page.setViewportSize({width,height:844});
+  const geometry=await section.evaluate(el=>{
+   const next=el.nextElementSibling,inner=next?.querySelector(':scope > .section-inner');
+   if(!inner)throw new Error('Expected adjacent course section with its real content container');
+   return {seam:parseFloat(getComputedStyle(el).paddingBottom)+parseFloat(getComputedStyle(next).paddingTop)+parseFloat(getComputedStyle(inner).paddingTop),
+    overflows:document.documentElement.scrollWidth>innerWidth+1};
+  });
+  expect(geometry.seam).toBeGreaterThanOrEqual(24);
+  expect(geometry.seam).toBeLessThanOrEqual(64);
+  expect(geometry.overflows).toBe(false);
+  const summary=page.locator('#courseProgramAccordion .course-program-group > summary').first();
+  await expect(summary).toBeVisible();
+  expect((await summary.boundingBox()).height).toBeGreaterThanOrEqual(44);
+ }
+});

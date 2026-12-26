@@ -941,7 +941,7 @@ form[aria-busy="true"] button:disabled,button[aria-busy="true"]{cursor:progress}
 .study-primary-video .study-active-clip{font:500 13px/1.4 var(--font-body,system-ui);color:#73757c;margin:8px 0 0;overflow-wrap:anywhere}.study-primary-video .study-active-clip[hidden]{display:none}
 
 /* Student overview: one next step, compact evidence of learning. */
-.student-overview{max-width:900px;margin:0 auto;display:grid;gap:22px;min-width:0;color:#202124}
+.student-overview{max-width:900px;margin:0 auto;display:grid;gap:var(--space-4);min-width:0;color:#202124}
 .student-overview .overview-welcome h2{font:700 clamp(26px,4vw,34px)/1.2 var(--font-body,system-ui);letter-spacing:-.025em;text-transform:none;margin:0 0 5px;overflow-wrap:anywhere}
 .student-overview .overview-welcome p{font:400 14px/1.5 var(--font-body,system-ui);color:#73757c;margin:0}
 .student-overview h3{font:700 19px/1.35 var(--font-body,system-ui);letter-spacing:-.015em;text-transform:none;margin:0 0 12px}
@@ -991,7 +991,7 @@ form[aria-busy="true"] button:disabled,button[aria-busy="true"]{cursor:progress}
 .overview-notification-menu .overview-notification-items{width:min(310px,calc(100vw - 32px));right:0;max-width:calc(100vw - 24px);padding:12px}
 .overview-notification-items .overview-action{white-space:normal}
 @media(min-width:851px){.overview-resume-card{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px;padding:18px}.overview-resume-copy h4{font-size:25px}.overview-metrics{gap:16px}.overview-week{max-width:480px}.overview-week-day>span{width:40px;height:40px}}
-@media(max-width:850px){.student-overview{gap:20px}.cabinet:has(.student-overview) .student-topbar .shared-header-context{display:none}.cabinet:has(.student-overview) .student-topbar .shared-header-actions>a[href="#/"]{display:none}.cabinet:has(.student-overview) .student-topbar .shared-header-actions{gap:2px}}
+@media(max-width:850px){.cabinet:has(.student-overview) .student-topbar .shared-header-context{display:none}.cabinet:has(.student-overview) .student-topbar .shared-header-actions>a[href="#/"]{display:none}.cabinet:has(.student-overview) .student-topbar .shared-header-actions{gap:2px}}
 @media(max-width:359px){.overview-resume-card{padding:10px}.overview-week-day>span{width:28px;height:28px}.overview-metric{padding:12px}.overview-metric strong{font-size:24px}}
 
 /* Student mentorship: private requests and compact asynchronous review workflow. */

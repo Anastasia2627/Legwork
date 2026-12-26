@@ -14,10 +14,10 @@ test('related class cards retain the public catalogue column widths at every bre
   const catalog = '#app .public-catalog .shop-results-grid';
   const related = '#app .lesson-landing .ux-recent.public-catalog .ux-saved-grid';
   for (const [media, expected] of [
-    ['', 'grid-template-columns:repeat(4,minmax(0,1fr));gap:28px 18px'],
+    ['', 'grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--space-5) 18px'],
     ['@media(max-width:1000px)', 'grid-template-columns:repeat(3,minmax(0,1fr))'],
-    ['@media(max-width:760px)', 'grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 12px'],
-    ['@media(max-width:359px)', 'gap:18px 10px']
+    ['@media(max-width:760px)', 'grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-4) 12px'],
+    ['@media(max-width:359px)', 'gap:var(--space-4) 10px']
   ]) {
     for (const selector of [catalog, related]) {
       const match = css.match(new RegExp((media ? escapeRegex(media) + '\\{[^\\n]*?' : '') + escapeRegex(selector) + '\\{([^{}]*)\\}'));

@@ -239,7 +239,7 @@ figure.course-preview-screen.media-slot figcaption{position:absolute;right:12px;
 
 /* Legwork Lab — quiet product presentation, shared with the student workspace. */
 #app .lab-landing{--lab-gutter:clamp(18px,5vw,64px);font-family:var(--font-body,Arial);background:#fff;color:#202124}
-#app .lab-landing .lab-hero{padding-block:clamp(20px,4vw,48px)}
+#app .lab-landing .lab-hero{padding-block:var(--page-lead)}
 #app .lab-landing .course-photo{border-radius:var(--radius-surface)}
 #app .lab-landing .course-photo :is(img,video){aspect-ratio:auto;max-height:540px;object-fit:contain;width:100%}
 #app .lab-landing .lab-program-label{font:400 13px/1.5 var(--font-body);color:#73757c;margin:0 0 8px}
@@ -248,8 +248,8 @@ figure.course-preview-screen.media-slot figcaption{position:absolute;right:12px;
 #app .lab-landing .lab-course-meta{font:400 13px/1.5 var(--font-body);color:#73757c;margin-bottom:24px}
 #app .lab-landing .btn{font:500 15px/1.35 var(--font-body);text-transform:none;letter-spacing:0;border-radius:var(--radius-control);min-height:48px}
 #app .lab-landing .course-hero-actions .lab-text-link{font:400 14px/1.4 var(--font-body);text-decoration:underline;text-underline-offset:4px}
-#app .lab-landing .lab-section,#app .lab-landing .course-approved-reviews,#app .lab-landing .course-pricing-section{padding-block:clamp(24px,4vw,48px);border-top:0;background:#fff}
-#app .lab-landing .lab-section>.section-inner,#app .lab-landing .course-pricing-section>.section-inner{border-top:1px solid var(--border);padding-top:24px}
+#app .lab-landing .lab-section,#app .lab-landing .course-approved-reviews,#app .lab-landing .course-pricing-section{padding-block:var(--section-edge);border-top:0;background:#fff}
+#app .lab-landing .lab-section>.section-inner,#app .lab-landing .course-pricing-section>.section-inner{border-top:1px solid var(--border);padding-top:var(--space-4)}
 #app .lab-landing .section h2{font:600 clamp(22px,3vw,30px)/1.25 var(--font-body);letter-spacing:-.025em;text-transform:none;margin:0 0 20px;color:#202124}
 #app .lab-landing .lab-outcome-details{margin:0 0 20px}
 #app .lab-landing .lab-outcome-details>summary{display:flex;justify-content:space-between;align-items:center;gap:12px;list-style:none;cursor:pointer;font:400 15px/1.4 var(--font-body);min-height:44px;color:#202124}

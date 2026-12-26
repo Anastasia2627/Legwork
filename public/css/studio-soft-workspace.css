@@ -402,20 +402,20 @@ body.is-admin-workspace,.admin-workspace #adminMount{background:var(--surface)}
 .admin-workspace #adminMount>.admin-studio-index .studio-nav-website{display:none}
 .admin-workspace #adminMount>.studio-topbar{justify-content:flex-end}
 .admin-workspace #adminMount #studio-overview .studio-kpis{
- grid-template-columns:repeat(3,minmax(0,1fr));padding:0 0 18px!important;
- border:0;border-bottom:1px solid var(--border);border-radius:0;row-gap:0!important;margin-bottom:24px
+ grid-template-columns:repeat(3,minmax(0,1fr));padding:0 0 var(--space-3)!important;
+ border:0;border-bottom:1px solid var(--border);border-radius:0;row-gap:0!important;margin-bottom:var(--space-4)
 }
 .admin-workspace #adminMount #studio-overview .studio-kpis .studio-kpi{padding:0 14px;gap:4px;min-height:0;border-top:0}
 .admin-workspace #adminMount #studio-overview .studio-kpis .studio-kpi:first-child{padding-left:0}
 .admin-workspace #adminMount #studio-overview .studio-kpis .studio-kpi+.studio-kpi{border-left:1px solid var(--border)}
-.admin-workspace #adminMount .studio-overview-queue{margin:0 0 26px}
+.admin-workspace #adminMount .studio-overview-queue{margin:0 0 var(--space-4)}
 .admin-workspace #adminMount .studio-overview-queue h2{font:650 19px/1.3 var(--font-body);letter-spacing:-.015em;margin:0 0 8px;text-transform:none}
 .admin-workspace #adminMount .studio-overview-queue p{margin:8px 0;color:var(--text-primary);font-size:14px}
 .admin-workspace #adminMount .studio-overview-queue-row{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;text-align:start;background:none;border:0;border-bottom:1px solid var(--border);padding:9px 0;color:var(--text-primary);font:500 15px/1.4 var(--font-body);cursor:pointer}
 .admin-workspace #adminMount .studio-overview-queue-row>span{flex:1;min-width:0}
 .admin-workspace #adminMount .studio-overview-queue-row>strong{color:var(--brand-primary);font-weight:600}
 .admin-workspace #adminMount .studio-overview-queue-row:last-child{border-bottom:0}
-.admin-workspace #adminMount .studio-approved-overview{grid-template-columns:minmax(0,1fr);gap:24px!important}
+.admin-workspace #adminMount .studio-approved-overview{grid-template-columns:minmax(0,1fr);gap:var(--space-4)!important}
 .admin-workspace #adminMount .studio-approved-overview>[data-overview-revenue]{grid-area:1/1}
 .admin-workspace #adminMount .studio-approved-overview>[data-overview-orders]{grid-area:2/1}
 .admin-workspace #adminMount #studio-overview .studio-analytics-surface{border:0;padding:0;border-radius:0}
@@ -432,8 +432,8 @@ body.is-admin-workspace,.admin-workspace #adminMount{background:var(--surface)}
  min-width:0;padding:6px 4px;white-space:normal;overflow-wrap:anywhere;text-align:center;border:0;border-radius:var(--radius-control);color:var(--text-primary);font:500 13px/1.25 var(--font-body)
 }
 .admin-workspace #adminMount :is(#studio-students,#studio-homework,#studio-mentorship,#studio-certificates,#studio-business,#studio-payments,#studio-marketing)>nav.studio-space-tabs>button[aria-current=page]{background:var(--surface);color:var(--text-primary);font-weight:600;box-shadow:none}
-.admin-workspace #adminMount #studio-system .studio-settings-shell{max-width:760px;grid-template-columns:minmax(0,1fr);grid-template-areas:"profile" "notifications" "security";gap:24px}
-.admin-workspace #adminMount .studio-owner-settings-block{background:transparent;border:0;border-bottom:1px solid var(--border);border-radius:0;padding:0 0 20px}
+.admin-workspace #adminMount #studio-system .studio-settings-shell{max-width:760px;grid-template-columns:minmax(0,1fr);grid-template-areas:"profile" "notifications" "security";gap:var(--space-4)}
+.admin-workspace #adminMount .studio-owner-settings-block{background:transparent;border:0;border-bottom:1px solid var(--border);border-radius:0;padding:0 0 var(--space-3)}
 .admin-workspace #adminMount .studio-owner-profile .studio-owner-hero{background:transparent;margin:0 0 18px;padding:0;border-radius:0}
 .admin-workspace #adminMount .studio-owner-hero>.studio-owner-avatar{background:var(--brand-soft);color:var(--brand-primary);width:48px;height:48px;font-size:18px}
 .admin-workspace #adminMount .studio-owner-hero strong{font:600 19px/1.35 var(--font-body)}
