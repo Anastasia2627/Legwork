@@ -6,8 +6,15 @@ const free={...paid,id:24,title:'Free demonstration',price:0,free:1,description:
 const bundle={id:5,title:'Technique collection',price:2700,lesson_ids:[2,24],description:paid.description};
 async function fixture(page,user=null,lang='en'){
  await page.addInitScript(lang=>localStorage.setItem('legwork_lang',lang),lang);
- const data={'/api/me':{user},'/api/courses':{courses:[course]},'/api/lessons':{lessons:[paid,free]},'/api/bundles':{bundles:[bundle]},'/api/content':{},'/api/media':{assets:{}},'/api/dashboard':{enrollments:[],lessonAccess:[],progress:[],mentorships:[],orders:[]},'/api/email/config':{enabled:true,registration_open:true}};
- await page.route('**/api/**',r=>r.fulfill({json:data[new URL(r.request().url()).pathname]||{}}));
+ const data={'/api/me':{user},'/api/courses':{courses:[course]},'/api/lessons':{lessons:[paid,free]},'/api/bundles':{bundles:[bundle]},'/api/content':{pages:{},documents:{}},'/api/media':{assets:{}},'/api/dashboard':{enrollments:[],lessonAccess:[],progress:[],mentorships:[],orders:[]},'/api/email/config':{enabled:true,registration_open:true,verification_required:false},'/api/account/notifications':{items:[]},'/api/account/saved-classes':{ids:[]},'/api/account/practice-collections':{revision:0,collections:[]},'/api/account/email-status':{verified:true,verification_required:false},'/api/payments/config':{enabled:false},'/api/account/activity':{ok:true},'/api/learning/24':{lesson:{...free,content:{},video_available:true,completed:false,homework_url:''},course:{...course,tier:'none'},syllabus:[{...free,accessible:true}]}};
+ let writes=0,logins=0;
+ await page.route('**/api/**',r=>{
+  const path=new URL(r.request().url()).pathname;
+  if(path==='/api/auth/login'){logins++;data['/api/me']={user:{id:42,role:'student',name:'Fixture student'}};return r.fulfill({json:data['/api/me']})}
+  if((path.startsWith('/api/orders')||path.startsWith('/api/payments'))&&r.request().method()!=='GET')writes++;
+  return Object.hasOwn(data,path)?r.fulfill({json:data[path]}):r.fulfill({status:503,json:{error:'Isolated fixture'}});
+ });
+ return {writes:()=>writes,logins:()=>logins};
 }
 test('Purchase sheet keeps price, purchase and close controls reachable on small phones',async({page},info)=>{
  await fixture(page);await page.setViewportSize({width:320,height:480});await page.goto('/#/shop');
@@ -28,7 +35,7 @@ test('Purchase sheet keeps price, purchase and close controls reachable on small
  await page.keyboard.press('Escape');await expect(dialog).toHaveCount(0);await expect(trigger).toBeFocused();
 });
 test('Free and paid catalog opening preserves the selected item and purchase actions',async({page})=>{
- await fixture(page);await page.setViewportSize({width:390,height:844});await page.goto('/#/shop');
+ const f=await fixture(page);await page.setViewportSize({width:390,height:844});await page.goto('/#/shop');
  await page.locator('.public-catalog-card').filter({hasText:paid.title}).locator('h3 a').click();
  let sheet=page.locator('.student-purchase-sheet');await expect(sheet.locator('.student-purchase-price')).toHaveText('$15');
  await sheet.getByRole('button',{name:'Add to bag'}).click();await expect(sheet.getByRole('button',{name:'In bag'})).toHaveAttribute('aria-pressed','true');
@@ -36,8 +43,17 @@ test('Free and paid catalog opening preserves the selected item and purchase act
  await page.locator('.public-catalog-card').filter({hasText:free.title}).locator('h3 a').click();
  await expect(sheet.locator('.student-purchase-price')).toHaveText('Free');await expect(sheet.locator('[data-purchase-bag]')).toHaveCount(0);
  await sheet.getByRole('button',{name:'Get free access'}).click();
- await sheet.getByRole('button',{name:'Log in'}).click();await expect(page.locator('#authForm')).toBeVisible();
+ await expect(sheet).toHaveCount(0);await expect(page).toHaveURL(/#\/register$/);
+ await expect(page.locator('#authForm input[name=name]')).toBeVisible();
  await expect(page.locator('.auth-continuation')).toContainText('Free demonstration');
+ await expect(page.locator('.auth-continuation')).toContainText('No payment required');
+ expect(await page.evaluate(()=>sessionStorage.getItem('legwork_login_return'))).toBe('#/study/24');
+ await page.locator('.auth-panel a[href="#/login"]').click();await expect(page).toHaveURL(/#\/login$/);
+ await expect(page.locator('.auth-continuation')).toContainText('Free demonstration');
+ await page.locator('#authForm [name=email]').fill('fixture@example.test');await page.locator('#authForm [name=password]').fill('FixturePassword!');
+ await page.locator('#authForm [type=submit]').click();
+ await expect(page).toHaveURL(/#\/study\/24$/);await expect(page.locator('.study-title')).toHaveText('Free demonstration');
+ await expect(page.locator('iframe')).toHaveCount(0);expect(f.logins()).toBe(1);expect(f.writes()).toBe(0);
 });
 
 test('Bundle purchase from the signed-in catalog uses the same sheet and reaches checkout without submitting an order',async({page})=>{
