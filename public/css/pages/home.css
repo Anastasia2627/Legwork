@@ -172,7 +172,7 @@ body:has(.home-hero)>#app{overflow-x:clip}
 #app .home-recognition{background:#fff;padding-block:clamp(28px,4vw,54px)}
 #app .home-recognition .home-awards-head h2{font-size:clamp(27px,3.5vw,43px);line-height:1.08;margin:0 0 14px}
 #app .home-awards-highlights{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:clamp(18px,5vw,58px);list-style:none;margin:0;padding:0}
-#app .home-awards-highlights li{display:flex;justify-content:space-between;align-items:baseline;gap:4px 12px;flex-wrap:wrap;min-width:0;padding:9px 0;border-bottom:1px solid #ececf0}
+#app .home-awards-highlights li{display:flex;justify-content:space-between;align-items:baseline;gap:4px 12px;flex-wrap:wrap;min-width:0;padding:9px 0;border-bottom:1px solid var(--border)}
 #app .home-awards-highlights strong{font:650 14px/1.4 var(--font-body);overflow-wrap:anywhere}
 #app .home-awards-highlights small{font:500 12px/1.4 var(--font-body);color:var(--text-secondary)}
 #app .home-awards-history{margin-top:12px;min-width:0}
@@ -184,7 +184,7 @@ body:has(.home-hero)>#app{overflow-x:clip}
 #app .home-awards-category{min-width:0}
 #app .home-awards-category h3{margin:0;font:650 12px/1.35 var(--font-body);letter-spacing:.045em;color:var(--text-secondary)}
 #app .home-awards-category .home-experience-list{margin:5px 0 0}
-#app .home-awards-category .home-experience-list li{display:grid;grid-template-columns:minmax(0,1fr);gap:3px;padding:6px 0;border-color:#ececf0}
+#app .home-awards-category .home-experience-list li{display:grid;grid-template-columns:minmax(0,1fr);gap:3px;padding:6px 0;border-color:var(--border)}
 #app .home-awards-category .home-experience-list li span{color:var(--text-secondary)}
 @media(max-width:760px){
  #app .home-awards-highlights,#app .home-awards-detail{grid-template-columns:minmax(0,1fr)}
@@ -214,7 +214,7 @@ body:has(.home-hero)>#app{overflow-x:clip}
 .funnel-home .funnel-primary{box-sizing:border-box;display:flex;align-items:center;justify-content:center;text-align:center;min-height:50px;width:100%;padding:12px 18px;border-radius:var(--radius-surface);background:#CF003C;color:white;font:600 16px/1.35 var(--font-body);text-transform:none;white-space:normal}
 .funnel-home .funnel-text-link,.funnel-home .funnel-product-link{display:inline-flex;align-items:center;gap:8px;min-height:44px;font:600 15px/1.4 var(--font-body);color:#202124}
 .funnel-home .funnel-hero-actions .funnel-text-link{justify-content:center}
-.funnel-home .funnel-trust{display:grid;grid-template-columns:1fr 1fr;gap:20px;max-width:var(--funnel-width);margin:auto;padding:24px var(--funnel-gutter);border-block:1px solid #e9e9eb}
+.funnel-home .funnel-trust{display:grid;grid-template-columns:1fr 1fr;gap:20px;max-width:var(--funnel-width);margin:auto;padding:24px var(--funnel-gutter);border-block:1px solid var(--border)}
 .funnel-home .funnel-trust>div{display:flex;flex-direction:column;gap:4px}
 .funnel-home .funnel-trust strong{font:700 clamp(27px,4vw,38px)/1.1 var(--font-body);letter-spacing:-.035em}
 .funnel-home .funnel-trust span{font:400 14px/1.4 var(--font-body);color:#73757c}
@@ -338,7 +338,7 @@ body:has(.funnel-home) .footer-signup{display:none}
 #app .about-public{color:#202124;background:#fff;font-family:var(--font-body,system-ui)}
 #app .about-public .section{padding:clamp(24px,4vw,48px) clamp(18px,5vw,64px);background:#fff}
 #app .about-public .section-inner{max-width:1100px;min-width:0}
-#app .about-public .section:not(.about-public-intro)>.section-inner{border-top:1px solid #e5e5e8;padding-top:24px}
+#app .about-public .section:not(.about-public-intro)>.section-inner{border-top:1px solid var(--border);padding-top:24px}
 #app .about-public h1{font:650 clamp(36px,5vw,64px)/1.05 var(--font-body,system-ui);text-transform:none;letter-spacing:-.045em;margin:12px 0 14px;color:#202124}
 #app .about-public h2{font:650 clamp(24px,3vw,34px)/1.2 var(--font-body,system-ui);text-transform:none;letter-spacing:-.035em;margin:0 0 16px;color:#202124}
 #app .about-public h3,#app .about-public strong{font-family:var(--font-body,system-ui);font-weight:600;color:#202124}
@@ -352,7 +352,7 @@ body:has(.funnel-home) .footer-signup{display:none}
 #app .about-public .about-portrait figcaption{color:#202124;font-size:10px;line-height:1.4;margin:6px 0 0}
 #app .about-public .about-stats{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;text-align:center;margin-top:4px}
 #app .about-public .about-stats>div{padding:4px 8px;min-width:0}
-#app .about-public .about-stats>div+div{border-left:1px solid #e5e5e8}
+#app .about-public .about-stats>div+div{border-left:1px solid var(--border)}
 #app .about-public .about-stats strong{display:block;font:650 clamp(25px,4vw,38px)/1.1 var(--font-body,system-ui);letter-spacing:-.045em}
 #app .about-public .about-stats span{display:block;font:400 13px/1.4 var(--font-body,system-ui);color:#202124;margin-top:4px;overflow-wrap:anywhere}
 #app .about-public .btn{border-radius:var(--radius-control);font:500 15px/1.4 var(--font-body,system-ui);text-transform:none;min-height:48px}

@@ -105,7 +105,7 @@ body :is(input:not([type]),input:is([type=text],[type=search],[type=email],[type
 #app .auth-minimal .auth-panel .btn{min-height:49px;border-radius:var(--radius-control);letter-spacing:0;text-transform:none;font:500 15px/1.4 var(--font-body,system-ui);width:100%;padding:12px 18px}
 #app .auth-minimal .auth-panel .btn-red{background:#cf003c;color:#fff;border:0}
 #app .auth-minimal .auth-panel .btn:disabled{background:#e5e5e8;color:#202124;opacity:1}
-#app .auth-minimal #authForm>.description{border-top:1px solid #e5e5e8;text-align:center;margin:5px 0 0;padding-top:23px;font:400 13px/1.6 var(--font-body,system-ui)}
+#app .auth-minimal #authForm>.description{border-top:1px solid var(--border);text-align:center;margin:5px 0 0;padding-top:23px;font:400 13px/1.6 var(--font-body,system-ui)}
 #app .auth-minimal .description a,#app .auth-minimal .form>a{color:#cf003c;text-decoration:none;font-weight:500}
 #app .auth-minimal .form>a{text-align:center;font-size:13px;min-height:44px;display:grid;place-items:center}
 #app .auth-minimal .auth-continuation{margin:0 0 20px;border:0;border-radius:var(--radius-surface);background:#f5f5f7;color:#202124;padding:14px}

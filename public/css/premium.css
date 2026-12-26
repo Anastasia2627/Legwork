@@ -123,7 +123,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 /* Restored premium homepage: editorial timeline, learning principles and real media. */
 .site-service-notice{
  padding:11px max(22px,5.5vw);background:#f2eae6;color:#68544d;
- font:500 12px/1.55 var(--font-body);border-bottom:1px solid #e2d8d2
+ font:500 12px/1.55 var(--font-body);border-bottom:1px solid var(--border)
 }
 .home-story-head{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(240px,.7fr);gap:clamp(26px,6vw,88px);align-items:end;margin-bottom:47px}
 .home-story-head h2{max-width:680px;margin-bottom:0}
