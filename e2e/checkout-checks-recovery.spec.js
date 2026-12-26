@@ -9,10 +9,10 @@ for(const direct of [true,false])for(const unavailable of ['/api/payments/config
  await page.route('**/api/**',route=>{
   const request=route.request(),path=new URL(request.url()).pathname;
   if(path==='/api/orders/batch'){orders++;return route.fulfill({status:409,json:{error:'No orders created by this fixture'}})}
-  if(path==='/api/discounts/quote')quotes++;
+  if(path==='/api/discounts/quote'){quotes++;return route.fulfill({status:400,json:{error:'No discount applies to these items'}})}
   if(path==='/api/payments/config'&&unavailable==='malformed config'&&!recovered)return route.fulfill({json:{enabled:true,provider:'WayForPay',currency:'UAH',rate_uah_per_usd:'0.00'}});
   if(path===unavailable&&!recovered)return route.fulfill({status:503,json:{error:'Fixture unavailable'}});
-  const data={'/api/me':{user:{id:88,role:'student',name:'Fixture',email:'fixture@example.test'}},'/api/courses':{courses:[course]},'/api/lessons':{lessons},'/api/bundles':{bundles:[bundle]},'/api/content':{pages:{},documents:{terms:{en:'Fixture purchase terms'}}},'/api/media':{assets:{}},'/api/account/notifications':{items:[]},'/api/account/saved-classes':{ids:[]},'/api/payments/config':{enabled:false,currency:'USD'},'/api/dashboard':{enrollments:[],lessonAccess:[25],progress:[],mentorships:[],orders:[]},'/api/account/email-status':{verified:true,verification_required:false},'/api/discounts/quote':{code:'FIXTURE',discount:0,total:2500}};
+  const data={'/api/me':{user:{id:88,role:'student',name:'Fixture',email:'fixture@example.test'}},'/api/courses':{courses:[course]},'/api/lessons':{lessons},'/api/bundles':{bundles:[bundle]},'/api/content':{pages:{},documents:{terms:{en:'Fixture purchase terms'}}},'/api/media':{assets:{}},'/api/account/notifications':{items:[]},'/api/account/saved-classes':{ids:[]},'/api/payments/config':{enabled:false,currency:'USD'},'/api/dashboard':{enrollments:[],lessonAccess:[25],progress:[],mentorships:[],orders:[]},'/api/account/email-status':{verified:true,verification_required:false}};
   return Object.hasOwn(data,path)?route.fulfill({json:data[path]}):route.fulfill({status:503,json:{error:'Isolated fixture'}});
  });
  await page.goto(direct?'/#/checkout?buy=bundle:301':'/#/checkout');

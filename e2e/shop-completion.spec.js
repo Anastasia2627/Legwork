@@ -50,6 +50,14 @@ test('Unavailable bag items are explicit and can be removed without a purchase r
  await page.locator('#cartBtn').click();
  await expect(page.locator('.cart-unavailable')).toBeVisible();
  await expect(page.locator('#requestCart')).toBeDisabled();
+ // WebKit may report a descendant stable while the compositor is still
+ // sliding the drawer on screen. Wait for the actual open transform before
+ // clicking, rather than disabling animation or retrying the action.
+ await expect.poll(()=>page.locator('#cartDrawer').evaluate(drawer=>{
+  const transform=getComputedStyle(drawer).transform;
+  return drawer.classList.contains('open')&&(transform==='none'||new DOMMatrixReadOnly(transform).isIdentity)&&
+   drawer.getAnimations().every(animation=>!animation.pending&&animation.playState!=='running');
+ })).toBe(true);
  await page.locator('#cartRemoveUnavailable').click();
  await expect(page.locator('.cart-unavailable')).toHaveCount(0);
  await expect(page.locator('#requestCart')).toBeEnabled();
