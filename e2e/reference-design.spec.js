@@ -206,7 +206,26 @@ test('Visual anchors separate key decisions from secondary headings and keep rea
   expect((await page.locator('.price-card.featured .btn').boundingBox()).height).toBeGreaterThanOrEqual(44);
   await page.goto('/#/shop');
   await expect(page.locator('.shop-catalog-count')).toBeVisible();
-  expect(await page.locator('.shop-category-links a[aria-current=page]').evaluate(a=>getComputedStyle(a).borderBottomColor)).toBe('rgb(207, 0, 60)');
+  const categories=page.locator('.shop-category-links'),active=categories.locator('a[aria-current=page]'),all=categories.locator('a[data-shop-category=""]'),free=categories.locator('a[data-shop-category=free]');
+  const style=tab=>tab.evaluate(el=>{const s=getComputedStyle(el);return {background:s.backgroundColor,color:s.color,underline:s.textDecorationLine,accent:s.textDecorationColor,weight:Number(s.fontWeight),height:el.getBoundingClientRect().height}});
+  async function assertSelected(current,other){
+   await expect(active).toHaveCount(1);
+   await expect(current).toHaveAttribute('aria-current','page');
+   await expect(other).not.toHaveAttribute('aria-current','page');
+   const selected=await style(current),inactive=await style(other);
+   expect(selected.background).toBe('rgb(237, 242, 246)');
+   expect(selected.background).not.toBe(inactive.background);
+   expect(selected.color).toBe('rgb(32, 33, 36)');
+   expect(selected.underline).toContain('underline');
+   expect(inactive.underline).toBe('none');
+   expect(selected.accent).toBe('rgb(207, 0, 60)');
+   expect(selected.weight).toBeGreaterThan(inactive.weight);
+   expect(selected.height).toBeGreaterThanOrEqual(44);
+   expect(inactive.height).toBeGreaterThanOrEqual(44);
+  }
+  await assertSelected(all,free);
+  await free.click();await expect(page).toHaveURL(/free=1/);
+  await assertSelected(free,all);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
  }
 });

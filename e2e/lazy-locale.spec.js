@@ -18,14 +18,20 @@ test('Ukrainian reload loads only Ukrainian; direct Spanish URL selects Spanish 
  const paths=trackModules(page);
  await page.addInitScript(()=>localStorage.setItem('legwork_lang','uk'));
  await page.goto('/#/shop');
- await expect(page.locator('main h1')).toHaveText('Онлайн-відеоуроки pole dance');
+ await expect(page.locator('main h1')).toHaveText('Відеоуроки');
+ await expect(page.locator('html')).toHaveAttribute('lang','uk');
+ await expect(page.locator('#shopSearch')).toHaveAttribute('placeholder','Пошук уроків');
+ await expect(page.locator('footer .footer-links a').first()).toHaveText('Головна');
  expect(paths.filter(p=>p==='/uk-ui.js')).toHaveLength(1);
- expect(paths.some(p=>p.startsWith('/es-'))).toBeFalsy();
+ expect(paths.some(p=>p.startsWith('/es-')||p==='/i18n-es.js')).toBeFalsy();
  paths.length=0;
  await page.goto('/es/shop');
  await expect(page.locator('.shop-results-grid')).toBeVisible();
  await expect(page.locator('html')).toHaveAttribute('lang','es');
- expect(paths).toContain('/es-public.js');
+ await expect(page.locator('main h1')).toHaveText('Videoclases');
+ await expect(page.locator('#shopSearch')).toHaveAttribute('placeholder','Buscar clases');
+ await expect(page.locator('footer .footer-links a').first()).toHaveText('Inicio');
+ for(const path of ['/i18n-es.js','/es-public.js'])expect(paths.filter(p=>p===path)).toHaveLength(1);
  expect(paths).not.toContain('/uk-ui.js');
 });
 
