@@ -69,9 +69,11 @@ try {
   assert(internal.status===404,'Internal metadata route must not be externally reachable');
   const css=await fetch(origin+'/css/reference-2026.css');
   assert(css.ok && (css.headers.get('content-type')||'').includes('text/css') && (await css.text()).includes('.home-hero'), 'Public stylesheet asset unavailable');
-  for(const route of ['/course','/shop','/mentorship','/es']){
+  for(const route of ['/course','/shop','/mentorship','/es','/about','/es/about']){
     const page=await fetch(origin+route,{redirect:'manual'});
-    assert(page.ok&&(await page.text()).includes('/app.js?v='),'Public HTML route '+route+' failed: HTTP '+page.status);
+    const markup=await page.text();
+    if(route.endsWith('/about'))assert(markup.includes('"@type":"ProfilePage"')&&markup.includes('href="'+origin+route+'"'),'Teacher profile metadata missing');
+    assert(page.ok&&markup.includes('/app.js?v='),'Public HTML route '+route+' failed: HTTP '+page.status);
   }
 
   const privatePage = await fetch(origin+'/api/dashboard');

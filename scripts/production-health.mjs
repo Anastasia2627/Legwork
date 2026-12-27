@@ -56,7 +56,7 @@ function verifyPublic(kind,data) {
  }
 }
 
-export async function probeSchool(origin,{fetchImpl=fetch,timeoutMs=8000,delayMs=750,requirePaymentsDisabled=false,requireMailConfigured=false,requireDemoReady=false,requireLaunch=false}={}) {
+export async function probeSchool(origin,{fetchImpl=fetch,timeoutMs=8000,delayMs=750,requirePaymentsDisabled=false,requireMailConfigured=false,requireDemoReady=false,checkProfiles=false,requireLaunch=false}={}) {
  const url=new URL(origin);
  if(url.username||url.password||url.protocol!=='https:'||url.pathname!=='/'||url.search||url.hash)
   throw Error('Monitor requires a public HTTPS origin');
@@ -103,6 +103,7 @@ export async function probeSchool(origin,{fetchImpl=fetch,timeoutMs=8000,delayMs
      if(!type.includes('html'))throw Error('Expected HTML response');
      const html=await response.text();
      if(!/SVITLANA|LEGWORK/i.test(html))throw Error('Homepage content missing');
+     if(path.endsWith('/about')&&!html.includes('"@type":"ProfilePage"'))throw Error('Teacher profile metadata missing');
      if(path==='/')publicData.indexable=response.headers.get('x-robots-tag')==='index, follow'&&html.includes('content="index,follow"');
      if(requireLaunch){
       const target=new URL(response.url||url.origin+path);
@@ -149,8 +150,11 @@ export async function probeSchool(origin,{fetchImpl=fetch,timeoutMs=8000,delayMs
   if(demo){results.push(await call('/api/learning/24','private'));results.push(await call('/api/learning/24/materials','private'))}
   if(paidLesson){results.push(await call('/api/learning/'+paidLesson.id,'private'));results.push(await call('/api/learning/'+paidLesson.id+'/materials','private'))}
  }
+ if(requireLaunch||checkProfiles){
+  for(const path of ['/about','/es/about'])results.push(await call(path,'homepage'));
+ }
  if(requireLaunch){
-  for(const path of ['/about','/es','/es/course','/es/about','/es/mentorship'])results.push(await call(path,'homepage'));
+  for(const path of ['/es','/es/course','/es/mentorship'])results.push(await call(path,'homepage'));
   for(const path of ['/robots.txt','/sitemap.xml']){
    try{
     const response=await fetchImpl(url.origin+path,{redirect:'error',signal:AbortSignal.timeout(timeoutMs)});
@@ -197,7 +201,7 @@ if(process.argv[1]&&import.meta.url===new URL('file://'+process.argv[1]).href){
  const origin=process.argv.slice(2).find(value=>!value.startsWith('--'));
  if(!origin){console.error('Usage: node scripts/production-health.mjs https://your-production-worker');process.exitCode=2}
  else try{
-  const result=await probeSchool(origin,{requireLaunch:process.argv.includes('--require-launch'),requirePaymentsDisabled:process.argv.includes('--require-payments-disabled'),requireMailConfigured:process.argv.includes('--require-mail-configured'),requireDemoReady:process.argv.includes('--require-demo-ready')});
+  const result=await probeSchool(origin,{checkProfiles:process.argv.includes('--check-profiles'),requireLaunch:process.argv.includes('--require-launch'),requirePaymentsDisabled:process.argv.includes('--require-payments-disabled'),requireMailConfigured:process.argv.includes('--require-mail-configured'),requireDemoReady:process.argv.includes('--require-demo-ready')});
   for(const check of result.checks) console.log(check.path+': '+check.status+(check.reason?' ('+check.reason+')':'')+(check.summary?' '+JSON.stringify(check.summary):''));
   if(!result.ok)process.exitCode=1;
  }catch(error){console.error('Health monitor failed:',error.message);process.exitCode=1}

@@ -10,7 +10,7 @@ import { importDeploymentLessons } from './deployment-lesson-import.js';
 import { publishDeploymentDemoLesson } from './deployment-demo-lesson.js';
 
 const API_PATHS = ['/api/', '/media/'];
-import {canonicalOrigin,seoIndexAllowed,renderPublicSeo,sitemapXml,robotsText,publicSeoModel,isPublicPage} from '../lib/public-seo.js';
+import {canonicalOrigin,seoIndexAllowed,renderPublicSeo,sitemapXml,robotsText,publicSeoModel,staticTeacherProfile,isPublicPage} from '../lib/public-seo.js';
 const security=secureCloudflareResponse;
 
 export class LegworkStore extends DurableObject {
@@ -144,7 +144,10 @@ export default {
        if(response.ok)model=await response.json();
        else if(status===404)confirmedMissing=(await response.json().catch(()=>null))?.error==='Public page not found';
       }catch{}
-      if(confirmedMissing)return security(new Response('Page not found',{status:404,headers:{'X-Robots-Tag':'noindex, nofollow','Cache-Control':'no-store'}}));
+      // An older storage deployment can return a confirmed 404 for a newly
+      // added static page. Keep real missing courses as 404s.
+      if(!model)model=staticTeacherProfile(pagePath);
+      if(confirmedMissing&&!model)return security(new Response('Page not found',{status:404,headers:{'X-Robots-Tag':'noindex, nofollow','Cache-Control':'no-store'}}));
       if(path==='/sitemap.xml'){
        if(!model||!Array.isArray(model.paths))return security(new Response('Sitemap temporarily unavailable',{status:503,headers:{'Cache-Control':'no-store','Retry-After':'60'}}));
        return security(new Response(request.method==='HEAD'?null:sitemapXml(origin,model.paths),{headers:{'Content-Type':'application/xml; charset=utf-8','Cache-Control':'public, max-age=300'}}));

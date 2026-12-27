@@ -39,7 +39,7 @@ jobs:
       - name: Check public site and Durable Object database health
         run: |
           case "$LAUNCH_MODE" in
-            prelaunch) node scripts/production-health.mjs "$SCHOOL_ORIGIN" --require-payments-disabled --require-mail-configured --require-demo-ready ;;
+            prelaunch) node scripts/production-health.mjs "$SCHOOL_ORIGIN" --require-payments-disabled --require-mail-configured --require-demo-ready --check-profiles ;;
             live) node scripts/production-health.mjs "$SCHOOL_ORIGIN" --require-launch ;;
             *) echo 'Expected prelaunch or live' >&2; exit 1 ;;
           esac

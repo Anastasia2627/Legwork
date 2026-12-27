@@ -20,7 +20,7 @@ Open http://localhost:3000. A SQLite database is created at `data/legwork.sqlite
 - Admin username is `Admin`. Admin password is **never shipped in this repository**. Set it as `ADMIN_PASSWORD` in the deployment environment. Change any password that has been shared in a chat before production.
 - Sessions are HMAC-bound to a server secret, stored hashed in SQLite, and sent as HttpOnly SameSite=Lax cookies (Secure in production). Authentication has rate limits and passwords use scrypt. Password changes revoke old sessions.
 - Course video URLs are returned only by authorized API endpoints. **YouTube video IDs/URLs cannot be hidden from a legitimate browser viewer and screen capture cannot be reliably prevented.** For professional DRM use a licensed DRM-capable streaming service, not YouTube.
-- Checkout defaults to manual purchase requests until a verified WayForPay merchant is configured. Optional signed hosted checkout grants access only after a server-verified provider callback; never from a browser return page. See docs/payments.md.
+- The production Worker selects Stripe in USD. Until the checkout gates pass, the site accepts manual requests only. Optional signed hosted checkout grants access only after a server-verified provider callback; never from a browser return page. See docs/payments.md.
 - Uploads are represented by external links for now; configure a private object-storage provider before allowing file uploads.
 - The repository must remain free of credentials, payment secrets, real customer recordings and other private data.
 - For production use HTTPS, backups, persistent disk, configured SMTP provider, payment provider with webhook verification, and production security review.
@@ -40,7 +40,7 @@ Open http://localhost:3000. A SQLite database is created at `data/legwork.sqlite
 
 ## Missing inputs for production
 
-Real lesson video URLs, owner-approved visuals, finalized copy, mentorship pricing/turnaround, merchant credentials for the integrated but disabled-by-default WayForPay checkout, transactional email provider, and full legal documents. Public media URLs are editable in the admin; file uploads, direct refund automation and bulk newsletter campaigns are not included.
+Real lesson video URLs, owner-approved visuals, finalized copy, mentorship pricing/turnaround, verified live Stripe settings, transactional email provider, and full legal documents. Public media URLs are editable in the admin; file uploads, direct refund automation and bulk newsletter campaigns are not included.
 
 ## Tests
 
@@ -62,9 +62,15 @@ An administrator can create a bundle containing 2–30 lessons, set its discount
 
 ## Payment operations
 
-The repository includes a WayForPay hosted payment form, a signed callback receiver, a payment-attempt ledger and automatic enrollment/lesson/bundle unlocking after an authenticated `Approved` callback. Payments are disabled until a legitimate merchant configures its own credentials, public HTTPS origin and approved UAH conversion rate. No real purchases or provider sandbox payments have been made. For required activation steps and restrictions, read [docs/payments.md](docs/payments.md).
+Stripe Checkout in USD is the production provider. Staging and previews have payments disabled. The legacy WayForPay adapter is documented in [docs/payments.md](docs/payments.md).
 
-Customer payment history includes the signed-attempt status and a continue button for pending WayForPay invoices. A resumed invoice reuses its original reference and amount, not a new charge request.
+### Commercial release
+
+1. Confirm the final HTTPS origin and keep the production Worker name and Durable Object binding intact. A workers.dev account rename affects other Workers. Update external links, allowed origins, email links, the Stripe webhook destination and the GitHub Actions variable `LEGWORK_PUBLIC_ORIGIN` together. Check other services in the account before changing the shared address.
+2. In Studio, check the public support contact, English and Spanish terms, privacy and refunds, the free sample and every paid product. Check actual playback on a phone. A syntactically valid video URL cannot prove playback. Check that a current backup can be restored separately.
+3. Set the explicit production `SITE_ORIGIN` without a path. Configure `STRIPE_MODE=live` and keep `STRIPE_CHECKOUT_PAUSED=true` until release. Store `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` as Worker secrets. Verify the signed endpoint `/api/payments/stripe/webhook` for `checkout.session.completed`, `checkout.session.expired`, `charge.refunded` and `charge.dispute.created`. Check the authenticated `/api/admin/payments/readiness` result. Local configuration checks do not prove delivery. Test payment, cancellation and delayed delivery in an isolated Stripe test environment.
+4. At the approved release, explicitly unpause checkout with `STRIPE_CHECKOUT_PAUSED=false`, set production `PUBLIC_INDEXING_ENABLED=true` in Wrangler, and set `LEGWORK_LAUNCH_MODE=live` in GitHub Actions. The default monitoring mode `prelaunch` deliberately rejects active payments. Confirm the effective Worker variables after deployment. Keep credentials out of Wrangler source and GitHub logs.
+5. Run `npm run launch:check -- https://your-production-host`. It uses only unauthenticated GETs. Require a successful result, verify the canonical pages, submit `/sitemap.xml` in the verified Search Console property and check a complete approved purchase through access and receipt delivery. For an incident, pause new Stripe checkouts while retaining signed callbacks for in-flight payments. Reconcile pending orders before asking anyone to retry.
 
 ## Verified certificates
 
@@ -80,7 +86,7 @@ The navigation, storefront, filters, student classroom, account, payments, certi
 
 ## Release readiness and accessibility
 
-Public routes /, /course, /shop and /mentorship have server-rendered fallback metadata, but indexing is disabled until PUBLIC_INDEXING_ENABLED=true on a public HTTPS production host. robots.txt disallows crawlers and sitemap.xml stays unavailable before launch. Keyboard navigation, accessible cart state and responsive layout tests cover small mobile widths. Read [docs/deployment.md](docs/deployment.md) before deploying; real payment and mail services are not configured in the repository.
+Public routes /, /course, /shop, /about, /mentorship and their Spanish equivalents have server-rendered fallback metadata, but indexing is disabled until PUBLIC_INDEXING_ENABLED=true on a public HTTPS production host. robots.txt disallows crawlers and sitemap.xml stays unavailable before launch. Keyboard navigation, accessible cart state and responsive layout tests cover small mobile widths. Read [docs/deployment.md](docs/deployment.md) before deploying; real payment and mail services are not configured in the repository.
 
 ## Frontend ownership and photography
 

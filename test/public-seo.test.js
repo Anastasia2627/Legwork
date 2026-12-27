@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {publicSeoModel,renderPublicSeo,sitemapXml,robotsText,seoIndexAllowed,canonicalOrigin,publicNodePageRoutes,isFixedPublicPage,isPublicPage} from '../lib/public-seo.js';
+import {staticTeacherProfile,publicSeoModel,renderPublicSeo,sitemapXml,robotsText,seoIndexAllowed,canonicalOrigin,publicNodePageRoutes,isFixedPublicPage,isPublicPage} from '../lib/public-seo.js';
 
 const origin='https://school.example.org';
 const courses=[
@@ -192,4 +192,16 @@ test('Home and teacher metadata is localized, with historical seeds replaced and
  assert.match(html,/"@type":"ProfilePage"/);
  assert.match(html,/"@type":"Person"/);
  assert.match(html,/hreflang="en" href="https:\/\/school.example.org\/about"/);
+});
+
+test('Teacher metadata survives a rolling upgrade without creating pages for unknown courses',()=>{
+ for(const path of ['/about','/es/about']){
+  const model=staticTeacherProfile(path);
+  const html=renderPublicSeo(template,model,origin,false);
+  assert.equal(model.title,publicSeoModel(db,path).title);
+  assert.ok(html.includes('href="'+origin+path+'"'));
+  assert.ok(html.includes('"@type":"ProfilePage"'));
+  assert.ok(!html.includes('/course/'));
+ }
+ for(const path of ['/course','/es/course','/course/missing','/about/private'])assert.equal(staticTeacherProfile(path),null);
 });
