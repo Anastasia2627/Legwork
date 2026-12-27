@@ -745,3 +745,12 @@ body.is-student-workspace #app{max-width:none;width:100%;padding:0;margin:0}
   #app .cabinet:has(> [data-student-section="overview"]) .cabinet-primary-nav {position:static;max-width:480px;margin:8px auto}
   #app .cabinet [data-student-section="overview"] {padding-bottom:24px}
 }
+
+/* In-dialog read-only marketing preference states, distinct from the email
+   verification status. Retry never changes consent or sends email. */
+#studentEmailPreferences{min-width:0}
+#studentEmailPreferences :is(.student-email-preferences-status,.student-email-preferences-empty){padding:12px;border-radius:var(--radius-control);background:var(--workspace-canvas);color:var(--text-primary)}
+#studentEmailPreferences .student-email-preferences-status{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+#studentEmailPreferences :is(.student-email-preferences-status p,.student-email-preferences-empty){margin:0;font:400 14px/1.45 var(--font-body);overflow-wrap:anywhere}
+#studentEmailPreferences .student-email-preferences-status p{flex:1 1 145px;min-width:0}
+#app .cabinet #studentEmailPreferences [data-email-preferences-retry]{min-height:44px;min-width:44px}
