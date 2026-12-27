@@ -24,7 +24,7 @@ test('shared rounded UI tokens are loaded before all page styles', () => {
 test('public, student and Studio controls and surfaces share the radius scale', () => {
   const rules = [
     ['css/core.css','.card','var(--radius-surface)'],
-    ['css/core.css','.btn,.header .btn','var(--radius)'],
+    ['css/core.css','.btn,.header .btn','var(--radius-control)'],
     ['css/core.css','.pill','var(--radius-pill)'],
     ['css/pages/shop.css','#shopSearch','var(--radius-control)'],
     ['css/pages/shop.css','#cartDrawer.drawer','var(--radius-dialog) var(--radius-dialog) 0 0'],

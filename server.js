@@ -16,7 +16,8 @@ import {registerExtraRoutes} from './lib/features.js';
 import {registerRequestRoutes} from './lib/requests.js';
 import {registerMarketingRoutes} from './lib/marketing.js';
 import {registerSiteMediaRoutes} from './lib/site-media.js';
-import {registerPublicCatalogRoutes} from './lib/public-catalog.js';
+import {registerLessonLinks} from './lib/lesson-links.js';
+import {registerPublicCatalogRoutes,listPublicLessons} from './lib/public-catalog.js';
 import {registerHealthRoute} from './lib/health.js';
 import {createYoutubeThumbnailLoader} from './lib/youtube-thumbnail.js';
 import {registerImageUploads,safePublicImageUrl} from './lib/image-upload.js';
@@ -266,7 +267,8 @@ app.post('/api/account/sessions/revoke-others',auth,(req,res)=>{
  const removed=db.prepare('DELETE FROM sessions WHERE user_id=? AND token_hash<>?').run(req.user.id,keep).changes;
  res.json({ok:true,revoked_sessions:removed,message:'Other devices have been signed out.'});
 });
-registerPublicCatalogRoutes(app,db);
+const decorateLessons=registerLessonLinks(app,db,{auth,admin,publicLessons:()=>listPublicLessons(db)});
+registerPublicCatalogRoutes(app,db,decorateLessons);
 // Public catalog artwork only. Never redirect or expose the lesson's private video identifier.
 const loadYoutubeThumbnail=createYoutubeThumbnailLoader();
 app.post('/api/admin/lesson-cover-preview',auth,admin,async(req,res)=>{

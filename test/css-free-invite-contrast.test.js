@@ -10,17 +10,14 @@ function luminance(hex) {
   return rgb[0] * 0.2126 + rgb[1] * 0.7152 + rgb[2] * 0.0722;
 }
 
-test('the current white free-class invitation owns readable text over legacy dark styling', () => {
+test('the trial invitation keeps readable headings over legacy styles', () => {
   const app = readPublic('app.js');
-  assert.match(app, /<section class="funnel-section home-free-invite">[^\n]*<div class="home-free-copy"><h2>[^\n]*<h3>/);
+  assert.match(app, /<section class="home-free-invite guest-trial">[^\n]*<div class="home-free-copy"><h2>[^\n]*<h3>/);
   const home = readPublic('css/pages/home.css');
-  const section = home.match(/\.funnel-home \.home-free-invite\{([^{}]*)\}/)?.[1];
-  assert.ok(section?.includes('background:var(--surface)'));
-  assert.ok(section?.includes('color:var(--text-primary)'));
-  // Three classes plus a heading outweigh the legacy one-class heading rule,
-  // even though the legacy sheet is loaded later.
-  const heading = home.match(/\.funnel-home \.home-free-invite \.home-free-copy :is\(h2,h3\)\{([^{}]*)\}/)?.[1];
-  assert.equal(heading, 'color:var(--text-primary)');
+  assert.match(home, /#app \.guest-school\{[^}]*--ink:var\(--text-primary\)/);
+  assert.match(home, /#app \.guest-school \.guest-trial\{[^}]*background:var\(--trial-surface\);color:var\(--ink\)/);
+  assert.match(home, /#app \.guest-school \.home-free-copy h2\{[^}]*color:var\(--ink\)/);
+  assert.match(home, /#app \.guest-school \.guest-demo-info h3\{[^}]*color:var\(--ink\)/);
   for (const file of ['css/premium.css', 'css/reference-2026.css']) {
     const legacy = readPublic(file);
     for (const rule of legacy.matchAll(/(?:^|[{}\s])\.home-free-invite(?: h[23])?\{([^{}]*)\}/g)) {
@@ -29,7 +26,7 @@ test('the current white free-class invitation owns readable text over legacy dar
   }
   const tokens = readPublic('css/tokens.css');
   const foreground = tokens.match(/--text-primary:(#[\da-f]{6})/i)?.[1];
-  const surface = tokens.match(/--surface:(#[\da-f]{6})/i)?.[1];
+  const surface = tokens.match(/--trial-surface:(#[\da-f]{6})/i)?.[1];
   assert.ok(foreground && surface);
   const contrast = (Math.max(luminance(foreground), luminance(surface)) + 0.05)
     / (Math.min(luminance(foreground), luminance(surface)) + 0.05);

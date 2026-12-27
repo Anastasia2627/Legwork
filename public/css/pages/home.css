@@ -427,7 +427,7 @@ body:has(.funnel-home) .footer-signup{display:none}
 #app .home-editorial .funnel-course-art .lockup-boss{font-size:clamp(30px,30cqi,70px)}
 
 /* Guest entrance — photo-led on phones; keep the learner's existing home untouched. */
-#app .guest-school{--ink:#19191b;--accent:#cf003c;--line:#ebf1f6;--edge:clamp(16px,4vw,48px);--measure:var(--container);color:var(--ink);font-family:var(--font-body,system-ui);background:white}
+#app .guest-school{--ink:var(--text-primary);--accent:var(--brand-primary);--line:var(--border);--edge:clamp(16px,4vw,48px);--measure:var(--container);color:var(--ink);font-family:var(--font-body,system-ui);background:var(--surface)}
 #app .guest-school :is(h1,h2,h3,p,small,li,summary,.lesson-catalog-meta,.lesson-catalog-meta span){color:var(--ink);opacity:1}
 #app .guest-school :is(h1,h2,h3){font-family:var(--font-body,system-ui);text-transform:none;text-wrap:balance;overflow-wrap:anywhere}
 #app .guest-school h2{margin:0 0 18px;font-size:clamp(25px,3vw,38px);font-weight:700;line-height:1.14;letter-spacing:-.045em}
@@ -446,10 +446,10 @@ body:has(.funnel-home) .footer-signup{display:none}
 #app .guest-school .funnel-intro{max-width:40ch;margin-bottom:22px}
 #app .guest-school .funnel-hero-actions{display:grid;gap:2px;max-width:380px}
 #app .guest-school :is(.guest-cta,.guest-watch,.guest-try,.guest-story){display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:44px;font:600 15px/1.35 var(--font-body,system-ui);text-transform:none;letter-spacing:0;text-decoration:none}
-#app .guest-school .guest-cta{width:100%;min-height:48px;padding:10px 16px;border:0;border-radius:12px;background:var(--accent);color:white}
+#app .guest-school .guest-cta{width:100%;min-height:var(--control-primary);padding:10px 16px;border:0;border-radius:var(--radius-control);background:var(--accent);color:white}
 #app .guest-school :is(.guest-story,.guest-try){color:var(--accent)}
 #app .guest-school :is(.guest-story,.guest-try):hover{text-decoration:underline;text-underline-offset:4px}
-#app .guest-school .guest-cta:hover,#app .guest-school .funnel-course:hover .guest-cta{background:#ac0032}
+#app .guest-school .guest-cta:hover,#app .guest-school .funnel-course:hover .guest-cta{background:var(--brand-hover)}
 #app .guest-school .funnel-trust{max-width:var(--measure);display:grid;grid-template-columns:1fr 1fr;gap:0;align-items:center;text-align:center;padding:16px var(--edge);border:0;background:#f5f6f8}
 #app .guest-school .funnel-trust>div{display:grid;gap:2px}
 #app .guest-school .funnel-trust>div+div{border-left:1px solid #dbe3ea}
@@ -458,7 +458,7 @@ body:has(.funnel-home) .footer-signup{display:none}
 #app .guest-school .guest-main{max-width:var(--measure);margin:auto;padding:clamp(32px,5vw,64px) var(--edge);display:grid;gap:clamp(32px,5vw,64px)}
 #app .guest-school .guest-offers{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);gap:clamp(20px,4vw,48px);align-items:start}
 #app .guest-school .guest-offers:has(>:only-child){grid-template-columns:minmax(0,1fr)}
-#app .guest-school .funnel-course{display:grid;grid-template-columns:minmax(0,1fr);gap:0;padding:0;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:white;color:var(--ink)}
+#app .guest-school .funnel-course{display:grid;grid-template-columns:minmax(0,1fr);gap:0;padding:0;border:1px solid var(--line);border-radius:var(--radius-surface);overflow:hidden;background:var(--surface);color:var(--ink)}
 #app .guest-school .funnel-course-art{display:grid;place-items:center;aspect-ratio:2.7/1;padding:10px;container-type:inline-size;background:#f2f5f6}
 #app .guest-school .funnel-course-art .legwork-lockup{width:min(83%,230px);aspect-ratio:auto;grid-template-rows:auto auto;gap:4px;line-height:.9}
 #app .guest-school .funnel-course-art .lockup-legwork{font-size:clamp(22px,9cqi,40px)}
@@ -469,7 +469,7 @@ body:has(.funnel-home) .footer-signup{display:none}
 #app .guest-school .guest-benefits li{display:flex;align-items:center;gap:8px;font-size:14px}
 #app .guest-school .guest-benefits svg{color:var(--accent);flex:none}
 #app .guest-school .funnel-course-copy>p+.guest-cta{margin-top:16px}
-#app .guest-school .guest-trial{min-width:0;padding:clamp(20px,3.5vw,38px);margin:0;background:#f8f3f5;color:var(--ink);border:0;border-radius:16px}
+#app .guest-school .guest-trial{min-width:0;padding:clamp(20px,3.5vw,38px);margin:0;background:var(--trial-surface);color:var(--ink);border:0;border-radius:var(--radius-surface)}
 #app .guest-school .guest-trial-eyebrow{display:flex;align-items:center;gap:7px;color:var(--accent);font-size:13px;font-weight:650;margin-bottom:12px}
 #app .guest-school .guest-trial-eyebrow span{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#fff}
 #app .guest-school .home-free-layout,#app .guest-school .home-free-copy{display:block}
@@ -477,10 +477,10 @@ body:has(.funnel-home) .footer-signup{display:none}
 #app .guest-school .home-free-copy h2{font-size:clamp(25px,2.8vw,35px);line-height:1.13;margin:0 0 9px;color:var(--ink)}
 #app .guest-school .guest-demo-info{border-top:1px solid #e4dce1;margin:19px 0 16px;padding-top:15px}
 #app .guest-school .guest-demo-info h3{font-size:18px;color:var(--ink)}
-#app .guest-school .guest-watch{width:100%;color:var(--ink);border:1px solid #82777d;border-radius:12px;background:white;min-height:48px}
+#app .guest-school .guest-watch{width:100%;color:var(--ink);border:1px solid #82777d;border-radius:var(--radius-control);background:var(--surface);min-height:var(--control-primary)}
 #app .guest-school .guest-trial small{display:block;font-size:12px;line-height:1.45;margin-top:9px;text-align:center}
 #app .guest-school .guest-format{display:grid;grid-template-columns:40px minmax(0,1fr) 20px;gap:14px;align-items:center;padding:14px 0;color:var(--ink);text-decoration:none;border-bottom:1px solid var(--line)}
-#app .guest-school .guest-glyph{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#f0f4f7}
+#app .guest-school .guest-glyph{display:grid;place-items:center;width:40px;height:40px;border-radius:var(--radius-control);background:#f0f4f7}
 #app .guest-school .guest-format h3{font-size:18px;margin:0 0 2px}
 #app .guest-school .guest-format p{font-size:14px}
 #app .guest-school .guest-format:hover h3{text-decoration:underline;text-underline-offset:3px}
@@ -525,3 +525,11 @@ body:has(#app .guest-school) .site-footer :is(.footer-brand p,.footer-links a,.f
    native image and credit visually and preserve their existing layout. */
 #app .guest-school figure[data-home-photo-unavailable] :is(img,.photo-credit){visibility:hidden}
 #app .guest-school figure[data-home-photo-unavailable]::before{content:"";position:absolute;top:0;left:0;width:100%;aspect-ratio:var(--home-photo-ratio);background:#f0f3f5;border-radius:14px;pointer-events:none}
+
+#app .guest-school a:focus-visible{
+ outline:3px solid var(--focus-ring);
+ outline-offset:4px;
+}
+@media(forced-colors:active){
+ #app .guest-school a:focus-visible{outline-color:Highlight}
+}
