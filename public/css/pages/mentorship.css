@@ -52,7 +52,7 @@ figure.mentor-example-screen.media-slot figcaption{position:absolute;right:9px;b
 /* Public mentorship: compact, editorial product page. Requests stay in Student App. */
 #app .mentor-public{max-width:1200px;margin:auto;padding:var(--page-lead) clamp(16px,5vw,56px) var(--section-edge);color:#202124;background:#fff;font-family:var(--font-body,system-ui)}
 #app .mentor-public-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:clamp(24px,5vw,64px);margin-bottom:var(--section-edge)}
-#app .mentor-public-hero>div{grid-column:1;grid-row:1;min-width:0}
+#app .mentor-public-hero>div:not(.mentor-public-photo){grid-column:1;grid-row:1;min-width:0}
 #app .mentor-public-photo{grid-column:2;grid-row:1;margin:0;min-width:0;border-radius:var(--radius-surface);overflow:hidden}
 #app .mentor-public-photo img,#app .mentor-public-photo video{display:block;width:100%;max-height:520px;object-fit:contain}
 #app .mentor-public h1{font:750 clamp(36px,5vw,60px)/1.06 var(--font-body,system-ui);letter-spacing:-.045em;text-transform:none;margin:0 0 14px}
@@ -119,7 +119,7 @@ figure.mentor-example-screen.media-slot figcaption{position:absolute;right:9px;b
 @media(max-width:900px){#app .mentor-public-steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){
  #app .mentor-public-hero{grid-template-columns:minmax(0,1fr);gap:16px}
- #app .mentor-public-hero>div{grid-column:auto;grid-row:auto;order:-1}
+ #app .mentor-public-hero>div:not(.mentor-public-photo){grid-column:auto;grid-row:auto;order:-1}
  #app .mentor-public-photo{grid-column:auto;grid-row:auto}
  #app .mentor-public-hero .btn{width:100%}
  #app .mentor-public-steps{grid-template-columns:minmax(0,1fr);gap:0}
@@ -130,3 +130,26 @@ figure.mentor-example-screen.media-slot figcaption{position:absolute;right:9px;b
  #app .mentor-public-portrait{width:76px;flex-basis:76px}
 }
 @media(max-width:360px){#app .mentor-public h1{font-size:34px}#app .mentor-public-steps>div{gap:10px}}
+
+/* Reserve portrait geometry before an image loads, then respect its natural
+   ratio when available. Failed decorative stills never show false credit. */
+#app .mentor-public :is(figure.mentor-public-photo,figure.mentor-public-portrait){position:relative}
+#app .mentor-public figure.mentor-public-photo>img{aspect-ratio:auto 2/3}
+#app .mentor-public figure[data-mentor-photo-unavailable] :is(img,.photo-credit){visibility:hidden}
+#app .mentor-public :is(figure.mentor-public-photo,figure.mentor-public-portrait)[data-mentor-photo-unavailable]::before{content:"";position:absolute;top:0;left:0;width:100%;aspect-ratio:2/3;max-height:520px;background:#f0f3f5;border-radius:var(--radius-surface);pointer-events:none}
+#app .mentor-public figure.mentor-public-portrait[data-mentor-photo-unavailable]::before{aspect-ratio:3/4}
+#app .mentor-public :is(.mentor-public-section,.mentor-example-screen,.mentor-review-frame)[hidden]{display:none}
+@media(max-width:760px){
+ #app .mentor-public figure.mentor-public-photo[data-mentor-photo-unavailable]::before{max-height:360px}
+}
+
+/* A recovery message is part of the controlled media block, not an overlay
+   clipped by its healthy 16:9 frame. Preserve the player ratio itself. */
+#app .mentor-public :is(.mentor-public-photo,.mentor-example-screen).public-promo:has(.promo-video-recovery){aspect-ratio:auto;min-height:0}
+#app .mentor-public :is(.mentor-public-photo,.mentor-example-screen).public-promo:has(.promo-video-recovery) video{height:auto;aspect-ratio:16/9}
+#app .mentor-public .mentor-example-screen.public-promo:has(.promo-video-recovery){display:block}
+#app .mentor-public .mentor-example-screen.public-promo:has(.promo-video-recovery) .promo-video-recovery{width:100%;min-width:0}
+#app .mentor-public .mentor-example-screen.public-promo .promo-video-recovery>span{font:inherit;max-width:none;text-align:left}
+@media(max-width:760px){
+ #app .mentor-public .mentor-public-photo.public-promo{width:100%;max-width:100%;min-height:0}
+}
