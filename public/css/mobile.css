@@ -1510,3 +1510,7 @@ form[aria-busy="true"] button:disabled,button[aria-busy="true"]{cursor:progress}
  .student-overview .overview-resume-card:not(:has(.overview-hero-media img:not([hidden]))) .overview-cta{grid-column:2;grid-row:3}
  .student-overview .overview-resume-card:not(:has(.overview-hero-media img:not([hidden]))) .overview-resume-copy:not(:has(.overview-progress)) .overview-cta{grid-row:1/span 3}
 }
+
+/* Local profile validation stays inside the native dialog's top layer. */
+.cabinet .student-profile-dialog .profile-validation-error:not([hidden]){margin:0;padding:10px 12px;border-radius:var(--radius-control);background:#fce9ef;color:#a41432;font:500 13px/1.45 var(--font-body,system-ui);overflow-wrap:anywhere}
+.cabinet .student-profile-dialog [data-profile-validation-invalid]{box-shadow:inset 0 0 0 1px #cf003c}

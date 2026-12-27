@@ -71,6 +71,54 @@ export function achievementMarkup(a,{t,esc,lang}){
  const title=loc('Achievements','Logros','Досягнення'),empty=collection.known?loc('Your lesson awards will appear here.','Tus premios de clase aparecerán aquí.','Тут з’являться нагороди за уроки.'):loc('Award collection is not fully available.','La colección de premios no está disponible por completo.','Колекція нагород доступна не повністю.');
  return '<div class="student-achievements"><h2>'+title+'</h2><div class="award-editorial-layout"><section class="award-hero"><div class="overview-metrics award-editorial-metrics"><div class="overview-metric award-streak"><small>'+icon('flame',18)+loc('Current streak','Racha actual','Поточна серія')+'</small><strong>'+esc(streak)+days+'</strong></div><div class="overview-metric award-completed"><small>'+loc('Completed lessons','Clases completadas','Завершені уроки')+'</small><strong>'+esc(completed)+'</strong></div></div>'+recentWeek(a,{esc,lang})+'</section><section class="award-collection award-earned"><div class="overview-section-head"><h3>'+loc('My collection','Mi colección','Моя колекція')+'</h3><small class="award-collection-count">'+(collection.known?'<b>'+earned.length+'</b> / '+collection.items.length:earned.length?'<b>'+earned.length+'</b> '+loc('unlocked','desbloqueadas','отримано'):'—')+'</small></div>'+(earned.length?medals(earned)+(!collection.known?'<p class="description">'+empty+'</p>':''):'<div class="legwork-medal-grid"><p class="description">'+(collection.known&&other.length?loc('No awards unlocked yet.','Aún no hay premios desbloqueados.','Поки немає отриманих нагород.') : empty)+'</p></div>')+'</section><section class="award-calendar" id="awardCalendar">'+(achievementMonth(a,0,{esc,lang})||'<h3>'+loc('Practice activity','Actividad de práctica','Активність практики')+'</h3><p class="description">'+loc('Activity history is unavailable.','El historial de actividad no está disponible.','Історія активності недоступна.')+'</p>')+'</section>'+(other.length?'<section class="award-collection award-locked"><div class="overview-section-head"><h3>'+(other.every(b=>b.earned===false)?loc('Remaining awards','Premios restantes','Решта нагород'):loc('Other awards','Otros premios','Інші нагороди'))+'</h3><small>'+other.length+'</small></div>'+medals(other)+'</section>':'')+'</div><dialog class="student-award-dialog studio-student-modal" aria-label="'+loc('Achievement details','Detalles del logro','Деталі досягнення')+'"></dialog></div>';
 }
+// Client-only validation in a native profile dialog must be in its top
+// layer. The owner/Studio forms keep their existing separate behavior.
+function profileValidationFields(form){
+ if(form.id==='passwordForm')return form.elements.new_password.value===form.elements.confirm_password.value?[]:[form.elements.confirm_password];
+ if(form.id==='manageDeviceForm'){
+  const choices=[...form.querySelectorAll('[data-device-choice]')],chosen=choices.filter(c=>c.value);
+  return chosen.length===1?[]:chosen.length?chosen:choices.slice(0,1);
+ }
+ return [];
+}
+function clearProfileValidationMarks(form){
+ const alert=form.querySelector('[data-profile-validation]');if(!alert)return;
+ for(const field of form.querySelectorAll('[data-profile-validation-invalid]')){
+  field.removeAttribute('data-profile-validation-invalid');field.removeAttribute('aria-invalid');
+  const ids=(field.getAttribute('aria-describedby')||'').split(/\s+/).filter(id=>id&&id!==alert.id);
+  if(ids.length)field.setAttribute('aria-describedby',ids.join(' '));else field.removeAttribute('aria-describedby');
+ }
+}
+function markProfileValidation(form,fields){
+ const alert=form.querySelector('[data-profile-validation]');if(!alert)return;
+ clearProfileValidationMarks(form);
+ for(const field of fields){
+  field.setAttribute('data-profile-validation-invalid','');field.setAttribute('aria-invalid','true');
+  const ids=new Set((field.getAttribute('aria-describedby')||'').split(/\s+/).filter(Boolean));ids.add(alert.id);
+  field.setAttribute('aria-describedby',[...ids].join(' '));
+ }
+}
+function clearProfileValidation(form){
+ const alert=form.querySelector('[data-profile-validation]');if(!alert)return;
+ clearProfileValidationMarks(form);alert.hidden=true;alert.textContent='';
+}
+export function showStudentProfileValidation(form,message){
+ const alert=form.querySelector('[data-profile-validation]');
+ if(!alert||!form.closest('.student-profile-dialog[open]'))return false;
+ const fields=profileValidationFields(form),first=fields[0];
+ const row=first?.closest('.student-setting-row,label');
+ if(row?.parentElement===form)row.before(alert);
+ markProfileValidation(form,fields);alert.hidden=false;alert.textContent=message;
+ if(first){first.focus();alert.scrollIntoView({block:'nearest',behavior:'instant'})}
+ else{alert.tabIndex=-1;alert.focus()}
+ return true;
+}
+function refreshProfileValidation(form){
+ if(!form)return;
+ const alert=form.querySelector('[data-profile-validation]');if(!alert||alert.hidden)return;
+ const fields=profileValidationFields(form);
+ if(!fields.length)clearProfileValidation(form);else markProfileValidation(form,fields);
+}
 export function bindStudentWorkspace(root,{achievement,t,esc,askConfirmation,lang='en'}){
  if(!root)return;
  let monthOffset=0;
@@ -87,5 +135,10 @@ export function bindStudentWorkspace(root,{achievement,t,esc,askConfirmation,lan
   if(b.hasAttribute('data-profile-close')){const d=b.closest('dialog');if(d&&(!d.dataset.dirty||askConfirmation(t('Discard unsaved changes?','¿Descartar cambios sin guardar?'))))d.close()}
  });
  root.addEventListener('focusin',ev=>{if(ev.target.matches('[data-heat-day]')){const status=root.querySelector('[data-heat-description]');if(status)status.textContent=ev.target.getAttribute('aria-label')}});
- for(const d of root.querySelectorAll('.student-profile-dialog')){d.addEventListener('input',()=>d.dataset.dirty='true');d.addEventListener('cancel',ev=>{if(d.dataset.dirty&&!askConfirmation(t('Discard unsaved changes?','¿Descartar cambios sin guardar?')))ev.preventDefault()});d.addEventListener('close',()=>{d.querySelector('form')?.reset();delete d.dataset.dirty})}
+ for(const d of root.querySelectorAll('.student-profile-dialog')){
+  d.addEventListener('input',ev=>{d.dataset.dirty='true';refreshProfileValidation(ev.target.closest('form'))});
+  d.addEventListener('change',ev=>refreshProfileValidation(ev.target.closest('form')));
+  d.addEventListener('cancel',ev=>{if(d.dataset.dirty&&!askConfirmation(t('Discard unsaved changes?','¿Descartar cambios sin guardar?')))ev.preventDefault()});
+  d.addEventListener('close',()=>{d.querySelectorAll('form').forEach(form=>{form.reset();clearProfileValidation(form)});delete d.dataset.dirty});
+ }
 }

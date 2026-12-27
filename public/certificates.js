@@ -1,7 +1,7 @@
 import {icon} from './ui-icons.js?v=20261213-tag';
 import {skeletonMarkup} from './skeletons.js?v=20261226-purchases1';
 import {translateText} from './i18n-runtime.js?v=20261227-enes1';
-import {medal,metricStrip} from './student-workspace.js?v=20261226-awards1';
+import {medal,metricStrip} from './student-workspace.js?v=20261227-profile-dialog-reset1';
 const say=(en,es)=>document.documentElement.lang==='es'?es:document.documentElement.lang==='uk'?translateText(en,'uk'):en;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safeSerial=v=>typeof v==='string'&&/^[a-f0-9-]{36}$/.test(v);
