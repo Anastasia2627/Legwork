@@ -23,6 +23,10 @@ on:
 permissions:
   contents: read
 
+env:
+  SCHOOL_ORIGIN: ${{ vars.LEGWORK_PUBLIC_ORIGIN || 'https://legwork-school.vlasiuk-anastasiia15.workers.dev' }}
+  LAUNCH_MODE: ${{ vars.LEGWORK_LAUNCH_MODE || 'prelaunch' }}
+
 jobs:
   availability:
     runs-on: ubuntu-latest
@@ -33,7 +37,12 @@ jobs:
         with:
           node-version: '22'
       - name: Check public site and Durable Object database health
-        run: node scripts/production-health.mjs https://legwork-school.vlasiuk-anastasiia15.workers.dev --require-payments-disabled --require-mail-configured --require-demo-ready
+        run: |
+          case "$LAUNCH_MODE" in
+            prelaunch) node scripts/production-health.mjs "$SCHOOL_ORIGIN" --require-payments-disabled --require-mail-configured --require-demo-ready ;;
+            live) node scripts/production-health.mjs "$SCHOOL_ORIGIN" --require-launch ;;
+            *) echo 'Expected prelaunch or live' >&2; exit 1 ;;
+          esac
 
   public-preview:
     runs-on: ubuntu-24.04
@@ -49,4 +58,4 @@ jobs:
       - name: Install browser client
         run: npm install --ignore-scripts --no-audit --no-fund
       - name: Verify public demo playback without authentication
-        run: node scripts/production-preview.mjs https://legwork-school.vlasiuk-anastasiia15.workers.dev
+        run: node scripts/production-preview.mjs "$SCHOOL_ORIGIN"

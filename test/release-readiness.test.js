@@ -61,7 +61,11 @@ test('Production opt-in sitemap contains only public pages and uses the configur
   assert.equal((await proxyGet(service.url+'/sitemap.xml',{Host:'legwork.example','X-Forwarded-Proto':'http'})).status,404);
   const sitemap=await proxyGet(service.url+'/sitemap.xml',headers);
   assert.equal(sitemap.status,200);const xml=await sitemap.text();
-  for(const route of ['/','/course','/courses','/shop','/mentorship','/es','/es/course','/es/mentorship'])assert.ok(xml.includes('<loc>https://legwork.example'+route+'</loc>'),route);
+  for(const route of ['/','/course','/about','/shop','/mentorship','/es','/es/course','/es/mentorship','/es/shop','/es/about'])assert.ok(xml.includes('<loc>https://legwork.example'+route+'</loc>'),route);
+  for(const path of ['/courses','/es/courses']){
+   assert.ok(!xml.includes('<loc>https://legwork.example'+path+'</loc>'));
+   assert.equal((await proxyGet(service.url+path,headers)).status,302);
+  }
   assert.ok(!xml.includes('account'));assert.ok(!xml.includes('payment'));assert.ok(!xml.includes('study'));
   const robots=await proxyGet(service.url+'/robots.txt',headers);assert.match(await robots.text(),/Sitemap: https:\/\/legwork\.example\/sitemap\.xml/);
   const catalog=await proxyGet(service.url+'/shop',headers);const html=await catalog.text();

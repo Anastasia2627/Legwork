@@ -1,3 +1,4 @@
+import Database from 'better-sqlite3';
 import test from 'node:test';import assert from 'node:assert/strict';import {spawn} from 'node:child_process';import {mkdtemp,rm,writeFile} from 'node:fs/promises';import {tmpdir} from 'node:os';import path from 'node:path';import net from 'node:net';import crypto from 'node:crypto';
 import {stripeReadiness} from '../lib/stripe-checkout.js';
 const key='rk_test_fixture_never_live_123',secret='whsec_fixture_never_live_123';
@@ -22,6 +23,15 @@ test('Stripe mocked sessions: USD price, no double checkout, ownership, genuine 
   const reg=async(email)=>call('/api/auth/register',{method:'POST',body:{name:'Test learner',email,password:'SyntheticPassword#12345'}});
   const student=await reg('learner@example.org'),other=await reg('other@example.org');assert.equal(student.status,200);const cookie=student.cookie;
   const order=await call('/api/orders',{method:'POST',cookie,body:{kind:'course',item_id:1}});assert.equal(order.status,201);
+  // The seed contains only lesson titles. It must not be chargeable.
+  const blocked=await call('/api/payments/checkout',{method:'POST',cookie,body:{order_ids:[order.data.id]}});
+  assert.equal(blocked.status,409);
+  assert.match(blocked.data.error,/Lesson content/);
+  assert.deepEqual((await call('/api/payments/mine',{cookie})).data.payments,[]);
+  const fixtureDb=new Database(path.join(dir,'test.sqlite'));
+  try{
+   fixtureDb.prepare("UPDATE lessons SET video_url=? WHERE course_id=1").run('https://youtu.be/abcdefghijk');
+  }finally{fixtureDb.close()}
   const first=await call('/api/payments/checkout',{method:'POST',cookie,body:{order_ids:[order.data.id],price:1}});assert.equal(first.status,201);assert.deepEqual(first.data.price,{usd_cents:16000,currency:'USD'});assert.equal(first.data.provider,'Stripe');assert.ok(!JSON.stringify(first.data).includes(key));
   const attempt=first.data.attempt_id,id=first.data.url.split('/').pop();
   const mine=await call('/api/payments/mine',{cookie});const ref=mine.data.payments[0].reference;assert.equal(mine.data.payments[0].currency,'USD');

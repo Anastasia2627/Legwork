@@ -187,7 +187,10 @@ export function launchReport(data){
  if(!courses.length||courses.some(c=>!Number.isSafeInteger(c.price)||c.price<50||!lessons.some(l=>l.course_id===c.id&&!l.free)))blockers.push('course_inventory');
  if(lessons.length!==playable.size)blockers.push('lesson_media');
  if(data.bundles?.bundles?.some(b=>!Array.isArray(b.lesson_ids)||b.lesson_ids.length<2||b.lesson_ids.some(id=>!playable.has(id))))blockers.push('bundle_content');
- return {courses:courses.length,lessons:lessons.length,playable:playable.size,missing_duration:lessons.filter(l=>!(l.duration>0)).length,blockers};
+ return {courses:courses.length,lessons:lessons.length,playable:playable.size,
+  unavailable_ids:lessons.filter(l=>!playable.has(l.id)&&Number.isSafeInteger(l.id)).map(l=>l.id),
+  shared_demo_ids:lessons.filter(l=>l.free_demo_id&&Number.isSafeInteger(l.id)).map(l=>l.id),
+  missing_duration:lessons.filter(l=>!(l.duration>0)).length,blockers};
 }
 
 if(process.argv[1]&&import.meta.url===new URL('file://'+process.argv[1]).href){
