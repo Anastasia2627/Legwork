@@ -21,6 +21,33 @@ export function schoolTools({api,esc,t,money,notice,state,askConfirmation,root})
   const list=view.querySelector('[data-student-list]'),detail=view.querySelector('[data-student-detail]'),drawer=view.querySelector('dialog'),head=view.querySelector('[data-profile-head]'),tabs=view.querySelector('[data-profile-tabs]'),filter=view.querySelector('[data-student-filter]');
   const extra=document.createElement('details');extra.className='studio-student-filter-popover';extra.innerHTML='<summary aria-label="'+tr('Filters','Filtros')+'" title="'+tr('Filters','Filtros')+'">'+icon('sliders-horizontal')+'</summary><div></div>';const extraBody=extra.querySelector('div');for(const name of [...(state.courses.length===1?['course']:[]),'verified','sort']){const select=filter.elements[name],label=document.createElement('label');label.textContent=select.getAttribute('aria-label');label.append(select);extraBody.append(label)}filter.append(extra);
   filter.querySelector('[type=submit]').hidden=true;
+  // Directory disclosure panels are transient peers; never let them cover
+  // each other or reset the underlying native form/column selection.
+  const popovers='details.studio-student-filter-popover,details[data-columns],details.studio-student-menu';
+  const closePeers=active=>{
+   for(const peer of view.querySelectorAll(popovers)){
+    if(peer===active||!peer.open)continue;
+    const hadFocus=peer.contains(document.activeElement);
+    peer.open=false;
+    if(hadFocus)active.querySelector(':scope > summary')?.focus({preventScroll:true});
+   }
+  };
+  view.addEventListener('click',event=>{
+   const summary=event.target.closest?.('summary'),popover=summary?.parentElement;
+   if(popover?.matches(popovers)&&!popover.open)closePeers(popover);
+  },true);
+  view.addEventListener('toggle',event=>{
+   const popover=event.target;
+   if(popover.matches?.(popovers)&&popover.open)closePeers(popover);
+  },true);
+  // Escape belongs to the focused native disclosure, not any global menu.
+  view.addEventListener('keydown',event=>{
+   if(event.key!=='Escape'||event.defaultPrevented||event.isComposing)return;
+   const popover=event.target.closest?.(popovers);
+   if(!popover?.open||!view.contains(popover))return;
+   event.preventDefault();event.stopPropagation();
+   popover.open=false;popover.querySelector(':scope > summary')?.focus({preventScroll:true});
+  });
   const columns=[['course','Course','Curso'],['progress','Progress','Progreso'],['status','Status','Estado'],['activity','Last active','Última actividad']];
   const owner=state.user?.id??null;
   const availablePrograms=()=>state.courses.filter(c=>c.active!==0&&c.active!==2);

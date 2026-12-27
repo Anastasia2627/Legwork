@@ -375,3 +375,63 @@ test('Homework and mentorship queues fit narrow phones without losing review act
   await panel.getByRole('button',{name:back,exact:true}).click();await expect(row).toBeVisible();
  }
 });
+
+for(const lang of ['en','es'])for(const courseCount of [1,3])test('Student directory popovers stay within viewport and close focused disclosure with Escape / '+lang+' / '+courseCount+' courses',async({page})=>{
+ test.setTimeout(60000);
+ const courses=Array.from({length:courseCount},(_,i)=>({id:i+1,slug:i?'fixture-'+i:'legwork-lab',title:i?'Fixture course '+i:'Legwork Lab',active:1,price:16000,guru_price:36000}));
+ const student={id:42,name:'Example student with a long name',email:'long-student-address@example.invalid',courses:1,course_title:'Legwork Lab',accessible_total:10,accessible_completed:4,active:true,last_active:'2026-12-15'};
+ const writes=[],exports=[],queries=[];
+ await page.addInitScript(l=>localStorage.setItem('legwork_lang',l),lang);
+ page.on('request',r=>{const url=new URL(r.url());if(!url.pathname.startsWith('/api/'))return;if(r.method()!=='GET')writes.push(url.pathname);if(url.pathname==='/api/admin/students'){queries.push(url.searchParams.get('verified'));if(url.searchParams.has('export'))exports.push(url.href)}});
+ await fixture(page,{courses,extra:{'/api/admin/students':{total:1,students:[student],has_more:false,metrics:{total_students:1,active_students:1,average_progress:40}}}});
+ await page.goto('/#/admin/students');
+ await expect(page.locator('html')).toHaveAttribute('lang',lang);
+ const dir=page.locator('[data-student-directory]');
+ await expect(dir.locator('[data-row-student="42"]')).toBeVisible();
+ const filter=dir.locator('.studio-student-filter-popover'),columns=dir.locator('details[data-columns]'),actions=dir.locator('.studio-student-menu').first();
+ const panels=[[filter,'select'],[columns,'input[type=checkbox]'],[actions,'button']];
+ for(const width of [320,360,390,768,1440]){
+  await page.setViewportSize({width,height:844});
+  for(const [popover,focusable] of panels){
+   const summary=popover.locator('summary'),body=popover.locator(':scope > div'),first=body.locator(focusable).first();
+   await summary.focus();await page.keyboard.press('Enter');await expect(popover).toHaveAttribute('open','');await expect(body).toBeVisible();
+   await body.scrollIntoViewIfNeeded();
+   const rect=await body.evaluate(el=>{const b=el.getBoundingClientRect();return {left:b.left,right:b.right,top:b.top,bottom:b.bottom,w:b.width,h:b.height}});
+   expect(rect.left,lang+' '+width+' '+focusable+' left').toBeGreaterThanOrEqual(0);
+   expect(rect.right,lang+' '+width+' '+focusable+' right').toBeLessThanOrEqual(width+1);
+   expect(rect.w,focusable+' panel width').toBeGreaterThanOrEqual(focusable==='select'?230:focusable==='input[type=checkbox]'?140:44);
+   expect(rect.top).toBeGreaterThanOrEqual(-1);
+   expect(rect.bottom).toBeLessThanOrEqual(845);
+   await summary.focus();await page.keyboard.press('Tab');await expect(first).toBeFocused();
+   await page.keyboard.press('Escape');await expect(popover).not.toHaveAttribute('open','');await expect(summary).toBeFocused();
+  }
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+ }
+ // Opening a peer via the keyboard dismisses the previous panel, preventing overlap.
+ await filter.locator('summary').focus();await page.keyboard.press('Enter');await expect(filter).toHaveAttribute('open','');
+ await columns.locator('summary').focus();await page.keyboard.press('Enter');
+ await expect(columns).toHaveAttribute('open','');await expect(filter).not.toHaveAttribute('open','');
+ await actions.locator('summary').focus();await page.keyboard.press('Enter');
+ await expect(actions).toHaveAttribute('open','');await expect(columns).not.toHaveAttribute('open','');
+ await page.keyboard.press('Tab');await page.keyboard.press('Escape');
+ await expect(actions).not.toHaveAttribute('open','');await expect(actions.locator('summary')).toBeFocused();
+ await filter.locator('summary').focus();await page.keyboard.press('Enter');
+ const verified=filter.locator('[name=verified]');
+ await verified.selectOption('yes');
+ await expect.poll(()=>queries.at(-1)).toBe('yes');
+ // Mouse-opened peers also retire without clearing already-applied values.
+ await columns.locator('summary').click();
+ await expect(columns).toHaveAttribute('open','');await expect(filter).not.toHaveAttribute('open','');
+ await filter.locator('summary').click();
+ await expect(filter).toHaveAttribute('open','');await expect(columns).not.toHaveAttribute('open','');
+ await expect(verified).toHaveValue('yes');
+ await verified.focus();await page.keyboard.press('Escape');
+ await expect(filter).not.toHaveAttribute('open','');await expect(filter.locator('summary')).toBeFocused();
+ await page.keyboard.press('Enter');await expect(verified).toHaveValue('yes');
+ await page.keyboard.press('Escape');
+ await columns.locator('summary').focus();await page.keyboard.press('Enter');
+ const checkbox=columns.locator('[data-column=progress]');await checkbox.focus();await page.keyboard.press('Space');await expect(checkbox).not.toBeChecked();
+ await page.keyboard.press('Escape');await expect(columns.locator('summary')).toBeFocused();
+ await page.keyboard.press('Enter');await expect(checkbox).not.toBeChecked();await page.keyboard.press('Escape');
+ expect(writes).toEqual([]);expect(exports).toEqual([]);
+});

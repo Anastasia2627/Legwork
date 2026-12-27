@@ -233,6 +233,13 @@ body.is-admin-workspace{--studio-bg:var(--workspace-canvas);--studio-surface:var
 #adminMentorshipQueue.is-reviewing .studio-mentor-material{display:block;padding:0;background:none;border:0}
 #adminMentorshipQueue.is-reviewing .studio-review-video{width:100%;margin-bottom:10px}
 @media(max-width:760px){#studio-students .studio-student-toolbar form{width:100%}}
+/* When the trigger wraps to the start of the narrow form, anchor the panel
+   to the full toolbar instead of its 44px trigger at the viewport's left. */
+@media(max-width:550px){
+ #studio-students .studio-student-toolbar{position:relative}
+ #studio-students .studio-student-toolbar form,#studio-students .studio-student-filter-popover{position:static}
+ #studio-students .studio-student-filter-popover>div{right:0;width:min(230px,100%)}
+}
 
 /* Shared settings tools. */
 .studio-settings-advanced{border:1px solid var(--studio-border);border-radius:var(--radius-surface);background:white;padding:12px 16px;margin:8px 0;min-width:0}.studio-settings-advanced>summary{cursor:pointer;font:600 14px/1.4 var(--font-body)}.studio-settings-advanced[open]>summary{margin-bottom:12px}.studio-settings-advanced .studio-settings-items{gap:12px}
