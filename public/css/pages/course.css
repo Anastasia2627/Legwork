@@ -401,3 +401,11 @@ figure.course-preview-screen.media-slot figcaption{position:absolute;right:12px;
 #app .lab-landing .lab-outcomes.has-media:not(:has(>.course-result-promo:not([hidden]))){grid-template-columns:minmax(0,1fr)}
 
 #app .lab-landing .lab-editorial-kicker{font:500 13px/1.45 var(--font-body);color:var(--text-readable);margin:0 0 8px;overflow-wrap:anywhere}
+
+/* Narrow dynamic-course pricing: translated plan names must not enlarge
+   the grid beyond the available content width. Lab has its own layout. */
+@media(max-width:359px){
+ #app > #prices.course-pricing-section .ref-prices{grid-template-columns:minmax(0,1fr)}
+ #app > #prices.course-pricing-section .price-card{min-width:0}
+ #app > #prices.course-pricing-section .price-card h3{font-size:26px;overflow-wrap:anywhere}
+}

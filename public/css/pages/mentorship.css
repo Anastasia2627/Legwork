@@ -115,7 +115,7 @@ figure.mentor-example-screen.media-slot figcaption{position:absolute;right:9px;b
 #app .mentor-public-portrait{width:112px;flex:0 0 112px;margin:0}
 #app .mentor-public-portrait img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:var(--radius-surface)}
 #app .mentor-public-teacher h2{margin-bottom:8px}
-#app .mentor-public-teacher a{font-size:14px;text-decoration:underline;text-underline-offset:4px;color:#202124}
+#app .mentor-public-teacher a{display:inline-flex;align-items:center;min-width:44px;min-height:44px;font-size:14px;text-decoration:underline;text-underline-offset:4px;color:#202124}
 @media(max-width:900px){#app .mentor-public-steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){
  #app .mentor-public-hero{grid-template-columns:minmax(0,1fr);gap:16px}
