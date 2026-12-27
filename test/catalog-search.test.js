@@ -67,3 +67,14 @@ test('mixed-script catalog spelling is searchable without rewriting tags or Cyri
  assert.equal(catalogSearch('cop')('сор'),false);
  assert.equal(catalogSearch('#kneecircles')('Kneecirсles','kneecirсles'),false);
 });
+
+test('a bundle stays eligible but has no price comparison for a paused standalone offer', () => {
+ const bundle = {id: 7, lesson_ids: [1, 2], price: 1600};
+ const rows = [{id: 1, price: 1000, sale_paused: 1}, {id: 2, price: 1000}];
+ assert.equal(bundlePriceComparison(bundle, rows), null);
+ assert.equal(recommendBundle(2, [bundle], rows), null);
+ rows[0].sale_paused = 0;
+ assert.equal(bundlePriceComparison(bundle, rows).savings, 400);
+ rows[0].playback_ready = false;
+ assert.equal(bundlePriceComparison(bundle, rows), null);
+});

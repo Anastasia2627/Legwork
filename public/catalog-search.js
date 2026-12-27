@@ -24,7 +24,10 @@ export function bundlePriceComparison(bundle,lessons,{owns=()=>false}={}){
  const byId=new Map(lessons.map(l=>[l.id,l]));
  const rows=ids.map(id=>byId.get(id));
  if(rows.some(l=>!l||!Number.isSafeInteger(l.price)||l.price<0))return null;
- const separate=rows.reduce((sum,l)=>sum+(l.free||owns(l)?0:l.price),0);
+ // A paused class can still be sold in a bundle, but has no standalone offer.
+ const needed = rows.filter(lesson => !lesson.free && !owns(lesson));
+ if (needed.some(lesson => lesson.sale_paused === 1 || lesson.playback_ready === false)) return null;
+ const separate=needed.reduce((sum,l)=>sum+l.price,0);
  if(!Number.isSafeInteger(separate))return null;
  return {separate,savings:Math.max(0,separate-bundle.price),rows};
 }

@@ -2673,13 +2673,6 @@ function mountOwnerSettings(root){
  if(root.dataset.activeGroup==='system')shell.querySelector('[data-owner-settings="notifications"]')?._loadPreferences?.();
  mountEditorWarnings(root);
 }
-async function adminPaymentSettingsPanel(){
- const loc=(en,es,uk)=>state.lang==="uk"?uk:t(en,es);
- const root=$('#adminMount'),user=state.user;const [config]=await Promise.allSettled([api('/payments/config')]);if(root!==$('#adminMount')||user!==state.user||!root)return;
- const p=config.status==='fulfilled'?config.value:null;
- const value=p?(p.enabled?loc('Enabled','Activado','Увімкнено'):loc('Not enabled','No activado','Не увімкнено')):loc('Could not check','No se pudo verificar','Не вдалося перевірити');
- root.insertAdjacentHTML('beforeend','<div class="studio-setting-row" data-owner-payments><span>'+esc(loc('Online payments','Pagos en línea','Онлайн-оплата'))+'</span><strong>'+esc(value)+'</strong></div>');
-}
 function mountWebsiteTabs(root){
  const section=root.querySelector('#studio-website');if(!section)return;
  const tabs=[['pages',t('Pages','Páginas')],['media',t('Media library','Biblioteca multimedia')],['faq','FAQ'],['legal','Legal'],['seo','SEO']];
@@ -2925,58 +2918,6 @@ async function adminMfaPanel(){
  '</section>');
 }
 
-async function adminOperationsPanel(){
- const data=await api('/admin/operations/status');
- const root=$('#adminMount');if(!root)return;
- const c=data.checks||{};
- const alertText=(data.alerts||[]).length
-  ?data.alerts.map(a=>'<p class="meta"><strong>'+esc(a.level.toUpperCase())+'</strong> · '+esc(a.code.replaceAll('_',' '))+' · '+a.count+'</p>').join('')
-  :'<p class="description">No active count-based alerts. Real delivery and external uptime monitoring have not been confirmed.</p>';
- root.insertAdjacentHTML('beforeend','<section class="admin-ops-status"><h3>OPERATIONS / INFRASTRUCTURE</h3>'+
-  '<p class="description">Environment: '+esc(data.environment)+' · Snapshot: '+esc(new Date(data.checked_at).toLocaleString())+'. These are server-side aggregate counters, not proof of live provider delivery.</p>'+
-  '<div class="grid grid-3">'+
-   card(String(c.mail_pending||0)+' QUEUED / '+String(c.mail_failed||0)+' FAILED','Transactional outbox','EMAIL')+
-   card(String(c.payments_require_review||0)+' REVIEW / '+String(c.payments_stale||0)+' STALE','Manual provider reconciliation required','PAYMENTS')+
-   card(String(c.privacy_requests_open||0)+' OPEN','Account closure requests','PRIVACY')+
-  '</div><h4>Action needed</h4>'+alertText+
-  '<p class="description">Offsite backup verified: NO. This dashboard does not provide external alerts; keep payment processing disabled until its real merchant flow has been tested.</p></section>');
-}
-
-async function adminBackupPanel(){
- const mount=$('#adminMount'),user=state.user;
- const info=await api('/admin/backup');
- if(!mount||mount!==$('#adminMount')||state.user!==user||state.tab!=='admin')return;
- const heading='<h3>'+t('INDEPENDENT BACKUP','COPIA DE SEGURIDAD INDEPENDIENTE')+'</h3>';
- const body=info.supported?
-  '<p class="description">'+t('Export the database, public images and private learning attachments using the repository CLI on a trusted computer. The archive is encrypted locally; no password or backup is sent to GitHub.','Exporta la base de datos, imágenes y archivos privados desde un ordenador de confianza. El archivo se cifra localmente; no se envían contraseñas ni copias a GitHub.')+'</p>'+
-  '<p class="description">'+t('Run during a maintenance window without concurrent writes. A two-pass digest check reduces the risk of inconsistent data but is not an atomic snapshot.','Ejecuta durante mantenimiento sin escrituras simultáneas. La verificación en dos pasadas reduce el riesgo de incoherencia, pero no crea una instantánea atómica.')+'</p>'+
-  '<p><code>npm run backup:cloudflare -- '+esc(location.origin)+' ./backups/legwork.legwork-backup</code></p>'+
-  '<p><code>npm run backup:verify -- ./backups/legwork.legwork-backup</code></p>'+
-  '<p class="description">'+t('Choose a unique filename each time, store the encrypted file and passphrase separately, and retain a verified copy outside Cloudflare.','Elige un nombre nuevo cada vez, guarda el archivo y la contraseña por separado y conserva una copia verificada fuera de Cloudflare.')+'</p>':
-  '<p class="description">'+t('Portable export is available on the deployed Cloudflare environment. Use SQLite online backup plus the media directory for a Node deployment.','La exportación portátil está disponible en Cloudflare. En Node, usa una copia online de SQLite y el directorio de imágenes.')+'</p>';
- mount.insertAdjacentHTML('beforeend','<section class="admin-recovery-section admin-backup-section">'+heading+body+'<p class="notice">'+t('Independent backup and live restoration have not been confirmed. Restore is deliberately not available from the website.','La copia independiente y la restauración real aún no se han confirmado. La restauración no está disponible desde el sitio.')+'</p></section>');
-}
-async function adminRecoveryPanel(){
- const root=$('#adminMount'),user=state.user;const info=await api('/admin/recovery');if(!root||root!==$('#adminMount')||user!==state.user||state.tab!=='admin')return;
- const heading='<h3>DATABASE RECOVERY POINTS</h3>';
- if(!info.supported){
-  root.insertAdjacentHTML('beforeend','<section class="admin-recovery-section">'+heading+
-   '<p class="description">Cloudflare point-in-time recovery is available only on the deployed SQLite Durable Object. This Node environment is not a recovery snapshot.</p></section>');
-  return;
- }
- const points=(info.checkpoints||[]).map(x=>'<div class="item-row row"><div><strong>'+esc(x.label)+'</strong>'+
-  '<p class="meta">Created '+esc(new Date(x.created_at).toLocaleString())+' · Expires about '+esc(new Date(x.expires_at).toLocaleDateString())+'</p></div>'+
-  '<span class="badge-label">'+(x.expired?'EXPIRED / UNSAFE':'RECORDED')+'</span></div>').join('')||'<p class="description">No recovery checkpoints recorded yet.</p>';
- root.insertAdjacentHTML('beforeend','<section class="admin-recovery-section">'+heading+
-  '<p class="description">Cloudflare keeps up to 30 days of SQLite and uploaded image history. These checkpoints are recovery bookmarks, NOT independently downloaded or permanent backups. No website action can restore or delete the database.</p>'+
-  '<form class="form" id="recoveryCheckpointForm"><label>Recovery point label<input class="field" name="label" minlength="4" maxlength="80" placeholder="Before lesson import" required></label>'+
-  '<label>Re-enter administrator password<input class="field" type="password" name="password" autocomplete="current-password" required></label>'+
-  '<button class="btn btn-outline" type="submit">Record recovery point</button></form>'+
-  '<h4>Recorded checkpoints</h4><div class="stack">'+points+'</div>'+
-  '<p class="description">An actual restore requires a maintenance window, independent verification of payments and deliberate approval. Restore is intentionally not a dashboard action.</p>'+
-  '</section>');
-}
-
 async function adminCertificatePanel(){const root=$('#adminMount'),user=state.user;const data=await api('/admin/certificates');if(root&&root===$('#adminMount')&&state.user===user){root.insertAdjacentHTML('beforeend',adminCertificatesMarkup(data));bindCertificateWorkspace(root.querySelector('#studioCertificates'),data,{api,notice})}}
 async function adminEditorialPanel(){
  const mount=$('#adminMount'),user=state.user;
@@ -2984,22 +2925,6 @@ async function adminEditorialPanel(){
  if(!mount||mount!==$('#adminMount')||user!==state.user)return;
  const panel=document.createElement('section');panel.dataset.websitePanel='pages seo';mount.append(panel);
  mountEditorialWorkspace(panel,r,{state,esc,t,indexPermission,preview:captureWebsitePreview});
-}
-async function adminPlaybackPanel(){
- const root=$('#adminMount'),user=state.user;const result=await api('/admin/playback-protection');
- if(!root||root!==$('#adminMount')||state.user!==user||state.tab!=='admin')return;
- const active=result.active||[],recent=result.recent||[],risk=Array.isArray(result.risk)?result.risk:[];
- const riskRows=risk.map(r=>'<div class="item-row"><strong>'+esc(r.student)+' · '+t('Review score','Puntuación de revisión')+' '+Number(r.score)+'</strong><p class="meta">'+t('Parallel attempts','Intentos simultáneos')+': '+Number(r.concurrent)+' · '+t('Rate limits','Límites')+': '+Number(r.limited)+' · '+t('Access denied','Acceso denegado')+': '+Number(r.denied)+'</p></div>').join('');
- const rows=active.map(p=>'<div class="item-row"><strong>'+esc(p.student)+' · '+esc(p.lesson)+'</strong><p class="meta">'+esc(p.watermark)+' · '+t('Account','Cuenta')+' #'+Number(p.user_id)+'</p></div>').join('');
- const history=recent.map(p=>'<div class="item-row"><strong>'+esc(({'playback.concurrent_denied':t('Concurrent playback blocked','Reproducción simultánea bloqueada'),'playback.rate_limited':t('Request limit reached','Límite de solicitudes'),'playback.access_denied':t('Access denied','Acceso denegado'),'playback.authorized':t('Playback authorized','Reproducción autorizada')})[p.action]||p.action)+'</strong><p class="meta">'+esc(new Date(p.occurred_at).toLocaleString())+' · '+t('Account','Cuenta')+' #'+Number(p.actor_user_id)+' · '+t('Lesson','Clase')+' #'+esc(p.target_id)+(p.watermark?' · '+esc(p.watermark):'')+'</p></div>').join('');
- root.insertAdjacentHTML('beforeend','<section id="studioPlaybackProtection"><h3>'+t('Content protection','Protección del contenido')+'</h3><p class="description">'+t('One active site playback per account. YouTube links remain transferable; screen capture is not blocked. The session code is shown beside the player, not embedded in the video.','Una reproducción activa por cuenta. Los enlaces de YouTube pueden compartirse; la captura de pantalla no está bloqueada. El código se muestra junto al reproductor, no dentro del vídeo.')+'</p><h4>'+t('Unusual activity · last hour','Actividad inusual · última hora')+'</h4><p class="description">'+t('Review signals only. No automatic account bans.','Solo señales de revisión. No hay bloqueos automáticos.')+'</p><div class="stack">'+(riskRows||'<p>'+t('No flagged accounts','No hay cuentas marcadas')+'</p>')+'</div><h4>'+t('Active playback sessions','Sesiones activas')+' · '+active.length+'</h4><div class="stack">'+(rows||'<p>'+t('No active playback sessions','No hay sesiones activas')+'</p>')+'</div><h4>'+t('Recent playback events','Eventos recientes')+'</h4><div class="stack">'+(history||'<p>'+t('No events yet','Aún no hay eventos')+'</p>')+'</div></section>');
- const panel=root.querySelector('#studioPlaybackProtection');
- if(panel){
-  const trace=document.createElement('form');trace.className='form';trace.innerHTML='<label>'+t('Find a playback code','Buscar código de reproducción')+'<input class="field" name="code" required maxlength="24" placeholder="LGW-…" autocomplete="off" spellcheck="false"></label><button type="submit" class="btn btn-outline btn-small">'+t('Find session','Buscar sesión')+'</button><p class="description" role="status" hidden></p>';
-  panel.querySelector('h3').after(trace);
-  trace.addEventListener('submit',async event=>{event.preventDefault();event.stopPropagation();const status=trace.querySelector('[role=status]'),button=trace.querySelector('button');if(button.disabled)return;button.disabled=true;status.hidden=false;status.textContent=t('Searching…','Buscando…');try{const {trace:match}=await api('/admin/playback-protection/trace?code='+encodeURIComponent(trace.elements.code.value.trim()));if(trace.isConnected)status.textContent=(match.student||t('Account removed','Cuenta eliminada'))+' · #'+match.user_id+' · '+(match.lesson||t('Lesson','Clase')+' #'+match.lesson_id)+' · '+(match.clip||'')+' · '+new Date(match.occurred_at).toLocaleString()}catch(error){if(trace.isConnected)status.textContent=error.message}finally{button.disabled=false}});
- }
-
 }
 function renderAdminSecurityPanel(host,events){
  const labels=state.lang==='es'?{
@@ -3311,77 +3236,6 @@ function mountLessonMaterials(panel,id){
  mountEditorWarnings(panel);translatePage(panel,state.lang);refreshAdminMaterials(panel,id);
 }
 
-async function adminMailPanel(){
- const loc=(en,es,uk)=>state.lang==="uk"?uk:t(en,es);
- const response=await api('/admin/email-outbox'),root=$('#adminMount');if(!root)return;
- const counts=Object.fromEntries((response.stats||[]).map(row=>[row.status,row.n]));
- const failed=Number(counts.failed||0);
- const mailStatus=response.enabled?(failed?loc('Failed emails: ','Correos fallidos: ','Не надіслано листів: ')+failed:loc('Configured','Configurado','Налаштовано')):loc('Not configured','Sin configurar','Не налаштовано');
- const rows=[[loc('Student registration','Registro de alumnas','Реєстрація учениць'),response.registration_open?loc('Open','Abierto','Відкрита'):loc('Closed','Cerrado','Закрита')],[loc('Email delivery','Envío de correo','Надсилання листів'),mailStatus]];
- root.insertAdjacentHTML('beforeend','<div class="admin-mail-health">'+rows.map(([label,value],i)=>'<div class="studio-setting-row"><span>'+esc(label)+'</span><strong class="'+(i===1&&failed?'studio-setting-error':'')+'">'+esc(value)+'</strong></div>').join('')+(failed?'<div class="studio-settings-footer"><button class="btn btn-outline btn-small" id="retryEmailDelivery" type="button" data-no-action-icon '+(response.enabled?'':'disabled')+'>'+esc(loc('Retry failed emails','Reintentar correos fallidos','Повторити надсилання'))+'</button></div>':'')+'</div>');
- if(Number(response.suppressed||0)>0){
-  const data=await api('/admin/email-suppressions');
-  const rows=(data.suppressed||[]).map(item=>
-   '<form class="form admin-suppressed-address" data-release-suppression="'+esc(item.email)+'">'+
-    '<p><strong>'+esc(item.email)+'</strong> · '+esc(item.reason)+' · '+esc(new Date(item.recorded_at).toLocaleString())+'</p>'+
-    '<label>Confirm administrator password<input type="password" class="field" name="password" autocomplete="current-password" required></label>'+
-    '<button type="submit" class="btn btn-outline btn-small">Release local suppression</button></form>').join('');
-  root.insertAdjacentHTML('beforeend','<section class="admin-suppressions"><h3>BOUNCED / COMPLAINT ADDRESSES</h3>'+
-   '<p class="description">Release only after verifying a corrected address and checking the sending provider’s suppression list. Releasing does not re-subscribe anyone to marketing.</p>'+
-   '<div class="stack">'+rows+'</div></section>');
- }
-
-}
-async function adminLaunchPanel(){
- const root=$('#adminMount'),user=state.user;if(!root)return;
- const [payments,email,offers,paymentDetails,mailDetails]=await Promise.allSettled([api('/payments/config'),api('/email/config'),api('/admin/mentorship/offers'),api('/admin/payments/readiness'),api('/admin/email-outbox')]);
- if(root!==$('#adminMount')||user!==state.user||state.tab!=='admin')return;
- const value=r=>r.status==='fulfilled'?r.value:null;
- const p=value(payments),e=value(email),o=value(offers),pd=value(paymentDetails),md=value(mailDetails);
- const media=state.media||{},legal=['school_contact','school_privacy','school_terms','school_refunds'];
- const legalCount=legal.filter(key=>Boolean(publicLink(key))||(['school_privacy','school_terms','school_refunds'].includes(key)&&['en','es'].every(lang=>availablePolicy(key.replace('school_',''),lang)))).length;
- const offerCount=Array.isArray(o?.offers)?o.offers.filter(x=>x.published&&Number(x.price_usd_cents)>0&&Number(x.turnaround_business_days)>0).length:null;
- const configured=t('Configured','Configurado'),missing=t('Not configured','Sin configurar'),unknown=t('Unable to check','No se pudo verificar');
- const flagship=state.courses.find(c=>c.slug==='legwork-lab');
- const sourcePriceMatch=!!flagship&&Number(flagship.price)===16000&&Number(flagship.guru_price)===48000;
- const checks=[
-  [t('Legwork Lab source pricing','Precios originales de Legwork Lab'),flagship?sourcePriceMatch?t('Matches source','Coincide con el documento'):t('Review prices','Revisar precios'):unknown,sourcePriceMatch,t('November 2026 source: Independent $160, Guru $480. Review current catalog and confirm before accepting payments.','Documento de noviembre de 2026: Independiente $160, Guru $480. Revisa el catálogo y confirma antes de cobrar.')],
-  [t('Online checkout','Pago en línea'),p?p.enabled?configured:pd?.checkout_paused?t('Paused','En pausa'):missing:unknown,p?.enabled===true,t('Verify an actual test payment and webhook before launch.','Verifica un pago de prueba y su webhook antes del lanzamiento.')],
-  ...Object.entries(pd?.checks&&Object.hasOwn(pd.checks,'webhook_secret')?{secret_key:t('Stripe API key','Clave API de Stripe'),webhook_secret:t('Stripe signing secret','Secreto de firma de Stripe'),site_origin:t('Public HTTPS origin','Origen HTTPS público'),mode:t('Stripe environment','Entorno de Stripe')}:{merchant_account:t('Merchant account','Cuenta del comercio'),secret_key:t('Merchant secret','Clave del comercio'),merchant_domain:t('Merchant domain','Dominio del comercio'),site_origin:t('Public HTTPS origin','Origen HTTPS público'),conversion_rate:t('Approved conversion rate','Tipo de cambio aprobado')}).map(([key,label])=>[label,pd?.checks?pd.checks[key]?configured:missing:unknown,pd?.checks?.[key]===true,t('Local configuration only. No credential values are displayed.','Solo configuración local. No se muestran credenciales.')]),
-  [t('Signed payment callbacks','Notificaciones de pago firmadas'),pd?pd.callbacks_enabled?configured:missing:unknown,pd?.callbacks_enabled===true,t('Provider delivery has not been verified by this check.','Esta comprobación no verifica la entrega del proveedor.')],
-  [t('Email delivery','Envío de correo'),e?e.enabled?configured:missing:unknown,e?.enabled===true,t('Send a real verification email and password reset.','Envía un correo de verificación y de recuperación reales.')],
-  [t('Resend delivery webhook','Webhook de entrega de Resend'),md?md.provider==='resend'?(md.webhook_configured?configured:missing):t('Not applicable','No aplicable'):unknown,md?.provider==='resend'&&md.webhook_configured===true,t('Verify actual delivery events in the provider dashboard.','Verifica los eventos de entrega en el panel del proveedor.')],
-  [t('Public registration','Registro público'),e?e.registration_open?t('Open','Abierto'):t('Closed','Cerrado'):unknown,e?.registration_open===true,t('Account creation is independent of email delivery; purchases still require verification.','Crear cuentas no depende del correo; las compras requieren verificación.')],
-  [t('Mentorship terms','Condiciones de mentoría'),offerCount===null?unknown:offerCount+' / 2',offerCount===2,t('Publish only approved package prices and response times.','Publica solo precios y plazos aprobados.')],
-  [t('Contact and legal pages','Contacto y páginas legales'),legalCount+' / 4',legalCount===4,t('Check that each link leads to an approved current document.','Comprueba que cada enlace lleva a un documento vigente y aprobado.')],
-  [t('Independent backup','Copia de seguridad independiente'),t('Manual verification','Verificación manual'),false,t('Export an encrypted copy and verify restoration separately.','Exporta una copia cifrada y verifica la restauración por separado.')]
- ];
- root.insertAdjacentHTML('beforeend','<section class="admin-release-check"><h3>'+t('COMMERCIAL LAUNCH CHECK','REVISIÓN DEL LANZAMIENTO COMERCIAL')+'</h3><p class="description">'+t('Live configuration checks, not a launch approval. A configured service still needs end-to-end verification. No settings are changed here.','Comprobaciones de configuración, no una aprobación del lanzamiento. Los servicios configurados requieren pruebas completas. Aquí no se cambia ninguna configuración.')+'</p><div class="admin-release-rows">'+checks.map(([label,status,ok,detail])=>'<div class="admin-release-row"><div><strong>'+esc(label)+'</strong><p>'+esc(detail)+'</p></div><span class="account-state '+(ok?'positive':'pending')+'">'+esc(status)+'</span></div>').join('')+'</div></section>');
-}
-async function adminPaymentPanel(){
- const response=await api('/admin/payments');
- const root=$('#adminMount');if(!root)return;
- const rows=response.payments.map(p=>'<div class="item-row row"><div><b>'+esc(p.reference)+'</b><p class="meta">'+esc(p.email)+' · '+esc(p.status.toUpperCase())+' · '+(p.currency==='USD'?(p.usd_cents/100).toFixed(2)+' USD':(p.uah_kopecks/100).toFixed(2)+' UAH')+'</p></div><a class="btn btn-small btn-outline" href="#/payment/'+p.id+'">VIEW STATUS</a></div>').join('');
- root.insertAdjacentHTML('beforeend','<h3 id="studioPaymentHeading">PAYMENT RECONCILIATION</h3><p class="description">Status is verified from signed payment provider events. A customer return URL never confirms payment. Review refunds and disputes outside this dashboard before revoking access.</p><div class="stack">'+(rows||'<p>No online payment attempts.</p>')+'</div>');
-}
-async function adminBundlePanel(a){
- const response=await api('/admin/bundles');
- const publishedCourseIds=new Set(a.courses.filter(c=>c.active===1).map(c=>Number(c.id)));
- const optionList=selected=>a.lessons.filter(l=>(publishedCourseIds.has(Number(l.course_id))&&l.published===1)||selected.includes(l.id)).map(l=>'<option value="'+l.id+'" '+(selected.includes(l.id)?'selected':'')+'>'+esc(l.title)+' · '+esc(l.category)+'</option>').join('');
- const fields=(bundle=null)=>{
-  const b=bundle||{title:'',slug:'',description:'',direction:'Legwork',price:'',original_price:'',lesson_ids:[],active:true};
-  return '<label>Bundle title<input class="field" name="title" required value="'+esc(b.title)+'"></label>'+
-   '<label>URL slug<input class="field" name="slug" required value="'+esc(b.slug)+'" placeholder="legwork-foundations"></label>'+
-   '<label>Direction<input class="field" name="direction" required value="'+esc(b.direction)+'"></label>'+
-   '<label>Description<textarea class="field" name="description">'+esc(b.description)+'</textarea></label>'+
-   '<div class="grid grid-2"><label>Sale price · USD cents<input class="field" type="number" min="0" name="price" required value="'+b.price+'"></label><label>Original price · USD cents<input class="field" type="number" min="0" name="original_price" required value="'+b.original_price+'"></label></div>'+
-   '<label>Select 2–30 lessons (hold Command or Ctrl to choose multiple)<select class="field" name="lesson_ids" size="9" multiple required>'+optionList(b.lesson_ids)+'</select></label>'+
-   (bundle?'<label><input name="active" type="checkbox" '+(b.active?'checked':'')+'> Visible in the public shop</label>':'');
- };
- const bundles=response.bundles.map(b=>'<details class="item-row"><summary><b>'+esc(b.title)+'</b> · '+money(b.price)+' · '+(b.active?'VISIBLE':'HIDDEN')+'</summary><form class="form" data-bundle-edit="'+b.id+'">'+fields(b)+'<button class="btn btn-dark">SAVE BUNDLE</button></form></details>').join('');
- const root=$('#adminMount');if(!root)return;
- root.insertAdjacentHTML('beforeend','<h3>LESSON BUNDLES · SHOP</h3><p class="description">Combine elements, preparation and warm-up into a discounted package. Sold bundle membership becomes immutable.</p><div class="stack">'+(bundles||'<p>No bundles created yet.</p>')+'</div><h3>CREATE A BUNDLE</h3><form class="form" id="bundleCreateForm">'+fields()+'<button class="btn btn-red">CREATE BUNDLE</button></form>');
-}
 function parseYouTube(url){try{const u=new URL(url);let id='';if(['youtu.be','www.youtu.be'].includes(u.hostname))id=u.pathname.slice(1);else if(['youtube.com','www.youtube.com','m.youtube.com','www.youtube-nocookie.com'].includes(u.hostname))id=u.searchParams.get('v')||u.pathname.match(/\/(?:embed|shorts)\/([^/]+)/)?.[1]||'';return /^[\w-]{11}$/.test(id)?id:null}catch{return null}}
 let cartPreviousFocus=null,pendingCartCatalogFocus=false,returnToBag=false,cartUndo=null,cartRevision=0,cartRequestPending=false,paymentRequestPending=false;
 function setMobileMenu(open){if(!open){document.querySelector('.header-course-menu')?.classList.remove('is-open');document.querySelector('#courseMenuToggle')?.setAttribute('aria-expanded','false');}
@@ -3922,13 +3776,6 @@ else if(form.id==='profileForm'){
 }
 else if(form.id==='passwordForm'){if(data.new_password!==data.confirm_password){const message=t('Passwords do not match','Las contraseñas no coinciden');if(!showStudentProfileValidation(form,message))notice(message);return;}const result=await api('/account/change-password','POST',{current_password:data.current_password,new_password:data.new_password});clearAccountState();location.hash='#/login';await navigate();notice(result.message)}
 else if(form.dataset.editorPage){if(form.dataset.sending)return;const page=form.dataset.editorPage,lang=form.dataset.editorLang,revision=Number(form.dataset.revision),snapshot=editorSnapshot(form),owner=state.user,submit=form.querySelector('[type=submit]');form.dataset.sending='true';submit.disabled=true;try{await api('/admin/content/'+page+'/'+lang,'PUT',{values:data,expected_revision:revision});if(state.user!==owner)return;markEditorSaved(form,snapshot);const fresh=await api('/content');if(state.user!==owner)return;state.content=fresh.pages;state.documents=fresh.documents||{};notice('Page text updated for '+lang.toUpperCase());await adminPanel()}finally{delete form.dataset.sending;submit.disabled=false}return}
-else if(form.dataset.releaseSuppression){
- if(!await confirmAction('Release this local email suppression? First verify the address and check the Resend suppression dashboard.'))return;
- const response=await api('/admin/email-suppressions/release','POST',{email:form.dataset.releaseSuppression,password:data.password});
- notice(response.message);
- await adminPanel();
- return;
-}
 else if(form.id==='adminMfaSetup'){
  const result=await api('/admin/mfa/setup','POST',{password:data.password});
  const root=$('#adminMfaArea');if(!root)return;
@@ -3955,7 +3802,6 @@ else if(form.id==='adminMfaDisable'){
  const result=await api('/admin/mfa/disable','POST',{password:data.password,otp:data.otp});
  clearAccountState();location.hash='#/login';await navigate();notice(result.message);return;
 }
-else if(form.id==='recoveryCheckpointForm'){if(form.dataset.sending==='true'||!await confirmAction('Record a 30-day recovery bookmark for the Cloudflare database?'))return;const submit=form.querySelector('button[type=submit]'),user=state.user;form.dataset.sending='true';submit.disabled=true;try{const result=await api('/admin/recovery/checkpoints','POST',{label:data.label,password:data.password});if(state.user===user&&form.isConnected){form.elements.password.value='';notice(result.message);await adminPanel()}}finally{delete form.dataset.sending;submit.disabled=false;form.elements.password.value=''}return}
 else if(form.hasAttribute('data-lesson-material')){
  const file=form.querySelector('[name="pdf"]')?.files?.[0];
  if(!file||file.type!=='application/pdf'||file.size>1024*1024){notice('Choose a PDF up to 1 MiB');return}
@@ -4288,7 +4134,6 @@ if(button.dataset.tab){if(!confirmEditorLeave())return;const tab=button.dataset.
 if(button.dataset.reviewClosure){const result=await api('/admin/deletion-requests/'+Number(button.dataset.reviewClosure)+'/review','POST',{});notice(result.message);await adminPanel();return}
 if(button.dataset.cancelOrder){const user=state.user,hash=location.hash,tab=state.tab;if(!purchaseActionsKnown()||button.disabled||!await confirmAction(t('Cancel this unpaid order request? No access will be granted for this order.','¿Cancelar este pedido sin pagar? No se concederá acceso.'),{title:t('Cancel order','Cancelar pedido'),danger:true})||!purchaseActionsKnown()||state.user!==user||location.hash!==hash||!button.isConnected)return;button.disabled=true;try{const r=await api('/orders/'+Number(button.dataset.cancelOrder)+'/cancel','POST',{});if(state.user===user&&location.hash===hash&&state.tab===tab){notice(r.message);await account()}}finally{button.disabled=false}return}
 if(button.dataset.cancelMentorship){if(!await confirmAction(t('Cancel this mentorship request before payment?','¿Cancelar esta solicitud antes de pagar?'),{title:t('Cancel mentorship','Cancelar mentoría'),danger:true}))return;const r=await api('/mentorships/'+Number(button.dataset.cancelMentorship)+'/cancel','POST',{});notice(r.message);await account();return}
-if(button.id==='retryEmailDelivery'){if(!await confirmAction('Retry failed emails after verifying the sender and delivery settings?'))return;const result=await api('/admin/email-outbox/retry','POST',{});notice(result.message);await adminPanel();return}
 if(button.id==='createReferralCode'){button.disabled=true;try{await api('/account/referrals/code','POST',{});await account()}finally{button.disabled=false}return}
 if(button.dataset.studentWithdraw){if(button.disabled||!await confirmAction(t('Withdraw this email consent?','¿Retirar este consentimiento?')))return;button.disabled=true;try{await api('/account/email-preferences/withdraw','POST',{purpose:button.dataset.studentWithdraw,confirm:true});notice(t('Consent withdrawn','Consentimiento retirado'));await account()}finally{button.disabled=false}return}
 if(button.id==='resendVerification'||button.hasAttribute('data-check-verification')){

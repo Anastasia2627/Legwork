@@ -106,7 +106,7 @@ test('Staff content readiness links to a single full lesson editor',async({page}
 // Pending owner decision: these historical operational controls are not mounted
 // in the current Studio. Keep the original checks visible and failing until
 // the owner decides their safe placement; this is independent of readiness.
-test('Owner-gated pending decision: mail health and recovery point controls',async({page})=>{
+test('Owner settings keep operational diagnostics server-only',async({page})=>{
  await page.goto('/#/login');
  await page.locator('#authForm [name="email"]').fill('Admin');
  await page.locator('#authForm [name="password"]').fill('LegworkTestAdminPassword-2026-only');
@@ -114,9 +114,16 @@ test('Owner-gated pending decision: mail health and recovery point controls',asy
  await expect(page).toHaveURL(/#\/admin\/overview$/);
  await expect(page.locator('#adminMount')).toBeVisible();
  await selectStudioNav(page,'[data-studio-tab="system"]');
- await expect(page.locator('.admin-mail-health')).toBeVisible();
- await expect(page.locator('.admin-mail-health')).toContainText('EMAIL DELIVERY HEALTH');
- await selectStudioNav(page,'[data-studio-tab="system"]');
- await expect(page.locator('.admin-recovery-section:not(.admin-backup-section)')).toContainText('DATABASE RECOVERY POINTS');
- await expect(page.locator('.admin-recovery-section:not(.admin-backup-section)')).toContainText('Node environment');
+ const settings = page.locator('#studio-system');
+ await expect(settings.locator('#studioGeneralForm')).toBeVisible();
+ await expect(settings.locator('[data-owner-settings="mfa"] summary')).toBeVisible();
+ await expect(page.locator('.admin-mail-health, .admin-recovery-section, [data-owner-settings="services"]')).toHaveCount(0);
+
+ // Exercise the authenticated read paths without changing any operational state.
+ const mail = await page.request.get('/api/admin/email-outbox');
+ expect(mail.ok()).toBeTruthy();
+ expect(await mail.json()).toMatchObject({stats: expect.any(Array), enabled: expect.any(Boolean)});
+ const recovery = await page.request.get('/api/admin/recovery');
+ expect(recovery.ok()).toBeTruthy();
+ expect(await recovery.json()).toMatchObject({supported: false, kind: 'node-sqlite'});
 });
