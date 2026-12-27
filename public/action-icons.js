@@ -556,7 +556,7 @@ function enhance(el){
  let label=el.getAttribute('aria-label')||el.textContent.trim();
  if(el.matches('.auth-password-toggle')){
   const lang=document.documentElement.lang.slice(0,2),show=name==='eye-off';
-  label=(passwordLabels[lang]||passwordLabels.en)[show?1:0];
+  label=(show?el.dataset.passwordHideLabel:el.dataset.passwordShowLabel)||(passwordLabels[lang]||passwordLabels.en)[show?1:0];
   if(el.getAttribute('aria-label')!==label)el.setAttribute('aria-label',label);
  }
  // Symbol-only controls without an existing accessible name get a localized one.

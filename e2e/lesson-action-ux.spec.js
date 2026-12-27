@@ -43,7 +43,7 @@ test('Password recovery supports independent visibility and clears stale mismatc
  const form=page.locator('#resetPasswordForm'),password=form.locator('[name=password]'),confirm=form.locator('[name=confirm_password]');
  await password.fill('StrongPasswordOne-2026');
  await confirm.fill('StrongPasswordTwo-2026');
- await form.getByRole('button',{name:'Show password'}).first().click();
+ await form.getByRole('button',{name:'Show new password'}).click();
  await expect(password).toHaveAttribute('type','text');
  await expect(confirm).toHaveAttribute('type','password');
  await form.locator('button[type=submit]').click();
