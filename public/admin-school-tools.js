@@ -1,3 +1,4 @@
+import {downloadCsv} from './admin-export.js';
 import {skeletonMarkup} from './skeletons.js?v=20261226-purchases1';
 import {icon,iconButton} from './ui-icons.js?v=20261213-tag';
 // Admin tools: bounded directory, explicit promo activation, and reporting.
@@ -96,12 +97,11 @@ export function schoolTools({api,esc,t,money,notice,state,askConfirmation,root})
   filter.elements.q.addEventListener('input',()=>{clearTimeout(searchTimer);searchTimer=setTimeout(syncFilters,280)});
   for(const b of view.querySelectorAll('[data-status]'))b.onclick=()=>{prefs.status=b.dataset.status;prefs.offset=0;void load()};
   view.querySelector('[data-column-options]').addEventListener('change',e=>{if(!e.target.dataset.column)return;prefs.hidden=columns.map(c=>c[0]).filter(key=>!view.querySelector('[data-column="'+key+'"]').checked);if(lastResult)renderList(lastResult)});
-  const csvCell=value=>{let s=String(value??'');if(/^[\s]*[=+@-]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
+
   view.querySelector('[data-export-students]').onclick=async e=>{const b=e.currentTarget;if(b.disabled)return;b.disabled=true;try{
    const data=await api('/admin/students?'+params(true));
    const keys=['Name','Email','Courses','Course','Progress %','Active','Last active'];
-   const csv=[keys,...data.students.map(s=>[s.name,s.email,s.courses,s.course_title,progress(s),s.active?'yes':'no',date(s.last_active)])].map(row=>row.map(csvCell).join(',')).join('\r\n');
-   const url=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='legwork-students.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+   downloadCsv('legwork-students',[keys,...data.students.map(s=>[s.name,s.email,s.courses,s.course_title,progress(s),s.active?'yes':'no',date(s.last_active)])]);
   }catch(error){notice(error.message)}finally{b.disabled=false}};
   const modal=(title,content,save,action)=>{
    const dialog=document.createElement('dialog');dialog.className='studio-student-modal';dialog.setAttribute('aria-label',title);

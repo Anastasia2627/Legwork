@@ -14,7 +14,7 @@ test('the trial invitation keeps readable headings over legacy styles', () => {
   const app = readPublic('app.js');
   assert.match(app, /<section class="home-free-invite guest-trial">[^\n]*<div class="home-free-copy"><h2>[^\n]*<h3>/);
   const home = readPublic('css/pages/home.css');
-  assert.match(home, /#app \.guest-school\{[^}]*--ink:var\(--text-primary\)/);
+  assert.match(home, /#app \.guest-school\{[^}]*--ink:var\(--text-display\)/);
   assert.match(home, /#app \.guest-school \.guest-trial\{[^}]*background:var\(--trial-surface\);color:var\(--ink\)/);
   assert.match(home, /#app \.guest-school \.home-free-copy h2\{[^}]*color:var\(--ink\)/);
   assert.match(home, /#app \.guest-school \.guest-demo-info h3\{[^}]*color:var\(--ink\)/);
@@ -25,7 +25,7 @@ test('the trial invitation keeps readable headings over legacy styles', () => {
     }
   }
   const tokens = readPublic('css/tokens.css');
-  const foreground = tokens.match(/--text-primary:(#[\da-f]{6})/i)?.[1];
+  const foreground = tokens.match(/--text-display:(#[\da-f]{6})/i)?.[1];
   const surface = tokens.match(/--trial-surface:(#[\da-f]{6})/i)?.[1];
   assert.ok(foreground && surface);
   const contrast = (Math.max(luminance(foreground), luminance(surface)) + 0.05)

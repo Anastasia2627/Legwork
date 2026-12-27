@@ -12,7 +12,7 @@
  --section-edge:clamp(var(--space-4),2vw,var(--space-6));
  --page-lead:clamp(var(--space-5),3vw,var(--space-8));
  --radius-small:8px;--radius-control:12px;--focus-ring:var(--info);--control-border:#7D8995;--motion-fast:160ms;--motion-normal:200ms;--radius-surface:16px;--radius-dialog:20px;--radius-pill:999px;--radius:var(--radius-control);
- --trial-surface:#F8F3F5;--control-primary:48px;--control-public:44px;--control-workspace:38px;--container:1240px;
+ --text-display:#19191B;--trial-surface:#F8F3F5;--control-primary:48px;--control-public:44px;--control-workspace:38px;--container:1240px;
  --mobile-gutter:16px;--mobile-touch:44px;--mobile-section-gap:24px;--mobile-header:56px;--mobile-bottom-nav:62px;
  --type-caption:12px;--type-body:14px;--type-section:20px;--type-page:28px;
  --ink:var(--text-primary);--black:var(--text-primary);--muted:var(--text-readable);

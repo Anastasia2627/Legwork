@@ -1,11 +1,13 @@
+import {orderDate} from './commerce.js';
+import {studioButton as btn} from './ui-shared.js';
 import {icon,iconButton} from './ui-icons.js?v=20261213-tag';
 import {compactStudioToolbar} from './studio-toolbar.js?v=20261226-module-coherence2';
 import {skeletonMarkup} from './skeletons.js?v=20261226-purchases1';
 // Marketing workspaces use the shared Studio table, drawer, modal and semantic tokens.
 export function studioMarketing({root,state,api,esc,t,notice,askConfirmation,onBundlesSaved=()=>{}}){
  const e=esc,tr=(en,es)=>e(t(en,es)),number=n=>Number(n||0).toLocaleString(state.lang||'en'),money=n=>n==null?'—':new Intl.NumberFormat(state.lang||'en',{style:'currency',currency:'USD'}).format(n/100);
- const date=v=>{if(!v)return '—';const d=new Date(typeof v==='number'?v:String(v).replace(' ','T')+(!String(v).includes('T')?'Z':''));return Number.isFinite(+d)?d.toLocaleDateString(state.lang||'en'):'—'};
- const btn=(label,attrs='',primary=false)=>'<button type="button" class="btn '+(primary?'btn-red':'btn-outline')+' btn-small" '+attrs+'>'+e(label)+'</button>';
+ const date=value=>orderDate(value,state.lang)||'—';
+
  const labels={disabled:t('Disabled','Desactivado'),active:t('Active','Activo'),withdrawn:t('Withdrawn','Retirado'),suppressed:t('Suppressed','Suprimido'),pending:t('Pending','Pendiente'),rewarded:t('Rewarded','Recompensado'),rejected:t('Rejected','Rechazado'),purchase:t('Purchase','Compra'),homework:t('Homework','Tarea'),adjustment:t('Adjustment','Ajuste'),redemption:t('Redemption','Canje'),newsletter:t('Newsletter','Noticias'),'free-lesson':t('Free lesson','Clase gratuita'),book:t('Book','Libro'),positive:t('Positive balance','Saldo positivo'),zero:t('Zero balance','Saldo cero')};
  const label=x=>labels[x]||x;
  const chip=x=>'<span class="studio-status '+(['active','rewarded'].includes(x)?'is-success':x==='pending'?'is-warning':'is-neutral')+'">'+e(label(x))+'</span>';

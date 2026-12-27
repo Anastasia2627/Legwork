@@ -679,3 +679,23 @@ body.is-admin-workspace #studio-students .studio-directory-v5 dialog.studio-stud
 .ux-metrics-list{display:grid;gap:8px;margin-top:12px}
 .ux-metrics-list>div{display:flex;justify-content:space-between;gap:16px;padding:8px 0;border-bottom:1px solid var(--border)}
 .ux-metrics-list dd{margin:0;font-weight:700}
+
+/* Studio mobile controls and long form values */
+@media (max-width:850px){
+ #adminMount{min-width:0;max-width:100%}
+ #adminMount .form,#adminMount .form>*{min-width:0;max-width:100%}
+ #adminMount .item-row,#adminMount details,#adminMount summary{min-width:0;overflow-wrap:anywhere}
+ #adminMount .item-row .row{flex-wrap:wrap}
+ #adminMount input[type=file]{width:100%;max-width:100%}
+ #adminMount pre{max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere}
+ #adminMount .admin-edit-lesson summary{flex-wrap:wrap}
+ #adminMount .admin-bulk-lesson-check{flex:none;min-width:18px}
+}
+@media (max-width:480px){
+ #adminMount .grid{grid-template-columns:minmax(0,1fr)}
+ #adminMount .item-row .btn{min-height:var(--mobile-touch);white-space:normal}
+ #adminMount .admin-bulk-actions .btn{flex:1 1 100%;white-space:normal}
+}
+@media (pointer:coarse), (max-width:760px){
+ #adminMount summary,#adminMount .admin-studio-index button{min-height:var(--mobile-touch)}
+}

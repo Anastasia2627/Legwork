@@ -427,7 +427,7 @@ body:has(.funnel-home) .footer-signup{display:none}
 #app .home-editorial .funnel-course-art .lockup-boss{font-size:clamp(30px,30cqi,70px)}
 
 /* Guest entrance — photo-led on phones; keep the learner's existing home untouched. */
-#app .guest-school{--ink:var(--text-primary);--accent:var(--brand-primary);--line:var(--border);--edge:clamp(16px,4vw,48px);--measure:var(--container);color:var(--ink);font-family:var(--font-body,system-ui);background:var(--surface)}
+#app .guest-school{--ink:var(--text-display);--accent:var(--brand-primary);--line:var(--border);--edge:clamp(16px,4vw,48px);--measure:var(--container);color:var(--ink);font-family:var(--font-body,system-ui);background:var(--surface)}
 #app .guest-school :is(h1,h2,h3,p,small,li,summary,.lesson-catalog-meta,.lesson-catalog-meta span){color:var(--ink);opacity:1}
 #app .guest-school :is(h1,h2,h3){font-family:var(--font-body,system-ui);text-transform:none;text-wrap:balance;overflow-wrap:anywhere}
 #app .guest-school h2{margin:0 0 18px;font-size:clamp(25px,3vw,38px);font-weight:700;line-height:1.14;letter-spacing:-.045em}

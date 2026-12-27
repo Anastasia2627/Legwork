@@ -11,14 +11,7 @@ body.cart-open,body.shop-filters-open{overflow:hidden;overscroll-behavior:none}
  .cabinet{grid-template-columns:minmax(0,1fr)}
  .cabinet-nav{min-width:0;max-width:100%;overflow:visible}
  .cabinet-nav button{flex:none;min-height:40px}
- .cabinet-main,#adminMount{min-width:0;max-width:100%}
- #adminMount .form,#adminMount .form>*{min-width:0;max-width:100%}
- #adminMount .item-row,#adminMount details,#adminMount summary{min-width:0;overflow-wrap:anywhere}
- #adminMount .item-row .row{flex-wrap:wrap}
- #adminMount input[type=file]{width:100%;max-width:100%}
- #adminMount pre{max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere}
- #adminMount .admin-edit-lesson summary{flex-wrap:wrap}
- #adminMount .admin-bulk-lesson-check{flex:none;min-width:18px}
+ .cabinet-main{min-width:0;max-width:100%}
 }
 @media(max-width:820px){
  .shop-sidebar{height:100dvh;max-height:100dvh;padding-bottom:calc(24px + env(safe-area-inset-bottom));overscroll-behavior:contain}
@@ -85,9 +78,6 @@ body.cart-open,body.shop-filters-open{overflow:hidden;overscroll-behavior:none}
  .account-continue-content{min-width:0}
  .student-library-filters .btn{min-height:44px}
  .student-library-group .grid{grid-template-columns:minmax(0,1fr)}
- #adminMount .grid{grid-template-columns:minmax(0,1fr)}
- #adminMount .item-row .btn{min-height:44px;white-space:normal}
- #adminMount .admin-bulk-actions .btn{flex:1 1 100%;white-space:normal}
 }
 @media(max-width:360px){
  .header{padding-inline:7px;gap:3px}
@@ -112,7 +102,6 @@ form[aria-busy="true"] button:disabled,button[aria-busy="true"]{cursor:progress}
 @media (pointer:coarse), (max-width:760px){
  .lesson-card .btn-small,.bundle-card .btn-small,.cart-remove,.auth-password-toggle,
  .shop-catalog .btn-small,.shop-sidebar button,.cabinet-main .btn-small,
- #adminMount summary,#adminMount .admin-studio-index button{min-height:44px}
  .cart-remove{display:inline-flex;align-items:center;padding:0 8px;margin-left:-8px}
  .auth-password-toggle{min-width:56px}
  .faq summary{min-height:44px;align-content:center}

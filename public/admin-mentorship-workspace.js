@@ -1,3 +1,4 @@
+import {orderDate} from './commerce.js';
 import {compactStudioToolbar,resetStudioToolbar} from './studio-toolbar.js?v=20261226-module-coherence2';
 import {icon,iconButton} from './ui-icons.js?v=20261213-tag';
 import {skeletonMarkup} from './skeletons.js?v=20261226-purchases1';
@@ -9,7 +10,7 @@ export async function mountMentorshipWorkspace(root,{state,api,esc,t,notice,askC
  const label=s=>statuses[s]||s;
  const reviewNav=id=>{const i=data.requests.findIndex(r=>Number(r.id)===id);return '<div class="studio-review-stepper">'+iconButton('chevron-left',t('Previous request','Solicitud anterior'),'data-open-mentor="'+(i>0?data.requests[i-1].id:'')+'" '+(i<=0?'disabled':''))+'<span>'+(i+1)+' / '+data.requests.length+'</span>'+iconButton('chevron-right',t('Next request','Solicitud siguiente'),'data-open-mentor="'+(i+1<data.requests.length?data.requests[i+1].id:'')+'" '+(i+1>=data.requests.length?'disabled':''))+'</div>'};
  const chip=s=>'<span class="studio-status '+(s==='answered'?'is-success':s==='paid'||s==='awaiting_payment'?'is-warning':'is-neutral')+'">'+e(label(s))+'</span>';
- const date=v=>{if(!v)return '—';const d=new Date(typeof v==='number'?v:String(v).replace(' ','T')+(!String(v).includes('T')?'Z':''));return Number.isFinite(+d)?d.toLocaleDateString(state.lang||'en'):'—'};
+ const date=value=>orderDate(value,state.lang)||'—';
  const owner=state.user?.id??null,p=state.mentorWorkspace?.owner===owner?state.mentorWorkspace:{owner,q:'',status:'all',package:'all',sort:'priority',offset:0};state.mentorWorkspace=p;
  let data=null,selected=null,draftRev=0,baseline='',busy=false,request=0,editorRequest=0;
  const values=()=>{const form=root.querySelector('[data-review-editor]');return form?{feedback:form.elements.feedback.value,recommendations:[...form.elements.recommendations.selectedOptions].map(o=>{const [kind,id]=o.value.split(':');return {kind,id:Number(id)}})}:null};

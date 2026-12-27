@@ -1,4 +1,4 @@
-import {canResumePayment} from '../public/commerce.js';
+import {canResumePayment,orderDate} from '../public/commerce.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -10,8 +10,8 @@ const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;
 function purchaseView(lang){
  const state={lang,lessons:[],bundles:[]};
  const stub=()=>{throw Error('unexpected payment or network call')};
- return new Function('canResumePayment','state','esc','commerceReview','lessonArtwork','money','icon','schoolPublicLinks','paymentHistoryMarkup','orderSelectionMarkup',source.slice(start,end)+';return {purchaseState,studentPurchasesMarkup};')(
-  canResumePayment,state,esc,()=>null,()=>'',c=>'$'+(c/100).toFixed(2),()=>'',()=>[],stub,stub
+ return new Function('orderDate','canResumePayment','state','esc','commerceReview','lessonArtwork','money','icon','schoolPublicLinks','paymentHistoryMarkup','orderSelectionMarkup',source.slice(start,end)+';return {purchaseState,studentPurchasesMarkup};')(
+  orderDate,canResumePayment,state,esc,()=>null,()=>'',c=>'$'+(c/100).toFixed(2),()=>'',()=>[],stub,stub
  );
 }
 const orders=['cancelled','refunded','failed','approved','paid','pending','unknown'].map((status,index)=>({id:index+1,item_id:100+index,kind:'course',plan:'self',status,amount:1500,created_at:'2026-12-26'}));

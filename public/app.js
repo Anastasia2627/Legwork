@@ -1,14 +1,16 @@
+import {escapeHtml as esc,showDrawer,hideDrawer} from './ui-shared.js';
+import {loadStudioStyles} from './studio-styles.js';
 import {lessonPresentation,lessonSearchFields,catalogTerms,bundleMembers,playableBundle,catalogProduct,bagStatus} from './catalog-model.js';
 import {attachLessonLinks} from './admin-lesson-links.js';
 import {uploadHomework} from './homework-upload.js';
 import {readBag,saveBag} from './cart-storage.js';
-import {money,canResumePayment} from './commerce.js';
+import {money,canResumePayment,orderDate} from './commerce.js';
 import {publicRouteKeys,isPublicCourseRoute,chooseResumeLesson} from './ux-routing.js?v=20261226-course-critical1';
 import {catalogSeo,seoImageSlot,approvedSeoImage} from './catalog-seo.js?v=20261226-catalog1';
 import {explicitCopy} from './public-copy.js';
 import {approvedPrerequisites} from './lesson-prerequisites.js?v=20261226-prep1';
 import {courseRoute,findCourseByRoute,orderPublicCourses,courseEntryRoute as catalogEntryRoute,publicRoutePath as catalogRoutePath,isLocalizedPublicRoute,orderedCourseLessons} from './catalog-navigation.js?v=1';
-import {headerMarkup,headerIcon,schoolBrand} from './workspace-header.js?v=20261226-module-coherence2';
+import {headerMarkup,headerIcon,schoolBrand,studioBrand} from './workspace-header.js?v=20261227-studio4';
 import {apiErrorMessage} from './error-messages.js?v=20261209-playback';
 import {skeletonKind,skeletonMarkup} from './skeletons.js?v=20261226-purchases1';
 import {icon,iconButton,studioGlyph} from './ui-icons.js?v=20261213-tag';
@@ -32,10 +34,10 @@ import {updateAdminLessonPreview,releaseAdminLessonPreviews} from './admin-lesso
 const loadEditorialEditor=()=>import('./editorial-admin.js?v=20261226-module-coherence2');
 import {studentCertificatesMarkup,adminCertificatesMarkup,verifyCertificateView,bindCertificateWorkspace,copyCertificateLink} from './certificates.js?v=20261227-profile-dialog-reset1';
 const renderStudy=(...args)=>import('./learning.js?v=20261227-homework2').then(m=>m.renderStudy(...args));
-import {beginCheckout,resumeCheckout,renderPaymentStatus,orderSelectionMarkup,paymentHistoryMarkup,updatePaymentSelection} from './checkout.js?v=20261227-payments2';
+import {beginCheckout,resumeCheckout,renderPaymentStatus,orderSelectionMarkup,paymentHistoryMarkup,updatePaymentSelection} from './checkout.js?v=20261227-studio4';
 import {usageMetrics} from './ux-metrics.js?v=20261226-consent2';
 import {mountPracticeReminder} from './practice-reminder.js?v=1';
-import {mountNotifications} from './notifications.js?v=20261226-receipt-nav1';
+import {mountNotifications} from './notifications.js?v=20261227-studio4';
 const $=s=>document.querySelector(s),app=$('#app');
 // Accessing the storage property itself may throw in private/embedded browsing.
 // These helpers are for optional UI preferences only; order/payment markers require verified storage.
@@ -53,7 +55,7 @@ let cartTemporary=false,confirmedAnonymous=false,localeBootstrapped=false;
 
 const initialBag=readBag(uiLocal);
 const state={user:null,courses:[],lessons:[],bundles:[],mentorshipOffers:[],content:null,media:{},dashboard:null,admin:null,cart:initialBag.cart,bundleCart:initialBag.bundleCart,lang:preferredLanguage,tab:'overview',serviceIssue:false,courseServiceIssue:false,catalogReady:false,catalogFailed:false,registrationOpen:null,emailDelivery:null};
-const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
 const lazyPublicLessonArtwork=src=>renderLazyLessonArtwork(src,esc);
 
 const t=(en,es)=>state.lang==='es'?es:state.lang==='uk'?translateText(en,'uk'):en;
@@ -104,7 +106,7 @@ window.addEventListener('focus',()=>practiceStore?.sync?.());
 const practiceRows=(kind,items,study=false)=>practice().list(kind).map(id=>items.find(l=>Number(l.id)===id)).filter(Boolean).slice(0,kind==='saved'||kind==='review'?200:6).map(l=>lessonCard(l,study)).join('');
 const practiceShelf=(title,rows)=>rows?'<section class="practice-shelf"><div class="shop-shelf-title"><h3>'+title+'</h3></div><div class="shop-lesson-rail">'+rows+'</div></section>':'';
 const clearAccountState=()=>{confirmedAnonymous=false;studentExploreView=null;practiceStore=null;practiceOwner=null;if(state.user){for(const key of ['order','payment'])forgetCommerceReview(key,state.user);for(const id of ['courseForm','lessonForm'])try{sessionStorage.removeItem('legwork_creation_draft_v1_'+state.user.id+'_'+id)}catch{}}state.user=null;state.dashboard=null;state.admin=null;delete state.studentDirectoryPreferences;delete state.commercePreferences;delete state.marketingPreferences;delete state.mentorWorkspace;state.tab='overview';state.libraryCategory='all';state.libraryFilter='all';state.libraryGroups=new Set();state.librarySearch='';delete state.homeworkTab;};
-const api=async(url,method='GET',data,{signal}={})=>{
+const api=async(url,method='GET',data,{signal,view}={})=>{
  const previousUser=state.user;
  let r,d;
  // Bound ordinary read requests so a stalled auxiliary API cannot leave
@@ -112,7 +114,7 @@ const api=async(url,method='GET',data,{signal}={})=>{
  const controller=method==='GET'&&!signal?new AbortController():null;
  const timer=controller?setTimeout(()=>controller.abort(),18000):null;
  try{
-  r=await fetch('/api'+url,{method,headers:{...(data?{'Content-Type':'application/json'}:{})},body:data?JSON.stringify(data):undefined,credentials:'same-origin',signal:signal||controller?.signal});
+  r=await fetch('/api'+url,{method,headers:{...(data?{'Content-Type':'application/json'}:{}),...(view?{'X-Legwork-View':view}:{})},body:data?JSON.stringify(data):undefined,credentials:'same-origin',signal:signal||controller?.signal});
   d=await r.json().catch(error=>{if(error.name==='AbortError')throw error;return null});
  }catch(error){
   if(controller?.signal.aborted)throw Error(explicitCopy(state.lang,'The request timed out. Please try again.','Se agotó el tiempo de espera. Inténtalo de nuevo.','Час очікування вичерпано. Спробуйте ще раз.'));
@@ -1453,12 +1455,7 @@ function studentPurchasesMarkup(d,courseNames,model,attempts,config,ledgerAvaila
  const records=(d.orders||[]).map(o=>({o,p:purchaseState(o,attempts,config,ledgerAvailable)})).sort((a,b)=>Number(b.p.pending)-Number(a.p.pending)||Number(b.o.id)-Number(a.o.id));
  const tabs=[['all',loc('All','Todos','Усі')],['pending',loc('Pending','Pendientes','Очікують')],['paid',loc('Paid','Pagados','Оплачені')],['cancelled',loc('Other','Otros','Інші'),loc('Cancelled / refunded / failed / unknown status','Cancelados / reembolsados / fallidos / estado desconocido','Скасовані / повернені / невдалі / невідомий статус')]];
  const countFor=key=>records.filter(x=>matchesPurchaseTab(key,x.p.category)).length;
- const dateLabel=value=>{
-  if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}(?:$|[T ])/.test(value))return '';
-  const date=value.slice(0,10),timestamp=Date.parse(date+'T00:00:00Z');
-  if(!Number.isFinite(timestamp)||new Date(timestamp).toISOString().slice(0,10)!==date)return '';
-  return esc(new Intl.DateTimeFormat(state.lang==='uk'?'uk-UA':state.lang==='es'?'es-ES':'en-US',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(timestamp));
- };
+ const dateLabel=value=>esc(orderDate(value,state.lang));
  const describe=o=>{
   const id=Number(o.item_id),lesson=state.lessons.find(l=>Number(l.id)===id)||d.archived_lessons?.find(l=>Number(l.id)===id),bundle=state.bundles.find(b=>Number(b.id)===id),mentor=d.mentorships.find(m=>Number(m.order_id)===Number(o.id)||Number(m.id)===id);
   const kind=o.kind,title=kind==='course'?courseNames.get(id):kind==='lesson'?lesson?.title:kind==='bundle'?bundle?.title:kind==='mentorship'&&mentor?mentor.package+' '+loc('mentorship','mentoría','менторство'):'';
@@ -2112,18 +2109,19 @@ const lessonPreviewMarkup='<section class="admin-lesson-preview" data-preview-ro
  '<p class="admin-preview-image-status" data-preview-image-status role="status"></p>'+
  '<div class="admin-preview-video"><span data-preview-video>No video yet</span><a data-preview-video-link href="#" hidden target="_blank" rel="noopener noreferrer">Check on YouTube ↗</a></div>'+
  '<p class="admin-preview-note">Preview only. Video playback, ownership and access are checked separately. Save the lesson to publish these changes.</p></section>';
-async function commerceTool(name){const root=$('#adminMount'),user=state.user;const {studioCommerce}=await import('./admin-commerce.js?v=20261226-purchases1');if(!root||root!==$('#adminMount')||user!==state.user||state.tab!=='admin')return;return studioCommerce({api,esc,t,money,notice,state,askConfirmation,root})[name]();}
-async function marketingTool(name){const root=$('#adminMount'),user=state.user;const {studioMarketing}=await import('./admin-marketing.js?v=20261226-purchases1');if(!root||root!==$('#adminMount')||user!==state.user||state.tab!=='admin')return;return studioMarketing({api,esc,t,notice,state,askConfirmation,root,onBundlesSaved:invalidatePublicBundles})[name]();}
-const schoolToolsModule=()=>import('./admin-school-tools.js?v=20261227-directory-popovers1');
+async function commerceTool(name){const root=$('#adminMount'),user=state.user;const {studioCommerce}=await import('./admin-commerce.js?v=20261227-studio4');if(!root||root!==$('#adminMount')||user!==state.user||state.tab!=='admin')return;return studioCommerce({api,esc,t,money,notice,state,askConfirmation,root})[name]();}
+async function marketingTool(name){const root=$('#adminMount'),user=state.user;const {studioMarketing}=await import('./admin-marketing.js?v=20261227-studio4');if(!root||root!==$('#adminMount')||user!==state.user||state.tab!=='admin')return;return studioMarketing({api,esc,t,notice,state,askConfirmation,root,onBundlesSaved:invalidatePublicBundles})[name]();}
+const schoolToolsModule=()=>import('./admin-school-tools.js?v=20261227-studio4');
 async function schoolTool(name){const root=$('#adminMount'),user=state.user;const {schoolTools}=await schoolToolsModule();if(!root||root!==$('#adminMount')||user!==state.user||state.tab!=='admin')return;return schoolTools({api,esc,t,money,notice,state,askConfirmation,root})[name]();}
 // Existing course/lesson edits and excluded creation fields are never written to browser storage.
-const guardedEditorSelector='form[data-guard-edits],form[data-course-edit],form[data-lesson-full],form[data-lesson-material],#lessonForm,form[data-homework-review],form[data-editor-page],#studioGeneralForm,#studioAttentionPreferences';
+const guardedEditorSelector='form[data-guard-edits],form[data-homework-review],form[data-editor-page],#courseForm';
 const editorBaselines=new WeakMap();
 function editorSnapshot(form,defaults=false){
- const controls=[...form.elements].filter(f=>f.name&&!['submit','button','hidden','reset'].includes(f.type)&&(form.id!=='lessonForm'||['video_url','cover_url','upload_image'].includes(f.name)));
+ // A creation draft covers only allowlisted fields. Other edits stay in memory.
+ const controls=[...form.elements].filter(f=>f.name&&!['submit','button','hidden','reset'].includes(f.type)&&!creationFields[form.id]?.includes(f.name));
  return controls.map(f=>[f.name,f.type==='file'?(defaults?[]:[...f.files].map(file=>[file.name,file.size,file.lastModified])):f.type==='checkbox'||f.type==='radio'?(defaults?f.defaultChecked:f.checked):f.tagName==='SELECT'?(defaults?[...f.options].filter(o=>o.defaultSelected).map(o=>o.value).concat(!f.multiple&&![...f.options].some(o=>o.defaultSelected)&&f.options.length?[f.options[0].value]:[]):[...f.selectedOptions].map(o=>o.value)):(defaults?f.defaultValue:f.value)]);
 }
-function editorDirty(form){return JSON.stringify(editorSnapshot(form))!==JSON.stringify(editorBaselines.get(form)||editorSnapshot(form,true))}
+function editorDirty(form){return form.dataset.draftUnstored==='true'||JSON.stringify(editorSnapshot(form))!==JSON.stringify(editorBaselines.get(form)||editorSnapshot(form,true))}
 function dirtyAdminEditors(root=$('#adminMount')){
  if(!root)return [];
  return [...[...root.querySelectorAll(guardedEditorSelector)].filter(editorDirty),...[...root.querySelectorAll('.admin-lesson-content')].filter(panel=>panel._hasUnsavedLessonContent?.()),...[...root.querySelectorAll('.admin-study-files[data-material-busy]')],...[...root.querySelectorAll('[data-student-directory]')].filter(panel=>panel._hasUnsavedStudentNote?.()),...[...root.querySelectorAll('#adminMentorshipQueue')].filter(panel=>panel._hasUnsavedMentorship?.()),...[...root.querySelectorAll('#studioHomeworkHeading')].filter(panel=>panel._hasUnsavedHomework?.()),...[...root.querySelectorAll('[data-website-panel="faq"],[data-website-panel="legal"]')].filter(panel=>panel._hasUnsavedDocument?.())];
@@ -2163,17 +2161,27 @@ function mountCreationDrafts(root,user){
   const store=()=>{
    if(state.user!==user||!form.isConnected)return;
    const values=read(),dirty=JSON.stringify(values)!==JSON.stringify(baseline);
-   try{if(dirty)sessionStorage.setItem(key,JSON.stringify(values));else sessionStorage.removeItem(key);
+   try{
+    if(dirty){
+     const serialized=JSON.stringify(values);
+     sessionStorage.setItem(key,serialized);
+     if(sessionStorage.getItem(key)!==serialized)throw Error('Draft write not confirmed');
+    }else sessionStorage.removeItem(key);
+    delete form.dataset.draftUnstored;
     status.textContent=dirty?t('Draft saved in this browser tab','Borrador guardado en esta pestaña'):'';discard.hidden=!dirty;
-   }catch{status.textContent=t('Local draft storage unavailable','Almacenamiento local no disponible')}
+   }catch{
+    form.dataset.draftUnstored=String(dirty);
+    status.textContent=t('Local draft storage unavailable','Almacenamiento local no disponible');
+   }
+   updateEditorDirty(form);
   };
   try{const saved=JSON.parse(sessionStorage.getItem(key)||'null');if(saved&&typeof saved==='object'){
    for(const k of keys){const f=form.elements.namedItem(k),v=saved[k];if(!f)continue;if(f.type==='checkbox'){if(typeof v==='boolean')f.checked=v}else if(typeof v==='string'&&v.length<=12000){if(f.tagName!=='SELECT'||[...f.options].some(o=>o.value===v))f.value=f.dataset.currencyUnit==='usd'&&v!==''?String(Number(v)/100):v}}
    status.textContent=t('Restored unsaved draft · check video and files separately','Borrador recuperado · revisa vídeo y archivos por separado');discard.hidden=false;
   }}catch{}
   form.addEventListener('input',store);form.addEventListener('change',store);
-  discard.addEventListener('click',()=>{if(!askConfirmation(t('Discard this local draft?','¿Descartar este borrador local?')))return;form.reset();try{sessionStorage.removeItem(key)}catch{}status.textContent='';discard.hidden=true;editorBaselines.delete(form);updateEditorDirty(form);updateAdminLessonPreview(form)});
-  form._clearCreationDraft=()=>{try{sessionStorage.removeItem(key)}catch{}status.textContent='';discard.hidden=true};
+  discard.addEventListener('click',()=>{if(!askConfirmation(t('Discard this local draft?','¿Descartar este borrador local?')))return;form.reset();try{sessionStorage.removeItem(key)}catch{}delete form.dataset.draftUnstored;status.textContent='';discard.hidden=true;editorBaselines.delete(form);updateEditorDirty(form);updateAdminLessonPreview(form)});
+  form._clearCreationDraft=()=>{try{sessionStorage.removeItem(key)}catch{}delete form.dataset.draftUnstored;status.textContent='';discard.hidden=true};
  }
 }
 // Live work queues, not persistent read/unread notifications. No financial action is performed here.
@@ -2193,6 +2201,9 @@ const studioIcon=key=>studioGlyph(key);
 async function openAdminWorkspace(group='overview'){
  if(!state.user){loginDestination={hash:'#/admin/'+group};authPage(false);return}
  if(state.user.role!=='admin'){state.tab='overview';layout(section(t('Access denied','Acceso denegado'),'<p>'+t('Only the school administrator can open this workspace.','Solo la administración puede acceder a este espacio.')+'</p><a class="btn btn-outline" href="#/account">'+t('My account','Mi cuenta')+'</a>'));return}
+ const owner=state.user,hash=location.hash,navigation=navigationSequence;
+ await loadStudioStyles();
+ if(state.user!==owner||location.hash!==hash||navigation!==navigationSequence)return;
  state.tab='admin';
  layout('<div class="admin-workspace"><div id="adminMount" data-active-group="'+(studioGroupKeys.includes(group)?group:'overview')+'"><div class="studio-initial"><header class="studio-loading-head shared-header"><a href="#/" class="studio-header-brand" aria-label="Legwork"><img class="brand-logo" src="/brand-logo-black.svg" width="266" height="149" alt="" decoding="async"></a><div aria-hidden="true"><i></i><i></i><i></i></div></header>'+skeletonMarkup(group==='overview'?'admin':'table',t('Loading admin data','Cargando datos'))+'</div></div></div>');
  await adminPanel();
@@ -2495,7 +2506,7 @@ function organizeAdminStudio(root,defaultGroup='overview'){
   root.prepend(nav);
  }
  let top=root.querySelector(':scope > .studio-topbar');
- if(!top){top=document.createElement('header');top.className='studio-topbar shared-header';top.innerHTML='<a href="#/admin/overview" class="studio-header-brand" aria-label="Legwork Studio"><img class="brand-logo" src="/brand-logo-black.svg" width="266" height="149" alt="" decoding="async"></a><div class="studio-top-actions"><a class="studio-website-shortcut shared-header-action" href="#/" aria-label="'+esc(t('Visit website','Ir al sitio web'))+'" title="'+esc(t('Visit website','Ir al sitio web'))+'">'+icon('external-link',20)+'</a><details class="studio-profile-menu"><summary aria-label="'+esc(t('Account','Cuenta'))+'" title="'+esc(t('Account','Cuenta'))+'"><span class="studio-owner-avatar">'+esc(String(state.user.name||'?').slice(0,1).toUpperCase())+'</span></summary><div class="studio-profile-popover"><div class="studio-account-identity"><span class="studio-owner-avatar" aria-hidden="true">'+esc(String(state.user.name||'?').slice(0,1).toUpperCase())+'</span><div><strong>'+esc(state.user.name||'')+'</strong><small>'+esc(t('School owner','Propietaria'))+'</small></div></div><button type="button" data-studio-profile-website>'+icon('website',19)+esc(state.lang==='uk'?'Управління сайтом':t('Website management','Gestionar sitio web'))+'</button><button type="button" data-studio-profile-settings>'+icon('settings',19)+t('Settings','Configuración')+'</button><a class="studio-student-link" href="#/account?preview=student&amp;tab=overview">'+icon('book-open',19)+esc(state.lang==='uk'?'Кабінет учениці':t('Student cabinet','Área de estudiante'))+'</a><a class="studio-website-link" href="#/">'+icon('external-link',19)+esc(state.lang==='uk'?'На сайт':t('Visit website','Ir al sitio web'))+'</a><a data-studio-context-back hidden href="#/">'+icon('chevron-left',19)+esc(t('Back to page','Volver a la página'))+'</a><button type="button" id="logout">'+icon('log-out',19)+t('Log out','Cerrar sesión')+'</button></div></details></div>';root.insertBefore(top,nav.nextSibling);}
+ if(!top){top=document.createElement('header');top.className='studio-topbar shared-header';top.innerHTML=studioBrand+'<div class="studio-top-actions"><a class="studio-website-shortcut shared-header-action" href="#/" aria-label="'+esc(t('Visit website','Ir al sitio web'))+'" title="'+esc(t('Visit website','Ir al sitio web'))+'">'+icon('external-link',20)+'</a><details class="studio-profile-menu"><summary aria-label="'+esc(t('Account','Cuenta'))+'" title="'+esc(t('Account','Cuenta'))+'"><span class="studio-owner-avatar">'+esc(String(state.user.name||'?').slice(0,1).toUpperCase())+'</span></summary><div class="studio-profile-popover"><div class="studio-account-identity"><span class="studio-owner-avatar" aria-hidden="true">'+esc(String(state.user.name||'?').slice(0,1).toUpperCase())+'</span><div><strong>'+esc(state.user.name||'')+'</strong><small>'+esc(t('School owner','Propietaria'))+'</small></div></div><button type="button" data-studio-profile-website>'+icon('website',19)+esc(state.lang==='uk'?'Управління сайтом':t('Website management','Gestionar sitio web'))+'</button><button type="button" data-studio-profile-settings>'+icon('settings',19)+t('Settings','Configuración')+'</button><a class="studio-student-link" href="#/account?preview=student&amp;tab=overview">'+icon('book-open',19)+esc(state.lang==='uk'?'Кабінет учениці':t('Student cabinet','Área de estudiante'))+'</a><a class="studio-website-link" href="#/">'+icon('external-link',19)+esc(state.lang==='uk'?'На сайт':t('Visit website','Ir al sitio web'))+'</a><a data-studio-context-back hidden href="#/">'+icon('chevron-left',19)+esc(t('Back to page','Volver a la página'))+'</a><button type="button" id="logout">'+icon('log-out',19)+t('Log out','Cerrar sesión')+'</button></div></details></div>';root.insertBefore(top,nav.nextSibling);}
  nav.id='studioMobileNavigation';
  // Four primary destinations are always available; account destinations live in the profile menu.
  for(const [selector,group] of [['[data-studio-profile-settings]','system'],['[data-studio-profile-website]','website']]){
@@ -2586,7 +2597,7 @@ function mountOwnerNotifications(host,root,user,loc){
   ['homework','clipboard-check',loc('Homework to review','Tareas para revisar','Домашні завдання'),loc('New work and feedback awaiting approval.','Tareas nuevas y comentarios pendientes de aprobación.','Нові роботи й відгуки, які треба затвердити.')],
   ['mentorship','message-circle',loc('Mentorship requests','Solicitudes de mentoría','Запити на розбір'),loc('Requests awaiting payment or your feedback.','Solicitudes pendientes de pago o de tus comentarios.','Запити, що очікують оплати або твого відгуку.')]
  ];
- host.innerHTML='<form id="studioAttentionPreferences"><fieldset disabled aria-label="'+esc(loc('Notification types','Tipos de avisos','Типи сповіщень'))+'">'+options.map(([key,glyph,label,description])=>'<label class="studio-owner-preference"><span class="studio-owner-preference-icon" aria-hidden="true">'+icon(glyph,19)+'</span><span><strong>'+esc(label)+'</strong><small id="studio-preference-'+key+'">'+esc(description)+'</small></span><input class="studio-owner-switch" type="checkbox" role="switch" name="'+key+'" aria-label="'+esc(label)+'" aria-describedby="studio-preference-'+key+'"></label>').join('')+'</fieldset><p data-preference-status role="status" class="studio-owner-section-note"></p><div class="studio-settings-footer"><button type="button" data-retry-preferences data-no-action-icon class="btn btn-small btn-outline" hidden>'+esc(loc('Try again','Reintentar','Спробувати ще раз'))+'</button><button type="submit" class="btn btn-small btn-red" disabled>'+esc(loc('Save notifications','Guardar avisos','Зберегти сповіщення'))+'</button></div></form>';
+ host.innerHTML='<form id="studioAttentionPreferences" data-guard-edits><fieldset disabled aria-label="'+esc(loc('Notification types','Tipos de avisos','Типи сповіщень'))+'">'+options.map(([key,glyph,label,description])=>'<label class="studio-owner-preference"><span class="studio-owner-preference-icon" aria-hidden="true">'+icon(glyph,19)+'</span><span><strong>'+esc(label)+'</strong><small id="studio-preference-'+key+'">'+esc(description)+'</small></span><input class="studio-owner-switch" type="checkbox" role="switch" name="'+key+'" aria-label="'+esc(label)+'" aria-describedby="studio-preference-'+key+'"></label>').join('')+'</fieldset><p data-preference-status role="status" class="studio-owner-section-note"></p><div class="studio-settings-footer"><button type="button" data-retry-preferences data-no-action-icon class="btn btn-small btn-outline" hidden>'+esc(loc('Try again','Reintentar','Спробувати ще раз'))+'</button><button type="submit" class="btn btn-small btn-red" disabled>'+esc(loc('Save notifications','Guardar avisos','Зберегти сповіщення'))+'</button></div></form>';
  const form=host.querySelector('form'),fields=form.querySelector('fieldset'),status=form.querySelector('[data-preference-status]'),save=form.querySelector('[type=submit]'),retry=form.querySelector('[data-retry-preferences]');
  const active=()=>form.isConnected&&state.user===user;
  let saved=null,busy=false;
@@ -2634,7 +2645,7 @@ function mountOwnerSettings(root){
   mountOwnerNotifications(shell.querySelector('[data-owner-settings="notifications"]'),root,user,loc);
   const general=shell.querySelector('[data-owner-settings="profile"]');
   const opt=(code,label)=>'<option value="'+code+'" '+(state.lang===code?'selected':'')+'>'+label+'</option>';
-  general.innerHTML='<form id="studioGeneralForm" class="studio-general-form"><div class="studio-settings-fields"><label>'+t('Owner name','Nombre de la propietaria')+'<input class="field" name="name" maxlength="80" required value="'+esc(user?.name||'')+'" autocomplete="name"></label><label>'+t('Interface language','Idioma de interfaz')+'<select class="field" name="language">'+interfaceLanguages.map(([code,label])=>opt(code,label)).join('')+'</select></label></div><p data-general-error class="studio-setting-error" role="alert" hidden></p><footer class="studio-settings-footer"><button type="submit" class="btn btn-red" disabled>'+t('Save changes','Guardar cambios')+'</button></footer></form>';
+  general.innerHTML='<form id="studioGeneralForm" data-guard-edits class="studio-general-form"><div class="studio-settings-fields"><label>'+t('Owner name','Nombre de la propietaria')+'<input class="field" name="name" maxlength="80" required value="'+esc(user?.name||'')+'" autocomplete="name"></label><label>'+t('Interface language','Idioma de interfaz')+'<select class="field" name="language">'+interfaceLanguages.map(([code,label])=>opt(code,label)).join('')+'</select></label></div><p data-general-error class="studio-setting-error" role="alert" hidden></p><footer class="studio-settings-footer"><button type="submit" class="btn btn-red" disabled>'+t('Save changes','Guardar cambios')+'</button></footer></form>';
   const form=general.querySelector('form'),submit=form.querySelector('[type="submit"]'),error=form.querySelector('[data-general-error]');
   let busy=false;const sync=()=>{submit.disabled=busy||!editorDirty(form)||!form.elements.name.value.trim();};
   form._discardSettings=()=>{form.elements.name.value=state.user.name;form.elements.language.value=state.lang;};
@@ -2722,7 +2733,7 @@ function mountStudioOverview(overview,root,user){
 
 }
 async function adminPanel(){const mount=$('#adminMount'),user=state.user;if(!mount||!user)return false;const prior=mount._adminRender||Promise.resolve();const run=prior.catch(()=>{}).then(()=>mount===$('#adminMount')&&state.user===user&&state.tab==='admin'?renderAdminPanel(mount,user):false);mount._adminRender=run;try{return await run}finally{if(mount._adminRender===run)delete mount._adminRender}}
-async function renderAdminPanel(mount,user){try{await mount._studioPanelQueue?.catch(()=>{});const a=await api('/admin/overview');if(!mount||mount!==$('#adminMount')||state.user!==user||state.tab!=='admin')return false;if(!confirmEditorLeave(mount)){let banner=mount.querySelector('#studioRefreshDeferred');if(!banner){banner=document.createElement('p');banner.id='studioRefreshDeferred';banner.className='notice';banner.setAttribute('role','status');mount.querySelector('.studio-topbar')?.after(banner)}banner.textContent=t('Refresh postponed to keep your edits. Some saved data may be out of date; save your edits and reopen the workspace to refresh.','Actualización aplazada para conservar tus cambios. Algunos datos pueden estar desactualizados; guarda tus cambios y vuelve a abrir el área.');return false}state.admin=a;releaseAdminLessonPreviews();delete mount._loadStudioGroup;delete mount._studioPanelQueue;delete mount._openCourseWorkspace;delete mount._closeCourseWorkspace;delete mount._courseWorkspaceContext;delete mount._selectWebsiteTab;mount.querySelector('[data-owner-settings="security-activity"]')?._deactivateSecurityActivity?.();mount.innerHTML=studioOverviewMarkup(a,user)+'<h3>Add a course</h3><form id="courseForm" class="form"><label>Course title<input class="field" name="title" placeholder="Course title" required></label><label>URL slug<input class="field" name="slug" placeholder="course-url-slug" required minlength="2" maxlength="80" pattern="[a-z0-9-]+"></label><label>Description<textarea class="field" name="description" placeholder="What students will learn"></textarea></label><label>Self-study price · USD cents<input class="field" type="number" min="0" max="100000000" step="1" name="price" value="16000" required></label><label>Guru package price · USD cents<input class="field" type="number" min="0" max="100000000" step="1" name="guru_price" value="36000" required></label><p class="description">'+t('New courses are saved privately as drafts. Publish after adding the description, prices, lesson videos and covers.','Los cursos nuevos se guardan como borradores privados. Publícalos después de añadir descripción, precios, vídeos y portadas.')+'</p><button class="btn btn-dark">'+t('CREATE DRAFT COURSE','CREAR BORRADOR')+'</button></form><h3>Add a lesson</h3><form id="lessonForm" class="form" data-lesson-preview="1"><select name="course_id">'+a.courses.map(c=>'<option value="'+c.id+'">'+esc(c.title)+'</option>').join('')+'</select><input class="field" name="title" placeholder="Lesson title" required><input class="field" name="category" placeholder="Category" value="Legwork"><input class="field" name="level" placeholder="Level" value="Beginner"><label>Lesson duration · minutes<input class="field" name="duration" type="number" min="1" max="600" step="1" value="12" required></label><input class="field" name="video_url" type="url" placeholder="Private YouTube lesson video URL"><input class="field" name="cover_url" type="text" placeholder="Public cover URL (https:// or /media/...)"><label>Or upload cover (JPEG / PNG / WebP, max 6 MB)<input class="field" type="file" name="upload_image" accept="image/jpeg,image/png,image/webp"></label><label>Lesson price · USD cents<input class="field" name="price" type="number" min="0" max="100000000" step="1" value="1500" required></label><label><input name="free" type="checkbox"> Free lesson (still requires an account)</label>'+lessonPreviewMarkup+'<p class="description">'+t('New lessons are saved as drafts and hidden from students until published.','Las clases nuevas son borradores y no aparecen a los estudiantes hasta publicarlas.')+'</p><button class="btn btn-dark">'+t('CREATE DRAFT LESSON','CREAR BORRADOR')+'</button></form><h3>MENTORSHIP REVIEW QUEUE</h3><div id="adminMentorshipQueue"><p>Loading requests…</p></div>';// A broken auxiliary admin API must not erase course editing or private queues.
+async function renderAdminPanel(mount,user){try{await mount._studioPanelQueue?.catch(()=>{});const a=await api('/admin/overview','GET',null,{view:'studio'});if(!mount||mount!==$('#adminMount')||state.user!==user||state.tab!=='admin')return false;if(!confirmEditorLeave(mount)){let banner=mount.querySelector('#studioRefreshDeferred');if(!banner){banner=document.createElement('p');banner.id='studioRefreshDeferred';banner.className='notice';banner.setAttribute('role','status');mount.querySelector('.studio-topbar')?.after(banner)}banner.textContent=t('Refresh postponed to keep your edits. Some saved data may be out of date; save your edits and reopen the workspace to refresh.','Actualización aplazada para conservar tus cambios. Algunos datos pueden estar desactualizados; guarda tus cambios y vuelve a abrir el área.');return false}state.admin=a;releaseAdminLessonPreviews();delete mount._loadStudioGroup;delete mount._studioPanelQueue;delete mount._openCourseWorkspace;delete mount._closeCourseWorkspace;delete mount._courseWorkspaceContext;delete mount._selectWebsiteTab;mount.querySelector('[data-owner-settings="security-activity"]')?._deactivateSecurityActivity?.();mount.innerHTML=studioOverviewMarkup(a,user)+'<h3>Add a course</h3><form id="courseForm" class="form"><label>Course title<input class="field" name="title" placeholder="Course title" required></label><label>URL slug<input class="field" name="slug" placeholder="course-url-slug" required minlength="2" maxlength="80" pattern="[a-z0-9-]+"></label><label>Description<textarea class="field" name="description" placeholder="What students will learn"></textarea></label><label>Self-study price · USD cents<input class="field" type="number" min="0" max="100000000" step="1" name="price" value="16000" required></label><label>Guru package price · USD cents<input class="field" type="number" min="0" max="100000000" step="1" name="guru_price" value="36000" required></label><p class="description">'+t('New courses are saved privately as drafts. Publish after adding the description, prices, lesson videos and covers.','Los cursos nuevos se guardan como borradores privados. Publícalos después de añadir descripción, precios, vídeos y portadas.')+'</p><button class="btn btn-dark">'+t('CREATE DRAFT COURSE','CREAR BORRADOR')+'</button></form><h3>Add a lesson</h3><form id="lessonForm" data-guard-edits class="form" data-lesson-preview="1"><select name="course_id">'+a.courses.map(c=>'<option value="'+c.id+'">'+esc(c.title)+'</option>').join('')+'</select><input class="field" name="title" placeholder="Lesson title" required><input class="field" name="category" placeholder="Category" value="Legwork"><input class="field" name="level" placeholder="Level" value="Beginner"><label>Lesson duration · minutes<input class="field" name="duration" type="number" min="1" max="600" step="1" value="12" required></label><input class="field" name="video_url" type="url" placeholder="Private YouTube lesson video URL"><input class="field" name="cover_url" type="text" placeholder="Public cover URL (https:// or /media/...)"><label>Or upload cover (JPEG / PNG / WebP, max 6 MB)<input class="field" type="file" name="upload_image" accept="image/jpeg,image/png,image/webp"></label><label>Lesson price · USD cents<input class="field" name="price" type="number" min="0" max="100000000" step="1" value="1500" required></label><label><input name="free" type="checkbox"> Free lesson (still requires an account)</label>'+lessonPreviewMarkup+'<p class="description">'+t('New lessons are saved as drafts and hidden from students until published.','Las clases nuevas son borradores y no aparecen a los estudiantes hasta publicarlas.')+'</p><button class="btn btn-dark">'+t('CREATE DRAFT LESSON','CREAR BORRADOR')+'</button></form><h3>MENTORSHIP REVIEW QUEUE</h3><div id="adminMentorshipQueue"><p>Loading requests…</p></div>';// A broken auxiliary admin API must not erase course editing or private queues.
  mountCourseCreationDialog(mount);mountLessonCreationDialog(mount);
  organizeAdminStudio(mount);translatePage(mount,state.lang);
  const overview=mount.querySelector('#studio-overview');if(overview)mountStudioOverview(overview,mount,user);
@@ -3035,9 +3046,9 @@ async function adminExtras(a){
  const root=$('#adminMount');if(!root)return;
  const loc=(en,es,uk)=>state.lang==='uk'?uk:t(en,es);
  const label=(...words)=>esc(loc(...words));
- const editCourses='<div id="adminCourseEditor" class="studio-course-catalog-head" tabindex="-1"><span>'+a.courses.length+' '+(state.lang==='uk'?(a.courses.length%10===1&&a.courses.length%100!==11?'курс':a.courses.length%10>=2&&a.courses.length%10<=4&&(a.courses.length%100<12||a.courses.length%100>14)?'курси':'курсів'):a.courses.length===1?t('course','curso'):t('courses','cursos'))+'</span></div><div class="studio-course-catalog is-grid">'+a.courses.map(c=>{const lessons=a.lessons.filter(l=>Number(l.course_id)===Number(c.id)),cover=c.cover_url||adminLessonArtwork(lessons.find(l=>adminLessonArtwork(l))),status=c.active===1?t('Published','Publicado'):c.active===2?t('Archived','Archivado'):t('Draft','Borrador');return '<details class="item-row studio-course-card" id="admin-course-detail-'+Number(c.id)+'" tabindex="-1"><summary>'+(cover?'<img class="studio-course-cover" src="'+esc(cover)+'" alt="" loading="lazy">':'<div class="studio-course-cover studio-course-cover-empty" aria-hidden="true">'+icon('image',24)+'</div>')+'<div class="studio-course-card-copy"><span class="studio-status '+(c.active===1?'is-success':'is-neutral')+'">'+esc(status)+'</span><b>'+esc(c.title)+'</b><small>'+lessons.length+' '+t('lessons','clases')+' · '+money(c.price)+'</small><span class="studio-course-manage">'+t('Manage course','Gestionar curso')+' '+icon('arrow-up-right',15)+'</span></div></summary><form class="form" data-course-edit="'+c.id+'"><label>Title<input class="field" name="title" required value="'+esc(c.title)+'"></label><label>Slug<input class="field" name="slug" required value="'+esc(c.slug)+'"></label><label>Description<textarea class="field" name="description">'+esc(c.description)+'</textarea></label><label>Price in US cents<input class="field" type="number" name="price" min="0" required value="'+c.price+'"></label><label>Guru package price (USD cents)<input class="field" type="number" name="guru_price" min="0" required value="'+c.guru_price+'"></label><button class="btn btn-dark">SAVE COURSE</button></form>'+ (c.active===1?'<a class="btn btn-outline btn-small" href="#/'+courseRoute(c)+'">'+t('OPEN COURSE PAGE','ABRIR PÁGINA DEL CURSO')+'</a><p class="description">'+t('Archiving stops new sales while preserving access for existing purchasers. Resolve pending orders first.','Archivar detiene las ventas y conserva el acceso de compradores. Resuelve los pedidos pendientes.')+'</p><button type="button" class="btn btn-outline" data-archive-course="'+Number(c.id)+'">'+t('ARCHIVE SALES','ARCHIVAR VENTAS')+'</button>':c.active===2?'<p class="description">'+t('Archived: existing purchasers retain access. Restore sales to make the course public again.','Archivado: los compradores conservan el acceso. Restaura las ventas para volver a publicarlo.')+'</p><button type="button" class="btn btn-outline" data-restore-course="'+Number(c.id)+'">'+t('RESTORE SALES','RESTAURAR VENTAS')+'</button>':'<p class="description">'+t('Save all edits before publication. Approved lessons will appear in the catalog.','Guarda los cambios antes de publicar. Las clases aprobadas aparecerán en el catálogo.')+'</p><button type="button" class="btn btn-outline" data-publish-course="'+Number(c.id)+'">'+t('PUBLISH COURSE','PUBLICAR CURSO')+'</button>')+'</details>'}).join('')+'</div>';
+ const editCourses='<div id="adminCourseEditor" class="studio-course-catalog-head" tabindex="-1"><span>'+a.courses.length+' '+(state.lang==='uk'?(a.courses.length%10===1&&a.courses.length%100!==11?'курс':a.courses.length%10>=2&&a.courses.length%10<=4&&(a.courses.length%100<12||a.courses.length%100>14)?'курси':'курсів'):a.courses.length===1?t('course','curso'):t('courses','cursos'))+'</span></div><div class="studio-course-catalog is-grid">'+a.courses.map(c=>{const lessons=a.lessons.filter(l=>Number(l.course_id)===Number(c.id)),cover=c.cover_url||adminLessonArtwork(lessons.find(l=>adminLessonArtwork(l))),status=c.active===1?t('Published','Publicado'):c.active===2?t('Archived','Archivado'):t('Draft','Borrador');return '<details class="item-row studio-course-card" id="admin-course-detail-'+Number(c.id)+'" tabindex="-1"><summary>'+(cover?'<img class="studio-course-cover" src="'+esc(cover)+'" alt="" loading="lazy">':'<div class="studio-course-cover studio-course-cover-empty" aria-hidden="true">'+icon('image',24)+'</div>')+'<div class="studio-course-card-copy"><span class="studio-status '+(c.active===1?'is-success':'is-neutral')+'">'+esc(status)+'</span><b>'+esc(c.title)+'</b><small>'+lessons.length+' '+t('lessons','clases')+' · '+money(c.price)+'</small><span class="studio-course-manage">'+t('Manage course','Gestionar curso')+' '+icon('arrow-up-right',15)+'</span></div></summary><form class="form" data-guard-edits data-course-edit="'+c.id+'"><label>Title<input class="field" name="title" required value="'+esc(c.title)+'"></label><label>Slug<input class="field" name="slug" required value="'+esc(c.slug)+'"></label><label>Description<textarea class="field" name="description">'+esc(c.description)+'</textarea></label><label>Price in US cents<input class="field" type="number" name="price" min="0" required value="'+c.price+'"></label><label>Guru package price (USD cents)<input class="field" type="number" name="guru_price" min="0" required value="'+c.guru_price+'"></label><button class="btn btn-dark">SAVE COURSE</button></form>'+ (c.active===1?'<a class="btn btn-outline btn-small" href="#/'+courseRoute(c)+'">'+t('OPEN COURSE PAGE','ABRIR PÁGINA DEL CURSO')+'</a><p class="description">'+t('Archiving stops new sales while preserving access for existing purchasers. Resolve pending orders first.','Archivar detiene las ventas y conserva el acceso de compradores. Resuelve los pedidos pendientes.')+'</p><button type="button" class="btn btn-outline" data-archive-course="'+Number(c.id)+'">'+t('ARCHIVE SALES','ARCHIVAR VENTAS')+'</button>':c.active===2?'<p class="description">'+t('Archived: existing purchasers retain access. Restore sales to make the course public again.','Archivado: los compradores conservan el acceso. Restaura las ventas para volver a publicarlo.')+'</p><button type="button" class="btn btn-outline" data-restore-course="'+Number(c.id)+'">'+t('RESTORE SALES','RESTAURAR VENTAS')+'</button>':'<p class="description">'+t('Save all edits before publication. Approved lessons will appear in the catalog.','Guarda los cambios antes de publicar. Las clases aprobadas aparecerán en el catálogo.')+'</p><button type="button" class="btn btn-outline" data-publish-course="'+Number(c.id)+'">'+t('PUBLISH COURSE','PUBLICAR CURSO')+'</button>')+'</details>'}).join('')+'</div>';
  const lessonHasVideo=l=>typeof l.video_ready==='boolean'?l.video_ready:Number(l.structured_video_count)>0||Boolean(String(l.video_url||'').trim());
- const lessonRows=(lessons,courseTitle)=>lessons.map((l,index)=>'<details class="item-row admin-edit-lesson" id="admin-lesson-detail-'+Number(l.id)+'" data-search="'+esc((l.title+' '+l.category+' '+(l.tags||'')).toLowerCase())+'" data-has-video="'+(lessonHasVideo(l)?'1':'0')+'" data-has-cover="'+(String(l.cover_url||'').trim()?'1':'0')+'" data-published="'+(l.published===1?'1':'0')+'" tabindex="-1"><summary><input class="admin-bulk-lesson-check" type="checkbox" value="'+Number(l.id)+'" aria-label="'+esc(t('Select lesson','Seleccionar clase')+': '+l.title)+'"><span class="admin-order-badge">'+String(index+1).padStart(2,'0')+'</span><span class="admin-lesson-thumb">'+(adminLessonArtwork(l)?'<img src="'+esc(adminLessonArtwork(l))+'" loading="lazy" decoding="async" alt="">':icon('video',18))+'</span><span class="admin-lesson-summary-title">'+esc(l.title)+'<small>'+Number(l.duration||0)+' min · '+(l.free?t('Free','Gratis'):money(l.price))+'</small></span><span class="admin-lesson-summary-meta">'+studioLessonStatusMarkup(l,lessonHasVideo(l))+'</span><span class="studio-lesson-row-arrow" aria-hidden="true">'+icon('chevron-right',18)+'</span></summary><div class="admin-lesson-order-actions" role="group" aria-label="Arrange '+esc(l.title)+'"><span>In '+esc(courseTitle)+' · step '+(index+1)+'</span><button type="button" class="btn btn-outline btn-small" data-admin-reorder="'+l.id+'" data-direction="up" '+(index===0?'disabled':'')+' aria-label="Move '+esc(l.title)+' earlier in course" title="'+t('Move up','Mover arriba')+'">'+icon('chevron-up',18)+'</button><button type="button" class="btn btn-outline btn-small" data-admin-reorder="'+l.id+'" data-direction="down" '+(index===lessons.length-1?'disabled':'')+' aria-label="Move '+esc(l.title)+' later in course" title="'+t('Move down','Mover abajo')+'">'+icon('chevron-down',18)+'</button></div><form class="form" data-lesson-full="'+l.id+'" data-lesson-preview="1"><label>Title<input class="field" name="title" required value="'+esc(l.title)+'"></label><div class="grid grid-2"><label>Category<input class="field" name="category" required value="'+esc(l.category)+'"></label><label>Type<input class="field" name="kind" required value="'+esc(l.kind)+'"></label><label>Level<input class="field" name="level" required value="'+esc(l.level)+'"></label><label>Duration in minutes<input class="field" name="duration" type="number" min="1" max="600" required value="'+l.duration+'"></label><input type="hidden" name="sort_order" value="'+Number(l.sort_order??0)+'"></div><label>Price in cents<input class="field" name="price" type="number" min="0" required value="'+l.price+'"></label><div class="grid grid-2"><label>Teacher<input class="field" name="teacher" value="'+esc(l.teacher||'Svitlana Yurchak')+'"></label><label>Equipment<input class="field" name="equipment" value="'+esc(l.equipment||'Any support')+'"></label><label>Training focus (comma-separated)<input class="field" name="focus" placeholder="Feet, Strength" value="'+esc(l.focus||'')+'"></label><label>Hashtags (comma-separated)<input class="field" name="tags" placeholder="#kneecircle" value="'+esc(l.tags||'')+'"></label></div><label>YouTube video link (public or unlisted)<input class="field" name="video_url" type="url" placeholder="https://www.youtube.com/watch?v=..." value="'+esc(l.video_url||'')+'"></label><details class="studio-video-help"><summary>'+t('Video privacy','Privacidad del vídeo')+'</summary><p class="description">'+(state.lang==='es'?'Los enlaces de YouTube ocultos no aparecen en búsquedas, pero pueden compartirse si alguien los obtiene. La escuela protege el acceso a esta página.':'Unlisted YouTube links do not appear in search, but anyone who extracts the link can share it. The school only restricts access to this lesson page.')+'</p></details><label>Public cover image URL<input class="field" name="cover_url" type="text" placeholder="https:// or /media/..." value="'+esc(l.cover_url||'')+'"></label><label>Or upload a cover from your computer (JPEG / PNG / WebP, max 6 MB)<input class="field" type="file" name="upload_image" accept="image/jpeg,image/png,image/webp"></label><label><input name="free" type="checkbox" '+(l.free?'checked':'')+'> Introductory free lesson (account required)</label>'+lessonPreviewMarkup+'<button class="btn btn-dark" type="submit">SAVE LESSON</button></form>'+ (l.published===1?(!l.free||l.sale_paused===1?'<div class="admin-lesson-order-actions"><button type="button" class="btn btn-outline btn-small" data-lesson-sale="'+Number(l.id)+'" data-sale-action="'+(l.sale_paused===1?'restore-sale':'pause-sale')+'">'+(state.lang==='uk'?(l.sale_paused===1?'Відновити продаж':'Призупинити продаж'):(l.sale_paused===1?t('Restore lesson sales','Restaurar ventas'):t('Pause lesson sales','Pausar ventas')))+'</button></div>':''):'<p class="description">'+t('Save the lesson details before publishing. If the course is still a draft, the lesson stays hidden until the course is published.','Guarda los detalles antes de publicar. Si el curso es un borrador, la clase seguirá oculta hasta que se publique el curso.')+'</p><button type="button" class="btn btn-outline" data-publish-lesson="'+Number(l.id)+'">'+t('PUBLISH LESSON','PUBLICAR CLASE')+'</button>')+'</details>').join('');
+ const lessonRows=(lessons,courseTitle)=>lessons.map((l,index)=>'<details class="item-row admin-edit-lesson" id="admin-lesson-detail-'+Number(l.id)+'" data-search="'+esc((l.title+' '+l.category+' '+(l.tags||'')).toLowerCase())+'" data-has-video="'+(lessonHasVideo(l)?'1':'0')+'" data-has-cover="'+(String(l.cover_url||'').trim()?'1':'0')+'" data-published="'+(l.published===1?'1':'0')+'" tabindex="-1"><summary><input class="admin-bulk-lesson-check" type="checkbox" value="'+Number(l.id)+'" aria-label="'+esc(t('Select lesson','Seleccionar clase')+': '+l.title)+'"><span class="admin-order-badge">'+String(index+1).padStart(2,'0')+'</span><span class="admin-lesson-thumb">'+(adminLessonArtwork(l)?'<img src="'+esc(adminLessonArtwork(l))+'" loading="lazy" decoding="async" alt="">':icon('video',18))+'</span><span class="admin-lesson-summary-title">'+esc(l.title)+'<small>'+Number(l.duration||0)+' min · '+(l.free?t('Free','Gratis'):money(l.price))+'</small></span><span class="admin-lesson-summary-meta">'+studioLessonStatusMarkup(l,lessonHasVideo(l))+'</span><span class="studio-lesson-row-arrow" aria-hidden="true">'+icon('chevron-right',18)+'</span></summary><div class="admin-lesson-order-actions" role="group" aria-label="Arrange '+esc(l.title)+'"><span>In '+esc(courseTitle)+' · step '+(index+1)+'</span><button type="button" class="btn btn-outline btn-small" data-admin-reorder="'+l.id+'" data-direction="up" '+(index===0?'disabled':'')+' aria-label="Move '+esc(l.title)+' earlier in course" title="'+t('Move up','Mover arriba')+'">'+icon('chevron-up',18)+'</button><button type="button" class="btn btn-outline btn-small" data-admin-reorder="'+l.id+'" data-direction="down" '+(index===lessons.length-1?'disabled':'')+' aria-label="Move '+esc(l.title)+' later in course" title="'+t('Move down','Mover abajo')+'">'+icon('chevron-down',18)+'</button></div><form class="form" data-guard-edits data-lesson-full="'+l.id+'" data-lesson-preview="1"><label>Title<input class="field" name="title" required value="'+esc(l.title)+'"></label><div class="grid grid-2"><label>Category<input class="field" name="category" required value="'+esc(l.category)+'"></label><label>Type<input class="field" name="kind" required value="'+esc(l.kind)+'"></label><label>Level<input class="field" name="level" required value="'+esc(l.level)+'"></label><label>Duration in minutes<input class="field" name="duration" type="number" min="1" max="600" required value="'+l.duration+'"></label><input type="hidden" name="sort_order" value="'+Number(l.sort_order??0)+'"></div><label>Price in cents<input class="field" name="price" type="number" min="0" required value="'+l.price+'"></label><div class="grid grid-2"><label>Teacher<input class="field" name="teacher" value="'+esc(l.teacher||'Svitlana Yurchak')+'"></label><label>Equipment<input class="field" name="equipment" value="'+esc(l.equipment||'Any support')+'"></label><label>Training focus (comma-separated)<input class="field" name="focus" placeholder="Feet, Strength" value="'+esc(l.focus||'')+'"></label><label>Hashtags (comma-separated)<input class="field" name="tags" placeholder="#kneecircle" value="'+esc(l.tags||'')+'"></label></div><label>YouTube video link (public or unlisted)<input class="field" name="video_url" type="url" placeholder="https://www.youtube.com/watch?v=..." value="'+esc(l.video_url||'')+'"></label><details class="studio-video-help"><summary>'+t('Video privacy','Privacidad del vídeo')+'</summary><p class="description">'+(state.lang==='es'?'Los enlaces de YouTube ocultos no aparecen en búsquedas, pero pueden compartirse si alguien los obtiene. La escuela protege el acceso a esta página.':'Unlisted YouTube links do not appear in search, but anyone who extracts the link can share it. The school only restricts access to this lesson page.')+'</p></details><label>Public cover image URL<input class="field" name="cover_url" type="text" placeholder="https:// or /media/..." value="'+esc(l.cover_url||'')+'"></label><label>Or upload a cover from your computer (JPEG / PNG / WebP, max 6 MB)<input class="field" type="file" name="upload_image" accept="image/jpeg,image/png,image/webp"></label><label><input name="free" type="checkbox" '+(l.free?'checked':'')+'> Introductory free lesson (account required)</label>'+lessonPreviewMarkup+'<button class="btn btn-dark" type="submit">SAVE LESSON</button></form>'+ (l.published===1?(!l.free||l.sale_paused===1?'<div class="admin-lesson-order-actions"><button type="button" class="btn btn-outline btn-small" data-lesson-sale="'+Number(l.id)+'" data-sale-action="'+(l.sale_paused===1?'restore-sale':'pause-sale')+'">'+(state.lang==='uk'?(l.sale_paused===1?'Відновити продаж':'Призупинити продаж'):(l.sale_paused===1?t('Restore lesson sales','Restaurar ventas'):t('Pause lesson sales','Pausar ventas')))+'</button></div>':''):'<p class="description">'+t('Save the lesson details before publishing. If the course is still a draft, the lesson stays hidden until the course is published.','Guarda los detalles antes de publicar. Si el curso es un borrador, la clase seguirá oculta hasta que se publique el curso.')+'</p><button type="button" class="btn btn-outline" data-publish-lesson="'+Number(l.id)+'">'+t('PUBLISH LESSON','PUBLICAR CLASE')+'</button>')+'</details>').join('');
  const groupedLessonRows=a.courses.map(course=>{
   const lessons=a.lessons.filter(l=>Number(l.course_id)===Number(course.id))
     .sort((x,y)=>Number(x.sort_order)-Number(y.sort_order)||Number(x.id)-Number(y.id));
@@ -3198,7 +3209,7 @@ function mentorRecommendationFields(m){
 }
 async function adminMentorshipQueuePanel(){
  const root=$('#adminMentorshipQueue');if(!root)return;
- const {mountMentorshipWorkspace}=await import('./admin-mentorship-workspace.js?v=20261226-ui-reconcile-mentor2');
+ const {mountMentorshipWorkspace}=await import('./admin-mentorship-workspace.js?v=20261227-studio4');
  if(root!==$('#adminMentorshipQueue'))return;
  await mountMentorshipWorkspace(root,{state,api,esc,t,notice,askConfirmation,onOfferSaved:invalidateMentorshipOffers});
 }
@@ -3222,7 +3233,7 @@ async function refreshAdminMaterials(panel,id){
 }
 function mountLessonMaterials(panel,id){
  if(!panel||!panel.isConnected||Number(panel.dataset.lessonId)!==id)return;
- panel.innerHTML='<p class="description">'+esc(t('Private PDFs · up to 1 MiB each, 10 per lesson. Only authorized students can download them.','PDF privados · hasta 1 MiB por archivo, 10 por clase. Solo alumnos autorizados pueden descargarlos.'))+'</p><div class="stack" data-material-list></div><form data-lesson-material class="form"><label>'+t('Material title','Título del material')+'<input class="field" type="text" name="title" maxlength="100" required></label><label>PDF<input class="field" type="file" name="pdf" accept="application/pdf" required></label><button type="submit" class="btn btn-dark">'+t('Add private PDF','Añadir PDF privado')+'</button></form>';
+ panel.innerHTML='<p class="description">'+esc(t('Private PDFs · up to 1 MiB each, 10 per lesson. Only authorized students can download them.','PDF privados · hasta 1 MiB por archivo, 10 por clase. Solo alumnos autorizados pueden descargarlos.'))+'</p><div class="stack" data-material-list></div><form data-guard-edits data-lesson-material class="form"><label>'+t('Material title','Título del material')+'<input class="field" type="text" name="title" maxlength="100" required></label><label>PDF<input class="field" type="file" name="pdf" accept="application/pdf" required></label><button type="submit" class="btn btn-dark">'+t('Add private PDF','Añadir PDF privado')+'</button></form>';
  mountEditorWarnings(panel);translatePage(panel,state.lang);refreshAdminMaterials(panel,id);
 }
 
@@ -3391,9 +3402,10 @@ function showCart({removedButton=null,promoOverride=null}={}){
  $('#cartBody').innerHTML=temporaryNote+'<div class="cart-items">'+(itemCount?lessons.map(l=>row(l,false)).join('')+bundles.map(b=>row(b,true)).join(''):'<div class="cart-empty"><span class="cart-empty-icon" aria-hidden="true">'+icon('shopping-bag',24)+'</span><h3>'+t('Your bag is empty.','Tu cesta está vacía.')+'</h3><a class="btn btn-red" href="'+esc(state.user?.role==='student'?'#/account?tab=explore':catalogKey()||'#/shop')+'" id="cartExplore">'+t('Explore classes','Explorar clases')+'</a></div>')+warning+ownedWarning+ownershipWarning+undoMarkup+'</div>'+(itemCount?'<div class="cart-summary"><details id="bagPromoDetails" class="cart-promo" '+(promoExpanded?'open':'')+'><summary id="bagPromoToggle">'+icon('tag',18)+'<span>'+t('Promo code (optional)','Código promocional (opcional)')+'</span>'+icon('chevron-down',16)+'</summary><input class="field" id="bagPromoCode" aria-label="'+esc(t('Promo code (optional)','Código promocional (opcional)'))+'" placeholder="'+esc(t('Promo code','Código promocional'))+'" maxlength="40" autocomplete="off"></details><div class="cart-subtotal"><span>'+t('Total:','Total:')+' · USD</span><strong>'+money(total)+'</strong></div><button class="btn btn-red" id="requestCart" '+(unavailable||ownedItems||ownershipUnknown||itemCount>30?'disabled':'')+ '>'+t('Checkout','Finalizar compra')+'</button><button type="button" class="btn cart-continue-link" id="cartContinueShopping">'+t('Continue shopping','Seguir comprando')+'</button></div>':'');if(catalogUnknown)$('#cartBody').innerHTML='<div class="cart-unavailable" role="status"><p>'+t('Your saved bag is safe. We could not load the catalog. Try again before changing or checking out.','Tu cesta guardada está a salvo. No pudimos cargar el catálogo. Reintenta antes de cambiarla o finalizar la compra.')+'</p><button type="button" class="btn btn-outline btn-small" id="cartRetryCatalog">'+t('Try again','Reintentar')+'</button></div>';translatePage($('#cartDrawer'),state.lang);
  if(!wasOpen)cartPreviousFocus=document.activeElement;
  if($('#bagPromoCode')){$('#bagPromoCode').value=promo;$('#bagPromoCode').oninput=ev=>retainPromo(ev.target.value.trim())}
- drawer.inert=false;drawer.classList.add('open');document.body.classList.add('cart-open');
- for(const el of [$('.header'),app,$('.site-footer')])if(el)el.inert=true;
- $('#shade').hidden=false;$('#cartBtn').setAttribute('aria-expanded','true');
+ showDrawer(drawer,{
+  trigger:$('#cartBtn'),shade:$('#shade'),bodyClass:'cart-open',openClass:'open',
+  background:[$('.header'),app,$('.site-footer')]
+ });
  const nextButtons=[...drawer.querySelectorAll('[data-remove],[data-remove-bundle]')];
  const nextFocus=wasOpen?(removeIndex>=0?nextButtons[Math.min(removeIndex,nextButtons.length-1)]:activeId?document.getElementById(activeId):null):null;
  (nextFocus&&!nextFocus.disabled?nextFocus:removedButton&&$('#cartUndo')?$('#cartUndo'):$('#closeCart')).focus({preventScroll:true});
@@ -3422,12 +3434,26 @@ function focusCatalogFromBag(){
  const heading=app.querySelector('h1');
  if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true})}
 }
-function closeCart(restoreFocus=true){const drawer=$('#cartDrawer'),wasOpen=drawer.classList.contains('open');$('#shade').hidden=true;drawer.classList.remove('open');drawer.inert=true;document.body.classList.remove('cart-open');if(wasOpen)for(const el of [$('.header'),app,$('.site-footer')])if(el)el.inert=false;$('#cartBtn').setAttribute('aria-expanded','false');if(wasOpen&&restoreFocus){const target=cartPreviousFocus?.isConnected?cartPreviousFocus:$('#cartBtn');target?.focus()}cartPreviousFocus=null;cartUndo=null;if(wasOpen&&restoreFocus&&checkoutActive()&&state.checkoutRenderedRevision!==cartRevision)void checkoutPage(()=>true,directCheckout()?null:{promo:checkoutPromo()})}
+function closeCart(restoreFocus=true){
+ const drawer=$('#cartDrawer'),wasOpen=drawer.classList.contains('open');
+ hideDrawer(drawer);
+ if(wasOpen&&restoreFocus){
+  const target=cartPreviousFocus?.isConnected?cartPreviousFocus:$('#cartBtn');
+  target?.focus();
+ }
+ cartPreviousFocus=null;
+ cartUndo=null;
+ if(wasOpen&&restoreFocus&&checkoutActive()&&state.checkoutRenderedRevision!==cartRevision){
+  void checkoutPage(()=>true,directCheckout()?null:{promo:checkoutPromo()});
+ }
+}
 function closeShopFilters(restoreFocus=true){
  const panel=$('#shopFilterPanel'),shade=$('#shopFilterShade'),toggle=$('#shopFiltersToggle');
  if(!panel?.classList.contains('is-open'))return;
- panel.classList.remove('is-open');panel.hidden=true;panel.inert=true;panel.removeAttribute('aria-modal');panel.removeAttribute('role');if(shade)shade.hidden=true;toggle?.setAttribute('aria-expanded','false');document.body.classList.remove('shop-filters-open');
- for(const el of [$('.header'),$('.site-footer'),$('.shop-heading'),$('.shop-catalog'),$('.skip-link'),$('#toast')])if(el)el.inert=false;
+ hideDrawer(panel);
+ panel.hidden=true;
+ panel.removeAttribute('aria-modal');
+ panel.removeAttribute('role');
  if(restoreFocus)(toggle&&!toggle.hidden?toggle:$('#shopSearch'))?.focus({preventScroll:true});
 }
 // A bag label is an action, not an entitlement. Keep duplicate cards in sync
@@ -3544,21 +3570,182 @@ async function ensurePublicData(route=null,{identityReady=null}={}){
  const required=deferBundle?routePublicKeys(route):keys;
  if(required.includes('lessons')&&required.includes('bundles'))state.catalogFailed=!publicLoaded.has('lessons')||!publicLoaded.has('bundles');
 }
-async function navigate({publicAttempted=null,courseAccessSnapshot=null}={}){const navigation=++navigationSequence,expectedHash=location.hash,expectedUser=state.user;if(pendingHomeProgramDestination!==expectedHash)pendingHomeProgramDestination=null;const currentNavigation=()=>navigation===navigationSequence&&location.hash===expectedHash&&state.user===expectedUser;releaseAdminLessonPreviews();closeCart(false);closeShopFilters(false);setMobileMenu(false);window.scrollTo({top:0,left:0,behavior:'instant'});const route=currentRoute().split('?')[0];if(route!=='shop')pendingCartCatalogFocus=false;if(!state.catalogReady){renderPageLoading(route);return}
+function renderShopRoute(hash,saved,key){
+ const url=new URLSearchParams(hash.split('?')[1]||'');
+ const lockedId=Number(url.get('lesson'));
+ if(Number.isSafeInteger(lockedId)&&lockedId>0){
+  location.replace('#/lesson/'+lockedId);
+  return false;
+ }
+ if(url.get('program')==='1'&&url.size===1&&state.courses.length===1){
+  location.replace('#/'+courseRoute(state.courses[0])+'#prices');
+  return false;
+ }
+ shop();
+ if(saved?.hash===key)window.scrollTo({top:saved.y,behavior:'instant'});
+ saveCatalogPosition();
+ if(returnToBag){
+  returnToBag=false;
+  showCart();
+ }else focusCatalogFromBag();
+ return true;
+}
+
+async function openStudyRoute(route,isCurrent){
+ const id=Number(route.split('/')[1]);
+ if(!state.user){
+  const item=state.lessons.find(l=>Number(l.id)===id);
+  if(item&&!item.free)return redirectLockedLesson(id);
+  loginDestination={hash:'#/study/'+id};
+  rememberLoginReturn(loginDestination.hash);
+  location.replace('#/register');
+  return;
+ }
+ renderPageLoading(route);
+ await renderStudy(id,{
+  api,layout,notice,confirmAction,lang:state.lang,practice:practice(),
+  teacherPortrait:state.media?.mentorship_portrait?.url||'',isCurrent
+ });
+}
+
+function focusSelectedPlan(){
+ const selection=selectedCoursePlan;
+ selectedCoursePlan=null;
+ const chosen=app.querySelector('[data-order="course"][data-id="'+selection.id+'"][data-plan="'+selection.plan+'"]');
+ if(!chosen)return;
+ chosen.closest('.price-card,.single-program-plan')?.classList.add('is-resumed-plan');
+ chosen.scrollIntoView({block:'nearest',behavior:'auto'});
+ chosen.focus({preventScroll:true});
+ notice(t('Your selected plan is ready. Confirm it to send a purchase request.','Tu plan está seleccionado. Confírmalo para enviar una solicitud de compra.'));
+}
+
+async function navigate({publicAttempted=null,courseAccessSnapshot=null}={}){
+ const navigation=++navigationSequence,expectedHash=location.hash,expectedUser=state.user;
+ if(pendingHomeProgramDestination!==expectedHash)pendingHomeProgramDestination=null;
+ const currentNavigation=()=>navigation===navigationSequence&&location.hash===expectedHash&&state.user===expectedUser;
+ releaseAdminLessonPreviews();
+ closeCart(false);
+ closeShopFilters(false);
+ setMobileMenu(false);
+ window.scrollTo({top:0,left:0,behavior:'instant'});
+ const route=currentRoute().split('?')[0];
+ if(route!=='shop')pendingCartCatalogFocus=false;
+ if(!state.catalogReady){
+  renderPageLoading(route);
+  return;
+ }
  if(selectedCoursePlan){
   if(expectedHash!==selectedCoursePlan.hash||expectedUser?.role!=='student')selectedCoursePlan=null;
-  else{renderPageLoading(route);const outcome=await refreshCurrentCourseOffers(currentNavigation);if(!currentNavigation()||outcome==='stale')return;
+  else{
+   renderPageLoading(route);
+   const outcome=await refreshCurrentCourseOffers(currentNavigation);
+   if(!currentNavigation()||outcome==='stale')return;
    if(outcome!=='ready'){selectedCoursePlan=null;showCourseOfferUnavailable();return}
    if(!resolveCoursePlan({hash:expectedHash,plan:selectedCoursePlan}))selectedCoursePlan=null;
   }
  }
- if(publicAttempted!==route&&!(expectedUser&&route.startsWith('study/'))&&routePublicKeys(route).some(key=>!publicLoaded.has(key))){renderPageLoading(route);await ensurePublicData(route);if(!currentNavigation())return}if((route==='courses'||route==='course'||route.startsWith('course#')||route.startsWith('course/'))&&!publicLoaded.has('courses')){renderCourseReadUnavailable();return}if((/^lesson\/\d+$/.test(route)&&!publicLoaded.has('lessons'))||(/^(?:shop|bundle\/\d+)$/.test(route)&&(!publicLoaded.has('lessons')||!publicLoaded.has('bundles')))){renderCatalogUnavailable();if(route==='shop')focusCatalogFromBag();return}clearTimeout(catalogScrollTimer);const key=catalogKey();const saved=validCatalogView(pendingCatalogReturn?.hash===key?pendingCatalogReturn:history.state?.legworkCatalog);pendingCatalogReturn=null;const isDetail=/^(lesson|bundle)\/\d+$/.test(route);const previousOrigin=history.state?.legworkCatalogOrigin;catalogOrigin=isDetail?validCatalogView(pendingCatalogOrigin?.target===expectedHash?pendingCatalogOrigin.view:previousOrigin?.target===expectedHash?previousOrigin.view:null):null;pendingCatalogOrigin=null;if(catalogOrigin){try{history.replaceState({...history.state,legworkCatalogOrigin:{target:expectedHash,view:catalogOrigin}},'')}catch{}}try{const courseDetail=isPublicCourseRoute(route)&&route!=='courses';if(route==='shop'||isDetail||courseDetail||(route===''&&expectedUser?.role==='student')){if(expectedUser&&expectedUser.role!=='admin')renderPageLoading(route);const reuse=courseDetail&&courseAccessSnapshot?.user===expectedUser&&courseAccessSnapshot.hash===expectedHash&&courseAccessSnapshot.access===state.catalogAccess;if(!reuse)await loadCatalogAccess(expectedUser,currentNavigation);if(!currentNavigation())return}else state.catalogAccess=null;if(route==='')home();else if(route==='about')aboutPage();else if(route==='course'||route.startsWith('course#')||route.split('#')[0]==='course/legwork-lab')course();else if(route==='courses'){if(state.courses.length===1){location.replace('#/'+courseEntryRoute());return}courseDirectory();}else if(route.startsWith('course/'))dynamicCourse(route.split('#')[0]);else if(route==='shop'){const url=new URLSearchParams(expectedHash.split('?')[1]||''),lockedId=Number(url.get('lesson'));if(Number.isSafeInteger(lockedId)&&lockedId>0){location.replace('#/lesson/'+lockedId);return}if(url.get('program')==='1'&&url.size===1&&state.courses.length===1){location.replace('#/'+courseRoute(state.courses[0])+'#prices');return}shop();if(saved?.hash===key)window.scrollTo({top:saved.y,behavior:'instant'});saveCatalogPosition();if(returnToBag){returnToBag=false;showCart()}else focusCatalogFromBag()}else if(route.startsWith('lesson/'))lessonLanding(route);else if(route.startsWith('bundle/'))bundlePage(route);else if(route.startsWith('policy/'))policyPage(route.split('/')[1]);else if(route.startsWith('verify-certificate/')){renderPageLoading(route);await verifyCertificateView(route.split('/')[1],{api,layout,isCurrent:currentNavigation})}else if(route==='checkout'){await checkoutPage(currentNavigation)}else if(route.startsWith('payment/')){if(!state.user){loginDestination={hash:'#/payment/'+Number(route.split('/')[1])};authPage(false)}else{renderPageLoading(route);await renderPaymentStatus(Number(route.split('/')[1]),{api,layout,notice,t,schoolLinks:schoolPublicLinks,isCurrent:currentNavigation})}}else if(route.startsWith('study/')){const studyId=Number(route.split('/')[1]),studyItem=state.lessons.find(l=>Number(l.id)===studyId);if(!state.user&&studyItem&&!studyItem.free){redirectLockedLesson(studyId)}else if(!state.user){loginDestination={hash:'#/study/'+studyId};rememberLoginReturn(loginDestination.hash);location.replace('#/register')}else{renderPageLoading(route);await renderStudy(Number(route.split('/')[1]),{api,layout,notice,confirmAction,lang:state.lang,practice:practice(),teacherPortrait:state.media?.mentorship_portrait?.url||'',isCurrent:currentNavigation})}}else if(route.startsWith('mentorship')){const hash=location.hash;renderPageLoading(route);await loadOptionalPublic('mentorship');if(currentNavigation()&&location.hash===hash)mentorship();}else if(route==='forgot-password'){const hash=location.hash;renderPageLoading(route);await loadOptionalPublic('registration');if(location.hash===hash)forgotPasswordPage();}else if(route.startsWith('reset-password/'))resetPasswordPage(route.split('/')[1]);else if(route.startsWith('verify-email/'))await verifyEmailPage(route.split('/')[1],currentNavigation);else if(route.startsWith('unsubscribe/'))unsubscribePage(route.split('/')[1]);else if(route==='login')authPage();else if(route==='register'){const hash=location.hash;renderPageLoading(route);await loadOptionalPublic('registration');if(location.hash===hash)authPage(true);}else if(studioRoute('#/'+route))await openAdminWorkspace(studioRoute('#/'+route));else if(route==='account'){const tab=new URLSearchParams(location.hash.split('?')[1]||'').get('tab');if(['overview','lessons','explore','homework','reviews','achievements','orders','profile','staff'].includes(tab))state.tab=tab;else if(state.tab==='admin')state.tab='overview';await account()}else home();if(selectedCoursePlan&&(route.startsWith('course')||route==='shop')){
- const selection=selectedCoursePlan;selectedCoursePlan=null;
- const chosen=app.querySelector('[data-order="course"][data-id="'+selection.id+'"][data-plan="'+selection.plan+'"]');
- if(chosen){chosen.closest('.price-card,.single-program-plan')?.classList.add('is-resumed-plan');chosen.scrollIntoView({block:'nearest',behavior:'auto'});chosen.focus({preventScroll:true});notice(t('Your selected plan is ready. Confirm it to send a purchase request.','Tu plan está seleccionado. Confírmalo para enviar una solicitud de compra.'))}
+ if(publicAttempted!==route&&!(expectedUser&&route.startsWith('study/'))&&routePublicKeys(route).some(key=>!publicLoaded.has(key))){
+  renderPageLoading(route);
+  await ensurePublicData(route);
+  if(!currentNavigation())return;
  }
- if(currentNavigation())focusHomeProgramDestination();
- if(/#(?:prices|request)$/.test(expectedHash))setTimeout(()=>{if(currentNavigation())scrollPublicSection(expectedHash)},50)}catch(e){if(currentNavigation()){if(route.startsWith('study/')&&e.status===403&&!publicDataReady()){await ensurePublicData();if(!currentNavigation())return}if(route.startsWith('study/')&&e.status===403&&state.lessons.some(l=>Number(l.id)===Number(route.split('/')[1])&&!l.free)){const id=Number(route.split('/')[1]);redirectLockedLesson(id);}else layout(publicState(t('Unable to load','No se pudo cargar'),e.status>=400&&e.status<500?e.message:t('The service is temporarily unavailable. Try again.','El servicio no está disponible temporalmente. Inténtalo de nuevo.'),'<button type="button" class="btn btn-outline" data-route-retry>'+t('Try again','Reintentar')+'</button> '+btn(t('View website','Ver sitio web'),'','btn-outline'),true));}}}
+ if((route==='courses'||route==='course'||route.startsWith('course#')||route.startsWith('course/'))&&!publicLoaded.has('courses')){
+  renderCourseReadUnavailable();
+  return;
+ }
+ if((/^lesson\/\d+$/.test(route)&&!publicLoaded.has('lessons'))||(/^(?:shop|bundle\/\d+)$/.test(route)&&(!publicLoaded.has('lessons')||!publicLoaded.has('bundles')))){
+  renderCatalogUnavailable();
+  if(route==='shop')focusCatalogFromBag();
+  return;
+ }
+ clearTimeout(catalogScrollTimer);
+ const key=catalogKey();
+ const saved=validCatalogView(pendingCatalogReturn?.hash===key?pendingCatalogReturn:history.state?.legworkCatalog);
+ pendingCatalogReturn=null;
+ const isDetail=/^(lesson|bundle)\/\d+$/.test(route);
+ const previousOrigin=history.state?.legworkCatalogOrigin;
+ catalogOrigin=isDetail?validCatalogView(pendingCatalogOrigin?.target===expectedHash?pendingCatalogOrigin.view:previousOrigin?.target===expectedHash?previousOrigin.view:null):null;
+ pendingCatalogOrigin=null;
+ if(catalogOrigin){try{history.replaceState({...history.state,legworkCatalogOrigin:{target:expectedHash,view:catalogOrigin}},'')}catch{}}
+ try{
+  const courseDetail=isPublicCourseRoute(route)&&route!=='courses';
+  const needsAccess=route==='shop'||isDetail||courseDetail||(route===''&&expectedUser?.role==='student');
+  if(needsAccess){
+   if(expectedUser&&expectedUser.role!=='admin')renderPageLoading(route);
+   const reuse=courseDetail&&courseAccessSnapshot?.user===expectedUser
+    &&courseAccessSnapshot.hash===expectedHash&&courseAccessSnapshot.access===state.catalogAccess;
+   if(!reuse)await loadCatalogAccess(expectedUser,currentNavigation);
+   if(!currentNavigation())return;
+  }else state.catalogAccess=null;
+
+  const parameter=route.split('/')[1];
+  if(route==='')home();
+  else if(route==='about')aboutPage();
+  else if(route==='course'||route.startsWith('course#')||route.split('#')[0]==='course/legwork-lab')course();
+  else if(route==='courses'){
+   if(state.courses.length===1)return location.replace('#/'+courseEntryRoute());
+   courseDirectory();
+  }else if(route.startsWith('course/'))dynamicCourse(route.split('#')[0]);
+  else if(route==='shop'){
+   if(!renderShopRoute(expectedHash,saved,key))return;
+  }else if(route.startsWith('lesson/'))lessonLanding(route);
+  else if(route.startsWith('bundle/'))bundlePage(route);
+  else if(route.startsWith('policy/'))policyPage(parameter);
+  else if(route.startsWith('verify-certificate/')){
+   renderPageLoading(route);
+   await verifyCertificateView(parameter,{api,layout,isCurrent:currentNavigation});
+  }else if(route==='checkout')await checkoutPage(currentNavigation);
+  else if(route.startsWith('payment/')){
+   if(!state.user){
+    loginDestination={hash:'#/payment/'+Number(parameter)};
+    authPage(false);
+   }else{
+    renderPageLoading(route);
+    await renderPaymentStatus(Number(parameter),{api,layout,notice,t,schoolLinks:schoolPublicLinks,isCurrent:currentNavigation});
+   }
+  }else if(route.startsWith('study/'))await openStudyRoute(route,currentNavigation);
+  else if(route.startsWith('mentorship')){
+   renderPageLoading(route);
+   await loadOptionalPublic('mentorship');
+   if(currentNavigation())mentorship();
+  }else if(route==='forgot-password'||route==='register'){
+   renderPageLoading(route);
+   await loadOptionalPublic('registration');
+   if(!currentNavigation())return;
+   if(route==='register')authPage(true);
+   else forgotPasswordPage();
+  }else if(route.startsWith('reset-password/'))resetPasswordPage(parameter);
+  else if(route.startsWith('verify-email/'))await verifyEmailPage(parameter,currentNavigation);
+  else if(route.startsWith('unsubscribe/'))unsubscribePage(parameter);
+  else if(route==='login')authPage();
+  else if(studioRoute('#/'+route))await openAdminWorkspace(studioRoute('#/'+route));
+  else if(route==='account'){
+   const tab=new URLSearchParams(expectedHash.split('?')[1]||'').get('tab');
+   if(['overview','lessons','explore','homework','reviews','achievements','orders','profile','staff'].includes(tab))state.tab=tab;
+   else if(state.tab==='admin')state.tab='overview';
+   await account();
+  }else home();
+
+  if(!currentNavigation())return;
+  if(selectedCoursePlan&&(route.startsWith('course')||route==='shop'))focusSelectedPlan();
+  focusHomeProgramDestination();
+  if(/#(?:prices|request)$/.test(expectedHash)){
+   setTimeout(()=>{if(currentNavigation())scrollPublicSection(expectedHash)},50);
+  }
+ }catch(error){
+  if(!currentNavigation())return;
+  if(route.startsWith('study/')&&error.status===403){
+   if(!publicDataReady())await ensurePublicData();
+   if(!currentNavigation())return;
+   const id=Number(route.split('/')[1]);
+   if(state.lessons.some(l=>Number(l.id)===id&&!l.free))return redirectLockedLesson(id);
+  }
+  const message=error.status>=400&&error.status<500?error.message:
+   t('The service is temporarily unavailable. Try again.','El servicio no está disponible temporalmente. Inténtalo de nuevo.');
+  const retry='<button type="button" class="btn btn-outline" data-route-retry>'+t('Try again','Reintentar')+'</button>';
+  layout(publicState(t('Unable to load','No se pudo cargar'),message,retry+' '+btn(t('View website','Ver sitio web'),'','btn-outline'),true));
+ }
+}
 async function init(){
  state.catalogReady=false;state.catalogFailed=false;publicLoaded.clear();failedReads.clear();state.serviceIssue=false;state.courseServiceIssue=false;confirmedAnonymous=false;
  const spanishPath=/^\/es(?:\/|$)/.test(location.pathname);
@@ -3855,7 +4042,6 @@ else if(form.id==='adminLessonBulkForm'){
  }finally{updateAdminBulkSelection();}
  return;
 }
-else if(form.id==='enrollForm'){if(form.dataset.sending==='true')return;const uid=Number(data.user_id),cid=Number(data.course_id),student=state.admin?.users.find(u=>u.id===uid&&u.role==='student'),course=state.admin?.courses.find(c=>c.id===cid&&c.active===1);if(!student||!course){notice(t('Choose a valid student and course','Selecciona estudiante y curso válidos'));return}if(!await confirmAction(t('Grant self-study access without recording a payment?','¿Conceder acceso sin registrar un pago?')+'\n'+student.email+' · '+course.title))return;const submit=form.querySelector('button[type=submit]'),user=state.user;form.dataset.sending='true';submit.disabled=true;try{const result=await api('/admin/enroll','POST',{user_id:uid,course_id:cid});if(state.user===user&&form.isConnected){notice(result.changed===false?t('Student already has access','La estudiante ya tiene acceso'):t('Access granted','Acceso concedido'));await adminPanel()}}finally{delete form.dataset.sending;submit.disabled=false}return}
 else if(form.id==='courseForm'){if(form.dataset.sending==='true')return;form.dataset.sending='true';const submit=form.querySelector('button[type=submit],button.btn-dark');if(submit)submit.disabled=true;try{await api('/admin/courses','POST',{...data,price:editorPriceMinor(form,'price',data.price),guru_price:editorPriceMinor(form,'guru_price',data.guru_price),draft:true});form._clearCreationDraft?.();state.courses=(await api('/courses')).courses;notice(t('Draft course created','Borrador creado'));await adminPanel()}finally{delete form.dataset.sending;if(submit)submit.disabled=false}}
 else if(form.id==='lessonForm'){if(form.dataset.sending==='true')return;form.dataset.sending='true';const submit=form.querySelector('button[type=submit],button.btn-dark'),snapshot=editorSnapshot(form);if(submit)submit.disabled=true;try{const selected=form.querySelector('[name="upload_image"]')?.files?.[0];if(selected?.size)data.cover_url=await uploadPublicImage(selected);delete data.upload_image;await api('/admin/lessons','POST',{...data,course_id:Number(data.course_id),price:editorPriceMinor(form,'price',data.price),duration:Number(data.duration),free:form.querySelector('[name=free]').checked,draft:true});markEditorSaved(form,snapshot);form._clearCreationDraft?.();state.lessons=(await api('/lessons')).lessons;notice(t('Draft lesson created','Borrador de clase creado'));await adminPanel()}finally{delete form.dataset.sending;if(submit)submit.disabled=false}}
 else if(form.dataset.feedback){
@@ -4100,9 +4286,13 @@ if(target.id==='shopFilterShade'){e.preventDefault();document.querySelector('#sh
   if(!panel||!shade||!toggle||toggle.hidden)return;
   const open=button.id==='shopFiltersToggle'?!panel.classList.contains('is-open'):false;
   if(!open){closeShopFilters();return;}
-  applyShopSearch($('#shopSearch')?.value||'');closeQuickPreview();stopHoverPreviews();closeCart(false);setMobileMenu(false);panel.hidden=false;panel.inert=false;panel.classList.add('is-open');panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');
-  shade.hidden=false;toggle.setAttribute('aria-expanded','true');document.body.classList.add('shop-filters-open');
-  for(const el of [$('.header'),$('.site-footer'),$('.shop-heading'),$('.shop-catalog'),$('.skip-link'),$('#toast')])if(el)el.inert=true;
+  applyShopSearch($('#shopSearch')?.value||'');closeQuickPreview();stopHoverPreviews();closeCart(false);setMobileMenu(false);panel.hidden=false;
+  panel.setAttribute('role','dialog');
+  panel.setAttribute('aria-modal','true');
+  showDrawer(panel,{
+   trigger:toggle,shade,bodyClass:'shop-filters-open',openClass:'is-open',
+   background:[$('.header'),$('.site-footer'),$('.shop-heading'),$('.shop-catalog'),$('.skip-link'),$('#toast')]
+  });
   $('#shopFiltersClose')?.focus();
   return
  }

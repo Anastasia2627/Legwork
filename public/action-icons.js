@@ -513,7 +513,8 @@ export function actionPresentation(el){
  if(/^(create|crear|створити)(?:\s|$)/iu.test(label))return paired('plus');
  if(/^(apply|aplicar|застосувати)(?:\s|$)/iu.test(label))return paired('check');
  if(el.matches('.is-public-product .catalog-card-actions a.btn'))return paired('chevron-right');
- if(el.matches('.lesson-card button[data-cart],.bundle-card button[data-cart-bundle]'))return paired(/in bag|in bundle|en la cesta|en paquete|у кошику|у комплекті/i.test(raw)?'check':'shopping-bag');
+ const bagStatus=el.getAttribute('data-bag-status');
+ if(bagStatus)return paired(bagStatus==='empty'?'shopping-bag':'check');
  if(el.matches('a[download]'))return paired('download');
  if(el.matches('[data-cart],[data-cart-bundle]'))return paired('shopping-bag');
  // Ignore bare record-name links and content navigation, not action controls.
@@ -571,7 +572,7 @@ function enhance(el){
  }
 }
 function scan(root){
- if(root.nodeType!==1)return;
+ if(root.nodeType!==1||root.closest('[data-no-action-icon]'))return;
  if(root.matches(selector))enhance(root);
  for(const el of root.querySelectorAll(selector))enhance(el);
 }
@@ -589,6 +590,6 @@ if(typeof document!=='undefined'){
   for(const node of subtrees)if(node.isConnected)scan(node);
   for(const control of controls)if(control.isConnected)enhance(control);
  });
- observer.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['aria-pressed','aria-expanded']});
+ observer.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['aria-pressed','aria-expanded','data-bag-status']});
  observer.observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
 }

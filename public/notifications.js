@@ -1,5 +1,5 @@
 import {icon} from './ui-icons.js?v=20261213-tag';
-const escape=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+import {escapeHtml as escape} from './ui-shared.js';
 // Share only in-flight receipts across mounts of the same signed-in user object.
 const receiptScopes=new WeakMap();
 export function mountNotifications(nav,{api,lang='en',admin=false,isCurrent=()=>true,receiptScope=nav,settings,attentionSummary,activate}){

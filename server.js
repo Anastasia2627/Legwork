@@ -1,11 +1,12 @@
-import {initAwardReceipts,firstAchievement} from './lib/achievement-receipts.js';
 import 'dotenv/config';
-import express from 'express';
-import helmet from 'helmet';
-import rateLimit from 'express-rate-limit';
 import Database from 'better-sqlite3';
 import fs from 'node:fs';
 import path from 'node:path';
+// @school-shared-start
+import {initAwardReceipts,firstAchievement} from './lib/achievement-receipts.js';
+import express from 'express';
+import helmet from 'helmet';
+import rateLimit from 'express-rate-limit';
 import crypto from 'node:crypto';
 import {hashPassword,verifyPassword,newToken,tokenHash,cleanText,safeExternalUrl,youtubeVideoId,sessionToken,createAccountLoginGuard} from './lib/security.js';
 import {registerSecurityAudit} from './lib/security-audit.js';
@@ -47,12 +48,16 @@ import {registerResendWebhooks,registerResendSuppressionAdminRoutes} from './lib
 import {registerCertificateRoutes} from './lib/certificates.js';
 import {registerEditorialRoutes} from './lib/editorial.js';
 import {publicSeoModel,renderPublicSeo,sitemapXml,robotsText,seoIndexAllowed,publicNodePageRoutes} from './lib/public-seo.js';
-const app=express(),port=Number(process.env.PORT||3000),prod=process.env.NODE_ENV==='production',dbPath=process.env.DATABASE_PATH||'./data/legwork.sqlite';
+
+// Platform adapters supply storage, mail transport and maintenance capabilities.
+// All application routes and their permissions are registered in one place.
+function createSchoolApp({db,dbPath,env,ctx,smtpConnect,registerMaintenance,acceptRegistration=()=>true}){
+const app=express(),prod=process.env.NODE_ENV==='production';
 const siteOrigin=(()=>{try{const u=new URL(process.env.SITE_ORIGIN||'http://localhost:3000');return u.pathname==='/'&&!u.username&&!u.password&&!u.search&&!u.hash?u.origin:null}catch{return null}})();
 if(prod&&(!siteOrigin||!siteOrigin.startsWith('https://')))throw Error('Production SITE_ORIGIN must be a public HTTPS origin without a path');
 const indexingEnabled=prod&&process.env.PUBLIC_INDEXING_ENABLED==='true'&&!!siteOrigin;
 app.set('trust proxy',Number(process.env.TRUST_PROXY_HOPS||0));
-fs.mkdirSync(path.dirname(dbPath),{recursive:true});const db=new Database(dbPath);db.pragma('journal_mode=WAL');db.pragma('foreign_keys=ON');
+db.pragma('foreign_keys=ON');
 const schema=[
 'CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY,email TEXT UNIQUE NOT NULL,name TEXT NOT NULL,password_hash TEXT NOT NULL,role TEXT NOT NULL DEFAULT "student",instagram TEXT DEFAULT "")',
 'CREATE TABLE IF NOT EXISTS sessions(token_hash TEXT PRIMARY KEY,user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,expires_at INTEGER NOT NULL)',
@@ -157,13 +162,13 @@ registerStripeWebhook(app,db,()=>mail);
 
 const cookie=(t,maxAge=604800)=>'legwork_session='+t+'; Path=/; HttpOnly; SameSite=Lax; Max-Age='+maxAge+(prod?'; Secure':'');
 initStaff(db);
-const featureFlags=studioFeatureFlags(process.env);
+const featureFlags=studioFeatureFlags(env);
 const current=req=>{const token=sessionToken(req.headers.cookie);const user=token?db.prepare('SELECT u.id,u.email,u.name,u.instagram,u.role FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?').get(tokenHash(token),Date.now()):null;return user?{...user,staff:featureFlags.staff?staffAssignment(db,user.id):null,staff_mfa:featureFlags.staff&&user.role==='student'&&staffMfaActive(db,user.id)}:null};
 const auth=(req,res,next)=>{req.user=current(req);return req.user?next():res.status(401).json({error:'Please log in'})};const admin=(req,res,next)=>req.user.role==='admin'?next():res.status(403).json({error:'Forbidden'});
 app.use((req,res,next)=>{const feature=pausedStudioFeature(req.path,featureFlags);if(!feature)return next();return auth(req,res,()=>{if(req.path.toLowerCase().startsWith('/api/admin/')&&req.user.role!=='admin')return res.status(403).json({error:'Forbidden'});res.setHeader('Cache-Control','private, no-store');return res.status(feature==='staff'&&req.path.toLowerCase().startsWith('/api/staff/')?403:409).json({error:'Feature is paused'});});});
 const staffSelf=(req,res,next)=>req.user.role==='student'&&(staffAssignment(db,req.user.id)||staffMfaActive(db,req.user.id))?next():res.status(403).json({error:'No staff security access'});
 const mfa=registerAdminMfa(app,db,{auth,admin,staffSelf,verifyPassword,tokenHash});
-const mail=createMailService(app,db,{auth,hashPassword,cleanText});
+const mail=createMailService(app,db,{auth,hashPassword,cleanText,env,ctx,smtpConnect});
 registerResendWebhooks(app,db,{secret:process.env.RESEND_WEBHOOK_SECRET});
 
 registerResendSuppressionAdminRoutes(app,db,{auth,admin,verifyPassword});
@@ -191,6 +196,7 @@ app.get('/api/me',(req,res)=>res.json({user:current(req)||null,features:featureF
 app.post('/api/auth/register',(req,res)=>{
  if(prod&&!mail.registrationOpen)return res.status(503).json({error:'New account registration is temporarily unavailable. Please try again later.'});
  const body=req.body||{},name=typeof body.name==='string'?body.name.trim():'',email=typeof body.email==='string'?body.email.trim().toLowerCase():'',password=body.password;
+ if(!acceptRegistration(email))return res.status(403).json({error:'This preview only accepts its authorized test account'});
  if(!name||name.length>80||email.length>254||!emailPattern.test(email)||typeof password!=='string'||password.length<12||password.length>128)return res.status(400).json({error:'Name, valid email and 12–128 character password required'});
  let user,invitation;
  try{invitation=featureFlags.referrals?referralSource(db,body.referral_code):null}catch(e){return res.status(400).json({error:e.message})}
@@ -402,11 +408,21 @@ app.patch('/api/profile',auth,(req,res)=>{
  db.prepare('UPDATE users SET name=?,instagram=? WHERE id=?').run(name,instagram,req.user.id);
  res.json({ok:true,profile:{name,instagram}});
 });
-app.get('/api/admin/overview',auth,admin,(req,res)=>res.json({counts:{users:db.prepare('SELECT COUNT(*) n FROM users').get().n,students:db.prepare("SELECT COUNT(*) n FROM users WHERE role='student'").get().n,pending_orders:db.prepare("SELECT COUNT(*) n FROM orders WHERE status='pending' AND kind<>'mentorship'").get().n,paid_mentorships:db.prepare("SELECT COUNT(*) n FROM mentorships WHERE status='paid'").get().n},users:db.prepare('SELECT id,email,name,role FROM users ORDER BY id DESC LIMIT 100').all(),orders:db.prepare('SELECT o.*,u.email FROM orders o JOIN users u ON u.id=o.user_id ORDER BY o.id DESC LIMIT 100').all(),mentorships:db.prepare('SELECT m.*,u.email FROM mentorships m JOIN users u ON u.id=m.user_id ORDER BY m.id DESC LIMIT 100').all(),courses:db.prepare('SELECT * FROM courses').all(),lessons:db.prepare("SELECT l.*,COALESCE(lc.curriculum_group,'unassigned') AS curriculum_group,COALESCE(lc.revision,0) AS structured_content_revision,lc.content_json AS private_content_for_readiness FROM lessons l LEFT JOIN lesson_content lc ON lc.lesson_id=l.id ORDER BY l.course_id,l.sort_order,l.id").all().map(row=>{
+app.get('/api/admin/overview',auth,admin,(req,res)=>{
+ // Dashboard widgets use their own paginated APIs. Preserve the full legacy response for older clients.
+ const compact=req.get('X-Legwork-View')==='studio';
+ res.setHeader('Cache-Control','private, no-store');
+ res.json({counts:{users:db.prepare('SELECT COUNT(*) n FROM users').get().n,students:db.prepare("SELECT COUNT(*) n FROM users WHERE role='student'").get().n,pending_orders:db.prepare("SELECT COUNT(*) n FROM orders WHERE status='pending' AND kind<>'mentorship'").get().n,paid_mentorships:db.prepare("SELECT COUNT(*) n FROM mentorships WHERE status='paid'").get().n},
+  users:compact?[]:db.prepare('SELECT id,email,name,role FROM users ORDER BY id DESC LIMIT 100').all(),
+  orders:compact?[]:db.prepare('SELECT o.*,u.email FROM orders o JOIN users u ON u.id=o.user_id ORDER BY o.id DESC LIMIT 100').all(),
+  mentorships:compact?[]:db.prepare('SELECT m.*,u.email FROM mentorships m JOIN users u ON u.id=m.user_id ORDER BY m.id DESC LIMIT 100').all(),
+  courses:db.prepare('SELECT * FROM courses').all(),
+  lessons:db.prepare("SELECT l.*,COALESCE(lc.curriculum_group,'unassigned') AS curriculum_group,COALESCE(lc.revision,0) AS structured_content_revision,lc.content_json AS private_content_for_readiness FROM lessons l LEFT JOIN lesson_content lc ON lc.lesson_id=l.id ORDER BY l.course_id,l.sort_order,l.id").all().map(row=>{
  const {private_content_for_readiness,...lesson}=row;
  const readiness=lessonVideoReadiness(lesson.video_url,private_content_for_readiness);
  return {...lesson,structured_video_count:readiness.structuredCount,video_ready:readiness.ready,invalid_structured_content:readiness.invalidContent};
-})}));
+})});
+});
 db.exec("CREATE TABLE IF NOT EXISTS mentorship_feedback_drafts(mentorship_id INTEGER PRIMARY KEY REFERENCES mentorships(id) ON DELETE CASCADE,feedback TEXT NOT NULL,recommendations_json TEXT NOT NULL DEFAULT '[]',revision INTEGER NOT NULL DEFAULT 1,updated_at INTEGER NOT NULL)");
 app.get('/api/admin/mentorship-queue',auth,admin,(req,res)=>{
  const statuses=['all','awaiting_payment','paid','answered','cancelled'];
@@ -712,7 +728,7 @@ registerExtraRoutes(app,db,{auth,admin,current,cleanText,hashPassword,verifyPass
 registerRequestRoutes(app,db,{auth});
 registerMarketingRoutes(app,db,{auth,admin,mail});
 registerSiteMediaRoutes(app,db,{auth,admin,safeExternalUrl,safePublicImageUrl});
-registerImageUploads(app,db,{auth,admin,dbPath});
+registerImageUploads(app,db,{auth,admin,dbPath,ctx});
 registerCertificateRoutes(app,db,{auth,admin,mail});
 registerEditorialRoutes(app,db,{auth,admin});
 initAwardReceipts(db);
@@ -767,8 +783,7 @@ registerStudioMarketing(app,db,{auth,admin});
   'CREATE INDEX IF NOT EXISTS payment_attempts_user_history_idx ON payment_attempts(user_id,id DESC)',
   'CREATE INDEX IF NOT EXISTS payment_attempt_orders_order_idx ON payment_attempt_orders(order_id,attempt_id)'
  ].join(';')+';');
-app.get('/api/admin/backup',auth,admin,(req,res)=>res.set('Cache-Control','private, no-store').json({supported:false,reason:'Portable Cloudflare export is available only inside the live SQLite Durable Object.'}));
-app.get('/api/admin/recovery',auth,admin,(req,res)=>res.set('Cache-Control','private, no-store').json({supported:false,kind:'node-sqlite',window_days:0,restore_available_in_ui:false,checkpoints:[]}));
+registerMaintenance(app,db,{auth,admin,verifyPassword,ctx});
 // Public metadata is derived only from published catalog and editorial copy.
 app.get('/api/public-seo',(req,res)=>{
  const route=req.query.path;
@@ -778,6 +793,23 @@ app.get('/api/public-seo',(req,res)=>{
  res.json(model);
 });
 app.use('/api',(req,res)=>res.status(404).json({error:'API route not found'}));
+return {app,mail,siteOrigin,indexingEnabled,prod};
+}
+// @school-shared-end
+
+function registerNodeMaintenance(app,db,{auth,admin}){
+ app.get('/api/admin/backup',auth,admin,(req,res)=>res.set('Cache-Control','private, no-store').json({supported:false,reason:'Portable Cloudflare export is available only inside the live SQLite Durable Object.'}));
+ app.get('/api/admin/recovery',auth,admin,(req,res)=>res.set('Cache-Control','private, no-store').json({supported:false,kind:'node-sqlite',window_days:0,restore_available_in_ui:false,checkpoints:[]}));
+}
+
+const port=Number(process.env.PORT||3000);
+const dbPath=process.env.DATABASE_PATH||'./data/legwork.sqlite';
+fs.mkdirSync(path.dirname(dbPath),{recursive:true});
+const db=new Database(dbPath);
+db.pragma('journal_mode=WAL');
+const {app,siteOrigin,indexingEnabled,prod}=createSchoolApp({
+ db,dbPath,env:process.env,registerMaintenance:registerNodeMaintenance
+});
 // Public, crawlable paths are deliberately limited to editorial landing pages.
 const htmlTemplatePath=path.resolve('public/index.html');
 const productionHtmlTemplate=prod?fs.readFileSync(htmlTemplatePath,'utf8'):null;

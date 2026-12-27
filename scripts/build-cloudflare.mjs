@@ -19,50 +19,35 @@ function change(source, oldText, newText, label) {
   return source.replace(oldText, newText);
 }
 
-// Keep ALL of the existing route code and server-side permissions.
-let app = read('server.js');
-for (const line of [
-  "import 'dotenv/config';\n",
-  "import Database from 'better-sqlite3';\n",
-  "import fs from 'node:fs';\n",
-  "import path from 'node:path';\n",
-]) app = change(app, line, '', 'app import ' + line.trim());
-app = app.replaceAll("from './lib/", "from '../../lib/");
-app = change(app, "from '../../lib/mailing.js'", "from './mailing.js'", 'mail module');
-app = change(app, "from '../../lib/certificates.js'", "from './certificates.js'", 'certificate module');
-app = change(app, "from '../../lib/image-upload.js'", "from '../image-upload.js'", 'image module');
-app = change(app,
-  "const app=express(),port=Number(process.env.PORT||3000),prod=process.env.NODE_ENV==='production',dbPath=process.env.DATABASE_PATH||'./data/legwork.sqlite';",
-  "export function createCloudflareApp(db, env, ctx, smtpConnect) {\nconst app=express(),prod=process.env.NODE_ENV==='production',dbPath=':durable-object:';",
-  'app factory');
-app = change(app, 'const featureFlags=studioFeatureFlags(process.env);', 'const featureFlags=studioFeatureFlags(env);', 'studio feature flags');
-app = change(app,
-  "fs.mkdirSync(path.dirname(dbPath),{recursive:true});const db=new Database(dbPath);db.pragma('journal_mode=WAL');db.pragma('foreign_keys=ON');",
-  "db.pragma('foreign_keys=ON');",
-  'database initialization');
-app = change(app,
-  "const mail=createMailService(app,db,{auth,hashPassword,cleanText});",
-  "const mail=createMailService(app,db,{auth,hashPassword,cleanText,env,ctx,smtpConnect});",
-  'mail setup');
-app = change(app, " if(!name||name.length>80||email.length>254||!emailPattern.test(email)",
-  " if(env.DEPLOYMENT_STAGE==='staging'&&env.LEGWORK_PREVIEW_HOST&&email!==String(env.GMAIL_STAGING_RECIPIENT||'').toLowerCase())return res.status(403).json({error:'This preview only accepts its authorized test account'});\n if(!name||name.length>80||email.length>254||!emailPattern.test(email)", 'preview-only test account');
-app = change(app,
-  "registerImageUploads(app,db,{auth,admin,dbPath});",
-  "registerImageUploads(app,db,{auth,admin,ctx});",
-  'image upload setup');
-app = change(app,
-  "app.get('/api/admin/recovery',auth,admin,(req,res)=>res.set('Cache-Control','private, no-store').json({supported:false,kind:'node-sqlite',window_days:0,restore_available_in_ui:false,checkpoints:[]}));",
-  "registerCloudflareRecoveryRoutes(app,db,{auth,admin,ctx,verifyPassword});",
-  'Cloudflare recovery registration');
-app = change(app,
-  "app.get('/api/admin/backup',auth,admin,(req,res)=>res.set('Cache-Control','private, no-store').json({supported:false,reason:'Portable Cloudflare export is available only inside the live SQLite Durable Object.'}));",
-  "registerCloudflareBackupRoutes(app,db,{auth,admin,ctx,verifyPassword});",
-  'Cloudflare portable backup registration');
-app = "import {registerCloudflareBackupRoutes} from '../portable-backup.js';\n" + app;
-app = "import {registerCloudflareRecoveryRoutes} from '../recovery.js';\n" + app;
-const seoStart = app.indexOf('// Public, crawlable paths are deliberately limited to editorial landing pages.');
-if (seoStart === -1) throw new Error('Cloudflare build contract changed: SEO tail');
-app = app.slice(0, seoStart) + `
+// Copy the shared factory without rewriting route bodies, SQL, or validation logic.
+const source = read('server.js');
+const sections = source.split(/^\/\/ @school-shared-(?:start|end)\s*$/m);
+if (sections.length !== 3 || !sections[1].includes('function createSchoolApp(')) {
+  throw new Error('Expected a single shared application factory in server.js');
+}
+const adapters = new Map([
+  ['mailing.js', './mailing.js'],
+  ['certificates.js', './certificates.js'],
+  ['image-upload.js', '../image-upload.js']
+]);
+const shared = sections[1].replace(/(from\s+['"])\.\/lib\/([^'"]+)/g,
+  (_, prefix, name) => prefix + (adapters.get(name) ?? '../../lib/' + name));
+const app = `
+import {registerCloudflareBackupRoutes} from '../portable-backup.js';
+import {registerCloudflareRecoveryRoutes} from '../recovery.js';
+${shared}
+
+function registerMaintenance(app,db,options){
+  registerCloudflareBackupRoutes(app,db,options);
+  registerCloudflareRecoveryRoutes(app,db,options);
+}
+
+export function createCloudflareApp(db,env,ctx,smtpConnect){
+const acceptRegistration=email=>env.DEPLOYMENT_STAGE!=='staging'||!env.LEGWORK_PREVIEW_HOST||
+  email===String(env.GMAIL_STAGING_RECIPIENT||'').toLowerCase();
+const {app,mail}=createSchoolApp({
+  db,env,ctx,smtpConnect,dbPath:':durable-object:',registerMaintenance,acceptRegistration
+});
 registerHealthRoute(app,db);
 app.use((err, req, res, next) => {
   if (res.headersSent) return next(err);

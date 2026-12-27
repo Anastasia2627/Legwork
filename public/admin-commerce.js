@@ -1,3 +1,6 @@
+import {downloadCsv as csv} from './admin-export.js';
+import {orderDate} from './commerce.js';
+import {studioButton as btn} from './ui-shared.js';
 import {compactStudioToolbar,resetStudioToolbar} from './studio-toolbar.js?v=20261226-module-coherence2';
 import {skeletonMarkup} from './skeletons.js?v=20261226-purchases1';
 import {icon,iconButton} from './ui-icons.js?v=20261213-tag';
@@ -5,17 +8,17 @@ import {icon,iconButton} from './ui-icons.js?v=20261213-tag';
 export function studioCommerce({root,state,api,esc,t,notice,askConfirmation}){
  const tr=(en,es)=>esc(t(en,es)),e=esc,empty=(en,es)=>'<p class="studio-commerce-empty">'+tr(en,es)+'</p>';
  const fmt=(amount,currency='USD')=>amount==null?'—':new Intl.NumberFormat(state.lang==='uk'?'uk':state.lang==='es'?'es':'en',{style:'currency',currency}).format(Number(amount)/100);
- const date=v=>{if(!v)return '—';const d=new Date(typeof v==='number'?v:String(v).replace(' ','T')+(!String(v).includes('T')?'Z':''));return Number.isFinite(d.getTime())?d.toLocaleDateString(state.lang):'—'};
+ const date=value=>orderDate(value,state.lang)||'—';
  const label=s=>({approved:t('Approved','Aprobado'),paid:t('Paid','Pagado'),pending:t('Pending','Pendiente'),cancelled:t('Cancelled','Cancelado'),rejected:t('Rejected','Rechazado'),declined:t('Declined','Rechazado'),review_required:t('Review required','Revisión necesaria'),active:t('Active','Activo'),scheduled:t('Scheduled','Programado'),expired:t('Expired','Caducado'),disabled:t('Disabled','Desactivado'),exhausted:t('Exhausted','Agotado')})[s]||s;
  const status=s=>'<span class="studio-status '+(['approved','paid','active'].includes(s)?'is-success':['pending','review_required','scheduled'].includes(s)?'is-warning':'is-neutral')+'">'+e(label(s))+'</span>';
  const option=(value,title,selected)=>'<option value="'+e(value)+'" '+(String(selected)===String(value)?'selected':'')+'>'+e(title)+'</option>';
  const select=(name,title,values,value)=>'<select name="'+name+'" class="field" aria-label="'+e(title)+'">'+values.map(([v,l])=>option(v,l,value)).join('')+'</select>';
- const btn=(text,attrs='',primary=false)=>'<button type="button" class="btn '+(primary?'btn-red':'btn-outline')+' btn-small" '+attrs+'>'+e(text)+'</button>';
+
  const kpis=items=>'<div class="studio-commerce-kpis" data-metric-count="'+items.length+'">'+items.map(([title,value,note])=>'<div><span>'+e(title)+'</span><strong>'+e(value??'—')+'</strong>'+(note?'<details class="studio-metric-note"><summary aria-label="'+tr('More information','Más información')+'" title="'+tr('More information','Más información')+'">'+icon('info',16)+'</summary><small>'+e(note)+'</small></details>':'')+'</div>').join('')+'</div>';
  const fields=rows=>'<dl class="studio-commerce-fields">'+rows.map(([key,value])=>'<div><dt>'+e(key)+'</dt><dd>'+e(value??'—')+'</dd></div>').join('')+'</dl>';
  const period=value=>select('days',t('Period','Período'),[7,30,90,365].map(d=>[d,d+' '+t('days','días')]),value);
  const prefs=(key,defaults)=>{const owner=state.user?.id??null;if(state.commercePreferences?.owner!==owner)state.commercePreferences={owner};return state.commercePreferences[key]||(state.commercePreferences[key]=defaults)};
- const csv=(name,rows)=>{const safe=value=>{let s=String(value??'');if(/^[\s]*[=+@-]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};const url=URL.createObjectURL(new Blob(['\ufeff',rows.map(r=>r.map(safe).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=name+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+
  const create=(id,title)=>{const view=document.createElement('section');view.className='studio-commerce';view.id=id;view.innerHTML='<div class="studio-commerce-head"><h3>'+e(title)+' <span data-count></span></h3><div data-head-actions></div></div><div data-metrics></div><div data-toolbar></div><div data-results aria-live="polite"></div>';root.append(view);return view};
  const details=(title,actions)=>'<details class="studio-commerce-menu"><summary aria-label="'+e(title)+'">'+icon('ellipsis',18)+'</summary><div>'+actions+'</div></details>';
  const tabs=(items,current,attr)=>'<div class="studio-commerce-tabs" role="group">'+items.map(([id,title])=>'<button type="button" '+attr+'="'+id+'" aria-pressed="'+(id===current)+'">'+e(title)+'</button>').join('')+'</div>';

@@ -1,10 +1,10 @@
+import {escapeHtml,escapeHtml as esc} from './ui-shared.js';
 import {canResumePayment,money} from './commerce.js';
 import {icon} from './ui-icons.js?v=20261213-tag';
 /**
  * Browser-side handoff to hosted payment providers. This module never sees the merchant secret.
  * User return is informative; ONLY the signed webhook grants purchased content.
  */
-const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c]));
 async function requestHostedIntent(api,path,payload){
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),30000);
  try{return await api(path,'POST',payload,{signal:controller.signal})}
@@ -79,7 +79,6 @@ export async function renderPaymentStatus(id,{api,layout,notice,t=(en,es)=>docum
 export function paymentHistoryMarkup(attempts,config,schoolLinks=[]){
  const lang=document.documentElement.lang,loc=(en,es,uk)=>lang==='uk'?uk:lang==='es'?es:en;
  if(!attempts.length)return '<p class="description">'+loc('No online payment attempts yet.','Todavía no hay intentos de pago online.','Поки немає спроб онлайн-оплати.')+'</p>';
- const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c]));
  const labels={approved:loc('Confirmed','Confirmado','Підтверджено'),declined:loc('Declined','Rechazado','Відхилено'),pending:loc('Pending','Pendiente','Очікує'),review_required:loc('Under review','En revisión','На перевірці'),cancelled:loc('Cancelled','Cancelado','Скасовано')};
  return '<div class="stack">'+attempts.map(a=>{
   const resumable=canResumePayment(a);
