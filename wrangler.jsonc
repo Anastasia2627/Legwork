@@ -42,7 +42,7 @@
     }
   ],
   "vars": {
-    "PAYMENT_PROVIDER": "disabled",
+    "PAYMENT_PROVIDER": "stripe",
     "PUBLIC_INDEXING_ENABLED": "false",
     "DEPLOYMENT_STAGE": "production",
     "REGISTRATION_OPEN": "true"

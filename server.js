@@ -826,9 +826,9 @@ app.use(express.static('public',{extensions:['html'],index:false,setHeaders:(res
  else if(/\.(?:js|css)$/.test(file))res.setHeader('Cache-Control',prod?'public, max-age=300':'no-store');
 }}));
 app.get(publicNodePageRoutes(),(req,res)=>{
- const model=publicSeoModel(db,req.path);
+ const model=publicSeoModel(db,req.path.replace(/\/$/,'')||'/');
  if(!model)return res.status(404).set('X-Robots-Tag','noindex, nofollow').type('text/plain').send('Page not found');
- if(req.path!==model.path)return res.redirect(301,model.path);
+ if(req.path!==model.path)return res.set('Cache-Control','no-store').redirect(model.redirect||301,model.path+new URL(req.originalUrl,'https://local.invalid').search);
  const indexAllowed=indexForRequest(req);
  res.type('html').set('Cache-Control','no-store').set('X-Robots-Tag',indexAllowed?'index, follow':'noindex, nofollow').send(renderPublicSeo(currentHtmlTemplate(),model,siteOrigin||'http://localhost:3000',indexAllowed));
 });

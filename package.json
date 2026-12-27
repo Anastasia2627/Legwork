@@ -7,6 +7,7 @@
     "start": "node server.js",
     "dev": "node --watch server.js",
     "test": "node --test",
+    "launch:check": "node scripts/production-health.mjs --require-launch",
     "test:e2e": "playwright test",
     "cloudflare:build": "node scripts/patch-iconv-cloudflare.mjs && node scripts/build-cloudflare.mjs",
     "cloudflare:dev": "npm run cloudflare:build && wrangler dev",

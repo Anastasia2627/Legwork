@@ -108,31 +108,39 @@ test('Static SEO navigation and sitemap preserve order, labels and translation b
   {path:'/',title:'Home'},
   {path:'/courses',title:'All courses'},
   {path:'/shop',title:'Classes'},
+  {path:'/about',title:'About'},
   {path:'/mentorship',title:'Mentorship'},
  ];
  const spanishLinks=[
   {path:'/es',title:'Inicio'},
   {path:'/es/courses',title:'Cursos'},
   {path:'/es/shop',title:'Clases'},
+  {path:'/es/about',title:'Sobre mí'},
   {path:'/es/mentorship',title:'Mentoría'},
  ];
- const staticSitemap=['/','/courses','/shop','/mentorship'];
- const spanishSitemap=['/es','/es/mentorship','/es/shop','/es/courses'];
+ const staticSitemap=['/','/courses','/shop','/about','/mentorship'];
+ const spanishSitemap=['/es','/es/courses','/es/shop','/es/about','/es/mentorship'];
  const wave={path:'/course/wave-lab',title:courses[1].title};
  const flagship={path:'/course',title:courses[0].title};
  const noFlagship={prepare(sql){if(sql.includes('FROM courses c'))return {all:()=>[courses[1]]};return db.prepare(sql)}};
  const noCourses={prepare(sql){if(sql.includes('FROM courses c'))return {all:()=>[]};return db.prepare(sql)}};
  for(const [fixture,enCourseLinks,esCourseLinks,sitemap] of [
   [db,[flagship,wave],[{...flagship,path:'/es/course'},wave],[...staticSitemap,'/course','/course/wave-lab',...spanishSitemap,'/es/course']],
-  [noFlagship,[wave],[wave],[...staticSitemap,'/course/wave-lab',...spanishSitemap]],
+  [noFlagship,[wave],[wave],[...staticSitemap,'/course/wave-lab',...spanishSitemap].filter(p=>!p.endsWith('/courses'))],
   [noCourses,[],[],[...staticSitemap,...spanishSitemap]],
  ]){
   assert.deepEqual(publicSeoModel(fixture,'sitemap'),{paths:sitemap});
   for(const path of staticSitemap){
    const spanish=path==='/'?'/es':'/es'+path;
    const en=publicSeoModel(fixture,path),es=publicSeoModel(fixture,spanish);
-   assert.deepEqual(en.links,[...englishLinks,...enCourseLinks]);
-   assert.deepEqual(es.links,[...spanishLinks,...esCourseLinks]);
+   if(fixture===noFlagship&&path==='/courses'){
+    assert.deepEqual(en,{path:wave.path,redirect:302});
+    assert.deepEqual(es,en);
+    continue;
+   }
+   const visible=link=>fixture!==noFlagship||!link.path.endsWith('/courses');
+   assert.deepEqual(en.links,[...englishLinks.filter(visible),...enCourseLinks]);
+   assert.deepEqual(es.links,[...spanishLinks.filter(visible),...esCourseLinks]);
    assert.deepEqual(en.alternates,{en:path,es:spanish});
    assert.deepEqual(es.alternates,en.alternates);
   }
@@ -145,8 +153,8 @@ test('Static SEO navigation and sitemap preserve order, labels and translation b
 });
 
 test('Shared public route registry preserves the Node route array and strict Worker eligibility',()=>{
- const fixed=['/','/courses','/course','/shop','/mentorship','/es','/es/course','/es/mentorship','/es/shop','/es/courses'];
- const node=['/','/courses','/course','/course/:slug','/shop','/mentorship','/es','/es/course','/es/mentorship','/es/shop','/es/courses'];
+ const fixed=['/','/courses','/course','/shop','/mentorship','/es','/es/course','/es/mentorship','/es/shop','/es/courses','/about','/es/about'];
+ const node=['/','/courses','/course','/course/:slug','/shop','/mentorship','/es','/es/course','/es/mentorship','/es/shop','/es/courses','/about','/es/about'];
  assert.deepEqual(publicNodePageRoutes(),node);
  // Caller changes must not change the registry that the Worker uses.
  const copy=publicNodePageRoutes();copy.push('/unexpected');
@@ -160,4 +168,28 @@ test('Shared public route registry preserves the Node route array and strict Wor
   assert.equal(isPublicPage(path),false,path);
   assert.equal(isFixedPublicPage(path),false,path);
  }
+});
+
+test('Single flagship directory redirects temporarily, and language pairs exclude untranslated pages',()=>{
+ const only={prepare(sql){return sql.includes('FROM courses c')?{all:()=>[courses[0]]}:db.prepare(sql)}};
+ for(const prefix of ['','/es']){
+  assert.deepEqual(publicSeoModel(only,prefix+'/courses'),{path:prefix+'/course',redirect:302});
+  assert.ok(!publicSeoModel(only,'sitemap').paths.includes(prefix+'/courses'));
+ }
+ const xml=sitemapXml(origin,['/','/es','/about','/es/about','/course/wave-lab','/shop']);
+ assert.equal((xml.match(/hreflang="x-default"/g)||[]).length,4);
+ assert.equal((xml.match(/hreflang="es" href="https:\/\/school.example.org\/es\/about"/g)||[]).length,2);
+ assert.ok(!xml.includes('/es/course/wave-lab')&&!xml.includes('/es/shop'));
+});
+
+test('Home and teacher metadata is localized, with historical seeds replaced and custom text retained',()=>{
+ const seeded={prepare(sql){return sql.includes('editorial_content')?{get:()=>({content_json:JSON.stringify({headlineTop:'HI THERE! SVITLANA YURCHAK,',intro:'My own intro'})})}:db.prepare(sql)}};
+ const home=publicSeoModel(seeded,'/');
+ assert.equal(home.heading,'Master legwork. Move your own way.');
+ assert.equal(home.intro,'My own intro');
+ const html=renderPublicSeo(template,publicSeoModel(db,'/es/about'),origin,true);
+ assert.match(html,/name="twitter:title" content="Svitlana Yurchak/);
+ assert.match(html,/"@type":"ProfilePage"/);
+ assert.match(html,/"@type":"Person"/);
+ assert.match(html,/hreflang="en" href="https:\/\/school.example.org\/about"/);
 });

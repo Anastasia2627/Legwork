@@ -1,7 +1,7 @@
 // Presentation rules for the public course catalog. No DOM, account or payment state.
 // Keep the flagship route and its legacy alias together so all public links agree.
 const flagshipSlug='legwork-lab';
-const localizedRoutes=new Set(['','course','mentorship','shop','courses']);
+const localizedRoutes=new Set(['','course','mentorship','shop','courses','about']);
 
 export const courseRoute=course=>course.slug===flagshipSlug?'course':'course/'+encodeURIComponent(course.slug);
 export const findCourseByRoute=(courses,route)=>courses.find(course=>courseRoute(course)===route||(course.slug===flagshipSlug&&route==='course/'+flagshipSlug));

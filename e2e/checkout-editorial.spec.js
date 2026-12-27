@@ -48,3 +48,17 @@ test('Explicitly continuing from the edited bag wins over the previous checkout 
 for(const code of ['MALFORMED','ZERO','FULL'])test('An impossible or inconsistent discount quote does not display a valid discount or permit an order write: '+code,async({page})=>{
  const f=await fixture(page,'en',{email:verified,terms:{en:'Fixture terms'}});await page.goto('/#/checkout?buy=lesson:25');const root=page.locator('#checkoutPage');await root.locator('.checkout-promo-details summary').click();await root.locator('#checkoutPromoCode').fill(code);await root.locator('#applyCheckoutPromo').click();await expect(root.locator('#checkoutQuoteMessage')).toContainText('discount quote could not be verified');await expect(root.locator('#checkoutTotal')).toHaveText('$15');await expect(root.locator('#checkoutDiscountRow')).toBeHidden();await root.locator('#continueCheckout').click();await expect.poll(()=>f.quotes.length).toBe(2);await expect(root.locator('#continueCheckout')).toBeEnabled();noOrders(f);
 });
+
+test('Stripe checkout requires explicit acceptance of published terms',async({page})=>{
+ const f=await fixture(page,'en',{config:online,email:verified,terms:{en:'Fixture terms'}});
+ await page.goto('/#/checkout?buy=lesson:25');
+ const terms=page.locator('#checkoutTerms'),submit=page.locator('#continueCheckout');
+ await expect(page.locator('.checkout-method')).toContainText('Stripe');
+ await expect(terms).not.toBeChecked();
+ await expect(submit).toBeDisabled();
+ await terms.check();
+ await expect(submit).toBeEnabled();
+ await terms.uncheck();
+ await expect(submit).toBeDisabled();
+ noOrders(f);
+});

@@ -1,10 +1,12 @@
 // Shared server/client copy and conservative public-image metadata. No indexing decisions.
 const copy={
  en:{
+  '/about':{title:'Svitlana Yurchak | Exotic Pole Coach & Flexi Legs Creator',description:'Meet Svitlana Yurchak, exotic pole artist and coach. Learn how she developed the Flexi Legs technique and how she teaches legwork online.',heading:'Svitlana Yurchak.'},
   '/shop':{title:'Online Pole Dance Classes & Bundles | Legwork',description:'Explore individual online pole dance video classes and lesson bundles at your own pace.',heading:'Video lessons'},
   '/courses':{title:'Online Pole Dance Courses | Legwork',description:'Explore published online pole dance courses and training programs.',heading:'Online pole dance courses'}
  },
  es:{
+  '/about':{title:'Svitlana Yurchak | Profesora de exotic pole y creadora de Flexi Legs',description:'Conoce a Svitlana Yurchak, artista y profesora de exotic pole. Descubre cómo creó la técnica Flexi Legs y cómo enseña legwork online.',heading:'Svitlana Yurchak.'},
   '/shop':{title:'Clases y paquetes de pole dance en línea | Legwork',description:'Explora videoclases de pole dance en línea y paquetes de clases a tu ritmo.',heading:'Videoclases'},
   '/courses':{title:'Cursos de pole dance en línea | Legwork',description:'Descubre los cursos de pole dance en línea y programas de formación publicados.',heading:'Cursos de pole dance en línea'}
  },
@@ -14,7 +16,7 @@ const copy={
  }
 };
 export function catalogSeo(path,lang='en'){return (copy[lang]||copy.en)[path]||null}
-const imageSlots={'/':'home_hero_poster','/course':'course_hero','/shop':'shop_hero_poster','/mentorship':'mentorship_hero_poster'};
+const imageSlots={'/about':'mentorship_portrait','/':'home_hero_poster','/course':'course_hero','/shop':'shop_hero_poster','/mentorship':'mentorship_hero_poster'};
 export function seoImageSlot(path){return Object.hasOwn(imageSlots,path)?imageSlots[path]:null}
 export function approvedSeoImage(record,origin){
  if(!record||typeof record.url!=='string'||typeof record.alt!=='string'||!record.alt.trim())return null;

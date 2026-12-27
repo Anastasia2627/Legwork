@@ -10,7 +10,7 @@ import { importDeploymentLessons } from './deployment-lesson-import.js';
 import { publishDeploymentDemoLesson } from './deployment-demo-lesson.js';
 
 const API_PATHS = ['/api/', '/media/'];
-import {canonicalOrigin,seoIndexAllowed,renderPublicSeo,sitemapXml,robotsText,publicSeoModel,isFixedPublicPage,isPublicPage} from '../lib/public-seo.js';
+import {canonicalOrigin,seoIndexAllowed,renderPublicSeo,sitemapXml,robotsText,publicSeoModel,isPublicPage} from '../lib/public-seo.js';
 const security=secureCloudflareResponse;
 
 export class LegworkStore extends DurableObject {
@@ -42,7 +42,8 @@ export class LegworkStore extends DurableObject {
         STRIPE_MODE: this.env.STRIPE_MODE || '',
         STRIPE_SECRET_KEY: this.env.STRIPE_SECRET_KEY || '',
         STRIPE_WEBHOOK_SECRET: this.env.STRIPE_WEBHOOK_SECRET || '',
-        STRIPE_CHECKOUT_PAUSED: this.env.STRIPE_CHECKOUT_PAUSED || '',
+        // A request-derived origin is never a live checkout destination.
+        STRIPE_CHECKOUT_PAUSED: canonicalOrigin(this.env.SITE_ORIGIN) ? this.env.STRIPE_CHECKOUT_PAUSED || '' : 'true',
         REGISTRATION_OPEN: this.env.REGISTRATION_OPEN || 'true',
         PUBLIC_INDEXING_ENABLED: deployment.stage==='production'&&this.env.PUBLIC_INDEXING_ENABLED==='true'?'true':'false',
         TRUST_PROXY_HOPS: '1',
@@ -130,10 +131,11 @@ export default {
       return security(new Response(robotsText(origin,indexAllowed),{headers:{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'}}));
     }
     if (path === '/sitemap.xml'&&!indexAllowed)return security(new Response('Not available before publication',{status:404,headers:{'Cache-Control':'no-store'}}));
-    if (isPublicPage(path)||path==='/sitemap.xml') {
+    const pagePath=path.replace(/\/$/,'')||'/';
+    if (isPublicPage(pagePath)||path==='/sitemap.xml') {
       if(!['GET','HEAD'].includes(request.method))return security(new Response('Method not allowed',{status:405,headers:{Allow:'GET, HEAD'}}));
       const target=new URL('/internal/public-seo',url.origin);
-      target.searchParams.set('path',path==='/sitemap.xml'?'sitemap':path);
+      target.searchParams.set('path',path==='/sitemap.xml'?'sitemap':pagePath);
       let model=null,status=503,confirmedMissing=false;
       try{
        const object=env.SCHOOL.get(env.SCHOOL.idFromName(deployment.objectName));
@@ -142,12 +144,12 @@ export default {
        if(response.ok)model=await response.json();
        else if(status===404)confirmedMissing=(await response.json().catch(()=>null))?.error==='Public page not found';
       }catch{}
-      if(confirmedMissing&&!isFixedPublicPage(path))return security(new Response('Page not found',{status:404,headers:{'X-Robots-Tag':'noindex, nofollow','Cache-Control':'no-store'}}));
+      if(confirmedMissing)return security(new Response('Page not found',{status:404,headers:{'X-Robots-Tag':'noindex, nofollow','Cache-Control':'no-store'}}));
       if(path==='/sitemap.xml'){
        if(!model||!Array.isArray(model.paths))return security(new Response('Sitemap temporarily unavailable',{status:503,headers:{'Cache-Control':'no-store','Retry-After':'60'}}));
        return security(new Response(request.method==='HEAD'?null:sitemapXml(origin,model.paths),{headers:{'Content-Type':'application/xml; charset=utf-8','Cache-Control':'public, max-age=300'}}));
       }
-      if(model&&model.path!==path)return security(new Response(null,{status:301,headers:{Location:model.path,'Cache-Control':'no-store'}}));
+      if(model&&model.path!==path)return security(new Response(null,{status:model.redirect||301,headers:{Location:model.path+url.search,'Cache-Control':'no-store'}}));
       if(!model&&path.startsWith('/course/'))return security(new Response('Course temporarily unavailable',{status:503,headers:{'Cache-Control':'no-store','Retry-After':'60','X-Robots-Tag':'noindex, nofollow'}}));
       // The public shell is bundled with this Worker version; fetching /index.html
       // via the asset router may trigger canonical HTML redirects.

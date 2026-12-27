@@ -44,3 +44,19 @@ for(const [path,heading] of [['/shop','Video lessons'],['/es/shop','Videoclases'
  await expect(page).toHaveTitle(title.replaceAll('&amp;','&'));await expect(page.locator('meta[name="description"]')).toHaveAttribute('content',description.replaceAll('&amp;','&'));
  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content','noindex,nofollow');
 });
+
+test('Campaign parameters survive the canonical redirect without entering the canonical URL',async({request})=>{
+ const alias=await request.get('/course/legwork-lab/?utm_source=meta&utm_campaign=a%26b',{maxRedirects:0});
+ expect(alias.status()).toBe(301);
+ expect(alias.headers().location).toBe('/course?utm_source=meta&utm_campaign=a%26b');
+ const html=await (await request.get(alias.headers().location)).text();
+ expect(html).toMatch(/rel="canonical" href="[^"]+\/course"/);
+ expect(html).not.toContain('utm_campaign');
+});
+for(const path of ['/about','/es/about'])test('Teacher profile remains localized after hydration '+path,async({page})=>{
+ await page.goto(path);
+ await expect(page.locator('#app .about-public h1')).toHaveText('Svitlana Yurchak.');
+ await expect(page.locator('html')).toHaveAttribute('lang',path.startsWith('/es')?'es':'en');
+ await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href',new RegExp(path+'$'));
+ await expect(page.locator('script#publicSeoSchema')).toHaveCount(1);
+});

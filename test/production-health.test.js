@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {probeSchool} from '../scripts/production-health.mjs';
+import {launchReport,probeSchool} from '../scripts/production-health.mjs';
 
 const records={
  '/health':{ok:true},
@@ -124,4 +124,33 @@ test('Prelaunch probe validates the designated free demo, registration and anony
  assert.match(broken.checks.find(x=>x.path==='demo-lesson-24-metadata').reason,/missing or zero/);
  assert.match(broken.checks.find(x=>x.path==='/api/email/config').reason,/registration is closed/);
  assert.match(broken.checks.find(x=>x.path==='/api/learning/2').reason,/access unexpectedly allowed/);
+});
+
+test('Stripe in USD is recognized without silently allowing a premature launch',async()=>{
+ const config={enabled:true,provider:'Stripe',currency:'USD'};
+ const check=(payment,options={})=>probeSchool('https://legwork.example/',{delayMs:0,...options,fetchImpl:fakeFetch({overrides:{'/api/payments/config':json(payment)}})});
+ assert.equal((await check(config)).ok,true);
+ assert.equal((await check({...config,currency:'UAH'})).ok,false);
+ assert.equal((await check(config,{requirePaymentsDisabled:true})).ok,false);
+ assert.equal((await check({enabled:false,provider:null,currency:'USD'})).ok,true);
+ await assert.rejects(check(config,{requireLaunch:true,requirePaymentsDisabled:true}),/either launch/);
+});
+
+test('Commercial report summarizes missing policies, payments and broken packages without logging private data',()=>{
+ const documents=Object.fromEntries(['terms','privacy','refunds'].map(key=>[key,{en:'Not for logs',es:'No registrar'}]));
+ const data={
+  indexable:true,content:{documents},media:{assets:{school_contact:{url:'https://example.org'}}},
+  'payment-config':{enabled:true,provider:'Stripe',currency:'USD'},
+  'email-config':{enabled:true,registration_open:true,verification_required:true},
+  courses:{courses:[{id:1,price:16000}]},
+  lessons:{lessons:[{id:1,free:true,course_id:1,playback_ready:true},{id:2,free:false,course_id:1,playback_ready:true}]},
+  bundles:{bundles:[{lesson_ids:[1,2]}]}
+ };
+ assert.deepEqual(launchReport(data).blockers,[]);
+ delete documents.terms.en;
+ data.lessons.lessons[1].playback_ready=false;
+ data['payment-config'].enabled=false;
+ const result=launchReport(data);
+ assert.deepEqual(result.blockers,['stripe_usd','terms_en','lesson_media','bundle_content']);
+ assert.ok(!JSON.stringify(result).includes('Not for logs'));
 });

@@ -47,7 +47,8 @@ function verifyPublic(kind,data) {
   if(typeof data?.enabled!=='boolean'||!['disabled','gmail','brevo','resend','smtp'].includes(data?.provider)||typeof data?.registration_open!=='boolean'||data?.verification_required!==true)throw Error('Invalid mail configuration or production verification disabled');
   if(data.enabled&&data.provider==='disabled')throw Error('Inconsistent mail configuration');
  } else if(kind==='payment-config'){
-  if(typeof data?.enabled!=='boolean'||data?.currency!=='UAH'||(data.enabled?data.provider!=='WayForPay':data.provider!==null))throw Error('Invalid payment configuration');
+  const expected={USD:'Stripe',UAH:'WayForPay'};
+  if(typeof data?.enabled!=='boolean'||!Object.hasOwn(expected,data.currency)||data.provider!==(data.enabled?expected[data.currency]:null))throw Error('Invalid payment configuration');
  } else if(kind==='content') {
   if(!data?.pages?.home?.en)throw Error('Public editorial content missing');
  } else if(kind==='media') {
@@ -55,20 +56,31 @@ function verifyPublic(kind,data) {
  }
 }
 
-export async function probeSchool(origin,{fetchImpl=fetch,timeoutMs=8000,delayMs=750,requirePaymentsDisabled=false,requireMailConfigured=false,requireDemoReady=false}={}) {
+export async function probeSchool(origin,{fetchImpl=fetch,timeoutMs=8000,delayMs=750,requirePaymentsDisabled=false,requireMailConfigured=false,requireDemoReady=false,requireLaunch=false}={}) {
  const url=new URL(origin);
- if(url.protocol!=='https:'||url.pathname!=='/'||url.search||url.hash)
+ if(url.username||url.password||url.protocol!=='https:'||url.pathname!=='/'||url.search||url.hash)
   throw Error('Monitor requires a public HTTPS origin');
  const results=[];
+ const publicData={};
+ if(requireLaunch){
+  if(requirePaymentsDisabled)throw Error('Select either launch or prelaunch mode');
+  requireMailConfigured=true;
+  requireDemoReady=true;
+ }
  const call=async(path,kind)=>{
   let last;
   for(let attempt=1;attempt<=2;attempt++){
    try {
-    const response=await fetchImpl(url.origin+path,{
-     method:'GET',redirect:'error',
+    let response=await fetchImpl(url.origin+path,{
+     method:'GET',redirect:['/courses','/es/courses'].includes(path)?'manual':'error',
      headers:{'Cache-Control':'no-cache','Accept':kind==='homepage'?'text/html':'application/json'},
      signal:AbortSignal.timeout(timeoutMs)
     });
+    if(['/courses','/es/courses'].includes(path)&&response.status===302){
+     const next=response.headers.get('location');
+     if(!/^\/(?:es\/)?course(?:\/[a-z0-9-]{2,80})?$/.test(next))throw Error('Invalid directory redirect');
+     response=await fetchImpl(url.origin+next,{method:'GET',redirect:'error',signal:AbortSignal.timeout(timeoutMs)});
+    }
     if(kind==='private') {
      if(response.status!==401)throw Error(response.status===200?'Anonymous access unexpectedly allowed':statusReason(response.status,kind));
      if(!/(?:^|,\s*)no-store(?:\s*,|$)/i.test(response.headers?.get?.('cache-control')||''))throw Error('Private endpoint response lacks no-store');
@@ -91,10 +103,16 @@ export async function probeSchool(origin,{fetchImpl=fetch,timeoutMs=8000,delayMs
      if(!type.includes('html'))throw Error('Expected HTML response');
      const html=await response.text();
      if(!/SVITLANA|LEGWORK/i.test(html))throw Error('Homepage content missing');
+     if(path==='/')publicData.indexable=response.headers.get('x-robots-tag')==='index, follow'&&html.includes('content="index,follow"');
+     if(requireLaunch){
+      const target=new URL(response.url||url.origin+path);
+      if(!html.includes('rel="canonical" href="'+target.href+'"')||!html.includes('id="publicSeoSchema"')||!html.includes('content="index,follow"')||/noindex/i.test(response.headers.get('x-robots-tag')||''))throw Error('Missing live canonical, schema or indexing permission');
+     }
      if(path.startsWith('/es/')&&!/<html\s+lang="es"/i.test(html))throw Error('Spanish landing page language is incorrect');
     }else{
      const json=await responseBody(response);
      verifyPublic(kind,json);
+     publicData[kind]=json;
      if(kind==='payment-config'&&requirePaymentsDisabled&&json.enabled)throw Error('Checkout enabled before approved launch');
      if(kind==='email-config'&&requireMailConfigured&&!json.enabled)throw Error('Expected transactional mail configuration is missing');
      if(kind==='email-config'&&requireDemoReady&&!json.registration_open)throw Error('Public registration is closed');
@@ -131,14 +149,52 @@ export async function probeSchool(origin,{fetchImpl=fetch,timeoutMs=8000,delayMs
   if(demo){results.push(await call('/api/learning/24','private'));results.push(await call('/api/learning/24/materials','private'))}
   if(paidLesson){results.push(await call('/api/learning/'+paidLesson.id,'private'));results.push(await call('/api/learning/'+paidLesson.id+'/materials','private'))}
  }
- return {ok:results.every(r=>r.status==='ok'),checks:results};
+ if(requireLaunch){
+  for(const path of ['/about','/es','/es/course','/es/about','/es/mentorship'])results.push(await call(path,'homepage'));
+  for(const path of ['/robots.txt','/sitemap.xml']){
+   try{
+    const response=await fetchImpl(url.origin+path,{redirect:'error',signal:AbortSignal.timeout(timeoutMs)});
+    const text=await response.text();
+    const valid=path==='/robots.txt'
+     ?text.includes('Sitemap: '+url.origin+'/sitemap.xml')&&!/^Disallow:\s*\/\s*$/m.test(text)
+     :['/','/course','/shop','/mentorship','/about','/es','/es/course','/es/shop','/es/mentorship','/es/about'].every(p=>text.includes('<loc>'+url.origin+p+'</loc>'));
+    if(!response.ok||!valid)throw Error();
+    results.push({path,status:'ok'});
+   }catch{results.push({path,status:'failed',reason:'Missing or invalid search discovery file'})}
+  }
+ }
+ const summary=launchReport(publicData);
+ if(requireDemoReady)results.push({path:'commercial-readiness',status:requireLaunch&&summary.blockers.length?'failed':summary.blockers.length?'pending':'ok',summary});
+ return {ok:results.every(r=>r.status==='ok'||r.status==='pending'&&!requireLaunch),checks:results};
+}
+
+// Only aggregate public information. Never log source documents, links or buyer data.
+export function launchReport(data){
+ const lessons=data.lessons?.lessons||[],courses=data.courses?.courses||[];
+ const payment=data['payment-config'],mail=data['email-config'];
+ const documents=data.content?.documents,assets=data.media?.assets;
+ const playable=new Set(lessons.filter(l=>l.playback_ready===true).map(l=>l.id));
+ const blockers=[];
+ if(!data.indexable)blockers.push('indexing');
+ if(!payment?.enabled||payment.provider!=='Stripe'||payment.currency!=='USD')blockers.push('stripe_usd');
+ if(!mail?.enabled||!mail.registration_open||!mail.verification_required)blockers.push('registration_or_email');
+ if(!assets?.school_contact?.url)blockers.push('contact');
+ for(const lang of ['en','es'])for(const key of ['terms','privacy','refunds']){
+  const text=documents?.[key]?.[lang];
+  if(typeof text!=='string'||!text.trim())blockers.push(key+'_'+lang);
+ }
+ if(!lessons.some(l=>l.free&&playable.has(l.id)))blockers.push('free_demo');
+ if(!courses.length||courses.some(c=>!Number.isSafeInteger(c.price)||c.price<50||!lessons.some(l=>l.course_id===c.id&&!l.free)))blockers.push('course_inventory');
+ if(lessons.length!==playable.size)blockers.push('lesson_media');
+ if(data.bundles?.bundles?.some(b=>!Array.isArray(b.lesson_ids)||b.lesson_ids.length<2||b.lesson_ids.some(id=>!playable.has(id))))blockers.push('bundle_content');
+ return {courses:courses.length,lessons:lessons.length,playable:playable.size,missing_duration:lessons.filter(l=>!(l.duration>0)).length,blockers};
 }
 
 if(process.argv[1]&&import.meta.url===new URL('file://'+process.argv[1]).href){
- const origin=process.argv[2];
+ const origin=process.argv.slice(2).find(value=>!value.startsWith('--'));
  if(!origin){console.error('Usage: node scripts/production-health.mjs https://your-production-worker');process.exitCode=2}
  else try{
-  const result=await probeSchool(origin,{requirePaymentsDisabled:process.argv.includes('--require-payments-disabled'),requireMailConfigured:process.argv.includes('--require-mail-configured'),requireDemoReady:process.argv.includes('--require-demo-ready')});
+  const result=await probeSchool(origin,{requireLaunch:process.argv.includes('--require-launch'),requirePaymentsDisabled:process.argv.includes('--require-payments-disabled'),requireMailConfigured:process.argv.includes('--require-mail-configured'),requireDemoReady:process.argv.includes('--require-demo-ready')});
   for(const check of result.checks) console.log(check.path+': '+check.status+(check.reason?' ('+check.reason+')':'')+(check.summary?' '+JSON.stringify(check.summary):''));
   if(!result.ok)process.exitCode=1;
  }catch(error){console.error('Health monitor failed:',error.message);process.exitCode=1}
