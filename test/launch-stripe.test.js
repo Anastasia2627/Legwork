@@ -48,5 +48,8 @@ test('Broken media blocks card payments for individual lessons, courses and bund
   }
  }
  assert.equal(checkoutContentReady(db([{...ready,free:1}]),[{kind:'course'}]),false);
+ const preview={free:1,video_url:''};
+ assert.ok(checkoutContentReady(db([ready,preview]),[{kind:'course'}]));
+ assert.equal(checkoutContentReady(db([ready,preview]),[{kind:'bundle'}]),false);
  assert.equal(checkoutContentReady(db([]),[{kind:'mentorship'}]),true);
 });

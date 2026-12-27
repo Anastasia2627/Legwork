@@ -1,15 +1,15 @@
 // The compact catalog offers only useful choices based on published, playable
 // content. This changes discoverability, never what a URL query can match.
+import {playableBundle} from './catalog-model.js?v=20261228';
 import {catalogFacetOptions} from './catalog-facet-options.js';
 const values=list=>[...new Set(list.filter(v=>typeof v==='string'&&v.trim()))];
 const meaningful=list=>values(list).length>1?values(list):[];
-const playableBundle=(bundle,byId)=>Array.isArray(bundle.lesson_ids)&&bundle.lesson_ids.length>0&&bundle.lesson_ids.every(id=>byId.get(Number(id))?.playback_ready===true);
 export function compactCatalogFacets(sellingLessons,bundles,lang,allLessons=sellingLessons){
  const ready=sellingLessons.filter(l=>l.playback_ready===true);
  // Bundle members may be individually sale-paused; caller supplies only
  // playable bundles computed against the full catalog where necessary.
  const byId=new Map(allLessons.map(l=>[Number(l.id),l]));
- const readyBundles=bundles.filter(b=>playableBundle(b,byId));
+ const readyBundles=bundles.filter(b=>Array.isArray(b.lesson_ids)&&playableBundle(b.lesson_ids.map(id=>byId.get(Number(id)))));
  const text=v=>typeof v==='string'&&v.trim()?v:'';
  const metadata=ready.map(l=>({...l,category:text(l.category),teacher:text(l.teacher),equipment:text(l.equipment),focus:text(l.focus),kind:text(l.kind),level:text(l.level)}));
  const {categories,teachers,equipment,focuses,kinds,levels}=catalogFacetOptions(metadata,readyBundles.map(b=>({...b,direction:text(b.direction)})),lang);

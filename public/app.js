@@ -1,7 +1,7 @@
 import {schoolMessage} from './school-messages.js';
 import {escapeHtml as esc,showDrawer,hideDrawer} from './ui-shared.js';
 import {loadStudioStyles} from './studio-styles.js';
-import {lessonPresentation,lessonSearchFields,catalogTerms,bundleMembers,playableBundle,catalogProduct,bagStatus} from './catalog-model.js';
+import {lessonPresentation,lessonSearchFields,catalogTerms,bundleMembers,playableBundle,catalogProduct,bagStatus,listedLesson,validCatalogPrice,storefrontItems,publicCurriculum} from './catalog-model.js?v=20261228';
 import {attachLessonLinks} from './admin-lesson-links.js';
 import {uploadHomework} from './homework-upload.js';
 import {readBag,saveBag} from './cart-storage.js';
@@ -22,7 +22,7 @@ import {practiceLibrary} from './practice-library.js?v=20261225-collections5';
 import {mountPracticeActivity} from './practice-activity.js?v=1';
 import {mountCollections} from './practice-collections.js?v=20261225-collections5';
 import {catalogSearch,exactCatalogFacet,bundlePriceComparison,matchesPracticeBudget,totalListedMinutes,sortCatalogByDuration} from './catalog-search.js?v=20261225-search2';
-import {compactCatalogFacets} from './catalog-compact-facets.js';
+import {compactCatalogFacets} from './catalog-compact-facets.js?v=20261228';
 import {stripFreeDemoSuffix} from './public-lesson-title.js';
 import {renderLazyLessonArtwork} from './public-lesson-artwork.js';
 import {bindShopSearchComposition} from './shop-search-composition.js';
@@ -67,8 +67,10 @@ function syncUsagePreference(){
  if(footer&&!footer.querySelector('[data-ux-consent]')){const button=document.createElement('button');button.type='button';button.className='ux-consent-button';button.dataset.uxConsent='1';footer.append(button)}
  const loc=(en,es,uk)=>state.lang==='uk'?uk:state.lang==='es'?es:en;
  for(const button of document.querySelectorAll('[data-ux-consent]')){
-  button.textContent=ux.allowed()?loc('Usage analytics: on · turn off','Estadísticas de uso: activadas · desactivar','Аналітика використання: увімкнено · вимкнути'):loc('Usage analytics: off · turn on (optional)','Estadísticas de uso: desactivadas · activar (opcional)','Аналітика використання: вимкнено · увімкнути (необов’язково)');
-  button.onclick=()=>{const enabled=!ux.allowed();if(enabled&&!window.confirm(loc('Share optional aggregate page and learning-action counts? No names, emails or payment IDs are included. You can switch this off here.','¿Compartir recuentos agregados de uso? No incluyen nombres, correos ni identificadores de pago. Puedes desactivarlos aquí.','Ділитися узагальненими лічильниками використання? Без імен, пошти чи ідентифікаторів оплат. Це можна вимкнути тут.')))return;if(ux.set(enabled)){syncUsagePreference();if(enabled)trackRoute()}};
+  button.textContent=ux.allowed()
+   ?loc('Turn off anonymous statistics','Desactivar estadísticas anónimas','Вимкнути анонімну статистику')
+   :loc('Allow anonymous statistics','Permitir estadísticas anónimas','Дозволити анонімну статистику');
+  button.onclick=()=>{const enabled=!ux.allowed();if(enabled&&!window.confirm(loc('Share how often you visit pages and practise? Your name, email and payment details stay private. You can turn this off here at any time.','¿Compartir estadísticas de visitas y práctica? Tu nombre, correo y datos de pago son privados. Puedes desactivarlas aquí cuando quieras.','Дозволити збирати статистику відвідувань і тренувань? Ім’я, пошта й дані оплати залишаться приватними. Вимкнути статистику можна тут.')))return;if(ux.set(enabled)){syncUsagePreference();if(enabled)trackRoute()}};
  }
 }
 function trackRoute(){
@@ -202,14 +204,56 @@ const courseByRoute=route=>findCourseByRoute(state.courses,route);
 
 const orderedPublicCourses=()=>orderPublicCourses(state.courses);
 const courseEntryRoute=()=>catalogEntryRoute(state.courses);
+// One set of destinations and labels for both navigation landmarks.
+const navigationLabels={
+ about:['Home','Inicio','Головна'],
+ courses:['Courses','Cursos','Курси'],
+ classes:['Video lessons','Videoclases','Відеоуроки'],
+ mentorship:['Mentorship','Mentoría','Менторство'],
+ story:['About','Sobre mí','Про мене']
+};
+const navigationLinks=()=>document.querySelectorAll('#nav a[data-i18n],.footer-links a[data-i18n]');
+function markCurrentSection(route){
+ const section=route.split('/')[0];
+ const current=({'':'about',course:'courses',courses:'courses',shop:'classes',lesson:'classes',bundle:'classes',mentorship:'mentorship',about:'story'})[section];
+ for(const link of navigationLinks()){
+  if(link.dataset.i18n===current)link.setAttribute('aria-current','page');
+  else link.removeAttribute('aria-current');
+ }
+ for(const link of document.querySelectorAll('#coursesPopup [data-course-route]')){
+  if(link.dataset.courseRoute===route)link.setAttribute('aria-current','page');
+  else link.removeAttribute('aria-current');
+ }
+}
 function syncCourseNavigation(){
- const popup=$('#coursesPopup'),toggle=$('#courseMenuToggle'),items=orderedPublicCourses(),route=courseEntryRoute();
- for(const a of [document.querySelector('#nav [data-i18n="courses"]'),document.querySelector('.footer-links a:nth-child(2)')])if(a){a.href='#/'+route;a.hidden=false;if(a.closest('.header-course-menu'))a.closest('.header-course-menu').hidden=false;if(items.length===1)a.textContent=items[0].title;}
- if(toggle){toggle.hidden=items.length<=1;toggle.style.display=items.length<=1?'none':'';toggle.setAttribute('aria-label',t('Show course list','Mostrar cursos'))}
- if(items.length<=1){popup?.closest('.header-course-menu')?.classList.remove('is-open');toggle?.setAttribute('aria-expanded','false')}
- const markup=items.map(c=>'<a href="#/'+courseRoute(c)+'"><strong>'+esc(c.title)+'</strong></a>').join('');
+ const popup=$('#coursesPopup'),toggle=$('#courseMenuToggle'),items=orderedPublicCourses();
+ const showCourses=items.length>0||!publicLoaded.has('courses');
+ for(const link of navigationLinks()){
+  const key=link.dataset.i18n,labels=navigationLabels[key];
+  if(!labels)continue;
+  link.setAttribute('data-no-i18n','');
+  link.textContent=key==='courses'&&items.length===1?items[0].title:explicitCopy(state.lang,...labels);
+  if(key==='courses'){
+   link.href='#/'+catalogEntryRoute(items);
+   link.hidden=!showCourses;
+  }
+ }
+ const menu=popup?.closest('.header-course-menu');
+ if(menu)menu.hidden=!showCourses;
+ if(toggle){
+  toggle.hidden=items.length<=1;
+  toggle.setAttribute('aria-label',t('Show course list','Mostrar cursos'));
+  if(toggle.hidden){
+   menu?.classList.remove('is-open');
+   toggle.setAttribute('aria-expanded','false');
+  }
+ }
+ const markup=items.length<2?'':items.map(c=>{
+  const route=courseRoute(c);
+  return '<a href="#/'+route+'" data-course-route="'+route+'"><strong>'+esc(c.title)+'</strong></a>';
+ }).join('');
  if(popup&&popup.dataset.rendered!==markup){popup.innerHTML=markup;popup.dataset.rendered=markup}
- const start=document.querySelector('.header-cta');if(start)start.href='#/'+route;
+ markCurrentSection(currentRoute().split(/[?#]/)[0]);
 }
 function legworkLockup(title,signature=false){
  const name=String(title||'Legwork Lab'),parts=name.trim().split(/\s+/),last=parts.length>1?parts.pop():null;
@@ -257,7 +301,28 @@ const mediaPicture=(slot,className,fallback)=>{
  return '<figure class="'+esc(className)+' media-slot">'+mediaInline(slot,'media-photo','',['home_hero_poster','course_hero'].includes(slot))+credit+'</figure>';
 };
 
-const syncHeader=()=>{const footerCatalog=document.querySelector('[data-footer-catalog]');if(footerCatalog){footerCatalog.textContent=t('Video lessons','Videoclases');footerCatalog.setAttribute('data-no-i18n','')}$('#nav')?.setAttribute('aria-label',state.lang==='uk'?'Основна навігація':t('Primary navigation','Navegación principal'));$('#accountLabel').textContent=state.user?(state.lang==='uk'?'Кабінет учениці':t('Student App','Área de estudiante')):t('Log in','Iniciar sesión');$('#accountLink').href=state.user?.role==='admin'?'#/account?preview=student&tab=overview':'#/account?tab=overview';$('#accountLink').setAttribute('aria-label',$('#accountLabel').textContent);$('#accountLink').title=$('#accountLabel').textContent;$('#cartCount').textContent=state.cart.length+state.bundleCart.length;$('#cartCount').hidden=state.cart.length+state.bundleCart.length===0;$('#cartHeading').textContent=t('Your bag','Tu cesta')+' · '+(state.cart.length+state.bundleCart.length);document.querySelector('.skip-link').textContent=t('Skip to main content','Saltar al contenido principal');$('#cartBtn').setAttribute('aria-label',t('Shopping bag','Cesta de compra')+' · '+(state.cart.length+state.bundleCart.length));$('#closeCart').setAttribute('aria-label',t('Close shopping cart','Cerrar cesta de compra'));document.documentElement.lang=state.lang;const cartLabel=$('#cartLabel');if(cartLabel)cartLabel.textContent=t('Bag','Cesta');$('#cartDrawer')?.setAttribute('aria-label',t('Shopping cart','Cesta de compra'));document.querySelectorAll('#nav [data-i18n]').forEach(a=>{const labels={about:['Home','Inicio'],courses:['Courses','Cursos'],classes:['Video lessons','Videoclases'],mentorship:['Mentorship','Mentoría'],story:['About','Sobre mí']};a.textContent=labels[a.dataset.i18n]?t(...labels[a.dataset.i18n]):a.textContent});const start=document.querySelector('.header-cta');if(start)start.textContent=t('Get started','Empezar');syncCourseNavigation();}
+const syncHeader=()=>{
+ const count=state.cart.length+state.bundleCart.length;
+ $('#nav')?.setAttribute('aria-label',explicitCopy(state.lang,'Primary navigation','Navegación principal','Основна навігація'));
+ $('.footer-links')?.setAttribute('aria-label',explicitCopy(state.lang,'Footer navigation','Navegación al pie','Навігація внизу сторінки'));
+ const account=$('#accountLink');
+ const label=state.user?explicitCopy(state.lang,'Student App','Área de estudiante','Кабінет учениці'):t('Log in','Iniciar sesión');
+ $('#accountLabel').textContent=label;
+ account.href=state.user?.role==='admin'?'#/account?preview=student&tab=overview':'#/account?tab=overview';
+ account.setAttribute('aria-label',label);
+ account.title=label;
+ $('#cartCount').textContent=count;
+ $('#cartCount').hidden=count===0;
+ $('#cartHeading').textContent=t('Your bag','Tu cesta')+' · '+count;
+ $('.skip-link').textContent=t('Skip to main content','Saltar al contenido principal');
+ $('#cartBtn').setAttribute('aria-label',t('Shopping bag','Cesta de compra')+' · '+count);
+ $('#closeCart').setAttribute('aria-label',t('Close shopping cart','Cerrar cesta de compra'));
+ document.documentElement.lang=state.lang;
+ const cartLabel=$('#cartLabel');
+ if(cartLabel)cartLabel.textContent=t('Bag','Cesta');
+ $('#cartDrawer')?.setAttribute('aria-label',t('Shopping cart','Cesta de compra'));
+ syncCourseNavigation();
+};
 const editorial=(page,key)=>{
  const value=state.content?.[page]?.[editorialLang()]?.[key]??EDITORIAL_DEFAULTS[page]?.[editorialLang()]?.[key]??'';
  // Old locally seeded editorial values can outlive a redesign.
@@ -311,6 +376,7 @@ const refreshMeta=()=>{
  const schema=document.getElementById('publicSeoSchema');
  if(schema){try{if(!path||JSON.parse(schema.textContent).url!==seoOrigin+path)schema.remove();}catch{schema.remove();}}
  syncPublicLinks();
+ markCurrentSection(route);
 };
 let railObserver,railSequence=0;
 function setupRailControls(){
@@ -726,7 +792,7 @@ function aboutPage(){
  const interviewUrl=interview?.type==='link'&&/^https:\/\//.test(interview.url)?interview.url:MEDIA.portrait.source;
  const socialLinks=schoolPublicLinks().filter(link=>['Instagram','YouTube'].includes(link.category));
  const connections='<section class="section home-section home-connections"><div class="section-inner"><p class="home-section-note">'+t('BEYOND THE SCHOOL','MÁS ALLÁ DE LA ESCUELA')+'</p><h2>'+t('Interviews & social media','Entrevistas y redes sociales')+'</h2><div class="home-connection-grid"><a class="home-connection-card" href="'+esc(interviewUrl)+'" target="_blank" rel="noopener noreferrer">'+mediaInline('home_interview_cover','home-connection-image')+'<span>'+t('INTERVIEW','ENTREVISTA')+'</span><strong>'+t('Meet Svitlana','Conoce a Svitlana')+'</strong><small>'+t('Read the interview','Leer la entrevista')+' ↗</small></a>'+socialLinks.map(link=>'<a class="home-connection-card" href="'+esc(link.url)+'" target="_blank" rel="noopener noreferrer"><span>'+esc(link.category.toUpperCase())+'</span><strong>'+esc(link.label)+'</strong><small>'+t('Open profile','Abrir perfil')+' ↗</small></a>').join('')+'</div></div></section>';
- const bookInvite='<section class="section home-section home-book"><div class="section-inner"><div><p class="eyebrow">'+t('COMING SOON','PRÓXIMAMENTE')+'</p><h2>'+t('My book','Mi libro')+'</h2><p>'+t('Join the waiting list for updates when the book is ready.','Únete a la lista de espera para recibir noticias cuando el libro esté listo.')+'</p></div>'+signup('bookSubscribeForm','book',t('Join the waitlist','Unirme a la lista'))+'</div></section>';
+ const bookInvite='<section class="section home-section home-book"><div class="section-inner"><div><p class="eyebrow">'+publicLoc('Book news','Novedades del libro','Новини про книгу')+'</p><h2>'+publicLoc('My book','Mi libro','Моя книга')+'</h2><p>'+publicLoc('Leave your email to hear when the book is out.','Déjame tu correo para avisarte cuando salga el libro.','Залиш пошту, і я напишу, коли книга вийде.')+'</p></div>'+signup('bookSubscribeForm','book',t('Join the waitlist','Unirme a la lista'))+'</div></section>';
 
  layout('<div class="about-public"><section class="section home-section about-public-intro"><div class="section-inner"><div class="about-intro-copy"><p class="about-kicker">'+t('MEET YOUR TEACHER','CONOCE A TU PROFESORA')+'</p><h1>Svitlana Yurchak<span class="about-period">.</span></h1><p>'+t('Exotic pole artist, coach and creator of the Flexi Legs technique.','Artista y profesora de exotic pole, creadora de la técnica Flexi Legs.')+'</p></div>'+mediaPicture('mentorship_portrait','about-portrait',mediaFigure('portrait','about-portrait'))+'<div class="about-stats"><div><strong>14</strong><span>'+t('Years in pole','Años en pole')+'</span></div><div><strong>13</strong><span>'+t('Years teaching','Años enseñando')+'</span></div><div><strong>5k+</strong><span>'+t('Students','Alumnas')+'</span></div></div></div></section>'+
   '<section class="section home-section home-story"><div class="section-inner"><div class="home-story-head"><div><p class="home-section-note">'+t('THE STORY','LA HISTORIA')+'</p><h2>'+t('My story','Mi historia')+'</h2></div><p class="home-intro-lead">'+t('Every technique has a story. This one started long before an online school.','Cada técnica tiene una historia. Esta comenzó mucho antes de la escuela online.')+'</p></div><ol class="home-journey">'+journey+'</ol></div></section>'+
@@ -743,7 +809,7 @@ function featuredFreeLesson(lessons){
 }
 function courseDirectory(){
  const cards=orderedPublicCourses().map(c=>{
-  const lessons=state.lessons.filter(l=>Number(l.course_id)===Number(c.id));
+  const lessons=publicCurriculum(orderedCourseLessons(state.lessons,c.id));
   const cover=lessonArtwork(lessons.find(l=>lessonArtwork(l)));
   return '<article class="card"><a class="lesson-cover '+(cover?'has-image':'')+'" href="#/'+courseRoute(c)+'">'+(cover?'<img data-lesson-artwork class="lesson-cover-image" src="'+esc(cover)+'" alt="" loading="lazy" decoding="async">':'')+'<span class="lesson-cover-top">'+esc(c.title)+'</span></a><div class="card-body"><h3><a href="#/'+courseRoute(c)+'">'+esc(c.title)+'</a></h3><p>'+esc(c.description||'')+'</p><p class="meta">'+lessons.length+' '+t('lessons','clases')+' · '+t('From','Desde')+' '+money(c.price)+'</p>'+btn(t('Explore course','Ver curso'),courseRoute(c),'btn-outline')+'</div></article>';
  }).join('');
@@ -752,8 +818,9 @@ function courseDirectory(){
 function dynamicCourse(route){
  const c=courseByRoute(route);
  if(!c)return layout(publicState(t('Course not available','Curso no disponible'),t('This course is not currently on sale. Already enrolled? Open your library.','Este curso no está a la venta. Si ya tienes acceso, abre tu biblioteca.'),btn(t('Browse courses','Ver cursos'),'courses','btn-dark')+btn(t('My account','Mi cuenta'),'account','btn-outline')));
- const lessons=orderedCourseLessons(state.lessons,c.id);
- const free=lessons.find(l=>l.playback_ready===true&&(l.free===1||l.free===true)),cover=lessonArtwork(lessons.find(l=>lessonArtwork(l)));
+ const ordered=orderedCourseLessons(state.lessons,c.id);
+ const lessons=publicCurriculum(ordered);
+ const free=featuredFreeLesson(ordered),cover=lessonArtwork(lessons.find(l=>lessonArtwork(l)));
  const duration=totalListedMinutes(lessons);
  const target='#/'+courseRoute(c)+'#prices';
  const tiles=lessons.map((l,i)=>'<a class="course-program-card" href="#/lesson/'+Number(l.id)+'"><span class="course-program-visual">'+(lessonArtwork(l)?'<img data-lesson-artwork src="'+esc(lessonArtwork(l))+'" loading="lazy" decoding="async" alt="">':'<span class="course-program-empty" aria-hidden="true"></span>')+previewBadge(l)+'<span class="course-lesson-number">'+String(i+1).padStart(2,'0')+'</span></span><span class="course-program-info"><strong>'+esc(l.title)+'</strong><small>'+esc(l.level||'')+' · '+durationLabel(l.duration)+(l.free?' · '+t('FREE','GRATIS'):'')+'</small></span></a>').join('');
@@ -778,11 +845,12 @@ function course(){
   [loc('Handstand and shoulder mount technique','Técnica de vertical y shouldermount','Техніка стійки на руках і shoulder mount'),loc('Build precision and strength progressively.','Desarrolla precisión y fuerza de manera progresiva.','Поступово розвивай точність і силу.')],
   [loc('Core control and your own flow','Control del core y tu propio flow','Контроль кора та власний flow'),loc('Develop strength and turn elements into fluid combinations.','Desarrolla fuerza y conecta los elementos en combinaciones fluidas.','Розвивай силу та поєднуй елементи у плавні комбінації.')]
  ];
- const courseLessons=orderedCourseLessons(state.lessons,c.id);
+ const ordered=orderedCourseLessons(state.lessons,c.id);
+ const courseLessons=publicCurriculum(ordered);
  const groupOf=l=>l.curriculum_group==='prestart'||(l.curriculum_group==='unassigned'&&/^prestart\b/i.test(l.title||''))?'prestart':'tutorial';
  const groups=[['prestart',state.lang==='uk'?'Підготовка':t('Prestart','Preparación')],['tutorial',state.lang==='uk'?'Основна програма':t('Main program','Programa principal')]];
  const lessonCount=n=>state.lang==='uk'?n+' '+({one:'урок',few:'уроки',many:'уроків',other:'уроку'}[new Intl.PluralRules('uk').select(n)]):n+' '+(n===1?t('lesson','clase'):t('lessons','clases'));
- const freeLesson=featuredFreeLesson(courseLessons.filter(l=>l.playback_ready===true));
+ const freeLesson=featuredFreeLesson(ordered);
  const titleOf=l=>esc(stripFreeDemoSuffix(String(l.title||'')));
  const publishedDuration=courseLessons.every(l=>Number(l.duration)>0)?totalListedMinutes(courseLessons):0;
  const countInfo=[courseLessons.length?lessonCount(courseLessons.length):'',publishedDuration?durationLabel(publishedDuration):'',loc('Self-paced','A tu ritmo','У власному темпі')].filter(Boolean).join(' · ');
@@ -824,7 +892,7 @@ function course(){
  ];
  const format=[
   ...(courseLessons.some(l=>groupOf(l)==='prestart')?[[loc('Prestart','Preparación','Підготовка'),loc('Start with the preparation lessons.','Comienza con las clases de preparación.','Почни з підготовчих уроків.')]]:[]),
-  [loc('Learn the elements','Aprende los elementos','Вивчай елементи'),loc('Follow the published lesson sequence at your own pace.','Sigue la secuencia de clases publicadas a tu ritmo.','Проходь опубліковані уроки у власному темпі.')],
+  [loc('Learn the elements','Aprende los elementos','Вивчай елементи'),loc('Work through each movement at your own pace.','Practica cada movimiento a tu ritmo.','Відпрацьовуй кожен рух у власному темпі.')],
   [loc('Practise and get feedback','Practica y recibe comentarios','Практикуйся та отримуй відгуки'),loc('Guru includes homework submission and teacher feedback.','Guru incluye entrega de tareas y comentarios de la profesora.','Guru включає домашні завдання та відгуки викладачки.')],
   [loc('Certificate','Certificado','Сертифікат'),loc('Completion and school approval are required; Guru also requires approved assignments.','Se requiere completar el curso y la aprobación de la escuela; Guru también requiere tareas aprobadas.','Потрібне завершення курсу та схвалення школи; для Guru також схвалені завдання.')]
  ];
@@ -851,7 +919,7 @@ function course(){
    const clip=publicClip(l),art=lessonArtwork(l);
    const visual=clip?'<video controls playsinline preload="none" data-curriculum-preview-src="'+esc(clip)+'" '+(art?'data-curriculum-preview-poster="'+esc(art)+'"':'')+' aria-label="'+titleOf(l)+'"></video>':art?'<img data-lesson-artwork src="'+esc(art)+'" loading="lazy" decoding="async" alt="">':'';
    const thumb='<span class="lab-lesson-thumb">'+icon('play',18)+(art?lazyPublicLessonArtwork(art):'')+'</span>';
-   return '<details class="course-curriculum-lesson"><summary>'+thumb+'<span class="lab-lesson-copy"><small>'+(l.free?(l.playback_ready!==true?loc('Not available yet','Aún no disponible','Поки недоступно'):freeLabel):loc('Lesson','Clase','Урок')+' '+String(courseLessons.indexOf(l)+1).padStart(2,'0'))+'</small><strong>'+titleOf(l)+'</strong></span><small class="lab-lesson-duration">'+(Number(l.duration)>0?durationLabel(l.duration):'')+'</small><span class="course-curriculum-expand" aria-hidden="true"></span></summary><div class="course-curriculum-body'+(visual?'':' no-preview')+'">'+(visual?'<div class="course-curriculum-preview">'+visual+'</div>':'')+'<div>'+(l.description?'<p>'+esc(l.description)+'</p>':'')+(l.equipment?'<p class="meta">'+esc(l.equipment)+'</p>':'')+(l.free&&l.playback_ready===true?'<a class="btn btn-outline btn-small" href="'+(state.user?.role==='student'?'#/study/':'#/lesson/')+Number(l.id)+'">'+loc('Open lesson','Abrir clase','Відкрити урок')+'</a>':'')+'</div></div></details>'
+   return '<details class="course-curriculum-lesson"><summary>'+thumb+'<span class="lab-lesson-copy"><small>'+(l.free?freeLabel:loc('Lesson','Clase','Урок')+' '+String(courseLessons.indexOf(l)+1).padStart(2,'0'))+'</small><strong>'+titleOf(l)+'</strong></span><small class="lab-lesson-duration">'+(Number(l.duration)>0?durationLabel(l.duration):'')+'</small><span class="course-curriculum-expand" aria-hidden="true"></span></summary><div class="course-curriculum-body'+(visual?'':' no-preview')+'">'+(visual?'<div class="course-curriculum-preview">'+visual+'</div>':'')+'<div>'+(l.description?'<p>'+esc(l.description)+'</p>':'')+(l.equipment?'<p class="meta">'+esc(l.equipment)+'</p>':'')+(l.free?'<a class="btn btn-outline btn-small" href="'+(state.user?.role==='student'?'#/study/':'#/lesson/')+Number(l.id)+'">'+loc('Open lesson','Abrir clase','Відкрити урок')+'</a>':'')+'</div></div></details>'
   }).join('')+'</div></details>';
  }).join('');
  const faqItems=[
@@ -1088,13 +1156,21 @@ const shopFacetKeys=['category','kind','equipment','level','focus','teacher','du
 function productView(item,bundle){
  return catalogProduct(item,{bundle,lessons:state.lessons,student:state.user?.role==='student',owns:catalogOwned,accessUnknown:catalogAccessUnknown()});
 }
+function catalogPriceLabel(product,item){
+ if(product.unavailable)return publicLoc('Not available yet','Aún no disponible','Поки недоступно');
+ if(product.unknown)return esc(catalogAccessLabel());
+ if(product.owned)return publicLoc('In your library','En tu biblioteca','У бібліотеці');
+ return product.free?publicLoc('Free','Gratis','Безкоштовно'):money(item.price);
+}
+
 function publicCatalogCard(item,bundle=false){
  if(!bundle&&item.sale_paused===1)return '';
  const loc=publicLoc;
- const {id,kind,free,unavailable,owned,unknown:accessUnknown,title,href,artwork}=productView(item,bundle);
+ const product=productView(item,bundle);
+ const {id,kind,free,unavailable,owned,unknown:accessUnknown,title,href,artwork}=product;
  const purchaseAttr=accessUnknown?'':' data-catalog-purchase="'+kind+':'+id+'"';
  const art=bundle?'':artwork;
- const media=bundle?bundleArtwork(item):'<span class="public-catalog-fallback ux-class-placeholder"><small>LEGWORK</small><strong>'+esc(title)+'</strong></span>'+(art?lazyPublicLessonArtwork(art):'');
+ const media=bundle?bundleArtwork(item):'<span class="public-catalog-fallback ux-class-placeholder" aria-hidden="true">'+lessonCoverMark(item)+'</span>'+(art?lazyPublicLessonArtwork(art):'');
  const level=bundle?item.lesson_ids.length+' '+loc('classes','clases','уроків'):'';
  const action=unavailable||accessUnknown?'':owned||free?'<a class="public-catalog-action" href="'+href+'" data-catalog-purchase="'+kind+':'+id+'" aria-label="'+(bundle?loc('Open bundle','Abrir paquete','Відкрити комплект'):loc('Open class','Abrir clase','Відкрити урок'))+': '+esc(title)+'">'+icon('play',19)+'</a>':'<button type="button" class="public-catalog-action" data-bag-view="icon" '+(bundle?'data-cart-bundle':'data-cart')+'="'+id+'" data-catalog-title="'+esc(title)+'" aria-label="'+loc('Add to bag','Añadir a la cesta','Додати в кошик')+': '+esc(title)+'">'+icon('shopping-bag',19)+'</button>';
  const coverClass='public-catalog-cover lesson-cover'+(art||bundle?' has-image':'');
@@ -1102,19 +1178,28 @@ function publicCatalogCard(item,bundle=false){
  const meta=bundle?'':publicLessonMetadata(item,knownPaidPreview(item));
  const membership=parent?'<p class="ux-card-membership">'+loc('Part of','Parte de','Частина курсу')+' <a href="#/'+courseRoute(parent)+'">'+esc(parent.title)+'</a></p>':'';
  const link=unavailable?'<div class="'+coverClass+'">':'<a class="'+coverClass+'" href="'+href+'"'+purchaseAttr+' aria-label="'+esc(title)+'">';
- return '<article class="public-catalog-card'+(unavailable?' is-unavailable':'')+'"><div class="public-catalog-visual">'+link+media+(level?'<span class="public-catalog-level">'+level+'</span>':'')+(unavailable?'</div>':'</a>')+(!bundle&&!unavailable?savedButton(id,true,title):'')+'</div><div class="public-catalog-copy">'+(unavailable?'<h3>'+esc(title)+'</h3>':'<h3><a href="'+href+'"'+purchaseAttr+'>'+esc(title)+'</a></h3>')+meta+membership+'<div class="public-catalog-price-row"><span class="public-catalog-price'+(free?' is-free':'')+'">'+(unavailable?loc('Not available yet','Aún no disponible','Поки недоступно'):accessUnknown?esc(catalogAccessLabel()):owned?loc('In your library','En tu biblioteca','У бібліотеці'):free?loc('Free','Gratis','Безкоштовно'):money(item.price))+'</span>'+action+'</div></div></article>';
+ return '<article class="public-catalog-card'+(unavailable?' is-unavailable':'')+'"><div class="public-catalog-visual">'+link+media+(level?'<span class="public-catalog-level">'+level+'</span>':'')+(unavailable?'</div>':'</a>')+(!bundle&&!unavailable?savedButton(id,true,title):'')+'</div><div class="public-catalog-copy">'+(unavailable?'<h3>'+esc(title)+'</h3>':'<h3><a href="'+href+'"'+purchaseAttr+'>'+esc(title)+'</a></h3>')+meta+membership+'<div class="public-catalog-price-row"><span class="public-catalog-price'+(free?' is-free':'')+'">'+catalogPriceLabel(product,item)+'</span>'+action+'</div></div></article>';
 }
 
-// Catalog cards use approved artwork only. Missing imagery leaves an honest
-// neutral icon, without repeating the product title or inventing a thumbnail.
+// Use the program position, never a database ID or the current search rank.
+// No stock photo or play control is implied when the owner has no artwork.
+function lessonCoverMark(item,bundle=false){
+ if(bundle)return icon('book-open',22);
+ const lessons=publicCurriculum(orderedCourseLessons(state.lessons,item.course_id));
+ const number=lessons.findIndex(lesson=>Number(lesson.id)===Number(item.id))+1;
+ const ordinal=item.free?String(item.title).match(/^Lesson (\d+)\s*·/i)?.[1]:number;
+ const text=ordinal?String(ordinal).padStart(2,'0'):'SY';
+ return '<span class="lesson-mark" data-mark="'+text+'" aria-hidden="true"></span>';
+}
 function shopCatalogCard(item,bundle=false){
- const loc=publicLoc;
- const {id,kind,free,members,owned,unknown,unavailable,title,href}=productView(item,bundle);
- const images=bundle?members.filter(Boolean).map(lessonArtwork).filter(Boolean).slice(0,1):[lessonArtwork(item)].filter(Boolean);
- const cover='<span class="public-catalog-fallback ux-class-placeholder" aria-hidden="true">'+icon(bundle?'book-open':'image',26)+'</span>'+(images.length?'<img data-lesson-artwork class="lesson-cover-image" loading="lazy" decoding="async" src="'+esc(images[0])+'" alt="">':'');
+ const loc=publicLoc,product=productView(item,bundle);
+ const {id,kind,free,members,owned,unknown,unavailable,title,href,artwork}=product;
+ const image=bundle?members.filter(Boolean).map(lessonArtwork).find(Boolean):artwork;
+ const cover='<span class="public-catalog-fallback ux-class-placeholder" aria-hidden="true">'+lessonCoverMark(item,bundle)+'</span>'+
+  (image?'<img data-lesson-artwork class="lesson-cover-image" loading="lazy" decoding="async" src="'+esc(image)+'" alt="">':'');
  const duration=bundle?totalListedMinutes(members):Number(item.duration);
  const metadata=[bundle?members.length+' '+loc('classes','clases','уроків'):'',Number.isFinite(duration)&&duration>0?duration+' '+loc('min','min','хв'):'',!bundle?esc(translateText(String(item.equipment||'').trim(),state.lang)):''].filter(Boolean);
- const coverClass='public-catalog-cover lesson-cover'+(images.length?' has-image':'');
+ const coverClass='public-catalog-cover lesson-cover'+(image?' has-image':'');
  const link=unavailable?'<div class="'+coverClass+'">':'<a class="'+coverClass+'" href="'+href+'" data-no-i18n aria-label="'+esc(title)+'">';
  const short=(glyph,label)=>icon(glyph,18)+'<span class="public-catalog-action-label">'+label+'</span>';
  const actionLink=(target,glyph,full,label)=>'<a class="public-catalog-action" data-no-i18n href="'+target+'" aria-label="'+full+': '+esc(title)+'" title="'+full+': '+esc(title)+'">'+short(glyph,label)+'</a>';
@@ -1123,15 +1208,15 @@ function shopCatalogCard(item,bundle=false){
  else if(unknown)action=actionLink(href,'arrow-right',loc('View details','Ver detalles','Детальніше'),loc('Details','Detalles','Деталі'));
  else if(owned||free)action=actionLink(bundle?href:state.user?.role==='student'?'#/study/'+id:href,'play',bundle?loc('Open bundle','Abrir paquete','Відкрити комплект'):loc('Open class','Abrir clase','Відкрити урок'),owned?loc('Study','Estudiar','Вчитися'):loc('Watch','Ver','Дивитись'));
  else action='<button class="public-catalog-action" data-bag-view="compact" type="button" '+(bundle?'data-cart-bundle':'data-cart')+'="'+id+'" data-catalog-title="'+esc(title)+'" data-no-i18n aria-label="'+loc('Add to bag','Añadir a la cesta','Додати в кошик')+': '+esc(title)+'">'+short('shopping-bag',loc('Add','Añadir','Додати'))+'</button>';
- const price=unavailable?loc('Not available yet','Aún no disponible','Поки недоступно'):unknown?esc(catalogAccessLabel()):owned?loc('In your library','En tu biblioteca','У бібліотеці'):free?loc('Free','Gratis','Безкоштовно'):money(item.price);
+ const price=catalogPriceLabel(product,item);
  return '<article class="public-catalog-card'+(unavailable?' is-unavailable':'')+'" data-shop-card="'+kind+':'+id+'"><div class="public-catalog-visual">'+link+cover+(unavailable?'</div>':'</a>')+'</div><div class="public-catalog-copy">'+(unavailable?'<h3 data-no-i18n><span class="public-catalog-title">'+esc(title)+'</span></h3>':'<h3 data-no-i18n><a href="'+href+'"><span class="public-catalog-title">'+esc(title)+'</span></a></h3>')+(metadata.length?'<p class="meta lesson-catalog-meta" data-no-i18n>'+metadata.map(v=>'<span>'+v+'</span>').join('<span aria-hidden="true"> · </span>')+'</p>':'')+'<div class="public-catalog-price-row"><span class="public-catalog-price'+(free&&!unavailable?' is-free':'')+'" data-no-i18n>'+price+'</span>'+action+'</div></div></article>';
 }
 function shop(update=false){
  const loc=publicLoc,q=new URLSearchParams(location.hash.split('?')[1]||'');
  const selected=(key,value)=>q.getAll(key).includes(value),facet=(key,value)=>!q.getAll(key).some(Boolean)||q.getAll(key).includes(value);
  const query={search:q.get('q')||'',category:q.get('category')||'',level:q.get('level')||'',kind:q.get('kind')||'',teacher:q.get('teacher')||'',equipment:q.get('equipment')||'',focus:q.get('focus')||'',duration:q.get('duration')||'',free:q.get('free')==='1'?'1':'',cost:q.get('cost')==='paid'?'paid':''};
- const sellingLessons=state.lessons.filter(l=>l.sale_paused!==1),readyLessons=sellingLessons.filter(l=>l.playback_ready===true);
- const {categories,teachers,equipment,focuses,kinds,levels,durations}=compactCatalogFacets(sellingLessons,state.bundles,state.lang,state.lessons);
+ const {lessons:sellingLessons,bundles:sellingBundles}=storefrontItems(state.lessons,state.bundles,catalogOwned);
+ const {categories,teachers,equipment,focuses,kinds,levels,durations}=compactCatalogFacets(sellingLessons,sellingBundles,state.lang,state.lessons);
  const sortOptions={recommended:loc('Recommended','Recomendado','Рекомендовані'),price_low:loc('Price: low to high','Precio: menor a mayor','Ціна: від нижчої'),price_high:loc('Price: high to low','Precio: mayor a menor','Ціна: від вищої'),duration:loc('Shortest classes','Clases más cortas','Найкоротші уроки'),title:loc('Title A–Z','Título A–Z','Назва А–Я')};
  const sort=Object.hasOwn(sortOptions,q.get('sort'))?q.get('sort'):'recommended';
  const matches=catalogSearch(query.search);
@@ -1141,15 +1226,15 @@ function shop(update=false){
   const words=catalogTerms(fields,value=>translateText(value,state.lang));
   return matches(words,l.tags)&&facet('category',l.category)&&facet('level',l.level)&&facet('kind',l.kind)&&facet('teacher',l.teacher)&&facet('equipment',l.equipment)&&(!q.has('focus')||q.getAll('focus').some(v=>exactCatalogFacet(l.focus,v)))&&matchesPracticeBudget(l,query.duration)&&(!query.free||((l.free===1||l.free===true)&&l.playback_ready===true))&&(!query.cost||!l.free);
  });
- const bundles=state.bundles.filter(b=>facet('category',b.direction)&&facet('kind','Bundle')&&matches(b.title+' '+b.description+' '+b.direction,'')&&!query.level&&!query.teacher&&!query.equipment&&!query.focus&&!query.duration&&!query.free);
+ const bundles=sellingBundles.filter(b=>facet('category',b.direction)&&facet('kind','Bundle')&&matches(b.title+' '+b.description+' '+b.direction,'')&&!query.level&&!query.teacher&&!query.equipment&&!query.focus&&!query.duration&&!query.free);
  let entries=[...lessons.map(item=>({type:'lesson',item})),...bundles.map(item=>({type:'bundle',item}))];
  const comparators={price_low:(a,b)=>a.item.price-b.item.price,price_high:(a,b)=>b.item.price-a.item.price,title:(a,b)=>a.item.title.localeCompare(b.item.title,state.lang)};
  if(sort==='duration')entries=sortCatalogByDuration(entries,state.lessons);
  else if(comparators[sort])entries.sort(comparators[sort]);
- else if(entries.some(({type,item})=>type==='lesson'&&item.playback_ready!==true)){
+ else {
   const demo=featuredFreeLesson(sellingLessons);
-  const rank=({type,item})=>type!=='lesson'?1:item.playback_ready!==true?2:item===demo?0:1;
-  entries.sort((a,b)=>rank(a)-rank(b));
+  const index=entries.findIndex(entry=>entry.item===demo);
+  if(index>0)entries.unshift(...entries.splice(index,1));
  }
  const filterNames={cost:loc('Price','Precio','Ціна'),free:loc('Access','Acceso','Доступ'),category:loc('Direction','Disciplina','Напрям'),kind:loc('Type','Tipo','Тип'),equipment:loc('Equipment','Equipo','Обладнання'),level:loc('Level','Nivel','Рівень'),focus:loc('Focus','Enfoque','Фокус'),teacher:loc('Teacher','Docente','Викладач'),duration:loc('Duration','Duración','Тривалість')};
  const valueLabel=(key,value)=>key==='free'?loc('Free','Gratis','Безкоштовно'):key==='cost'?loc('Paid','De pago','Платні'):key==='duration'?esc(value)+' '+loc('min','min','хв'):esc(translateText(value,state.lang));
@@ -1175,8 +1260,11 @@ function shop(update=false){
  const categoryLink=(key,value,label,isActive)=>'<a href="'+esc(categoryHref(key,value))+'" data-shop-category="'+key+'"'+(key==='level'?' class="ux-beginner-link"':'')+(isActive?' aria-current="page"':'')+'>'+label+'</a>';
  const categoryActive=!!(query.free||selected('kind','Bundle')||query.category||query.level);
  const beginner=levels.find(level=>/^(beginner|basic)$/i.test(String(level)));
- const categoryMarkup=categoryLink('','',loc('All classes','Todas las clases','Усі уроки'),!categoryActive)+categoryLink('free','1',loc('Free classes','Clases gratuitas','Безкоштовні уроки'),!!query.free)+categoryLink('kind','Bundle',loc('Bundles','Paquetes','Комплекти'),selected('kind','Bundle'))+(beginner?categoryLink('level',beginner,loc('For beginners','Para principiantes','Для початківців'),selected('level',beginner)):'');
- const recent=active?[]:practice().list('recent').map(id=>sellingLessons.find(l=>Number(l.id)===id&&l.playback_ready===true)).filter(Boolean).slice(0,4);
+ const categoryMarkup=categoryLink('','',loc('All classes','Todas las clases','Усі уроки'),!categoryActive)
+  +(sellingLessons.some(l=>l.free)||query.free?categoryLink('free','1',loc('Free classes','Clases gratuitas','Безкоштовні уроки'),!!query.free):'')
+  +(sellingBundles.length||isBundleTab?categoryLink('kind','Bundle',loc('Bundles','Paquetes','Комплекти'),selected('kind','Bundle')):'')
+  +(beginner?categoryLink('level',beginner,loc('For beginners','Para principiantes','Для початківців'),selected('level',beginner)):'');
+ const recent=active?[]:practice().list('recent').map(id=>sellingLessons.find(l=>Number(l.id)===id)).filter(Boolean).slice(0,4);
  const recentShelf=recent.length?'<section class="ux-recent"><h2>'+loc('Recently viewed','Vistas recientemente','Нещодавно переглянуті')+'</h2><div class="ux-saved-grid">'+recent.map(l=>shopCatalogCard(l)).join('')+'</div></section>':'';
  const count=entries.length+' '+loc('results','resultados','результатів');
  const chipsMarkup=activeChips+(advancedCount?'<button type="button" class="shop-clear" data-shop-clear="1">'+resetLabel+'</button>':'');
@@ -1208,14 +1296,14 @@ function shop(update=false){
   return;
  }
  const sortControl='<label class="shop-sort-label">'+icon('arrow-down',16)+'<span class="sr-only">'+loc('Sort by','Ordenar por','Сортувати за')+'</span><select id="shopSort" class="field">'+Object.entries(sortOptions).map(([key,label])=>'<option value="'+key+'"'+(sort===key?' selected':'')+'>'+label+'</option>').join('')+'</select></label>';
- layout('<section class="shop-heading public-catalog-heading"><div class="section-inner shop-title-row"><h1 data-no-i18n>'+esc(catalogSeo('/shop',state.lang).heading)+'</h1><p data-no-i18n>'+loc('Choose a class or a bundle.','Elige una clase o un paquete.','Обери урок або комплект.')+'</p></div></section>'+
+ layout('<section class="shop-heading public-catalog-heading"><div class="section-inner shop-title-row"><h1 data-no-i18n>'+esc(catalogSeo('/shop',state.lang).heading)+'</h1><p data-no-i18n>'+(sellingBundles.length?loc('Choose a class or a bundle.','Elige una clase o un paquete.','Обери урок або комплект.'):loc('Choose a move to practise.','Elige un movimiento para practicar.','Обери рух для тренування.'))+'</p></div></section>'+
   '<section class="shop-main public-catalog"><div class="shop-layout"><div class="shop-filter-shade" id="shopFilterShade" hidden></div>'+sidebar+
   '<div class="shop-catalog"><div class="shop-search-row"><div class="catalog-search-field">'+icon('search',20)+'<label class="sr-only" for="shopSearch">'+loc('Search classes by name or hashtag','Buscar clases por nombre o etiqueta','Шукати уроки за назвою чи хештегом')+'</label><input data-unstyled-field class="field" id="shopSearch" type="search" maxlength="120" placeholder="'+loc('Search classes','Buscar clases','Пошук уроків')+'" value="'+esc(query.search)+'"><button type="button" id="shopSearchClear" data-shop-search-clear="1" '+(query.search?'':'hidden')+' aria-label="'+loc('Clear search','Borrar búsqueda','Очистити пошук')+'">'+icon('x',18)+'</button></div><button type="button" id="shopFiltersToggle" '+(hasAdvancedFilters?'':'hidden ')+'aria-controls="shopFilterPanel" aria-haspopup="dialog" '+(filterHint?'aria-describedby="shopFilterHint" ':'')+'aria-expanded="false" aria-label="'+filterLabel+(advancedCount?' ('+advancedCount+')':'')+'">'+icon('sliders-horizontal',20)+'<span class="shop-filter-label">'+filterLabel+'</span><span class="shop-filter-count" '+(advancedCount?'':'hidden')+'>'+advancedCount+'</span></button></div><p class="catalog-filter-hint sr-only" id="shopFilterHint">'+filterHint+'</p>'+
   '<nav class="shop-category-links" aria-label="'+loc('Class directions','Disciplinas de clase','Категорії уроків')+'">'+categoryMarkup+'</nav><div class="shop-catalog-tools"><span class="shop-catalog-count" role="status">'+count+'</span>'+sortControl+'</div><div class="shop-active-filters" '+(chipsMarkup?'':'hidden')+'>'+chipsMarkup+'</div>'+
   catalogAccessNotice()+'<div class="shop-results-grid">'+renderCards()+'</div><div id="shopRecent">'+recentShelf+'</div><section class="shop-faq"><h2>'+loc('Good to know','Conviene saber','Варто знати')+'</h2>'+editableFaq('shop',[
    [explicitCopy(state.lang,'How do I access a class?','¿Cómo accedo a una clase?','Як отримати доступ до уроку?'),explicitCopy(state.lang,'Purchased lessons appear in your account after payment has been verified.','Las clases compradas aparecen en tu cuenta tras confirmar el pago.','Придбані уроки з’являться у твоєму акаунті після підтвердження оплати.')],
    [explicitCopy(state.lang,'Do I need a pole?','¿Necesito una barra?','Чи потрібен пілон?'),explicitCopy(state.lang,'Each lesson lists its equipment. Some can be done on the floor or with another stable support.','Cada clase indica su equipo. Algunas pueden hacerse en el suelo o con otro soporte estable.','Обладнання вказано для кожного уроку. Деякі вправи можна виконувати на підлозі або з іншою стійкою опорою.')],
-   [explicitCopy(state.lang,'Can I buy a bundle instead?','¿Puedo comprar un paquete?','Чи можна придбати комплект?'),explicitCopy(state.lang,'Yes. Available bundles group individual lessons into one purchase.','Sí. Los paquetes disponibles agrupan clases individuales en una sola compra.','Так. Доступні комплекти об’єднують окремі уроки в одну покупку.')]])+'</section></div></div></section>');
+   ...(sellingBundles.length?[[explicitCopy(state.lang,'Can I buy a bundle instead?','¿Puedo comprar un paquete?','Чи можна придбати комплект?'),explicitCopy(state.lang,'Yes. Available bundles group individual lessons into one purchase.','Sí. Los paquetes disponibles agrupan clases individuales en una sola compra.','Так. Доступні комплекти об’єднують окремі уроки в одну покупку.')]]:[])])+'</section></div></div></section>');
  if($('#shopFilterPanel')){$('#shopFilterPanel .shop-filter-options').dataset.rendered=filterMarkup;$('.shop-category-links').dataset.rendered=categoryMarkup}
 }
 function openQuickLesson(preselectedCourse=null){
@@ -1289,7 +1377,7 @@ function lessonLanding(route){
  if(!paused)practice().visit('recent',id);
  const accessLabel=state.user?loc('Open lesson','Abrir clase','Відкрити урок'):loc('Get free access','Acceso gratuito','Отримати безкоштовний доступ');
  const mediaAction=available&&state.user?'<a class="lesson-landing-play" hidden href="#/study/'+id+'" aria-label="'+accessLabel+'">'+icon('play',26)+'</a>':item.free?'<button class="lesson-landing-play" hidden type="button" data-landing-unlock="'+id+'" aria-label="'+accessLabel+'">'+icon('lock',24)+'</button>':'';
- const placeholder='<span class="lesson-landing-placeholder" aria-hidden="true">'+icon('image',26)+'</span>';
+ const placeholder='<span class="lesson-landing-placeholder" aria-hidden="true">'+lessonCoverMark(item)+'</span>';
  const media=clip?'<video controls playsinline preload="none" '+(art?'poster="'+esc(art)+'" ':'')+'src="'+esc(clip)+'" aria-label="'+loc('Public preview','Vista previa pública','Публічне прев’ю')+'"></video>':'<div class="lesson-landing-cover is-placeholder">'+placeholder+(art?'<img data-lesson-artwork src="'+esc(art)+'" alt="" decoding="async" hidden>'+mediaAction:'')+'</div>';
  const mediaBlock='<div class="lesson-detail-media'+(clip?' lesson-teaser-player':' has-placeholder')+'">'+media+(clip?'<p class="lesson-landing-note">'+(knownPaidPreview(item,clip)?loc('Class preview · full lesson requires access','Vista previa de la clase · la clase completa requiere acceso','Прев’ю уроку · для повного уроку потрібен доступ'):loc('Preview','Vista previa','Прев’ю'))+'</p>':'')+'</div>';
  const action=accessUnknown?catalogAccessNotice():paused?'<p class="lesson-landing-note">'+loc('This lesson is not sold separately at the moment.','Esta clase no se vende por separado en este momento.','Цей урок зараз не продається окремо.')+'</p>'+btn(loc('View course','Ver curso','Переглянути курс'),course?.slug?(course.slug==='legwork-lab'?'course':'course/'+encodeURIComponent(course.slug)):'courses','btn-dark'):!available&&!validPrice?'<p class="lesson-landing-note" role="status">'+loc('Price not available yet','Precio aún no disponible','Ціна поки недоступна')+'</p>':available&&state.user?'<a class="btn btn-red" href="#/study/'+id+'">'+accessLabel+'</a>':'<button class="btn btn-red" type="button" '+(item.free&&!state.user?'data-landing-unlock="'+id+'"':'data-catalog-purchase="lesson:'+id+'"')+'>'+(available?accessLabel:loc('Buy now','Comprar ahora','Купити зараз'))+'</button>';
@@ -1732,7 +1820,7 @@ function studentLibraryMarkup(model,progress,courseNames,orders=[],archivedIds=n
  if(category==='saved'){
   const saved=new Set(practice().list('saved')),accessible=model.ordered.filter(l=>saved.has(Number(l.id))&&matches(l)&&matchesStatus(l));
   accessible.forEach(l=>shownIds.add(Number(l.id)));
-  const discover=state.lessons.filter(l=>saved.has(Number(l.id))&&!model.ordered.some(v=>Number(v.id)===Number(l.id))&&l.sale_paused!==1&&matches(l)&&(filter==='all'||filter==='saved'));
+  const discover=state.lessons.filter(l=>saved.has(Number(l.id))&&!model.ordered.some(v=>Number(v.id)===Number(l.id))&&listedLesson(l)&&matches(l)&&(filter==='all'||filter==='saved'));
   discover.forEach(l=>shownIds.add(Number(l.id)));
   result=section(loc('In your library','En tu biblioteca','У вашій бібліотеці'),list(accessible))+section(loc('Saved for later','Guardadas para después','Збережені на потім'),discover.length?'<div class="ux-saved-grid public-catalog">'+discover.map(l=>publicCatalogCard(l)).join('')+'</div>':'');
  }
@@ -1815,16 +1903,13 @@ function exploreViewFor(user){
  return studentExploreView;
 }
 function exploreDiscovery(model){
- const bought=new Set(model.purchased.map(l=>Number(l.id))),owned=new Set(model.ordered.map(l=>Number(l.id)));
- const lessons=state.lessons.filter(l=>l.sale_paused!==1||bought.has(Number(l.id)));
- const priceOK=item=>Number.isSafeInteger(item.price)&&item.price>=0;
- const sellable=lessons.filter(l=>l.playback_ready===true&&(l.free||owned.has(Number(l.id))||priceOK(l)));
- const byId=new Map(state.lessons.map(l=>[Number(l.id),l]));
- const bundleReady=b=>Array.isArray(b.lesson_ids)&&b.lesson_ids.length>0&&b.lesson_ids.every(id=>byId.get(Number(id))?.playback_ready===true);
- const bundleOwned=b=>Array.isArray(b.lesson_ids)&&b.lesson_ids.length>0&&b.lesson_ids.every(id=>owned.has(Number(id)));
- const bundles=state.bundles.filter(b=>Array.isArray(b.lesson_ids));
- const useful=compactCatalogFacets(sellable,[],state.lang);
- const bundleUseful=compactCatalogFacets([],bundles.filter(b=>bundleReady(b)&&(bundleOwned(b)||priceOK(b))),state.lang,state.lessons);
+ const owned=new Set(model.ordered.map(l=>Number(l.id)));
+ const {lessons,bundles}=storefrontItems(state.lessons,state.bundles,l=>owned.has(Number(l.id)));
+ const priceOK=validCatalogPrice;
+ const bundleReady=bundlePlayable;
+ const bundleOwned=b=>b.lesson_ids.every(id=>owned.has(Number(id)));
+ const useful=compactCatalogFacets(lessons,[],state.lang);
+ const bundleUseful=compactCatalogFacets([],bundles,state.lang,state.lessons);
  return {lessons,bundles,owned,priceOK,bundleReady,bundleOwned,facets:{classes:{direction:useful.categories,level:useful.levels,equipment:useful.equipment},bundles:{direction:bundleUseful.categories}}};
 }
 const exploreFacetLabels=()=>({direction:publicLoc('Direction','Disciplina','Напрям'),level:publicLoc('Level','Nivel','Рівень'),equipment:publicLoc('Equipment','Equipo','Обладнання')});
@@ -1849,7 +1934,7 @@ function studentExploreMarkup(model){
  const lessonRows=[...discovery.lessons].sort((a,b)=>Number(listedReady(b))-Number(listedReady(a))||Number(listedReady(b)&&!!b.free)-Number(listedReady(a)&&!!a.free)).map(l=>{
   const id=Number(l.id),hasAccess=owned.has(id),free=Boolean(l.free),ready=l.playback_ready===true,priced=priceOK(l),sell=ready&&!hasAccess&&!free&&priced&&l.sale_paused!==1;
   const statusKind=!ready?'unavailable':free?'free':hasAccess?'owned':priced?'price':'unavailable';
-  return row({kind:'classes',title:stripFreeDemoSuffix(String(l.title||'')),href:ready&&(hasAccess||free)?'#/study/'+id:'#/lesson/'+id+'?from=explore',purchase:sell?'lesson:'+id:'',cover:thumbnail(lessonArtwork(l),'image'),meta:lessonDetailMetadata(l),status:!ready?loc('Video not available yet','Vídeo aún no disponible','Відео поки недоступне'):free?loc('Free','Gratis','Безкоштовно'):hasAccess?loc('In your library','En tu biblioteca','У бібліотеці'):priced?money(l.price):loc('Price unavailable','Precio no disponible','Ціна недоступна'),statusKind,words:lessonSearchFields(l,state.courses.find(c=>c.id===l.course_id)?.title),tags:l.tags||'',direction:l.category||'',level:l.level||'',equipment:l.equipment||'',ready:ready&&(hasAccess||free||sell),glyph:!ready||(!hasAccess&&!free&&!sell)?'lock':hasAccess||free?'play':'shopping-bag'});
+  return row({kind:'classes',title:stripFreeDemoSuffix(String(l.title||'')),href:ready&&(hasAccess||free)?'#/study/'+id:'#/lesson/'+id+'?from=explore',purchase:sell?'lesson:'+id:'',cover:thumbnail(lessonArtwork(l),'play'),meta:lessonDetailMetadata(l),status:!ready?loc('Video not available yet','Vídeo aún no disponible','Відео поки недоступне'):free?loc('Free','Gratis','Безкоштовно'):hasAccess?loc('In your library','En tu biblioteca','У бібліотеці'):priced?money(l.price):loc('Price unavailable','Precio no disponible','Ціна недоступна'),statusKind,words:lessonSearchFields(l,state.courses.find(c=>c.id===l.course_id)?.title),tags:l.tags||'',direction:l.category||'',level:l.level||'',equipment:l.equipment||'',ready:ready&&(hasAccess||free||sell),glyph:!ready||(!hasAccess&&!free&&!sell)?'lock':hasAccess||free?'play':'shopping-bag'});
  });
  const courseRows=state.courses.map(c=>{
   const enrolled=model.enrollments.has(Number(c.id)),art=state.lessons.find(l=>Number(l.course_id)===Number(c.id)&&lessonArtwork(l));
@@ -1863,7 +1948,7 @@ function studentExploreMarkup(model){
  const mentor=row({kind:'mentorship',title:state.lang==='uk'?'Персональний розбір':state.lang==='es'?'Revisión personal':'Personal feedback',href:'#/mentorship',cover:icon('user-round',22),meta:'<p class="meta">Basic · Deep</p>',words:['Mentorship Basic Deep']});
  const section=(kind,title,rows,viewAll=false)=>rows.length?'<section class="student-explore-section" data-explore-section="'+kind+'">'+(title?'<div class="student-explore-section-head"><h3>'+title+'</h3>'+(viewAll?'<button type="button" data-explore-category="'+kind+'">'+loc('View all','Ver todo','Усі')+icon('arrow-right',15)+'</button>':'')+'</div>':'')+'<div class="student-explore-list">'+rows.join('')+'</div></section>':'';
  const filterLabel=loc('Filters','Filtros','Фільтри'),searchLabel=loc('Search','Buscar','Пошук'),options=exploreFacetOptions(discovery.facets,view.category);
- return '<section class="student-explore" id="studentExplore"><div class="student-explore-heading"><h2>'+loc('Catalog','Catálogo','Каталог')+'</h2><div class="student-explore-actions"><button type="button" class="student-explore-icon" id="studentExploreSearchToggle" aria-label="'+searchLabel+'" aria-controls="studentExploreSearchPanel" aria-expanded="'+Boolean(view.searchOpen||view.query)+'">'+icon('search',22)+'</button><button type="button" class="student-explore-icon" id="studentExploreFilterToggle" aria-label="'+filterLabel+'" aria-haspopup="dialog" aria-controls="studentExploreFilter">'+icon('sliders-horizontal',22)+'</button></div></div><div class="student-explore-search" id="studentExploreSearchPanel"'+(view.searchOpen||view.query?'':' hidden')+'><input id="studentExploreSearch" class="field" type="search" maxlength="120" aria-label="'+searchLabel+'" placeholder="'+loc('Search classes, courses and bundles','Buscar clases, cursos y paquetes','Пошук уроків, курсів і комплектів')+'" value="'+esc(view.query)+'"></div><nav class="student-explore-tabs" aria-label="'+loc('Product categories','Categorías de productos','Категорії продуктів')+'">'+Object.entries(labels).filter(([key])=>key!=='bundles'||bundleRows.length).map(([key,label])=>'<button type="button" class="student-explore-tab" data-explore-category="'+key+'" aria-pressed="'+(key===view.category)+'">'+label+'</button>').join('')+'</nav><div class="student-explore-applied" hidden data-no-action-icon></div><p class="student-explore-count" role="status" hidden></p>'+section('course','',courseRows)+section('classes',loc('Video classes','Videoclases','Відеоуроки'),lessonRows,true)+section('bundles',labels.bundles,bundleRows,true)+section('mentorship',labels.mentorship,[mentor])+'<div class="student-explore-empty-state" hidden>'+studentFilterEmpty(loc('No matching products. Try changing your search or filters.','No hay productos coincidentes. Cambia la búsqueda o los filtros.','Нічого не знайдено. Змініть пошук або фільтри.'),{className:'student-explore-empty',announce:true})+'<button type="button" class="btn btn-outline" data-explore-clear>'+loc('Clear search and filters','Borrar búsqueda y filtros','Очистити пошук і фільтри')+'</button></div><dialog id="studentExploreFilter" class="student-explore-filter" aria-labelledby="studentExploreFilterTitle"><div class="student-explore-filter-head"><h3 id="studentExploreFilterTitle">'+filterLabel+'</h3>'+studentDialogClose(loc('Close','Cerrar','Закрити'),'data-explore-close')+'</div><p class="student-explore-filter-scope">'+loc('Filter video classes','Filtrar videoclases','Фільтрувати відеоуроки')+'</p><div class="student-explore-filter-fields">'+exploreFilterFields(options,view.facets)+'</div><div class="student-explore-filter-footer"><button type="button" class="btn btn-outline" data-explore-reset>'+loc('Reset','Restablecer','Скинути')+'</button><button type="button" class="btn btn-red" data-explore-apply>'+loc('Apply filters','Aplicar filtros','Застосувати')+'</button></div></dialog></section>';
+ return '<section class="student-explore" id="studentExplore"><div class="student-explore-heading"><h2>'+loc('Catalog','Catálogo','Каталог')+'</h2><div class="student-explore-actions"><button type="button" class="student-explore-icon" id="studentExploreSearchToggle" aria-label="'+searchLabel+'" aria-controls="studentExploreSearchPanel" aria-expanded="'+Boolean(view.searchOpen||view.query)+'">'+icon('search',22)+'</button><button type="button" class="student-explore-icon" id="studentExploreFilterToggle" aria-label="'+filterLabel+'" aria-haspopup="dialog" aria-controls="studentExploreFilter">'+icon('sliders-horizontal',22)+'</button></div></div><div class="student-explore-search" id="studentExploreSearchPanel"'+(view.searchOpen||view.query?'':' hidden')+'><input id="studentExploreSearch" class="field" type="search" maxlength="120" aria-label="'+searchLabel+'" placeholder="'+loc('Search classes, courses and bundles','Buscar clases, cursos y paquetes','Пошук уроків, курсів і комплектів')+'" value="'+esc(view.query)+'"></div><nav class="student-explore-tabs" aria-label="'+loc('Product categories','Categorías de productos','Категорії продуктів')+'">'+Object.entries(labels).filter(([key])=>(key!=='bundles'||bundleRows.length)&&(key!=='classes'||lessonRows.length)).map(([key,label])=>'<button type="button" class="student-explore-tab" data-explore-category="'+key+'" aria-pressed="'+(key===view.category)+'">'+label+'</button>').join('')+'</nav><div class="student-explore-applied" hidden data-no-action-icon></div><p class="student-explore-count" role="status" hidden></p>'+section('course','',courseRows)+section('classes',loc('Video classes','Videoclases','Відеоуроки'),lessonRows,true)+section('bundles',labels.bundles,bundleRows,true)+section('mentorship',labels.mentorship,[mentor])+'<div class="student-explore-empty-state" hidden>'+studentFilterEmpty(loc('No matching products. Try changing your search or filters.','No hay productos coincidentes. Cambia la búsqueda o los filtros.','Нічого не знайдено. Змініть пошук або фільтри.'),{className:'student-explore-empty',announce:true})+'<button type="button" class="btn btn-outline" data-explore-clear>'+loc('Clear search and filters','Borrar búsqueda y filtros','Очистити пошук і фільтри')+'</button></div><dialog id="studentExploreFilter" class="student-explore-filter" aria-labelledby="studentExploreFilterTitle"><div class="student-explore-filter-head"><h3 id="studentExploreFilterTitle">'+filterLabel+'</h3>'+studentDialogClose(loc('Close','Cerrar','Закрити'),'data-explore-close')+'</div><p class="student-explore-filter-scope">'+loc('Filter video classes','Filtrar videoclases','Фільтрувати відеоуроки')+'</p><div class="student-explore-filter-fields">'+exploreFilterFields(options,view.facets)+'</div><div class="student-explore-filter-footer"><button type="button" class="btn btn-outline" data-explore-reset>'+loc('Reset','Restablecer','Скинути')+'</button><button type="button" class="btn btn-red" data-explore-apply>'+loc('Apply filters','Aplicar filtros','Застосувати')+'</button></div></dialog></section>';
 }
 
 function bundlePlayable(item){return playableBundle(bundleMembers(item,state.lessons))}
@@ -2729,11 +2814,6 @@ function focusStudioTarget(root){
  if(!target.matches('button,input,select,textarea,a'))target.tabIndex=-1;
  target.scrollIntoView({block:'start',behavior:'auto'});target.focus({preventScroll:true});
 }
-function studioOrderTable(orders){
- const statusLabel=status=>({pending:t('Pending','Pendiente'),paid:t('Paid','Pagado'),approved:t('Approved','Aprobado'),cancelled:t('Cancelled','Cancelado'),rejected:t('Rejected','Rechazado')})[status]||status;
- if(!orders.length)return '<p class="studio-table-empty">'+t('No orders yet.','Todavía no hay pedidos.')+'</p>';
- return '<div class="studio-table-wrap" tabindex="0" aria-label="'+t('Purchase requests','Pedidos')+'"><table class="studio-order-table"><thead><tr>'+[t('Order','Pedido'),t('Student','Estudiante'),t('Item','Artículo'),t('Amount','Importe'),t('Status','Estado'),t('Action','Acción')].map(v=>'<th scope="col">'+v+'</th>').join('')+'</tr></thead><tbody>'+orders.map(o=>'<tr><td>#'+Number(o.id)+'</td><td>'+esc(o.email)+'</td><td>'+esc(o.kind)+' '+Number(o.item_id)+'</td><td>'+money(o.amount)+'</td><td><span class="studio-order-status" data-order-state="'+esc(o.status)+'">'+esc(statusLabel(o.status))+'</span></td><td>'+(o.status==='pending'&&o.kind!=='mentorship'?'<button type="button" class="btn btn-small btn-outline" data-approve="'+Number(o.id)+'">'+t('APPROVE AFTER PAYMENT','APROBAR TRAS EL PAGO')+'</button>':'—')+'</td></tr>').join('')+'</tbody></table></div>';
-}
 function studioOverviewMarkup(a,user){
  const students=a.counts?.students,registered=a.counts?.users??a.users.length;
  return '<div class="studio-overview-intro"><h1>'+t('Overview','Resumen')+'</h1><label class="studio-overview-period"><span class="sr-only">'+t('Reporting period','Período')+'</span><select class="field" data-overview-period><option value="7">7 '+t('days','días')+'</option><option value="30" selected>30 '+t('days','días')+'</option><option value="90">90 '+t('days','días')+'</option><option value="365">365 '+t('days','días')+'</option></select></label></div><div class="studio-kpis">'+[[t('Revenue','Ingresos'),'—','revenue'],[Number.isSafeInteger(students)?t('Students','Alumnas'):t('Registered profiles','Perfiles registrados'),Number.isSafeInteger(students)?students:registered,'students'],[t('Orders','Pedidos'),'—','orders']].map(([label,value,key])=>'<div class="studio-kpi" data-overview-metric="'+key+'"><strong>'+esc(value)+'</strong><span>'+esc(label)+'</span></div>').join('')+'</div>';
@@ -3212,14 +3292,6 @@ async function adminHomeworkPanel(a){
 
 }
 
-function mentorRecommendationFields(m){
- const selected=new Set((m.recommendations||[]).map(ref=>ref.kind+':'+ref.id));
- const products=[...state.bundles.map(product=>({kind:'bundle',product})),...state.lessons.map(product=>({kind:'lesson',product}))];
- const active=new Set(products.map(({kind,product})=>kind+':'+product.id));
- const options=products.map(({kind,product})=>'<option value="'+kind+':'+Number(product.id)+'" '+(selected.has(kind+':'+product.id)?'selected':'')+'>'+esc((kind==='bundle'?'Bundle · ':'Class · ')+product.title)+'</option>').join('');
- const missing=[...selected].filter(key=>!active.has(key)).length;
- return '<label>Recommended classes or bundles (optional, up to 5)<select name="recommendations" class="field mentor-recommendation-select" multiple size="5">'+options+'</select></label><p class="description">Choose up to five products using Ctrl / Cmd or your mobile selection controls. Current catalog prices apply. No discount or access is granted.'+(missing?' '+missing+' previously recommended unavailable product(s) will be removed if you save.':'')+'</p>';
-}
 async function adminMentorshipQueuePanel(){
  const root=$('#adminMentorshipQueue');if(!root)return;
  const {mountMentorshipWorkspace}=await import('./admin-mentorship-workspace.js?v=20261227-studio4');
@@ -3250,7 +3322,6 @@ function mountLessonMaterials(panel,id){
  mountEditorWarnings(panel);translatePage(panel,state.lang);refreshAdminMaterials(panel,id);
 }
 
-function parseYouTube(url){try{const u=new URL(url);let id='';if(['youtu.be','www.youtu.be'].includes(u.hostname))id=u.pathname.slice(1);else if(['youtube.com','www.youtube.com','m.youtube.com','www.youtube-nocookie.com'].includes(u.hostname))id=u.searchParams.get('v')||u.pathname.match(/\/(?:embed|shorts)\/([^/]+)/)?.[1]||'';return /^[\w-]{11}$/.test(id)?id:null}catch{return null}}
 let cartPreviousFocus=null,pendingCartCatalogFocus=false,returnToBag=false,cartUndo=null,cartRevision=0,cartRequestPending=false,paymentRequestPending=false;
 function setMobileMenu(open){if(!open){document.querySelector('.header-course-menu')?.classList.remove('is-open');document.querySelector('#courseMenuToggle')?.setAttribute('aria-expanded','false');}
  const nav=$('#nav'),toggle=$('#menuBtn');
@@ -3306,7 +3377,11 @@ function rememberCommerceReview(kind,user,refs=[]){
   store.setItem(key,encoded);if(store.getItem(key)!==encoded)throw Error();
   commerceReviews.set(key,saved);return true;
  }catch{
-  notice(kind==='order'?explicitCopy(state.lang,'No order request was sent because browser storage could not be verified. Review Purchases before trying again.','No se envió la solicitud: no se pudo verificar el almacenamiento del navegador. Revisa tus compras antes de volver a intentarlo.','Запит на покупку не надіслано: не вдалося перевірити сховище браузера. Перегляньте покупки перед повторною спробою.'):explicitCopy(state.lang,'No payment was started because browser storage could not be verified. Review Purchases before trying again.','No se inició el pago: no se pudo verificar el almacenamiento del navegador. Revisa tus compras antes de volver a intentarlo.','Оплату не розпочато: не вдалося перевірити сховище браузера. Перегляньте покупки перед повторною спробою.'),'error');return false;
+  const message=kind==='order'
+   ? explicitCopy(state.lang,'Order not sent. Check Purchases before trying again.','No se envió el pedido. Revisa tus compras antes de volver a intentarlo.','Замовлення не надіслано. Перевір покупки перед повторною спробою.')
+   : explicitCopy(state.lang,'Payment not started. Check Purchases before trying again.','No se inició el pago. Revisa tus compras antes de volver a intentarlo.','Оплату не розпочато. Перевір покупки перед повторною спробою.');
+  notice(message,'error');
+  return false;
  }
 }
 function forgetCommerceReview(kind,user=state.user){
@@ -3359,7 +3434,9 @@ async function checkoutPage(isCurrent=()=>true,preserved=null){
  // A live checkout always requires a positive action from the buyer.
  const accepted=publishedTerms&&(preserved?.termsChecked??(config?.enabled===false));
  const termsMarkup=publishedTerms?'<label class="checkout-consent"><input type="checkbox" id="checkoutTerms" '+(accepted?'checked':'')+'> <span>'+loc('I agree to the ','Acepto las ','Я погоджуюся з ')+'<a href="#/policy/terms" target="_blank" rel="noopener">'+loc('terms of purchase','condiciones de compra','умовами покупки')+'</a>.</span></label>':'';
- const termsNotice=!publishedTerms?'<p role="status" class="checkout-notice checkout-terms-unpublished">'+(config?loc('Purchase terms are not published.','Las condiciones de compra no están disponibles.','Умови покупки не опубліковані.'):loc('Purchase terms are not published. Online payment cannot start until they are published.','Las condiciones de compra no están disponibles. No se puede iniciar el pago online hasta su publicación.','Умови покупки не опубліковані. Онлайн-оплата недоступна до їх публікації.'))+'</p>':'';
+ const termsNotice=publishedTerms?'':'<p role="status" class="checkout-notice checkout-terms-unpublished">'+
+  loc('Purchase terms are temporarily unavailable.','Las condiciones de compra no están disponibles.','Умови покупки тимчасово недоступні.')+
+  (online?' '+loc('Please try again later.','Vuelve a intentarlo más tarde.','Спробуй пізніше.'):'')+'</p>';
  const verificationMarkup=email?.verification_required&&!email.verified?'<div class="notice checkout-verification" role="status" data-no-i18n><div class="checkout-verification-head"><span class="checkout-status-icon" aria-hidden="true">'+icon('mail',20)+'</span><div><strong>'+loc('Confirm your email','Confirma tu correo','Підтвердьте електронну пошту')+'</strong>'+(typeof user.email==='string'&&user.email.trim()?'<p class="checkout-account-email">'+esc(user.email)+'</p>':'')+(email.delivery_enabled!==true?'<p>'+loc('Email delivery is unavailable. Check your confirmation status or contact the school.','No se pueden enviar correos. Comprueba la confirmación o contacta con la escuela.','Надсилання листів недоступне. Перевірте статус підтвердження або зверніться до школи.')+'</p>':'')+'</div></div>'+verificationControls(email.delivery_enabled===true,true)+'</div>':'';
  const statusRow=(heading,detail,glyph='credit-card',extra='')=>'<div class="checkout-payment-status" role="status"><span class="checkout-status-icon" aria-hidden="true">'+icon(glyph,20)+'</span><div><strong>'+heading+'</strong>'+(detail?'<p>'+detail+'</p>':'')+extra+'</div></div>';
  const paymentMarkup=!config?statusRow(loc('Payment options unavailable','Opciones de pago no disponibles','Способи оплати недоступні'),loc('Payment options could not be verified. Retry the checks before continuing.','No se pudieron verificar las opciones de pago. Repite las comprobaciones antes de continuar.','Не вдалося перевірити способи оплати. Повторіть перевірку.'),'info'):online&&!publishedTerms?statusRow(loc('Online payment is unavailable','El pago online no está disponible','Онлайн-оплата недоступна'),'','credit-card',termsNotice):online?'<div class="checkout-method"><span class="checkout-method-icon">'+icon('credit-card',24)+'</span><div><strong>'+loc('Credit or debit card','Tarjeta de crédito o débito','Банківська картка')+'</strong><small>'+(config.currency==='USD'?loc('Secure payment via Stripe','Pago seguro con Stripe','Безпечна оплата через Stripe'):loc('Secure payment via WayForPay','Pago seguro con WayForPay','Безпечна оплата через WayForPay'))+'</small></div>'+icon('circle-check',20)+'</div>'+(config.currency==='USD'?'':'<p class="checkout-rate">'+loc('Store rate: 1 USD = ','Cambio: 1 USD = ','Курс магазину: 1 USD = ')+esc(config.rate_uah_per_usd)+' UAH</p>'):statusRow(loc('Online payment is unavailable','El pago online no está disponible','Онлайн-оплата недоступна'),publishedTerms?loc('You can submit a purchase request; no money is charged.','Puedes enviar una solicitud; no se cobra nada.','Можна надіслати запит на покупку без списання коштів.'):'','credit-card',termsNotice);
@@ -3873,7 +3950,6 @@ async function refreshAdminEditor(context){
 }
 async function action(e){const target=e.target,form=target.closest('form'),button=target.closest('button,a');try{
  if(target.id==='shopFilterShade'){closeShopFilters();return}
- if(button?.id==='quickAddLesson'){openQuickLesson();return}
  if(button?.closest('#quickLessonDialog'))return;
  if(button?.dataset.mentorEntry&&e.type==='click'&&!e.defaultPrevented&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&e.button===0){e.preventDefault();const pack=button.dataset.mentorEntry;if(!['Basic','Deep'].includes(pack))return;const hash='#/account?tab=reviews&package='+pack;if(state.user?.role==='student')location.hash=hash;else if(state.user?.role==='admin')location.hash='#/account?preview=student&tab=reviews';else beginLogin({hash},true);return}
  if(button?.dataset.catalogPurchase&&e.type==='click'&&!e.defaultPrevented&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&e.button===0){e.preventDefault();openStudentPurchase(button.dataset.catalogPurchase,button);return}
@@ -4292,7 +4368,6 @@ if(target.id==='shopFilterShade'){e.preventDefault();document.querySelector('#sh
   }
   return;
  }
- if(button.dataset.homeSlide){e.preventDefault();const track=$('#home-'+button.dataset.homeTarget+'-track'),item=track?.querySelector('.home-carousel-item');if(track&&item){const gap=parseFloat(getComputedStyle(track).columnGap)||0;track.scrollBy({left:(item.getBoundingClientRect().width+gap)*(button.dataset.homeSlide==='next'?1:-1),behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})}return}
 
  if(button.id==='shopFiltersToggle'||button.id==='shopFiltersClose'||button.id==='shopFiltersResults'||button.id==='shopFilterShade'){
   const panel=$('#shopFilterPanel'),shade=$('#shopFilterShade'),toggle=$('#shopFiltersToggle');

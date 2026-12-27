@@ -42,14 +42,20 @@ for(const [source,kind,mode] of [['course','order','denied'],['bag','order','noo
  test('unable to persist recovery marker: '+source+' '+mode,async({page})=>{
   const writes=await setup(page,{kind,mode,resume:source==='resume',automatic:source==='automatic'});
   if(source==='course'){await page.goto('/#/course/fixture-program#prices');await page.locator('#prices [data-order=course][data-plan=self]').click()}
-  else if(['bag','automatic'].includes(source)){await page.goto('/#/checkout');await page.locator('#continueCheckout').click()}
+  else if(['bag','automatic'].includes(source)){
+   await page.goto('/#/checkout');
+   const submit=page.locator('#continueCheckout');
+   await expect(submit).toBeDisabled();
+   await page.locator('#checkoutTerms').check();
+   await submit.click();
+  }
   else{
    await page.goto('/#/account?tab=orders');
    if(source==='single')await page.locator('[data-pay-single="77"]').first().click();
    if(source==='resume')await page.locator('[data-resume-payment="91"]').first().click();
    if(source==='multiple'){await page.locator('.purchase-batch summary').click();await page.locator('[data-pay-order]').first().check();await page.locator('#beginPayment').click()}
   }
-  await expect(page.locator('#toast')).toContainText('browser storage',{timeout:2500});
+  await expect(page.locator('#toast')).toContainText(kind==='order'?'Order not sent. Check Purchases':'Payment not started. Check Purchases',{timeout:2500});
   expect(writes).toEqual(source==='automatic'?['/api/orders/batch']:[]);
   if(mode==='malformed')expect(await page.evaluate(()=>sessionStorage.getItem('legwork_recovery_payment_88'))).toBe('{"refs":42}');
  });

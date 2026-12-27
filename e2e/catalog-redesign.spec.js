@@ -24,7 +24,7 @@ async function fixture(page,{lang='en',student=false,fail=false,savedIds=[]}={})
 test('300ms query debounce keeps the same input and category actions preserve search and sort',async({page})=>{
  await fixture(page);await page.goto('/#/shop');
  const input=page.locator('#shopSearch'),grid=page.locator('.shop-results-grid'),sort=page.locator('#shopSort');
- await expect(grid.locator('article')).toHaveCount(28);
+ await expect(grid.locator('article')).toHaveCount(27);
  await input.evaluate(el=>window.__shopInput=el);
  await input.fill('Floor');await expect(page.locator('#shopSearchClear')).toBeVisible();
  await expect.poll(()=>page.evaluate(()=>location.hash)).toContain('q=Floor');
@@ -81,7 +81,7 @@ test('Cart, owned, unavailable, free and missing data actions preserve existing 
  const card=id=>page.locator('[data-shop-card="lesson:'+id+'"]');
  await expect(card(1).locator('.public-catalog-action')).toHaveAttribute('href','#/study/1');
  await expect(card(25).locator('.public-catalog-action')).toHaveAttribute('href','#/study/25');
- await expect(card(26)).toHaveClass(/is-unavailable/);await expect(card(26).locator('a,button')).toHaveCount(0);
+ await expect(card(26)).toHaveCount(0);
  await expect(card(27).locator('.lesson-catalog-meta')).toHaveCount(0);
  const paid=card(3),before=await paid.boundingBox();await expect(page.locator('.shop-main [data-practice-save]')).toHaveCount(0);
  await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('legwork_practice_v1_80')||'{}').saved)).toEqual([3]);
@@ -100,7 +100,7 @@ test('API failure retry restores truthful catalog and no image or video is fabri
  await expect(page.locator('#app')).toContainText('Classes are temporarily unavailable');
  await expect(page.locator('.shop-results-grid')).toHaveCount(0);f.recover();
  await page.locator('[data-catalog-retry]').click();
- await expect(page.locator('.shop-results-grid article')).toHaveCount(28);
+ await expect(page.locator('.shop-results-grid article')).toHaveCount(27);
  await expect(page.locator('.shop-results-grid img,.shop-results-grid iframe,.shop-results-grid video')).toHaveCount(0);
  await expect(page.locator('.public-catalog-fallback').first()).toBeVisible();expect(f.writes()).toBe(0);
 });
@@ -126,7 +126,7 @@ for(const width of [390,1440])test('Sparse real-shaped catalog offers only equip
  await expect(panel.locator('[data-shop-filter=equipment]')).toHaveCount(2);
  await panel.locator('[data-shop-filter=equipment][data-shop-value=Pole]').click();await expect(toggle).toHaveAccessibleName('Filters (1)');
  await page.keyboard.press('Escape');await expect(page.locator('.shop-results-grid h3')).toHaveText(['Free lesson']);
- await page.locator('.shop-active-filters [data-shop-filter=equipment]').click();await expect(page.locator('.shop-results-grid article')).toHaveCount(19);
+ await page.locator('.shop-active-filters [data-shop-filter=equipment]').click();await expect(page.locator('.shop-results-grid article')).toHaveCount(18);
  await page.locator('.shop-category-links [data-shop-category=free]').click();await expect(page.locator('.shop-active-filters [data-shop-filter=free]')).toHaveCount(0);
  await expect(toggle).toHaveAccessibleName('Filters');
 });
@@ -134,11 +134,40 @@ for(const width of [390,1440])test('Sparse real-shaped catalog offers only equip
 test('No differentiating facets means no filter control; legacy deep links and empty tabs remain reversible',async({page})=>{
  await fixture(page);await page.route('**/api/lessons',r=>r.fulfill({json:{lessons:[lesson(1)]}}));await page.route('**/api/bundles',r=>r.fulfill({json:{bundles:[]}}));
  await page.goto('/#/shop');const toggle=page.locator('#shopFiltersToggle');await expect(toggle).toBeHidden();
- await page.locator('.shop-category-links [data-shop-category=kind]').click();await expect(page.locator('.shop-empty')).toBeVisible();
+ await expect(page.locator('.shop-category-links [data-shop-category=kind],.shop-category-links [data-shop-category=free]')).toHaveCount(0);
+ await page.goto('/#/shop?kind=Bundle');
+ await expect(page.locator('.shop-empty')).toBeVisible();
  await page.locator('.shop-empty a').click();await expect(page.locator('.shop-results-grid h3')).toHaveText(['Technique 1']);
  await page.goto('/#/shop?level=Advanced');await expect(toggle).toBeVisible();
  await toggle.click();await expect(page.locator('#shopFilterPanel [data-shop-filter=level][data-shop-value=Advanced]')).toHaveAttribute('aria-pressed','true');
  await page.locator('#shopFilterPanel [data-shop-filter=level][data-shop-value=Advanced]').click();
  await expect(page.locator('#shopFilterPanel')).toBeHidden();await expect(toggle).toBeHidden();await expect(page.locator('#shopSearch')).toBeFocused();
  await expect(page.locator('.shop-results-grid h3')).toHaveText(['Technique 1']);
+});
+
+test('Program order, breadcrumbs and active navigation stay aligned across smartphone and desktop',async({page})=>{
+ await fixture(page);
+ const preview={...free,title:'Lesson 8 · Technique (Free Demo)'};
+ const full=lesson(8,{free_demo_id:preview.id});
+ await page.route('**/api/lessons',r=>r.fulfill({json:{lessons:[unready,preview,full]}}));
+ await page.route('**/api/bundles',r=>r.fulfill({json:{bundles:[{...bundle,lesson_ids:[8,26]}]}}));
+ const active=page.locator('#nav a[aria-current=page],.footer-links a[aria-current=page]');
+ await page.goto('/#/course');
+ await expect(active).toHaveText(['Legwork Lab','Legwork Lab']);
+ await expect(page.locator('.course-curriculum-lesson')).toHaveCount(1);
+ await expect(page.locator('.course-curriculum-lesson .lab-lesson-copy small')).toHaveText('Lesson 01');
+ await expect(page.locator('.lab-hero .lab-demo-link')).toHaveAttribute('href','#/lesson/25');
+ for(const width of [390,1440]){
+  await page.setViewportSize({width,height:860});
+  await page.goto('/#/shop');
+  await expect(active).toHaveText(['Video lessons','Video lessons']);
+  await expect(page.locator('.shop-results-grid article')).toHaveCount(2);
+  await expect(page.locator('[data-shop-category=kind]')).toHaveCount(0);
+  const card=page.locator('[data-shop-card="lesson:8"]');
+  await expect(card.locator('.lesson-mark')).toHaveAttribute('data-mark','01');
+  await card.locator('h3 a').click();
+  await expect(page.locator('.lesson-detail-purchase h1')).toHaveText('Technique 8');
+  await expect(active).toHaveText(['Video lessons','Video lessons']);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+ }
 });

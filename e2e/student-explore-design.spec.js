@@ -20,9 +20,9 @@ async function mock(page,lang='en',changes={}){
  return f;
 }
 const words={
- en:{program:'Complete program',catalog:'Catalog',classes:'Classes',free:'Free',equipment:'Equipment',matches:'results',unavailable:'Video not available yet'},
- es:{program:'Programa completo',catalog:'Catálogo',classes:'Clases',free:'Gratis',equipment:'Equipo',matches:'resultados',unavailable:'Vídeo aún no disponible'},
- uk:{program:'Повна програма',catalog:'Каталог',classes:'Уроки',free:'Безкоштовно',equipment:'Обладнання',matches:'результатів',unavailable:'Відео поки недоступне'}
+ en:{program:'Complete program',catalog:'Catalog',classes:'Classes',free:'Free',equipment:'Equipment',matches:'results'},
+ es:{program:'Programa completo',catalog:'Catálogo',classes:'Clases',free:'Gratis',equipment:'Equipo',matches:'resultados'},
+ uk:{program:'Повна програма',catalog:'Каталог',classes:'Уроки',free:'Безкоштовно',equipment:'Обладнання',matches:'результатів'}
 };
 const root=page=>page.locator('#studentExplore');
 const lessons=page=>root(page).locator('[data-explore-kind=classes]');
@@ -51,25 +51,28 @@ for(const lang of ['en','es'])test('Differentiated catalog hierarchy and complet
   expect(layout).toEqual({columns,small:[],overflow:false,badRatio:0,titleTooTall:false,programColumns:3,mentorColumns:3});
  }
  await expect(row(page,owned.title).locator('h3')).toHaveText(owned.title);await expect(row(page,owned.title)).toHaveAccessibleName(new RegExp(owned.title.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')));
- await expect(row(page,owned.title)).not.toContainText('Duration not listed');await expect(row(page,owned.title).locator('.student-explore-cover svg.lucide-image')).toHaveCount(1);
+ await expect(row(page,owned.title)).not.toContainText('Duration not listed');await expect(row(page,owned.title).locator('.student-explore-cover svg.lucide-play')).toHaveCount(1);
  await filter.click();await expect(dialog).toBeVisible();await expect(dialog.locator('select')).toHaveCount(1);await expect(dialog.locator('#studentExploreEquipment')).toBeVisible();
  expect(await dialog.locator('#studentExploreEquipment option').evaluateAll(opts=>opts.map(x=>x.value))).toEqual(['','Any support','Pole'].sort((a,b)=>a===''?-1:b===''?1:a.localeCompare(b)));
  await dialog.press('Escape');await expect(dialog).not.toBeVisible();await expect(filter).toBeFocused();
  await filter.click();await dialog.locator('#studentExploreEquipment').selectOption('Pole');await dialog.locator('[data-explore-apply]').click();
  await expect(pageRoot.locator('.student-explore-tab[data-explore-category=classes]')).toHaveAttribute('aria-pressed','true');await expect(visibleLessons(page)).toHaveCount(1);await expect(visibleLessons(page).first()).toHaveAttribute('href','#/study/24');await expect(pageRoot.locator('.student-explore-count')).toHaveText('1 '+copy.matches);
- const chip=pageRoot.locator('[data-explore-remove=equipment]');await expect(chip).toContainText(copy.equipment);await chip.click();await expect(chip).toHaveCount(0);await expect(visibleLessons(page)).toHaveCount(19);await expect(row(page,missing.title)).toContainText(copy.unavailable);await expect(row(page,missing.title)).not.toHaveAttribute('data-explore-purchase');
+ const chip=pageRoot.locator('[data-explore-remove=equipment]');await expect(chip).toContainText(copy.equipment);await chip.click();await expect(chip).toHaveCount(0);await expect(visibleLessons(page)).toHaveCount(18);await expect(row(page,missing.title)).toHaveCount(0);
  await filter.click();await dialog.locator('#studentExploreEquipment').selectOption('Any support');await dialog.locator('[data-explore-apply]').click();await expect(visibleLessons(page)).toHaveCount(17);await expect(row(page,missing.title)).toBeHidden();await expect(pageRoot.locator('.student-explore-count')).toHaveText('17 '+copy.matches);
  await pageRoot.locator('.student-explore-tab[data-explore-category=mentorship]').click();await expect(filter).toBeHidden();await expect(mentor).toBeVisible();await expect(pageRoot.locator('.student-explore-applied')).toBeHidden();await expect(pageRoot.locator('.student-explore-count')).toBeHidden();
  expect(f.writes.some(p=>/\/orders|\/payments|\/auth\//.test(p))).toBe(false);
 });
 test('Existing purchase dialog, category, active facet, query, and actual scroll context survive return',async({page})=>{
  const f=await mock(page);await page.setViewportSize({width:390,height:844});await page.goto('/#/account?tab=explore');const pageRoot=root(page),filter=pageRoot.locator('#studentExploreFilterToggle'),dialog=pageRoot.locator('#studentExploreFilter');
- await pageRoot.locator('.student-explore-section-head [data-explore-category=classes]').click();await expect(visibleLessons(page)).toHaveCount(19);
+ await pageRoot.locator('.student-explore-section-head [data-explore-category=classes]').click();await expect(visibleLessons(page)).toHaveCount(18);
  const paidRow=row(page,paid.title);await paidRow.click();const sheet=page.locator('.student-purchase-sheet');await expect(sheet).toBeVisible();await expect(sheet.locator('#studentPurchaseTitle')).toHaveText(paid.title);await sheet.locator('[data-purchase-close]').click();await expect(sheet).toHaveCount(0);await expect(paidRow).toBeFocused();
  await filter.click();await dialog.locator('#studentExploreEquipment').selectOption('Any support');await dialog.locator('[data-explore-apply]').click();await expect(visibleLessons(page)).toHaveCount(17);
  await pageRoot.locator('#studentExploreSearchToggle').click();const search=pageRoot.locator('#studentExploreSearch');await search.fill('Fixture');
  await expect(visibleLessons(page)).toHaveCount(16);await expect(search).toBeFocused();await search.fill('Prestart');await expect(pageRoot.locator('.student-explore-empty-state')).toBeVisible();await pageRoot.locator('[data-explore-clear]').click();await expect(visibleLessons(page)).toHaveCount(2);await expect(pageRoot.locator('.student-explore-applied')).toBeHidden();await expect(search).toHaveValue('');
- await search.fill('Prestart');await expect(visibleLessons(page)).toHaveCount(1);const unavailable=row(page,missing.title);await unavailable.click();await expect(page).toHaveURL(/#\/lesson\/1\?from=explore$/);await page.getByRole('link',{name:'Back to classes'}).click();await expect(search).toHaveValue('Prestart');await expect(unavailable).toBeVisible();
+ await search.fill('Prestart');
+ await expect(visibleLessons(page)).toHaveCount(0);
+ await expect(pageRoot.locator('.student-explore-empty-state')).toBeVisible();
+ await expect(row(page,missing.title)).toHaveCount(0);
  await search.fill('');await filter.click();await dialog.locator('#studentExploreEquipment').selectOption('Any support');await dialog.locator('[data-explore-apply]').click();await expect(row(page,owned.title)).toBeVisible();
  // Move an existing accessible ready lesson to the end of the result list
  // (in the fixture only) to exercise return from a genuinely long shelf.
@@ -82,11 +85,11 @@ test('Existing purchase dialog, category, active facet, query, and actual scroll
 });
 test('Meaningless choices are hidden; future meaningful class and bundle values remain usable',async({page})=>{
  const f=await mock(page,'en',{lessons:[{...demo,equipment:'Pole'},missing]});await page.goto('/#/account?tab=explore');const pageRoot=root(page),filter=pageRoot.locator('#studentExploreFilterToggle'),dialog=pageRoot.locator('#studentExploreFilter');
- await expect(filter).toBeHidden();await expect(row(page,missing.title)).toBeVisible();
+ await expect(filter).toBeHidden();await expect(row(page,missing.title)).toHaveCount(0);
  f.lessons=[{...demo,category:'Legwork',level:'Beginner',equipment:'Pole'},{...paid,category:'Floor work',level:'Advanced',equipment:'Mat'},missing];
  f.bundles=[{id:501,title:'Pole bundle',direction:'Legwork',lesson_ids:[24],price:1200},{id:502,title:'Floor bundle',direction:'Floor work',lesson_ids:[26],price:1200},{id:503,title:'Unready bundle',direction:'Other',lesson_ids:[1],price:1200}];
  await page.reload();await filter.click();await expect(dialog.locator('select')).toHaveCount(3);await dialog.locator('#studentExploreDirection').selectOption('Floor work');await dialog.locator('#studentExploreLevel').selectOption('Advanced');await dialog.locator('#studentExploreEquipment').selectOption('Mat');await dialog.locator('[data-explore-apply]').click();await expect(visibleLessons(page)).toHaveCount(1);await expect(pageRoot.locator('[data-explore-remove]')).toHaveCount(3);
- await pageRoot.locator('[data-explore-clear-facets]').click();await expect(visibleLessons(page)).toHaveCount(3);await expect(pageRoot.locator('[data-explore-remove]')).toHaveCount(0);
+ await pageRoot.locator('[data-explore-clear-facets]').click();await expect(visibleLessons(page)).toHaveCount(2);await expect(pageRoot.locator('[data-explore-remove]')).toHaveCount(0);
  await pageRoot.locator('.student-explore-tab[data-explore-category=bundles]').click();await filter.click();await expect(dialog.locator('select')).toHaveCount(1);await expect(dialog.locator('#studentExploreDirection option[value="Other"]')).toHaveCount(0);await dialog.locator('#studentExploreDirection').selectOption('Floor work');await dialog.locator('[data-explore-apply]').click();
  await expect(pageRoot.locator('[data-explore-kind=bundles]:visible')).toHaveCount(1);await expect(pageRoot.locator('[data-explore-kind=bundles]:visible')).toContainText('Floor bundle');await expect(pageRoot.locator('[data-explore-purchase="bundle:502"]')).toBeVisible();
  expect(f.writes.some(p=>/\/orders|\/payments|\/auth\//.test(p))).toBe(false);

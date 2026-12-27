@@ -32,7 +32,9 @@ test('Lab has a conversion journey, ready demo and no invented media or review',
  await expect(page.locator('.lab-about .lab-skill')).toHaveCount(5);
  await expect(page.locator('.lab-about .lab-skill').last()).toBeVisible();
  await expect(page.locator('.lab-audience-list li')).toHaveCount(4);
- await expect(page.locator('.lab-format-list li')).toHaveCount(4);
+ await expect(page.locator('.lab-format-list li')).toHaveCount(3);
+ await expect(page.locator('#courseProgramAccordion [data-accordion-group=prestart]')).toHaveCount(0);
+ await expect(page.locator('.lab-landing')).not.toContainText('Prestart');
  await expect(page.locator('.lab-teacher')).toContainText('Svitlana Yurchak');
  await expect(page.locator('.lab-teacher img,.course-approved-reviews')).toHaveCount(0);
  const sequence=await page.locator('.lab-landing > section').evaluateAll(rows=>rows.map(row=>row.querySelector('h1,h2')?.textContent));

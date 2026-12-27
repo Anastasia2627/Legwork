@@ -21,7 +21,7 @@ async function exercise(page,mode){
  await page.locator('#closeCart').click();await page.locator('[data-shop-card] a[href^="#/lesson/25"]').first().click();
  await expect(page.locator('#app h1')).toHaveText('Fixture legwork');await expect(page.locator('#cartCount')).toHaveText('1');
  await page.goBack();await expect(page.locator('#app h1')).toHaveText('Video lessons');
- await expect(page.locator('[data-ux-consent]').first()).toContainText('off');
+ await expect(page.locator('[data-ux-consent]').first()).toHaveText('Allow anonymous statistics');
  expect(gets).toContain('/api/lessons');expect(errors).toEqual([]);expect(writes).toEqual([]);
 }
 
@@ -46,6 +46,6 @@ test('allowing browsing with both storage getters denied does not open a real pu
   return r.fulfill(Object.hasOwn(data,path)?{json:data[path]}:{status:503,json:{error:'Outside fixture'}});
  });
  await page.goto('/#/course/fixture#prices');await page.locator('#prices [data-order=course][data-plan=self]').click();
- await expect(page.locator('#toast')).toContainText('No order request was sent');
+ await expect(page.locator('#toast')).toContainText('Order not sent. Check Purchases');
  expect(writes.filter(p=>/^\/api\/(orders|payments)(?:\/|$)/.test(p))).toEqual([]);expect(errors).toEqual([]);
 });

@@ -10,11 +10,10 @@ test('Catalog highlights the playable demo and does not send empty lessons to th
  await page.goto('/#/shop');
  const results=page.locator('.shop-results-grid');
  await expect(results.locator('article').first()).toContainText('Lesson 8 · Leg Throw Over the Pole');
- const notReady=results.locator('.public-catalog-card.is-unavailable');
- await expect(notReady).toHaveCount(2);
- await expect(notReady.first()).toContainText('Not available yet');
- await expect(notReady.locator('[data-catalog-purchase],a[href^="#/lesson/"]')).toHaveCount(0);
- await expect(notReady.getByRole('button')).toHaveCount(0);
+ await expect(results.locator('article')).toHaveCount(2);
+ await expect(results.locator('.public-catalog-card.is-unavailable')).toHaveCount(0);
+ await expect(results).not.toContainText(/Prestart|Warm-up for ankles/);
+ await expect(page.locator('.shop-catalog-count')).toHaveText('2 results');
  const paid=results.locator('article').filter({hasText:'Published technique'});
  await expect(paid.locator('.public-catalog-price')).toHaveText('$15');
  await paid.locator('h3 a').click();

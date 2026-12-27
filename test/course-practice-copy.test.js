@@ -1,3 +1,4 @@
+import {publicCurriculum} from '../public/catalog-model.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -17,7 +18,7 @@ function renderCourse(lang){
  let markup='';
  const state={lang,user:null,courses:[{id:1,slug:'legwork-lab',title:'Legwork Lab',description:'Owner description & custom copy',price:16000,guru_price:48000}],lessons:[{id:9,course_id:1,title:'Class',duration:22,free:0,curriculum_group:'tutorial',playback_ready:true}],documents:{'faq-course':{en:[['Owner question?','Owner FAQ & custom answer']]}}};
  const deps={state,esc,EDITORIAL_DEFAULTS,t:(en,es)=>lang==='es'?es:en,publicLoc:(en,es,uk)=>esc(lang==='uk'?uk:lang==='es'?es:en),
-  money:c=>'$'+(c/100),orderedCourseLessons:(rows,id)=>rows.filter(row=>row.course_id===id),
+  publicCurriculum,money:c=>'$'+(c/100),orderedCourseLessons:(rows,id)=>rows.filter(row=>row.course_id===id),
   totalListedMinutes:rows=>rows.reduce((sum,row)=>sum+row.duration,0),featuredFreeLesson:()=>null,
   stripFreeDemoSuffix:title=>title,lessonArtwork:()=>'',publicPromo:()=>'',mediaInline:()=>'',mediaPicture:()=>'',approvedMediaKeys:()=>[],
   approvedMedia:()=>'',publicClip:()=>'',lazyPublicLessonArtwork:()=>'',durationLabel:n=>n+' min',guruPeriodText:()=>'',
