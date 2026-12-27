@@ -1,5 +1,5 @@
 import {loadYouTubeApi,youtubeEmbedUrl,youtubeErrorKind,YOUTUBE_FRAME_SANDBOX} from './youtube-player.js?v=3';
-import {apiErrorMessage} from './error-messages.js?v=20261209-playback';
+import {uploadHomework} from './homework-upload.js';
 import {headerMarkup,headerIcon,schoolBrand} from './workspace-header.js?v=20261226-module-coherence2';
 import {icon,iconElement} from './ui-icons.js?v=20261213-tag';
 import {skeletonMarkup} from './skeletons.js?v=20261226-purchases1';
@@ -140,7 +140,7 @@ let studyRenderSequence=0,studyRequestSequence=0;
 // tab still gets a distinct ID; no identity is persisted or shared.
 let playbackClientId;
 const documentPlaybackClient=()=>playbackClientId??=(crypto.randomUUID().replaceAll('-',''));
-export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPortrait='',isCurrent=()=>true,focusInitialTab=true,beforeReplace=()=>{}}){
+export async function renderStudy(id,{api,layout,notice,confirmAction,lang,practice,teacherPortrait='',isCurrent=()=>true,focusInitialTab=true,beforeReplace=()=>{}}){
  const studyHash=window.location.hash,studyPath='#/study/'+id;
  if(!isCurrent()||studyHash.split('?')[0]!==studyPath)return;
  const wantsHomework=studyHash===studyPath+'?tab=homework';
@@ -531,7 +531,7 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
  };
  for(const button of playlist.querySelectorAll('[data-study-video-select]'))button.addEventListener('click',()=>selectClip(clips.find(clip=>clip.key===button.dataset.studyVideoSelect),true));
  if(activeClip)selectClip(activeClip);
- else{mainHost.classList.add('is-unavailable');mainHost.append(el('div',{className:'study-video-empty'},[el('p',{text:label('This lesson has no playable video right now. Try again later or contact the school if the problem continues.','Esta clase no tiene un vídeo disponible ahora. Inténtalo más tarde o contacta con la escuela si el problema continúa.')}),el('button',{className:'btn btn-outline btn-small',type:'button',text:label('Try again','Reintentar')})]));mainHost.querySelector('button').onclick=()=>renderStudy(l.id,{api,layout,notice,lang,practice,teacherPortrait,isCurrent}).catch(error=>notice(error.message,'error'));}
+ else{mainHost.classList.add('is-unavailable');mainHost.append(el('div',{className:'study-video-empty'},[el('p',{text:label('This lesson has no playable video right now. Try again later or contact the school if the problem continues.','Esta clase no tiene un vídeo disponible ahora. Inténtalo más tarde o contacta con la escuela si el problema continúa.')}),el('button',{className:'btn btn-outline btn-small',type:'button',text:label('Try again','Reintentar')})]));mainHost.querySelector('button').onclick=()=>renderStudy(l.id,{api,layout,notice,confirmAction,lang,practice,teacherPortrait,isCurrent}).catch(error=>notice(error.message,'error'));}
 
  if(hasStructured)document.querySelector('.study-content')?.classList.add('has-structured-content');
  let savingProgress=false,refreshRequired=false;
@@ -563,7 +563,7 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
   if(!screen.isConnected||!currentView())return;
   let scroll,open,activeTab,unsavedNote,previousRevision,refreshed;
   const snapshot=()=>{scroll=window.scrollY;open=document.getElementById('studySidebar')?.classList.contains('open');activeTab=[...panes].find(([,v])=>!v.pane.hidden)?.[0];unsavedNote=noteEditor.value!==noteBaseline?noteEditor.value:null;previousRevision=noteRevision;};
-  try{refreshed=await renderStudy(l.id,{api,layout,notice,lang,practice,teacherPortrait,isCurrent,focusInitialTab:false,beforeReplace:snapshot});}
+  try{refreshed=await renderStudy(l.id,{api,layout,notice,confirmAction,lang,practice,teacherPortrait,isCurrent,focusInitialTab:false,beforeReplace:snapshot});}
   catch(error){
    if(!currentView()||!screen.isConnected)return;
    refreshRequired=true;
@@ -679,20 +679,13 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
   event.preventDefault();event.stopPropagation();
   const file=document.getElementById('studyUploadFile')?.files?.[0];
   if(!file){notice(label('Choose a file','Selecciona un archivo'));return}
-  if(file.size>1024*1024){notice(label('File limit is 1 MiB','Máximo 1 MB'));return}
+
   if(savingProgress||refreshRequired)return;
   if(noteBusy){notice(label('Please wait for your note to finish saving.','Espera a que termine de guardarse la nota.'));return}
   savingProgress=true;const unlock=lockHomework();
   showSaveStatus(homeworkStatus,label('Uploading attachment…','Subiendo archivo…'));
   try{
-   const uploaded=await studyWrite(async signal=>{
-    const response=await fetch('/api/learning/'+l.id+'/homework-file',{method:'POST',
-     credentials:'same-origin',headers:{'Content-Type':file.type},body:file,signal});
-    const result=await response.json().catch(error=>{if(error.name==='AbortError')throw error;return {}});
-    if(!response.ok)throw Error(apiErrorMessage({status:response.status,raw:typeof result.error==='string'?result.error:'',method:'POST',url:'/learning/homework-files',lang}));
-    if(result.ok!==true||typeof result.homework_url!=='string')throw Error(label('Upload could not be confirmed. Check your lesson before uploading again.','No se pudo confirmar la subida. Comprueba tu clase antes de volver a subir el archivo.'));
-    return result;
-   },30000);
+   const uploaded=await studyWrite(signal=>uploadHomework({id:l.id,file,signal,lang}),30000);
    if(currentView()){const input=screen.querySelector('#studyUploadFile');if(input)input.value='';}
    await refreshAtSamePosition(uploaded.achievement);
    if(currentView()&&!refreshRequired)notice(label('Private homework attachment saved','Archivo privado guardado'));
@@ -700,7 +693,9 @@ export async function renderStudy(id,{api,layout,notice,lang,practice,teacherPor
  });
  document.getElementById('studyDeleteHomeworkFile')?.addEventListener('click',async()=>{
   if(noteBusy){notice(label('Please wait for your note to finish saving.','Espera a que termine de guardarse la nota.'));return}
-  if(savingProgress||refreshRequired||!window.confirm(label('Remove this submitted private file?','¿Eliminar el archivo enviado?')))return;
+  if(savingProgress||refreshRequired)return;
+  const confirmed=await confirmAction(label('Remove this submitted private file?','¿Eliminar el archivo enviado?'),{danger:true});
+  if(!confirmed||!currentView()||savingProgress||refreshRequired||noteBusy)return;
   savingProgress=true;const unlock=lockHomework();
   showSaveStatus(homeworkStatus,label('Removing attachment…','Eliminando archivo…'));
   try{

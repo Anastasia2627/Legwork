@@ -14,7 +14,7 @@ test('public fallback text matches backend CMS defaults for EN and ES',()=>{
 test('public school retains its actual course path, studio story and learning benefits without empty review cards',()=>{
  const home=source.slice(source.indexOf('function home(){'),source.indexOf('function aboutPage(){'));
  const about=source.slice(source.indexOf('function aboutPage(){'),source.indexOf('function featuredFreeLesson(lessons){'));
- for(const term of ['funnel-hero','home-courses','home-program-primary','funnel-teacher','home-reviews-published'])assert.ok(home.includes(term),'Missing home section: '+term);
+ for(const term of ['funnel-hero','guest-program','home-program-primary','funnel-teacher','home-reviews-published'])assert.ok(home.includes(term),'Missing home section: '+term);
  for(const term of ['home-journey','home-method-grid','home-recognition'])assert.ok(about.includes(term),'Missing teacher story section: '+term);
  // A gallery position is available only if an approved still or clip is configured.
  assert.match(source,/const approvedMediaKeys=.*\.filter\(i=>state\.media\?\.\[prefix\+'_'\+i\]\?\.url\|\|state\.media\?\.\[prefix\+'_video_'\+i\]\?\.url\)/);
@@ -28,7 +28,7 @@ test('public school retains its actual course path, studio story and learning be
 test('a failed public API request cannot replace the entire school with a connection error',()=>{
  assert.match(source,/Promise\.allSettled\(/);
  assert.match(source,/if\(key==='content'&&!state\.content\)state\.content=EDITORIAL_DEFAULTS/);
- assert.match(source,/state\.serviceIssue=true;return false/);
+ assert.match(source,/publicReadResult\(key,false\);return false/);
  assert.match(source,/\.finally\(\(\)=>\{if\(key!=='bundles'\|\|publicPending\.get\(key\)===request\)publicPending\.delete\(key\)\}\)/);
  assert.match(source,/publicLoaded\.add\(key\);return true/);
  assert.ok(!source.includes("layout(section('Connection error'"));

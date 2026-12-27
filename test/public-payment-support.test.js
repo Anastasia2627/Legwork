@@ -102,7 +102,7 @@ test('cancelled payment attempts display localized terminal status without resum
  for(const [lang,label] of [['en','Cancelled'],['es','Cancelado'],['uk','Скасовано']]){
   await withDocument(lang,()=>{
    const html=paymentHistoryMarkup([{id:8,status:'cancelled',order_epoch:Date.now()/1000,provider:'stripe',usd_cents:1500}],{enabled:true},schoolContext(approved).schoolPublicLinks());
-   assert.match(html,new RegExp('15\\.00 USD · '+label+'</p>'));
+   assert.ok(html.includes("$15 · "+label+"</p>"));
    assert.match(html,/href="#\/payment\/8"/);
    assert.doesNotMatch(html,/data-resume-payment|example.test\/contact|#\/policy\/refunds|No school contact link/);
   });

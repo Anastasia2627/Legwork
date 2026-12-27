@@ -1,5 +1,4 @@
-// Public, read-only fallback copy of the server's editorial defaults.
-// Keep in sync with lib/editorial.js; see test/public-editorial-fallback.test.js.
+// Shared, read-only CMS defaults for the server and the browser.
 export const EDITORIAL_DEFAULTS={
  home:{
   en:{eyebrow:'SVITLANA YURCHAK · DANCE EDUCATION',headlineTop:'HI THERE! SVITLANA YURCHAK,',headlineAccent:'EXOTIC POLE ARTIST & COACH',intro:'Online exotic pole dance lessons from the basics to advanced technique. Learn to move with confidence and your own style.',cta:'EXPLORE COURSES',metaTitle:'Svitlana Yurchak | Dance Education',metaDescription:'Svitlana Yurchak — online exotic pole dance courses, Legwork Lab, classes and personal mentorship.'},

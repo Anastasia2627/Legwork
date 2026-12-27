@@ -1,3 +1,4 @@
+import {canResumePayment,money} from './commerce.js';
 import {icon} from './ui-icons.js?v=20261213-tag';
 /**
  * Browser-side handoff to hosted payment providers. This module never sees the merchant secret.
@@ -81,9 +82,9 @@ export function paymentHistoryMarkup(attempts,config,schoolLinks=[]){
  const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c]));
  const labels={approved:loc('Confirmed','Confirmado','Підтверджено'),declined:loc('Declined','Rechazado','Відхилено'),pending:loc('Pending','Pendiente','Очікує'),review_required:loc('Under review','En revisión','На перевірці'),cancelled:loc('Cancelled','Cancelado','Скасовано')};
  return '<div class="stack">'+attempts.map(a=>{
-  const resumable=a.status==='pending'&&a.order_epoch>0&&Date.now()/1000-a.order_epoch<(a.provider==='stripe'?79200:86400);
+  const resumable=canResumePayment(a);
   const guidance=a.status==='review_required'?loc('Do not pay again until the school reviews this payment.','No vuelvas a pagar hasta que la escuela revise el pago.','Не сплачуйте повторно, доки школа не перевірить платіж.'):a.status==='pending'&&!resumable?loc('The payment page has expired. Contact the school before paying again.','La página de pago ha caducado. Contacta con la escuela antes de volver a pagar.','Термін дії сторінки оплати вичерпано. Зверніться до школи, перш ніж сплачувати повторно.'):a.status==='pending'?loc('Do not start another payment while this one is pending.','No inicies otro pago mientras este esté pendiente.','Не починайте іншу оплату, поки цей платіж очікує підтвердження.'):'';
-  return '<div class="item-row row"><div><b>'+ loc('Payment #','Pago #','Платіж №')+Number(a.id)+'</b><p class="meta">'+(a.usd_cents/100).toFixed(2)+' USD · '+esc(labels[a.status]||a.status)+'</p>'+(guidance?'<p class="description">'+esc(guidance)+'</p>'+paymentSupportMarkup(schoolLinks,lang):'')+'</div><div class="row"><a class="btn btn-small btn-outline" href="#/payment/'+Number(a.id)+'">'+loc('View status','Ver estado','Переглянути статус')+'</a>'+(resumable&&config?.enabled?'<button type="button" class="btn btn-small btn-red" data-resume-payment="'+Number(a.id)+'">'+loc('Continue payment','Continuar pago','Продовжити оплату')+'</button>':'')+'</div></div>';
+  return '<div class="item-row row"><div><b>'+ loc('Payment #','Pago #','Платіж №')+Number(a.id)+'</b><p class="meta">'+money(a.usd_cents)+' · '+esc(labels[a.status]||a.status)+'</p>'+(guidance?'<p class="description">'+esc(guidance)+'</p>'+paymentSupportMarkup(schoolLinks,lang):'')+'</div><div class="row"><a class="btn btn-small btn-outline" href="#/payment/'+Number(a.id)+'">'+loc('View status','Ver estado','Переглянути статус')+'</a>'+(resumable&&config?.enabled?'<button type="button" class="btn btn-small btn-red" data-resume-payment="'+Number(a.id)+'">'+loc('Continue payment','Continuar pago','Продовжити оплату')+'</button>':'')+'</div></div>';
  }).join('')+'</div>';
 }
 export function orderSelectionMarkup(orders,config,attempts=[],describeOrder=o=>o.kind+' #'+o.item_id){

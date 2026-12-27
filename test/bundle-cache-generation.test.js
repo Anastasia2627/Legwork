@@ -14,7 +14,7 @@ const factory=new Function('api','state','syncHeader','t','EDITORIAL_DEFAULTS',
  extract('function loadPublicKey(key){','async function ensurePublicData(')+
  extract('async function refreshPublicCatalog(','const mediaInline=')+
  'return {loadPublicKey,invalidatePublicBundles,refreshPublicCatalog,publicLoaded,publicPending};');
-const row=id=>({id});
+const row=id=>({id,title:'Item '+id,slug:'item-'+id});
 function fixture(){
  const requests=[];
  const api=path=>new Promise((resolve,reject)=>requests.push({path,resolve,reject}));
@@ -108,4 +108,19 @@ test('direct retired rejection with stale route never retries or updates state',
  assert.equal(f.requests.length,3);
  assert.deepEqual(f.state.bundles,[]);
  assert.equal(f.headerSyncs(),0);
+});
+
+test('recovery clears only the matching error and rejects malformed catalog data',async()=>{
+ const f=fixture();
+ for(const key of ['lessons','bundles']){
+  const pending=f.loadPublicKey(key);
+  f.requests.at(-1).resolve({[key]:[{id:1}]});
+  assert.equal(await pending,false);
+ }
+ for(const key of ['lessons','bundles']){
+  const pending=f.loadPublicKey(key);
+  f.requests.at(-1).resolve({[key]:[row(1)]});
+  assert.equal(await pending,true);
+  assert.equal(f.state.serviceIssue,key==='lessons');
+ }
 });

@@ -1,3 +1,6 @@
+import {uploadHomework} from './homework-upload.js';
+import {readBag,saveBag} from './cart-storage.js';
+import {money,canResumePayment} from './commerce.js';
 import {publicRouteKeys,isPublicCourseRoute,chooseResumeLesson} from './ux-routing.js?v=20261226-course-critical1';
 import {catalogSeo,seoImageSlot,approvedSeoImage} from './catalog-seo.js?v=20261226-catalog1';
 import {explicitCopy} from './public-copy.js';
@@ -26,8 +29,8 @@ import {homeworkDisplayLessons,homeworkReviewTimestamp,homeworkStatus} from './s
 import {updateAdminLessonPreview,releaseAdminLessonPreviews} from './admin-lesson-preview.js?v=20261208-usd';
 const loadEditorialEditor=()=>import('./editorial-admin.js?v=20261226-module-coherence2');
 import {studentCertificatesMarkup,adminCertificatesMarkup,verifyCertificateView,bindCertificateWorkspace,copyCertificateLink} from './certificates.js?v=20261227-profile-dialog-reset1';
-const renderStudy=(...args)=>import('./learning.js?v=20261227-profile-dialog-reset1').then(m=>m.renderStudy(...args));
-import {beginCheckout,resumeCheckout,renderPaymentStatus,orderSelectionMarkup,paymentHistoryMarkup,updatePaymentSelection} from './checkout.js?v=20261226-payment-history1';
+const renderStudy=(...args)=>import('./learning.js?v=20261227-homework2').then(m=>m.renderStudy(...args));
+import {beginCheckout,resumeCheckout,renderPaymentStatus,orderSelectionMarkup,paymentHistoryMarkup,updatePaymentSelection} from './checkout.js?v=20261227-payments2';
 import {usageMetrics} from './ux-metrics.js?v=20261226-consent2';
 import {mountPracticeReminder} from './practice-reminder.js?v=1';
 import {mountNotifications} from './notifications.js?v=20261226-receipt-nav1';
@@ -46,12 +49,11 @@ const preferredLanguage=supportsLanguage(storedLanguage)?storedLanguage:'en';
 if(storedLanguage!==null&&!supportsLanguage(storedLanguage))writeUi(uiLocal,'legwork_lang',preferredLanguage);
 let cartTemporary=false,confirmedAnonymous=false,localeBootstrapped=false;
 
-const readCart=()=>{try{const v=JSON.parse(localStorage.getItem('legwork_cart')||'[]');return Array.isArray(v)?[...new Set(v.filter(Number.isSafeInteger))].slice(0,30):[]}catch{return []}};
-const readBundleCart=()=>{try{const ids=JSON.parse(localStorage.getItem('legwork_bundle_cart')||'[]');return Array.isArray(ids)?[...new Set(ids.filter(Number.isSafeInteger))].slice(0,30):[]}catch{return []}};
-const state={user:null,courses:[],lessons:[],bundles:[],mentorshipOffers:[],content:null,media:{},dashboard:null,admin:null,cart:readCart(),bundleCart:readBundleCart(),lang:preferredLanguage,tab:'overview',serviceIssue:false,courseServiceIssue:false,catalogReady:false,catalogFailed:false,registrationOpen:null,emailDelivery:null};
+const initialBag=readBag(uiLocal);
+const state={user:null,courses:[],lessons:[],bundles:[],mentorshipOffers:[],content:null,media:{},dashboard:null,admin:null,cart:initialBag.cart,bundleCart:initialBag.bundleCart,lang:preferredLanguage,tab:'overview',serviceIssue:false,courseServiceIssue:false,catalogReady:false,catalogFailed:false,registrationOpen:null,emailDelivery:null};
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const lazyPublicLessonArtwork=src=>renderLazyLessonArtwork(src,esc);
-const money=c=>Number.isSafeInteger(c)&&c>=0?String.fromCharCode(36)+(c/100).toFixed(c%100===0?0:2):'—';
+
 const t=(en,es)=>state.lang==='es'?es:state.lang==='uk'?translateText(en,'uk'):en;
 const publicLoc=(en,es,uk)=>esc(explicitCopy(state.lang,en,es,uk));
 const ux=usageMetrics({storage:uiLocal,session:uiSession,send:payload=>api('/ux/metric','POST',payload,{signal:AbortSignal.timeout?.(5000)})});
@@ -192,7 +194,7 @@ const faq=(arr)=>'<div class="faq">'+arr.map(([q,a])=>'<details><summary>'+esc(q
 const editableFaq=(page,defaults)=>{const custom=state.documents?.['faq-'+page]?.[editorialLang()];return Array.isArray(custom)?'<div data-no-i18n>'+faq(custom)+'</div>':faq(defaults)};
 const getId=(route)=>Number(route.split('/')[1]);
 const courseByRoute=route=>findCourseByRoute(state.courses,route);
-const courseMoney=c=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',minimumFractionDigits:c%100===0?0:2,maximumFractionDigits:2}).format(c/100);
+
 const orderedPublicCourses=()=>orderPublicCourses(state.courses);
 const courseEntryRoute=()=>catalogEntryRoute(state.courses);
 function syncCourseNavigation(){
@@ -214,9 +216,9 @@ async function refreshPublicCatalog(current=()=>true){
  try{[courses,lessons,bundles]=await Promise.all([api('/courses'),api('/lessons'),api('/bundles')])}catch(error){if(bundleRevision!==bundlePublicRevision&&current())return refreshPublicCatalog(current);throw error}
  if(!current())return false;
  if(bundleRevision!==bundlePublicRevision)return refreshPublicCatalog(current);
- if(!Array.isArray(courses?.courses)||!Array.isArray(lessons?.lessons)||!Array.isArray(bundles?.bundles))throw Error(t('Could not verify the catalog.','No pudimos comprobar el catálogo.'));
+ if(!validCatalog('courses',courses)||!validCatalog('lessons',lessons)||!validCatalog('bundles',bundles))throw Error(t('Could not verify the catalog.','No pudimos comprobar el catálogo.'));
  state.courses=courses.courses;state.lessons=lessons.lessons;state.bundles=bundles.bundles;
- for(const key of ['courses','lessons','bundles'])publicLoaded.add(key);
+ for(const key of ['courses','lessons','bundles']){publicLoaded.add(key);publicReadResult(key,true)}
  state.catalogFailed=false;
  syncHeader();return true;
 }
@@ -592,7 +594,13 @@ function syncCurriculumPreviews(root,dispose=false){
   }
  }
 }
-function layout(markup){if(websitePreviewCapture){websitePreviewCapture(markup);return}app.querySelector('.lab-landing')?._disposeCourseSticky?.();app.querySelector('#studentExplore')?._disposeExplore?.();document.body.classList.toggle('is-admin-workspace',markup.includes('class="admin-workspace"'));document.body.classList.toggle('is-study-workspace',markup.includes('class="study-shell'));document.body.classList.toggle('is-student-workspace',markup.includes('class="cabinet"'));backgroundVideoObserver?.disconnect();for(const video of visibleBackgroundVideos)video.pause();visibleBackgroundVideos.clear();app.querySelector('[data-owner-settings="security-activity"]')?._deactivateSecurityActivity?.();syncCurriculumPreviews(app,true);closeQuickPreview();stopHoverPreviews();document.querySelector('.study-content')?._releasePlayback?.();closeShopFilters(false);const offline=(state.serviceIssue||state.courseServiceIssue)?'<div class="site-service-notice" role="status">'+t('Some school services are temporarily unavailable. You can still explore the school; account and purchase features may need attention.','Algunos servicios no están disponibles temporalmente. Puedes explorar la escuela; el acceso y las compras pueden verse afectados.')+'</div>':'';app.innerHTML=offline+markup;syncHeader();if(markup.startsWith('<section class="route-skeleton')||markup.includes('data-route-loading'))return;syncFooterLinks();translatePage(app,state.lang);syncBagButtons();translatePage(document.querySelector('footer'),state.lang);refreshMeta();setupRailControls();setupPublicPreviews();setupGuestPhotoFallback();setupMentorPhotoFallback();setupPromoRecovery();setupBackgroundVideos();mountCourseLanding(app.querySelector('.lab-landing'));syncUsagePreference();trackRoute();if(state.user?.role==='student'){const nav=app.querySelector('.student-topbar .shared-header-actions,.study-header .shared-header-actions');if(nav){const owner=state.user;mountNotifications(nav,{api,lang:state.lang,receiptScope:owner,isCurrent:()=>state.user===owner&&nav.isConnected,settings:()=>{const dialog=$('#studentEmailDialog');if(dialog?.showModal)dialog.showModal();else location.hash='#/account?tab=profile'}})}}}
+function layout(markup){if(websitePreviewCapture){websitePreviewCapture(markup);return}app.querySelector('.lab-landing')?._disposeCourseSticky?.();app.querySelector('#studentExplore')?._disposeExplore?.();backgroundVideoObserver?.disconnect();for(const video of visibleBackgroundVideos)video.pause();visibleBackgroundVideos.clear();app.querySelector('[data-owner-settings="security-activity"]')?._deactivateSecurityActivity?.();syncCurriculumPreviews(app,true);closeQuickPreview();stopHoverPreviews();document.querySelector('.study-content')?._releasePlayback?.();closeShopFilters(false);const offline=(state.serviceIssue||state.courseServiceIssue)?'<div class="site-service-notice" role="status">'+t('Some school services are temporarily unavailable. You can still explore the school; account and purchase features may need attention.','Algunos servicios no están disponibles temporalmente. Puedes explorar la escuela; el acceso y las compras pueden verse afectados.')+'</div>':'';app.innerHTML=offline+markup;
+ for(const [mode,selector] of Object.entries({admin:'.admin-workspace',study:'.study-shell',student:'.cabinet'})){
+  document.body.classList.toggle('is-'+mode+'-workspace',!!app.querySelector(selector));
+ }
+ syncHeader();
+ if(app.querySelector('.route-skeleton,[data-route-loading]'))return;
+ syncFooterLinks();translatePage(app,state.lang);syncBagButtons();translatePage(document.querySelector('footer'),state.lang);refreshMeta();setupRailControls();setupPublicPreviews();setupGuestPhotoFallback();setupMentorPhotoFallback();setupPromoRecovery();setupBackgroundVideos();mountCourseLanding(app.querySelector('.lab-landing'));syncUsagePreference();trackRoute();if(state.user?.role==='student'){const nav=app.querySelector('.student-topbar .shared-header-actions,.study-header .shared-header-actions');if(nav){const owner=state.user;mountNotifications(nav,{api,lang:state.lang,receiptScope:owner,isCurrent:()=>state.user===owner&&nav.isConnected,settings:()=>{const dialog=$('#studentEmailDialog');if(dialog?.showModal)dialog.showModal();else location.hash='#/account?tab=profile'}})}}}
 function scrollPublicSection(hash){if(location.hash!==hash||!/#(?:prices|request)$/.test(hash))return;const target=document.getElementById(hash.split('#').pop());if(!target)return;if(target.matches('#app #prices.course-pricing-section,#app #request.mentor-public-section')&&!target.contains(document.activeElement)){const heading=target.querySelector('h2');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true})}}target.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
 function renderPageLoading(route=currentRoute()){
  const tab=new URLSearchParams(location.hash.split('?')[1]||'').get('tab')||state.tab;
@@ -634,7 +642,7 @@ function guruPeriodText(course){
  return esc(state.lang==='uk'?'Період надсилання Guru: '+days+' днів від підтвердження доступу.':state.lang==='es'?'Plazo de entregas Guru: '+days+' días desde la confirmación del acceso.':'Guru submission period: '+days+' days from access confirmation.');
 }
 function homeFaq(demo){
- const tr=(en,es,uk)=>state.user?en:explicitCopy(state.lang,en,es,uk);
+ const tr=(en,es,uk)=>explicitCopy(state.lang,en,es,uk);
  return editableFaq('home',[
  [tr('Do I need dance experience to start?','¿Necesito experiencia en danza para empezar?','Чи потрібен досвід у танцях, щоб почати?'),tr('No. Legwork Lab includes introductory technique, and each individual class lists its level.','No. Legwork Lab incluye técnica introductoria y cada clase individual indica su nivel.','Ні. У Legwork Lab є вступні заняття з техніки, а в описі окремих уроків вказано рівень.')],
  [tr('Can I try a class before buying?','¿Puedo probar una clase antes de comprar?','Чи можна спробувати урок до покупки?'),demo?(state.lang==='uk'?'Так. Обраний безкоштовний урок доступний після входу або створення акаунта, без оплати.':state.lang==='es'?'Sí. La clase gratuita seleccionada está disponible al iniciar sesión o crear una cuenta, sin pago.':'Yes. The selected free class is available after signing in or creating an account, with no payment required.'):(state.lang==='uk'?'Наразі в каталозі немає доступного безкоштовного уроку. Перегляньте актуальні уроки.':state.lang==='es'?'Actualmente no hay una clase gratuita disponible en el catálogo. Consulta las clases disponibles.':'A free class is not currently listed as available. Explore the catalog for current options.')],
@@ -647,30 +655,25 @@ function home(){
  const loc=publicLoc;
  const demo=featuredFreeLesson(state.lessons),courseTarget='#/'+courseEntryRoute(),demoTarget=demo?(state.user?.role==='student'?'#/study/':'#/lesson/')+Number(demo.id):courseTarget;
  const freeLabel=demo?loc('Start with a free lesson','Empieza con una clase gratis','Почати з безкоштовного уроку'):loc('Explore courses','Explora los cursos','Переглянути курси');
- const sectionIndex=(number,en,es,uk)=>'<p class="home-editorial-index">'+number+' — '+loc(en,es,uk)+'</p>';
- const stageOptions=state.user?{}:{priority:true,credit:explicitCopy(state.lang,'Photo: TSN · Ukraine’s Got Talent','Foto: TSN · Ukraine’s Got Talent','Фото: ТСН · Україна має талант')};
- const portraitOptions=state.user?{}:{credit:explicitCopy(state.lang,'Photo: PoleCon · 2024 interview','Foto: PoleCon · entrevista de 2024','Фото: PoleCon · інтерв’ю 2024 року')};
+ const stageOptions={priority:true,credit:explicitCopy(state.lang,'Photo: TSN · Ukraine’s Got Talent','Foto: TSN · Ukraine’s Got Talent','Фото: ТСН · Україна має талант')};
+ const portraitOptions={credit:explicitCopy(state.lang,'Photo: PoleCon · 2024 interview','Foto: PoleCon · entrevista de 2024','Фото: PoleCon · інтерв’ю 2024 року')};
  const hero=mediaPicture('home_hero_poster','funnel-hero-photo',mediaFigure('stage','funnel-hero-photo',stageOptions));
  const portrait=mediaPicture('mentorship_portrait','funnel-teacher-photo',mediaFigure('portrait','funnel-teacher-photo',portraitOptions));
  const courses=orderedPublicCourses(),primary=courses[0];
  const featured=primary?.slug==='legwork-lab';
  const courseImage=featured?mediaPicture('home_course_poster','funnel-product-photo',''):'';
- const courseMarkup=primary?'<a class="funnel-course home-program-primary" href="#/'+courseRoute(primary)+'">'+(courseImage||'<div class="funnel-course-art">'+(featured?legworkLockup(primary.title):esc(primary.title))+'</div>')+'<div class="funnel-course-copy"><p class="home-program-kicker">'+loc('The complete program','El programa completo','Повна програма')+'</p><h3>'+esc(primary.title)+'</h3><p>'+ (featured?loc('A structured path from fundamentals to advanced technique.','Un recorrido desde los fundamentos hasta la técnica avanzada.','Послідовне навчання від основ до складної техніки.'):esc(primary.description||''))+'</p><span class="funnel-product-link">'+loc('View program','Ver programa','Переглянути програму')+icon('arrow-up-right',20)+'</span></div></a>':'';
  const moreCourses=courses.slice(1).map(c=>'<a class="funnel-secondary-product" href="#/'+courseRoute(c)+'"><div><h3>'+esc(c.title)+'</h3><p>'+loc('View program','Ver programa','Переглянути програму')+'</p></div>'+icon('arrow-up-right',20)+'</a>').join('');
- const image=lessonArtwork(state.lessons.find(l=>lessonArtwork(l))),mentorImage=mediaInline('mentorship_portrait','funnel-product-thumb');
- const secondary=(href,title,copy,art)=>'<a class="funnel-secondary-product" href="'+href+'">'+art+'<div><h3>'+title+'</h3><p>'+copy+'</p></div>'+icon('arrow-up-right',20)+'</a>';
  const reviewKeys=approvedMediaKeys('home_review',6);
  const reviews=reviewKeys.length?'<section class="funnel-section home-reviews-published"><h2>'+loc('From our students','De nuestras alumnas','Від наших учениць')+'</h2><div class="funnel-review-grid">'+reviewKeys.map(key=>'<div class="home-review-frame">'+approvedMedia('home_review',key,'home-review-img')+'</div>').join('')+'</div></section>':'';
  const artwork=demo?lessonArtwork(demo):'';
- const demoBlock=demo?'<section class="funnel-section home-free-invite">'+sectionIndex('01','Discover your movement','Descubre tu movimiento','Відкрий свій рух')+'<div class="home-free-layout">'+(artwork?'<div class="home-free-visual"><a class="funnel-demo-cover" href="'+demoTarget+'" aria-label="'+freeLabel+'">'+lazyPublicLessonArtwork(artwork)+'<span>'+icon('play',24)+'</span></a></div>':'')+'<div class="home-free-copy"><h2>'+loc('Your first class is on me.','Tu primera clase corre por mi cuenta.','Твій перший урок — у подарунок.')+'</h2><p>'+loc('Experience the teaching method before choosing your program.','Conoce el método de enseñanza antes de elegir tu programa.','Познайомся з методикою викладання перед вибором програми.')+'</p><h3>'+esc(stripFreeDemoSuffix(demo.title))+'</h3>'+publicLessonMetadata(demo)+'<a class="btn btn-outline funnel-free-button" href="'+demoTarget+'">'+loc('Watch free class','Ver clase gratuita','Дивитися безкоштовний урок')+icon('arrow-up-right',18)+'</a>'+(!state.user?'<p class="funnel-note">'+loc('Free account required. No payment required.','Necesitas una cuenta gratis. No se requiere pago.','Потрібен безкоштовний акаунт. Без оплати.')+'</p>':'')+'</div></div></section>':'';
 
  // Previously published default copy is migrated visually; non-default admin edits stay editable.
- const legacy={en:{eyebrow:'SVITLANA YURCHAK · DANCE EDUCATION',headlineTop:'HI THERE! SVITLANA YURCHAK,',headlineAccent:'EXOTIC POLE ARTIST & COACH',intro:'Online exotic pole dance lessons from the basics to advanced technique. Learn to move with confidence and your own style.'},es:{eyebrow:'SVITLANA YURCHAK · EDUCACIÓN EN DANZA',headlineTop:'HOLA, SOY SVITLANA YURCHAK,',headlineAccent:'ARTISTA Y PROFESORA DE EXOTIC POLE',intro:'Aprende exotic pole dance con confianza, técnica y estilo propio.'}};
+ const legacy=EDITORIAL_DEFAULTS.home;
  const copy=(key,en,es,uk)=>{const old=legacy[editorialLang()]?.[key],value=editorial('home',key);return state.lang==='uk'||!value||value===esc(old)?loc(en,es,uk):value};
- if(!state.user){
   const cta=(label,klass='guest-cta')=>'<span class="'+klass+'">'+label+icon('arrow-right',19)+'</span>';
-  const courseLink=primary?courseTarget:demo?demoTarget:'#/shop';
-  const mainLabel=primary?loc('Choose a program','Elegir un programa','Обрати програму'):demo?freeLabel:loc('Explore classes','Explorar clases','Переглянути уроки');
+  const ownsProgram=primary&&state.catalogAccess?.user===state.user&&state.catalogAccess?.courses?.has(primary.id);
+  const courseLink=ownsProgram?'#/account?tab=lessons':primary?courseTarget:demo?demoTarget:'#/shop';
+  const mainLabel=ownsProgram?loc('Continue learning','Seguir aprendiendo','Продовжити навчання'):primary?loc('Choose a program','Elegir un programa','Обрати програму'):demo?freeLabel:loc('Explore classes','Explorar clases','Переглянути уроки');
   const next=(href,title,subtitle,glyph)=>'<a class="guest-format" href="'+href+'"><span class="guest-glyph">'+icon(glyph,19)+'</span><div><h3>'+title+'</h3><p>'+subtitle+'</p></div>'+icon('chevron-right',18)+'</a>';
   const points=featured?'<ul class="guest-benefits"><li>'+icon('check',16)+loc('From simple to complex','De lo sencillo a lo complejo','Від простого до складного')+'</li><li>'+icon('check',16)+loc('Step-by-step technique practice','Práctica sistemática de la técnica','Системна робота над технікою')+'</li></ul>':'';
   const program=primary?'<section class="guest-program"><h2>'+loc('Training program','Programa de formación','Програма навчання')+'</h2><a class="funnel-course home-program-primary" href="#/'+courseRoute(primary)+'">'+(courseImage||'<div class="funnel-course-art">'+(featured?legworkLockup(primary.title):esc(primary.title))+'</div>')+'<div class="funnel-course-copy"><h3>'+esc(primary.title)+'</h3><p>'+(featured?loc('A structured path from foundational movement to advanced technique.','Un recorrido desde los movimientos básicos hasta las técnicas avanzadas.','Послідовне навчання від базових рухів до складних технік.'):esc(primary.description||''))+'</p>'+points+cta(loc('View program','Ver programa','Переглянути програму'))+'</div></a>'+moreCourses+'</section>':'';
@@ -681,15 +684,6 @@ function home(){
   const trial=demo?'<section class="home-free-invite guest-trial"><div class="guest-trial-eyebrow"><span>'+icon('play',18)+'</span>'+loc('Free','Gratis','Безкоштовно')+'</div><div class="home-free-layout">'+(artwork?'<a class="funnel-demo-cover" href="'+demoTarget+'" aria-label="'+freeLabel+'">'+lazyPublicLessonArtwork(artwork)+'</a>':'')+'<div class="home-free-copy"><h2>'+loc('Start with one lesson','Empieza con una clase','Почни з одного уроку')+'</h2><p>'+loc('Get to know the teaching method before choosing a program.','Conoce el método de enseñanza antes de elegir un programa.','Познайомся з методикою викладання перед вибором програми.')+'</p><div class="guest-demo-info"><h3>'+esc(demoOrdinal?demoOrdinal[2]:demoTitle)+'</h3>'+publicLessonMetadata(demo,false,demoLessonNumber)+'</div><a class="funnel-free-button guest-watch" href="'+demoTarget+'">'+loc('Watch lesson','Ver clase','Дивитися урок')+icon('play',18)+'</a><small>'+loc('Free account required. No payment required.','Necesitas una cuenta gratuita. No se requiere pago.','Потрібен безкоштовний акаунт. Без оплати.')+'</small></div></div></section>':'';
   const ctaAttr=demo&&!primary?' data-funnel-entry="free" aria-describedby="freeEntryContext"':'';
   return layout('<div class="funnel-home guest-school"><section class="funnel-hero"><div class="funnel-hero-visual">'+hero+'</div><div class="funnel-hero-copy"><p class="funnel-kicker" data-no-i18n>'+copy('eyebrow','Online exotic pole school','Escuela online de exotic pole','Онлайн-школа exotic pole')+'</p><h1 data-no-i18n>'+copy('headlineTop','Master legwork.','Domina el legwork.','Опануй legwork.')+' <span>'+copy('headlineAccent','Move your own way.','Muévete a tu manera.','Рухайся по-своєму.')+'</span></h1><p class="funnel-intro" data-no-i18n>'+copy('intro','From foundational movement to advanced technique with Svitlana Yurchak.','De los movimientos básicos a las técnicas avanzadas con Svitlana Yurchak.','Від базових рухів до складних технік зі Світланою Юрчак.')+'</p><div class="funnel-hero-actions"><a class="guest-cta funnel-primary" href="'+courseLink+'"'+ctaAttr+'>'+mainLabel+icon('arrow-right',19)+'</a>'+(demo&&primary?'<a class="guest-try" data-funnel-entry="free" href="'+demoTarget+'" aria-describedby="freeEntryContext">'+icon('play',17)+loc('Try a free lesson','Probar una clase gratis','Спробувати безкоштовний урок')+'</a>':'')+'</div>'+(demo?'<div class="sr-only">'+freeEntryContext(demo)+'</div>':'')+'</div></section><section class="funnel-trust" aria-label="'+loc('Teaching experience','Experiencia docente','Досвід викладання')+'"><div><strong>'+loc('5,000+','5.000+','5 000+')+'</strong><span>'+loc('Students','Alumnas','учениць')+'</span></div><div><strong>'+loc('13 years','13 años','13 років')+'</strong><span>'+loc('Teaching experience','Experiencia docente','досвіду викладання')+'</span></div></section><div class="guest-main home-courses"><div class="guest-offers">'+program+trial+'</div><section class="guest-formats"><h2>'+loc('Other formats','Otros formatos','Інші формати')+'</h2>'+next('#/shop',loc('Video lessons','Videoclases','Відеоуроки'),loc('Individual techniques and movements','Técnicas y movimientos individuales','Окремі техніки та рухи'),'video')+next('#/mentorship',loc('Mentorship','Mentoría','Менторство'),loc('Personal feedback on your dancing','Comentarios personales sobre tu baile','Персональний розбір танцю'),'message-circle')+'</section>'+reviews+'<section class="funnel-teacher">'+portrait+'<div><h2>'+loc('Hi, I’m Svitlana!','¡Hola, soy Svitlana!','Привіт, я Світлана!')+'</h2><p>'+loc('Exotic pole artist, coach and creator of the Flexi Legs technique.','Artista de exotic pole, entrenadora y creadora de la técnica Flexi Legs.','Артистка exotic pole, тренерка та авторка техніки Flexi Legs.')+'</p><a class="guest-story" href="#/about">'+loc('My story','Mi historia','Моя історія')+icon('arrow-right',18)+'</a></div></section><section class="funnel-faq"><h2>'+loc('Frequently asked questions','Preguntas frecuentes','Поширені запитання')+'</h2>'+homeFaq(demo)+'</section></div></div>');
- }
- const h1=copy('headlineTop','Find your own','Encuentra tu propia','Знайди свій')+' '+copy('headlineAccent','way to move.','forma de moverte.','спосіб рухатися.');
- layout('<div class="funnel-home home-editorial"><section class="funnel-hero home-hero"><div class="funnel-hero-copy"><p class="funnel-kicker" data-no-i18n>'+copy('eyebrow','ONLINE EXOTIC POLE SCHOOL','ESCUELA ONLINE DE EXOTIC POLE','ОНЛАЙН-ШКОЛА EXOTIC POLE')+'</p><h1 data-no-i18n>'+h1+'</h1><p class="funnel-intro" data-no-i18n>'+copy('intro','Master legwork, refine your technique and discover your own dance style.','Domina el legwork, mejora tu técnica y descubre tu propio estilo.','Опануй legwork, вдосконалюй техніку та знайди власний стиль танцю.')+'</p><div class="funnel-hero-actions"><a class="btn btn-red funnel-primary" data-funnel-entry="free" href="'+demoTarget+'"'+(demo?' aria-describedby="freeEntryContext"':'')+'>'+freeLabel+icon('arrow-up-right',20)+'</a>'+(demo&&primary?'<a class="funnel-text-link" href="'+courseTarget+'">'+loc('Explore '+primary.title,'Descubre '+primary.title,'Переглянути '+primary.title)+icon('arrow-up-right',18)+'</a>':'')+'</div>'+freeEntryContext(demo)+'</div><div class="funnel-hero-visual">'+hero+'</div></section>'+
- '<section class="funnel-trust" aria-label="'+loc('Teaching experience','Experiencia docente','Досвід викладання')+'"><div><strong>5,000+</strong><span>'+loc('Students','Alumnas','Учениць')+'</span></div><div><strong>'+loc('13 years','13 años','13 років')+'</strong><span>'+loc('Teaching experience','Experiencia docente','Досвід викладання')+'</span></div></section>'+
- demoBlock+
- '<section class="funnel-section home-courses">'+sectionIndex(demo?'02':'01','Learn your way','Aprende a tu manera','Навчайся по-своєму')+'<h2>'+loc('Choose your path.','Elige tu camino.','Обери свій шлях.')+'</h2><div class="funnel-products">'+courseMarkup+moreCourses+secondary('#/shop',loc('Video classes','Videoclases','Відеоуроки'),loc('Individual lessons and techniques','Clases y técnicas individuales','Окремі уроки та техніки'),image?'<img class="funnel-product-thumb" src="'+esc(image)+'" alt="" loading="lazy" decoding="async">':'')+secondary('#/mentorship',loc('Mentorship','Mentoría','Менторство'),loc('Personal feedback on your dancing','Comentarios personales sobre tu baile','Персональний розбір твого танцю'),mentorImage)+'</div></section>'+
- reviews+
- '<section class="funnel-section funnel-teacher">'+portrait+'<div>'+sectionIndex(demo?'03':'02','Meet your teacher','Conoce a tu profesora','Познайомся з викладачкою')+'<h2>'+loc('Hi, I’m Svitlana.','Hola, soy Svitlana.','Привіт, я Світлана.')+'</h2><p>'+loc('Svitlana Yurchak — exotic pole artist, coach and creator of the Flexi Legs technique.','Svitlana Yurchak — artista de exotic pole, profesora y creadora de la técnica Flexi Legs.','Світлана Юрчак — артистка exotic pole, тренерка та авторка техніки Flexi Legs.')+'</p><a class="funnel-text-link" href="#/about">'+loc('My story','Mi historia','Моя історія')+icon('arrow-up-right',18)+'</a></div></section>'+
- '<section class="funnel-section funnel-faq"><h2>'+loc('Frequently asked questions','Preguntas frecuentes','Поширені запитання')+'</h2>'+homeFaq(demo)+'</section><section class="funnel-final"><h2>'+loc('Ready to move?','¿Lista para moverte?','Готова рухатися?')+'</h2><a class="btn btn-red funnel-primary" href="'+demoTarget+'">'+freeLabel+'</a></section></div>');
 }
 function aboutPage(){
  // Retain the genuine story and teaching philosophy from the original website.
@@ -742,7 +736,7 @@ function courseDirectory(){
  const cards=orderedPublicCourses().map(c=>{
   const lessons=state.lessons.filter(l=>Number(l.course_id)===Number(c.id));
   const cover=lessonArtwork(lessons.find(l=>lessonArtwork(l)));
-  return '<article class="card"><a class="lesson-cover '+(cover?'has-image':'')+'" href="#/'+courseRoute(c)+'">'+(cover?'<img data-lesson-artwork class="lesson-cover-image" src="'+esc(cover)+'" alt="" loading="lazy" decoding="async">':'')+'<span class="lesson-cover-top">'+esc(c.title)+'</span></a><div class="card-body"><h3><a href="#/'+courseRoute(c)+'">'+esc(c.title)+'</a></h3><p>'+esc(c.description||'')+'</p><p class="meta">'+lessons.length+' '+t('lessons','clases')+' · '+t('From','Desde')+' '+courseMoney(c.price)+'</p>'+btn(t('Explore course','Ver curso'),courseRoute(c),'btn-outline')+'</div></article>';
+  return '<article class="card"><a class="lesson-cover '+(cover?'has-image':'')+'" href="#/'+courseRoute(c)+'">'+(cover?'<img data-lesson-artwork class="lesson-cover-image" src="'+esc(cover)+'" alt="" loading="lazy" decoding="async">':'')+'<span class="lesson-cover-top">'+esc(c.title)+'</span></a><div class="card-body"><h3><a href="#/'+courseRoute(c)+'">'+esc(c.title)+'</a></h3><p>'+esc(c.description||'')+'</p><p class="meta">'+lessons.length+' '+t('lessons','clases')+' · '+t('From','Desde')+' '+money(c.price)+'</p>'+btn(t('Explore course','Ver curso'),courseRoute(c),'btn-outline')+'</div></article>';
  }).join('');
  const meta=catalogSeo('/courses',state.lang);layout('<section class="section"><div class="section-inner"><p class="eyebrow">'+t('ONLINE SCHOOL','ESCUELA ONLINE')+'</p><h1>'+esc(meta.heading)+'</h1><p class="description">'+esc(meta.description)+'</p>'+(cards?'<div class="grid grid-3">'+cards+'</div>':'<p>'+t('There are no courses on sale right now.','No hay cursos a la venta en este momento.')+'</p>'+btn(t('My account','Mi cuenta'),'account','btn-outline'))+'</div></section>');
 }
@@ -755,7 +749,7 @@ function dynamicCourse(route){
  const target='#/'+courseRoute(c)+'#prices';
  const tiles=lessons.map((l,i)=>'<a class="course-program-card" href="#/lesson/'+Number(l.id)+'"><span class="course-program-visual">'+(lessonArtwork(l)?'<img data-lesson-artwork src="'+esc(lessonArtwork(l))+'" loading="lazy" decoding="async" alt="">':'<span class="course-program-empty" aria-hidden="true"></span>')+previewBadge(l)+'<span class="course-lesson-number">'+String(i+1).padStart(2,'0')+'</span></span><span class="course-program-info"><strong>'+esc(l.title)+'</strong><small>'+esc(l.level||'')+' · '+durationLabel(l.duration)+(l.free?' · '+t('FREE','GRATIS'):'')+'</small></span></a>').join('');
  const plans=[{title:t('Independent','Independiente'),price:c.price,plan:'self',items:[t('Full course library','Biblioteca completa del curso'),t('Learn at your own pace','Aprende a tu ritmo'),t('Track your progress','Sigue tu progreso'),t('Certificate after school approval','Certificado tras aprobación de la escuela')]},{title:'Guru',price:c.guru_price,plan:'guru',items:[t('Everything in Independent','Todo lo de Independiente'),t('Submit homework','Envía tareas'),t('Get teacher feedback','Recibe comentarios'),t('Certificate pathway after completion','Certificado tras completar los requisitos')]}];
- const pricing=plans.map(p=>'<div class="price-card'+(p.plan==='guru'?' featured':'')+'"><h3>'+p.title+'</h3><p class="price">'+courseMoney(p.price)+'</p><ul class="course-includes">'+p.items.map(item=>'<li>'+item+'</li>').join('')+'</ul>'+(p.plan==='guru'&&guruPeriodText(c)?'<p class="meta guru-period-context">'+guruPeriodText(c)+'</p>':'')+coursePlanAction(c,p.plan,'<button type="button" class="btn '+(p.plan==='guru'?'btn-red':'btn-dark')+'" data-order="course" data-plan="'+p.plan+'" data-id="'+Number(c.id)+'" data-display-price="'+p.price+'" data-display-guru-days="'+(Number(c.guru_feedback_days)||0)+'">'+t('Choose','Elegir')+' '+p.title+'</button>',p.plan==='guru'?'btn-red':'btn-dark')+'</div>').join('');
+ const pricing=plans.map(p=>'<div class="price-card'+(p.plan==='guru'?' featured':'')+'"><h3>'+p.title+'</h3><p class="price">'+money(p.price)+'</p><ul class="course-includes">'+p.items.map(item=>'<li>'+item+'</li>').join('')+'</ul>'+(p.plan==='guru'&&guruPeriodText(c)?'<p class="meta guru-period-context">'+guruPeriodText(c)+'</p>':'')+coursePlanAction(c,p.plan,'<button type="button" class="btn '+(p.plan==='guru'?'btn-red':'btn-dark')+'" data-order="course" data-plan="'+p.plan+'" data-id="'+Number(c.id)+'" data-display-price="'+p.price+'" data-display-guru-days="'+(Number(c.guru_feedback_days)||0)+'">'+t('Choose','Elegir')+' '+p.title+'</button>',p.plan==='guru'?'btn-red':'btn-dark')+'</div>').join('');
  layout('<section class="ref-course-hero"><div class="ref-wrap"><h1 data-no-i18n>'+esc(c.title)+'</h1><div class="course-hero-layout"><div class="course-hero-copy"><p data-no-i18n>'+esc(c.description||'')+'</p><p class="meta">'+lessons.length+' '+t('lessons','clases')+(duration===null?'':' · '+duration+' '+t('minutes','minutos'))+'</p><div class="course-hero-actions"><a class="btn btn-red" href="'+target+'">'+t('Choose your format','Elige tu formato')+'</a>'+(free?'<div class="free-entry-action"><a aria-describedby="freeEntryContext" class="btn btn-outline" href="'+(state.user?.role==='student'?'#/study/':'#/lesson/')+Number(free.id)+'">'+t('Try a free lesson','Prueba una clase gratis')+'</a>'+freeEntryContext(free)+'</div>':'')+'</div></div>'+(cover?'<figure class="course-photo"><img data-lesson-artwork class="media-photo" src="'+esc(cover)+'" alt="" decoding="async"></figure>':'<div class="course-photo course-dynamic-placeholder" aria-hidden="true"><span>'+esc(c.title)+'</span></div>')+'</div></div></section>'+
  section(t('Inside the course','Dentro del curso'),'<div class="course-preview-head"><p>'+lessons.length+' '+t('classes in sequence','clases en secuencia')+'</p></div><div class="course-lesson-grid" id="courseProgramGrid">'+(tiles||'<p>'+t('No classes available yet.','Todavía no hay clases disponibles.')+'</p>')+'</div>',t('THE PROGRAM','EL PROGRAMA'),'muted-section')+
  '<section class="section course-pricing-section" id="prices"><div class="section-inner"><p class="eyebrow">'+t('YOUR TRAINING, YOUR WAY','TU ENTRENAMIENTO, A TU MANERA')+'</p><h2>'+t('Choose your format','Elige tu formato')+'</h2>'+'<label class="promo-entry">'+t('Promo code (optional)','Código promocional (opcional)')+'<input class="field" id="coursePromoCode" maxlength="40" autocomplete="off"></label>'+'<div class="ref-prices">'+pricing+'</div><p class="course-pricing-note">'+t('Access is granted after payment confirmation.','El acceso se concede tras confirmar el pago.')+'</p></div></section>'+
@@ -911,7 +905,7 @@ async function loadCatalogAccess(user,isCurrent){
  if(user?.role!=='student')return;
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),2500);
  try{
-  const response=await fetch('/api/dashboard',{credentials:'same-origin',cache:'no-store',signal:controller.signal});
+  const response=await fetch('/api/dashboard',{headers:{'X-Legwork-View':'access'},credentials:'same-origin',cache:'no-store',signal:controller.signal});
   if(!response.ok)return;
   const data=await response.json();
   if(!isCurrent()||state.user!==user||!Array.isArray(data?.enrollments)||!data.enrollments.every(c=>Number.isSafeInteger(c?.id)&&c.id>0)||!Array.isArray(data?.lessonAccess)||!data.lessonAccess.every(id=>Number.isSafeInteger(id)&&id>0))return;
@@ -1322,12 +1316,12 @@ async function refreshCurrentCourseOffers(current){
   const response=await fetch('/api/courses',{cache:'no-store',credentials:'same-origin',signal:controller.signal});
   if(!response.ok)throw Error('Course offers unavailable');
   const data=await response.json();
-  if(!Array.isArray(data?.courses)||data.courses.some(c=>!Number.isSafeInteger(c?.id)||c.id<=0||typeof c.slug!=='string'||typeof c.title!=='string'||!Number.isSafeInteger(c.price)||c.price<0||!Number.isSafeInteger(c.guru_price)||c.guru_price<0))throw Error('Invalid course offers');
+  if(!validCatalog('courses',data)||data.courses.some(c=>!Number.isSafeInteger(c?.id)||c.id<=0||typeof c.slug!=='string'||typeof c.title!=='string'||!Number.isSafeInteger(c.price)||c.price<0||!Number.isSafeInteger(c.guru_price)||c.guru_price<0))throw Error('Invalid course offers');
   if(!current())return 'stale';
-  state.courses=data.courses;publicLoaded.add('courses');state.courseServiceIssue=false;return 'ready';
+  state.courses=data.courses;publicLoaded.add('courses');publicReadResult('courses',true);return 'ready';
  }catch{
   if(!current())return 'stale';
-  state.courses=[];publicLoaded.delete('courses');state.courseServiceIssue=true;return 'unavailable';
+  state.courses=[];publicLoaded.delete('courses');publicReadResult('courses',false);return 'unavailable';
  }finally{clearTimeout(timer)}
 }
 function showCourseOfferUnavailable(){
@@ -1456,7 +1450,7 @@ function purchaseState(o,attempts,config,ledgerAvailable){
  const active=related.find(a=>a.status==='review_required')||related.find(a=>a.status==='pending'),confirmed=related.find(a=>a.status==='approved');
  const paid=['approved','paid'].includes(o.status),pending=o.status==='pending';
  const blocked=!!active||!!confirmed||!ledgerAvailable;
- return {category:paid?'paid':pending?'pending':['cancelled','refunded','failed'].includes(o.status)?'cancelled':'other',active,confirmed,related,paid,pending,canPay:pending&&!blocked&&config?.enabled===true&&Number.isSafeInteger(o.amount)&&o.amount>0,canCancel:pending&&!blocked,canResume:pending&&ledgerAvailable&&config?.enabled===true&&!confirmed&&active?.status==='pending'&&active.order_epoch>0&&Date.now()/1000-active.order_epoch<(active.provider==='stripe'?79200:86400)};
+ return {category:paid?'paid':pending?'pending':['cancelled','refunded','failed'].includes(o.status)?'cancelled':'other',active,confirmed,related,paid,pending,canPay:pending&&!blocked&&config?.enabled===true&&Number.isSafeInteger(o.amount)&&o.amount>0,canCancel:pending&&!blocked,canResume:pending&&ledgerAvailable&&config?.enabled===true&&!confirmed&&canResumePayment(active)};
 }
 const matchesPurchaseTab=(key,category)=>key==='all'||category===key||key==='cancelled'&&category==='other';
 function studentPurchasesMarkup(d,courseNames,model,attempts,config,ledgerAvailable){
@@ -1522,7 +1516,7 @@ function studentMentorshipCard(m){
  const quote=quoted?money(m.quoted_price_cents)+' USD'+(turnaround?' · '+turnaround:''):loc('Price and response time to be confirmed by the school','Precio y plazo por confirmar','Ціну й термін підтвердить школа');
  const next=awaiting?(paymentReady?(quoted?quote:loc('Open Purchases to review your request details.','Abre Compras para revisar los detalles de tu solicitud.','Перейдіть до покупок, щоб перевірити деталі запиту.')):loc('The school will confirm the quote and response time.','La escuela confirmará el precio y el plazo.','Школа підтвердить ціну та термін.')):paid&&turnaround?turnaround:'';
  let link='';try{const url=new URL(m.video_url);if(url.protocol==='https:'&&!url.username&&!url.password)link='<a class="mentor-detail-link" href="'+esc(url.href)+'" target="_blank" rel="noopener noreferrer">'+icon('play',18)+loc('Your video','Tu vídeo','Ваше відео')+icon('external-link',16)+'</a>'}catch{}
- return '<details class="mentor-request-card" data-mentor-status="'+(finished||cancelled?'completed':'active')+'" data-mentor-request-id="'+Number(m.id)+'"><summary><div class="mentor-request-top"><small>'+esc(m.package)+' · #'+Number(m.id)+'</small><span class="mentor-state '+(finished?'is-ready':paid?'is-review':'')+'">'+(statuses[m.status]||esc(m.status))+'</span></div><div class="mentor-request-row"><span class="mentor-video-thumb">'+icon('play',22)+'</span><span class="mentor-request-copy"><strong>'+esc(title)+'</strong>'+(date?'<small>'+loc('Submitted on','Enviada el','Надіслано')+' '+esc(date)+'</small>':'')+'</span>'+icon('chevron-down',18)+'</div>'+track+(next?'<p class="meta mentor-next-action">'+next+'</p>':'')+'</summary><div class="mentor-request-detail">'+(!next||finished||cancelled?'<p class="meta">'+quote+'</p>':'')+link+(m.goals?'<p class="mentor-goals">'+esc(m.goals)+'</p>':'')+(paymentReady?'<a class="btn btn-red mentor-pay" href="#/account?tab=orders">'+loc('Continue to payment','Continuar al pago','Перейти до оплати')+'</a>':'')+(awaiting?'<button type="button" class="mentor-cancel" data-cancel-mentorship="'+Number(m.id)+'">'+loc('Cancel request','Cancelar solicitud','Скасувати запит')+'</button>':'')+(finished&&m.feedback?'<div class="student-mentor-response"><h4>'+loc('Feedback from Svitlana','Comentarios de Svitlana','Відгук від Світлани')+'</h4><p>'+esc(m.feedback)+'</p></div>':'')+mentorshipRecommendations(m)+'</div></details>';
+ return '<details class="mentor-request-card" data-mentor-status="'+(finished||cancelled?'completed':'active')+'" data-mentor-request-id="'+Number(m.id)+'"><summary><div class="mentor-request-top"><small>'+esc(m.package)+' · #'+Number(m.id)+'</small><span class="mentor-state '+(finished?'is-ready':paid?'is-review':'')+'">'+(statuses[m.status]||esc(m.status))+'</span></div><div class="mentor-request-row"><span class="mentor-video-thumb">'+icon('play',22)+'</span><span class="mentor-request-copy"><strong>'+esc(title)+'</strong>'+(date?'<small>'+loc('Submitted on','Enviada el','Надіслано')+' '+esc(date)+'</small>':'')+'</span>'+icon('chevron-down',18)+'</div>'+track+(next?'<p class="meta mentor-next-action">'+next+'</p>':'')+'</summary><div class="mentor-request-detail">'+(!next||finished||cancelled?'<p class="meta">'+quote+'</p>':'')+link+(m.goals?'<p class="mentor-goals">'+esc(m.goals)+'</p>':'')+(paymentReady?'<a class="btn btn-red mentor-pay" href="#/account?tab=orders">'+loc('Continue to payment','Continuar al pago','Перейти до оплати')+'</a>':'')+(awaiting&&m.can_cancel!==0?'<button type="button" class="mentor-cancel" data-cancel-mentorship="'+Number(m.id)+'">'+loc('Cancel request','Cancelar solicitud','Скасувати запит')+'</button>':'')+(finished&&m.feedback?'<div class="student-mentor-response"><h4>'+loc('Feedback from Svitlana','Comentarios de Svitlana','Відгук від Світлани')+'</h4><p>'+esc(m.feedback)+'</p></div>':'')+mentorshipRecommendations(m)+'</div></details>';
 }
 function studentMentorshipMarkup(requests,offers,preview=false){
  const loc=(en,es,uk)=>esc(state.lang==='uk'?uk:state.lang==='es'?es:en);
@@ -1656,11 +1650,12 @@ function bindStudentHomework(root,{model,reviews,isCurrent}){
     const input=form.elements.video_url,raw=input.value.trim(),file=form.elements.practice_file.files?.[0],message=form.querySelector('.homework-save-status'),submit=form.querySelector('[type=submit]');
     const show=text=>{message.textContent=text;message.hidden=false};
     if((!!raw===!!file)||(raw&&(!safeLink(raw)||safeLink(raw)===link))){show(loc('Choose one new HTTPS link or one file.','Elige un nuevo enlace HTTPS o un archivo.','Оберіть одне нове HTTPS-посилання або один файл.'));return}
-    if(file&&(file.size>1024*1024||!['application/pdf','image/jpeg','image/png','image/webp'].includes(file.type))){show(loc('Only PDF, JPEG, PNG or WebP up to 1 MiB.','Solo PDF, JPEG, PNG o WebP de hasta 1 MiB.','Лише PDF, JPEG, PNG або WebP до 1 МіБ.'));return}
     const controls=[input,form.elements.practice_file,submit],prior=controls.map(control=>control.disabled);busy=true;controls.forEach(control=>control.disabled=true);form.setAttribute('aria-busy','true');show(loc('Submitting…','Enviando…','Надсилання…'));
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),30000);
     try{
-     let result;if(file){const res=await fetch('/api/learning/'+id+'/homework-file',{method:'POST',credentials:'same-origin',headers:{'Content-Type':file.type},body:file,signal:controller.signal});result=await res.json();if(!res.ok)throw Error(apiErrorMessage({status:res.status,raw:result.error,method:'POST',url:'/learning/homework-files',lang:state.lang}));}else result=await api('/progress/'+id,'POST',{homework_url:raw},{signal:controller.signal});
+     const result=file
+      ?await uploadHomework({id,file,signal:controller.signal,lang:state.lang})
+      :await api('/progress/'+id,'POST',{homework_url:raw},{signal:controller.signal});
      if(result?.ok!==true||typeof result.homework_url!=='string'||!result.homework_url)throw Error(loc('Submission could not be confirmed. Refresh before trying again.','No se pudo confirmar. Actualiza antes de reintentar.','Не вдалося підтвердити надсилання. Оновіть сторінку перед повторною спробою.'));
      if(current()){busy=false;state.homeworkTab='review';dialog.close();notice(loc('Homework submitted','Tarea entregada','Завдання надіслано'),'success');await account()}
     }catch(error){if(current())show(controller.signal.aborted?loc('Result uncertain. Refresh your account before resubmitting.','Resultado incierto. Actualiza antes de reenviar.','Результат невідомий. Оновіть акаунт перед повторним надсиланням.'):error.message)}
@@ -3455,8 +3450,7 @@ function syncBagButtons(){
 }
 function updateCart(){
  cartRevision++;
- const savedLessons=writeUi(uiLocal,'legwork_cart',JSON.stringify(state.cart)),savedBundles=writeUi(uiLocal,'legwork_bundle_cart',JSON.stringify(state.bundleCart));
- cartTemporary=!savedLessons||!savedBundles;syncHeader();syncBagButtons();
+ cartTemporary=!saveBag(uiLocal,state);syncHeader();syncBagButtons();
 }
 const publicOptionalLoads={};
 function invalidateMentorshipOffers(){delete publicOptionalLoads.mentorship;state.mentorshipOffers=[]}
@@ -3470,13 +3464,34 @@ async function loadOptionalPublic(key){
    state.mentorshipOffers=data.offers;
   }
   else {state.registrationOpen=typeof data?.registration_open==='boolean'?data.registration_open:null;state.emailDelivery=typeof data?.enabled==='boolean'?data.enabled:null;state.emailVerificationRequired=typeof data?.verification_required==='boolean'?data.verification_required:null;if([state.registrationOpen,state.emailDelivery,state.emailVerificationRequired].includes(null))throw Error('Incomplete email configuration');}
-  return true;
- }).catch(()=>{if(key==='mentorship'&&publicOptionalLoads.mentorship!==promise)return publicOptionalLoads.mentorship||false;state.serviceIssue=true;delete publicOptionalLoads[key];return false;});
+  publicReadResult(key,true);return true;
+ }).catch(()=>{if(key==='mentorship'&&publicOptionalLoads.mentorship!==promise)return publicOptionalLoads.mentorship||false;publicReadResult(key,false);delete publicOptionalLoads[key];return false;});
  publicOptionalLoads[key]=promise;
  return promise;
 }
 let navigationSequence=0;
 const publicLoaded=new Set(),publicPending=new Map();
+const failedReads=new Set();
+function publicReadResult(key,ok){
+ if(key==='courses')state.courseServiceIssue=!ok;
+ else{
+  if(ok)failedReads.delete(key);
+  else failedReads.add(key);
+  state.serviceIssue=failedReads.size>0;
+ }
+ if(!state.serviceIssue&&!state.courseServiceIssue)globalThis.document?.querySelector('.site-service-notice')?.remove();
+}
+function validCatalog(key,data){
+ const rows=data?.[key];
+ if(!Array.isArray(rows))return false;
+ const ids=new Set();
+ return rows.every(row=>{
+  if(!Number.isSafeInteger(row?.id)||row.id<=0||ids.has(row.id))return false;
+  ids.add(row.id);
+  if(key==='courses'&&(typeof row.slug!=='string'||!row.slug.trim()))return false;
+  return typeof row.title==='string'&&!!row.title.trim();
+ });
+}
 let bundlePublicRevision=0;
 function invalidatePublicBundles(){bundlePublicRevision++;publicLoaded.delete('bundles');publicPending.delete('bundles');state.bundles=[]}
 const publicKeys=['courses','lessons','bundles','content','media'];
@@ -3484,7 +3499,7 @@ const publicDataReady=()=>publicKeys.every(key=>publicLoaded.has(key));
 function knownEmptyCourseBag(){
  if(state.cart.length+state.bundleCart.length>0||purchaseReturnValid(loginDestination?.hash))return false;
  // Unknown/unreadable or nonempty persisted bag is not a confirmed empty bag.
- try{return ['legwork_cart','legwork_bundle_cart'].every(key=>{const raw=uiLocal.getItem(key);if(raw===null)return true;const ids=JSON.parse(raw);return Array.isArray(ids)&&ids.length===0})}catch{return false}
+ return readBag(uiLocal).empty;
 }
 const routePublicKeys=route=>{const keys=publicRouteKeys(route,{hasCart:state.cart.length+state.bundleCart.length>0||purchaseReturnValid(loginDestination?.hash),confirmedGuest:isPublicCourseRoute(route)&&confirmedAnonymous&&!state.user&&knownEmptyCourseBag()});if(/^policy\//.test(route)&&!keys.includes('media'))keys.push('media');return keys.filter(key=>!/^lesson\/\d+$/.test(route)||key!=='bundles')};
 function loadPublicKey(key){
@@ -3495,9 +3510,7 @@ function loadPublicKey(key){
  const request=api('/'+key).then(data=>{
   if(retired())return loadPublicKey('bundles');
   if(['courses','lessons','bundles'].includes(key)){
-   if(!Array.isArray(data?.[key]))throw Error('Invalid catalog response');
-   // A broken course record is not an authoritative empty or unpublished list.
-   if(key==='courses'&&data.courses.some(c=>!c||!Number.isSafeInteger(c.id)||c.id<=0||typeof c.slug!=='string'||!c.slug.trim()||typeof c.title!=='string'||!c.title.trim()))throw Error('Invalid course response');
+   if(!validCatalog(key,data))throw Error('Invalid catalog response');
    state[key]=data[key];
   }else if(key==='content'){
    if(!data?.pages||typeof data.pages!=='object')throw Error('Invalid content response');
@@ -3506,8 +3519,8 @@ function loadPublicKey(key){
    if(!data?.assets||typeof data.assets!=='object')throw Error('Invalid media response');
    state.media=data.assets;
   }
-  if(key==='courses')state.courseServiceIssue=false;publicLoaded.add(key);return true;
- }).catch(()=>{if(retired())return loadPublicKey('bundles');if(key==='content'&&!state.content)state.content=EDITORIAL_DEFAULTS;if(key==='courses')state.courseServiceIssue=true;else state.serviceIssue=true;return false;}).finally(()=>{if(key!=='bundles'||publicPending.get(key)===request)publicPending.delete(key)});
+  publicReadResult(key,true);publicLoaded.add(key);return true;
+ }).catch(()=>{if(retired())return loadPublicKey('bundles');if(key==='content'&&!state.content)state.content=EDITORIAL_DEFAULTS;publicReadResult(key,false);return false;}).finally(()=>{if(key!=='bundles'||publicPending.get(key)===request)publicPending.delete(key)});
  publicPending.set(key,request);return request;
 }
 async function ensurePublicData(route=null,{identityReady=null}={}){
@@ -3531,7 +3544,7 @@ async function navigate({publicAttempted=null,courseAccessSnapshot=null}={}){con
    if(!resolveCoursePlan({hash:expectedHash,plan:selectedCoursePlan}))selectedCoursePlan=null;
   }
  }
- if(publicAttempted!==route&&!(expectedUser&&route.startsWith('study/'))&&routePublicKeys(route).some(key=>!publicLoaded.has(key))){renderPageLoading(route);await ensurePublicData(route);if(!currentNavigation())return}if((route==='courses'||route==='course'||route.startsWith('course#')||route.startsWith('course/'))&&!publicLoaded.has('courses')){renderCourseReadUnavailable();return}if((/^lesson\/\d+$/.test(route)&&!publicLoaded.has('lessons'))||(/^(?:shop|bundle\/\d+)$/.test(route)&&(!publicLoaded.has('lessons')||!publicLoaded.has('bundles')))){renderCatalogUnavailable();if(route==='shop')focusCatalogFromBag();return}clearTimeout(catalogScrollTimer);const key=catalogKey();const saved=validCatalogView(pendingCatalogReturn?.hash===key?pendingCatalogReturn:history.state?.legworkCatalog);pendingCatalogReturn=null;const isDetail=/^(lesson|bundle)\/\d+$/.test(route);const previousOrigin=history.state?.legworkCatalogOrigin;catalogOrigin=isDetail?validCatalogView(pendingCatalogOrigin?.target===expectedHash?pendingCatalogOrigin.view:previousOrigin?.target===expectedHash?previousOrigin.view:null):null;pendingCatalogOrigin=null;if(catalogOrigin){try{history.replaceState({...history.state,legworkCatalogOrigin:{target:expectedHash,view:catalogOrigin}},'')}catch{}}try{const courseDetail=isPublicCourseRoute(route)&&route!=='courses';if(route==='shop'||isDetail||courseDetail){if(expectedUser&&expectedUser.role!=='admin')renderPageLoading(route);const reuse=courseDetail&&courseAccessSnapshot?.user===expectedUser&&courseAccessSnapshot.hash===expectedHash&&courseAccessSnapshot.access===state.catalogAccess;if(!reuse)await loadCatalogAccess(expectedUser,currentNavigation);if(!currentNavigation())return}else state.catalogAccess=null;if(route==='')home();else if(route==='about')aboutPage();else if(route==='course'||route.startsWith('course#')||route.split('#')[0]==='course/legwork-lab')course();else if(route==='courses'){if(state.courses.length===1){location.replace('#/'+courseEntryRoute());return}courseDirectory();}else if(route.startsWith('course/'))dynamicCourse(route.split('#')[0]);else if(route==='shop'){const url=new URLSearchParams(expectedHash.split('?')[1]||''),lockedId=Number(url.get('lesson'));if(Number.isSafeInteger(lockedId)&&lockedId>0){location.replace('#/lesson/'+lockedId);return}if(url.get('program')==='1'&&url.size===1&&state.courses.length===1){location.replace('#/'+courseRoute(state.courses[0])+'#prices');return}shop();if(saved?.hash===key)window.scrollTo({top:saved.y,behavior:'instant'});saveCatalogPosition();if(returnToBag){returnToBag=false;showCart()}else focusCatalogFromBag()}else if(route.startsWith('lesson/'))lessonLanding(route);else if(route.startsWith('bundle/'))bundlePage(route);else if(route.startsWith('policy/'))policyPage(route.split('/')[1]);else if(route.startsWith('verify-certificate/')){renderPageLoading(route);await verifyCertificateView(route.split('/')[1],{api,layout,isCurrent:currentNavigation})}else if(route==='checkout'){await checkoutPage(currentNavigation)}else if(route.startsWith('payment/')){if(!state.user){loginDestination={hash:'#/payment/'+Number(route.split('/')[1])};authPage(false)}else{renderPageLoading(route);await renderPaymentStatus(Number(route.split('/')[1]),{api,layout,notice,t,schoolLinks:schoolPublicLinks,isCurrent:currentNavigation})}}else if(route.startsWith('study/')){const studyId=Number(route.split('/')[1]),studyItem=state.lessons.find(l=>Number(l.id)===studyId);if(!state.user&&studyItem&&!studyItem.free){redirectLockedLesson(studyId)}else if(!state.user){loginDestination={hash:'#/study/'+studyId};rememberLoginReturn(loginDestination.hash);location.replace('#/register')}else{renderPageLoading(route);await renderStudy(Number(route.split('/')[1]),{api,layout,notice,lang:state.lang,practice:practice(),teacherPortrait:state.media?.mentorship_portrait?.url||'',isCurrent:currentNavigation})}}else if(route.startsWith('mentorship')){const hash=location.hash;renderPageLoading(route);await loadOptionalPublic('mentorship');if(currentNavigation()&&location.hash===hash)mentorship();}else if(route==='forgot-password'){const hash=location.hash;renderPageLoading(route);await loadOptionalPublic('registration');if(location.hash===hash)forgotPasswordPage();}else if(route.startsWith('reset-password/'))resetPasswordPage(route.split('/')[1]);else if(route.startsWith('verify-email/'))await verifyEmailPage(route.split('/')[1],currentNavigation);else if(route.startsWith('unsubscribe/'))unsubscribePage(route.split('/')[1]);else if(route==='login')authPage();else if(route==='register'){const hash=location.hash;renderPageLoading(route);await loadOptionalPublic('registration');if(location.hash===hash)authPage(true);}else if(studioRoute('#/'+route))await openAdminWorkspace(studioRoute('#/'+route));else if(route==='account'){const tab=new URLSearchParams(location.hash.split('?')[1]||'').get('tab');if(['overview','lessons','explore','homework','reviews','achievements','orders','profile','staff'].includes(tab))state.tab=tab;else if(state.tab==='admin')state.tab='overview';await account()}else home();if(selectedCoursePlan&&(route.startsWith('course')||route==='shop')){
+ if(publicAttempted!==route&&!(expectedUser&&route.startsWith('study/'))&&routePublicKeys(route).some(key=>!publicLoaded.has(key))){renderPageLoading(route);await ensurePublicData(route);if(!currentNavigation())return}if((route==='courses'||route==='course'||route.startsWith('course#')||route.startsWith('course/'))&&!publicLoaded.has('courses')){renderCourseReadUnavailable();return}if((/^lesson\/\d+$/.test(route)&&!publicLoaded.has('lessons'))||(/^(?:shop|bundle\/\d+)$/.test(route)&&(!publicLoaded.has('lessons')||!publicLoaded.has('bundles')))){renderCatalogUnavailable();if(route==='shop')focusCatalogFromBag();return}clearTimeout(catalogScrollTimer);const key=catalogKey();const saved=validCatalogView(pendingCatalogReturn?.hash===key?pendingCatalogReturn:history.state?.legworkCatalog);pendingCatalogReturn=null;const isDetail=/^(lesson|bundle)\/\d+$/.test(route);const previousOrigin=history.state?.legworkCatalogOrigin;catalogOrigin=isDetail?validCatalogView(pendingCatalogOrigin?.target===expectedHash?pendingCatalogOrigin.view:previousOrigin?.target===expectedHash?previousOrigin.view:null):null;pendingCatalogOrigin=null;if(catalogOrigin){try{history.replaceState({...history.state,legworkCatalogOrigin:{target:expectedHash,view:catalogOrigin}},'')}catch{}}try{const courseDetail=isPublicCourseRoute(route)&&route!=='courses';if(route==='shop'||isDetail||courseDetail||(route===''&&expectedUser?.role==='student')){if(expectedUser&&expectedUser.role!=='admin')renderPageLoading(route);const reuse=courseDetail&&courseAccessSnapshot?.user===expectedUser&&courseAccessSnapshot.hash===expectedHash&&courseAccessSnapshot.access===state.catalogAccess;if(!reuse)await loadCatalogAccess(expectedUser,currentNavigation);if(!currentNavigation())return}else state.catalogAccess=null;if(route==='')home();else if(route==='about')aboutPage();else if(route==='course'||route.startsWith('course#')||route.split('#')[0]==='course/legwork-lab')course();else if(route==='courses'){if(state.courses.length===1){location.replace('#/'+courseEntryRoute());return}courseDirectory();}else if(route.startsWith('course/'))dynamicCourse(route.split('#')[0]);else if(route==='shop'){const url=new URLSearchParams(expectedHash.split('?')[1]||''),lockedId=Number(url.get('lesson'));if(Number.isSafeInteger(lockedId)&&lockedId>0){location.replace('#/lesson/'+lockedId);return}if(url.get('program')==='1'&&url.size===1&&state.courses.length===1){location.replace('#/'+courseRoute(state.courses[0])+'#prices');return}shop();if(saved?.hash===key)window.scrollTo({top:saved.y,behavior:'instant'});saveCatalogPosition();if(returnToBag){returnToBag=false;showCart()}else focusCatalogFromBag()}else if(route.startsWith('lesson/'))lessonLanding(route);else if(route.startsWith('bundle/'))bundlePage(route);else if(route.startsWith('policy/'))policyPage(route.split('/')[1]);else if(route.startsWith('verify-certificate/')){renderPageLoading(route);await verifyCertificateView(route.split('/')[1],{api,layout,isCurrent:currentNavigation})}else if(route==='checkout'){await checkoutPage(currentNavigation)}else if(route.startsWith('payment/')){if(!state.user){loginDestination={hash:'#/payment/'+Number(route.split('/')[1])};authPage(false)}else{renderPageLoading(route);await renderPaymentStatus(Number(route.split('/')[1]),{api,layout,notice,t,schoolLinks:schoolPublicLinks,isCurrent:currentNavigation})}}else if(route.startsWith('study/')){const studyId=Number(route.split('/')[1]),studyItem=state.lessons.find(l=>Number(l.id)===studyId);if(!state.user&&studyItem&&!studyItem.free){redirectLockedLesson(studyId)}else if(!state.user){loginDestination={hash:'#/study/'+studyId};rememberLoginReturn(loginDestination.hash);location.replace('#/register')}else{renderPageLoading(route);await renderStudy(Number(route.split('/')[1]),{api,layout,notice,confirmAction,lang:state.lang,practice:practice(),teacherPortrait:state.media?.mentorship_portrait?.url||'',isCurrent:currentNavigation})}}else if(route.startsWith('mentorship')){const hash=location.hash;renderPageLoading(route);await loadOptionalPublic('mentorship');if(currentNavigation()&&location.hash===hash)mentorship();}else if(route==='forgot-password'){const hash=location.hash;renderPageLoading(route);await loadOptionalPublic('registration');if(location.hash===hash)forgotPasswordPage();}else if(route.startsWith('reset-password/'))resetPasswordPage(route.split('/')[1]);else if(route.startsWith('verify-email/'))await verifyEmailPage(route.split('/')[1],currentNavigation);else if(route.startsWith('unsubscribe/'))unsubscribePage(route.split('/')[1]);else if(route==='login')authPage();else if(route==='register'){const hash=location.hash;renderPageLoading(route);await loadOptionalPublic('registration');if(location.hash===hash)authPage(true);}else if(studioRoute('#/'+route))await openAdminWorkspace(studioRoute('#/'+route));else if(route==='account'){const tab=new URLSearchParams(location.hash.split('?')[1]||'').get('tab');if(['overview','lessons','explore','homework','reviews','achievements','orders','profile','staff'].includes(tab))state.tab=tab;else if(state.tab==='admin')state.tab='overview';await account()}else home();if(selectedCoursePlan&&(route.startsWith('course')||route==='shop')){
  const selection=selectedCoursePlan;selectedCoursePlan=null;
  const chosen=app.querySelector('[data-order="course"][data-id="'+selection.id+'"][data-plan="'+selection.plan+'"]');
  if(chosen){chosen.closest('.price-card,.single-program-plan')?.classList.add('is-resumed-plan');chosen.scrollIntoView({block:'nearest',behavior:'auto'});chosen.focus({preventScroll:true});notice(t('Your selected plan is ready. Confirm it to send a purchase request.','Tu plan está seleccionado. Confírmalo para enviar una solicitud de compra.'))}
@@ -3539,7 +3552,7 @@ async function navigate({publicAttempted=null,courseAccessSnapshot=null}={}){con
  if(currentNavigation())focusHomeProgramDestination();
  if(/#(?:prices|request)$/.test(expectedHash))setTimeout(()=>{if(currentNavigation())scrollPublicSection(expectedHash)},50)}catch(e){if(currentNavigation()){if(route.startsWith('study/')&&e.status===403&&!publicDataReady()){await ensurePublicData();if(!currentNavigation())return}if(route.startsWith('study/')&&e.status===403&&state.lessons.some(l=>Number(l.id)===Number(route.split('/')[1])&&!l.free)){const id=Number(route.split('/')[1]);redirectLockedLesson(id);}else layout(publicState(t('Unable to load','No se pudo cargar'),e.status>=400&&e.status<500?e.message:t('The service is temporarily unavailable. Try again.','El servicio no está disponible temporalmente. Inténtalo de nuevo.'),'<button type="button" class="btn btn-outline" data-route-retry>'+t('Try again','Reintentar')+'</button> '+btn(t('View website','Ver sitio web'),'','btn-outline'),true));}}}
 async function init(){
- state.catalogReady=false;state.catalogFailed=false;publicLoaded.clear();state.serviceIssue=false;state.courseServiceIssue=false;confirmedAnonymous=false;
+ state.catalogReady=false;state.catalogFailed=false;publicLoaded.clear();failedReads.clear();state.serviceIssue=false;state.courseServiceIssue=false;confirmedAnonymous=false;
  const spanishPath=/^\/es(?:\/|$)/.test(location.pathname);
  if(!location.hash.startsWith('#/')){
   state.lang=spanishPath?'es':'en';
@@ -3558,7 +3571,7 @@ async function init(){
  const initialRoute=currentRoute().split('?')[0],directStudy=initialRoute.startsWith('study/');
  const identityReady=(async()=>{
   try{const identity=await api('/me');state.user=identity?.user||null;state.features=identity?.features||{};confirmedAnonymous=identity?.user===null}
-  catch{state.user=null;state.features={};state.serviceIssue=true;confirmedAnonymous=false}
+  catch{state.user=null;state.features={};publicReadResult('identity',false);confirmedAnonymous=false}
  })();
  const publicLoad=directStudy?null:ensurePublicData(initialRoute,{identityReady});
  await Promise.all([localeReady,publicLoad,identityReady]);
@@ -4133,7 +4146,24 @@ if(button.dataset.reviewFilter){
 if(button.dataset.tab){if(!confirmEditorLeave())return;const tab=button.dataset.tab;if(tab==='admin'){if(state.user?.role!=='admin')return;location.hash='#/admin/overview';return}const params=new URLSearchParams({tab});if(state.user?.role==='admin'&&new URLSearchParams(location.hash.split('?')[1]||'').get('preview')==='student')params.set('preview','student');const destination='#/account?'+params;if(location.hash===destination){state.tab=tab;await account()}else location.hash=destination}
 if(button.dataset.reviewClosure){const result=await api('/admin/deletion-requests/'+Number(button.dataset.reviewClosure)+'/review','POST',{});notice(result.message);await adminPanel();return}
 if(button.dataset.cancelOrder){const user=state.user,hash=location.hash,tab=state.tab;if(!purchaseActionsKnown()||button.disabled||!await confirmAction(t('Cancel this unpaid order request? No access will be granted for this order.','¿Cancelar este pedido sin pagar? No se concederá acceso.'),{title:t('Cancel order','Cancelar pedido'),danger:true})||!purchaseActionsKnown()||state.user!==user||location.hash!==hash||!button.isConnected)return;button.disabled=true;try{const r=await api('/orders/'+Number(button.dataset.cancelOrder)+'/cancel','POST',{});if(state.user===user&&location.hash===hash&&state.tab===tab){notice(r.message);await account()}}finally{button.disabled=false}return}
-if(button.dataset.cancelMentorship){if(!await confirmAction(t('Cancel this mentorship request before payment?','¿Cancelar esta solicitud antes de pagar?'),{title:t('Cancel mentorship','Cancelar mentoría'),danger:true}))return;const r=await api('/mentorships/'+Number(button.dataset.cancelMentorship)+'/cancel','POST',{});notice(r.message);await account();return}
+if(button.dataset.cancelMentorship){
+ const owner=state.user,hash=location.hash;
+ const current=()=>owner===state.user&&hash===location.hash&&button.isConnected;
+ if(button.disabled)return;
+ button.disabled=true;
+ try{
+  const confirmed=await confirmAction(t('Cancel this mentorship request before payment?','¿Cancelar esta solicitud antes de pagar?'),{title:t('Cancel mentorship','Cancelar mentoría'),danger:true});
+  if(!confirmed||!current())return;
+  const result=await api('/mentorships/'+Number(button.dataset.cancelMentorship)+'/cancel','POST',{});
+  if(current()){notice(result.message);await account()}
+ }catch(error){
+  if(!current())return;
+  if(error.status!==409)throw error;
+  notice(error.message,'error');
+  await account();
+ }finally{button.disabled=false}
+ return;
+}
 if(button.id==='createReferralCode'){button.disabled=true;try{await api('/account/referrals/code','POST',{});await account()}finally{button.disabled=false}return}
 if(button.dataset.studentWithdraw){if(button.disabled||!await confirmAction(t('Withdraw this email consent?','¿Retirar este consentimiento?')))return;button.disabled=true;try{await api('/account/email-preferences/withdraw','POST',{purpose:button.dataset.studentWithdraw,confirm:true});notice(t('Consent withdrawn','Consentimiento retirado'));await account()}finally{button.disabled=false}return}
 if(button.id==='resendVerification'||button.hasAttribute('data-check-verification')){
