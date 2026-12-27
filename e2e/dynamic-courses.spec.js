@@ -2,8 +2,8 @@ import {test,expect} from '@playwright/test';
 
 const course={id:99001,slug:'wave-lab',title:'Wave Lab Test',description:'A distinct wave training description.',price:12999,guru_price:27950};
 const sample=[
- {id:99002,course_id:99001,title:'Wave second',sort_order:2,duration:15,level:'Intermediate',category:'Waving',kind:'Element',free:0,price:1500,cover_url:''},
- {id:99001,course_id:99001,title:'Wave first',sort_order:1,duration:10,level:'Beginner',category:'Waving',kind:'Element',free:1,price:0,cover_url:''}
+ {id:99002,playback_ready:true,course_id:99001,title:'Wave second',sort_order:2,duration:15,level:'Intermediate',category:'Waving',kind:'Element',free:0,price:1500,cover_url:''},
+ {id:99001,playback_ready:true,course_id:99001,title:'Wave first',sort_order:1,duration:10,level:'Beginner',category:'Waving',kind:'Element',free:1,price:0,cover_url:''}
 ];
 test('Dynamic course uses only its own published program, exact prices and course ID',async({page})=>{
  await page.route('**/api/courses',async route=>{

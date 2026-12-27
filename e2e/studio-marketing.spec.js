@@ -2,6 +2,8 @@ import {test,expect} from '@playwright/test';
 test('waitlist keeps consent management available without campaign actions',async({page})=>{
  await page.goto('/');
  await page.evaluate(async()=>{
+  const {loadStudioStyles}=await import('/studio-styles.js');
+  await loadStudioStyles();
   const {studioMarketing}=await import('/admin-marketing.js');
   const root=document.createElement('div');root.id='waitlist-fixture';document.body.replaceChildren(root);
   const rows=[{email:'book@example.test',name:null,purpose:'book',consent_at:'2026-12-08 10:00:00',status:'active',unsubscribed_at:null}];

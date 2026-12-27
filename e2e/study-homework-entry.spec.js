@@ -3,7 +3,7 @@ import {test,expect} from '@playwright/test';
 async function studentFixture(page){
  const user={id:88,role:'student',name:'Test Student'};
  const course={id:1,title:'Legwork Lab',slug:'legwork-lab',description:'Practice',price:16000,guru_price:48000};
- const lesson=(id,title)=>({id,title,course_id:1,kind:'Tutorial',level:'Beginner',duration:15,completed:true,homework_url:'',free:false,video_available:true,content:{}});
+ const lesson=(id,title)=>({id,title,course_id:1,kind:'Tutorial',level:'Beginner',duration:15,completed:true,homework_url:'',free:false,playback_ready:true,video_available:true,content:{}});
  const current=lesson(1,'First class'),reviewed=lesson(2,'Second class'),locked={...lesson(3,'Locked class'),course_id:2};
  const review={lesson_id:2,title:reviewed.title,approved:true,feedback:'Keep your leg straight.',reviewed_at:'2026-12-11'};
  for(const [path,json] of Object.entries({

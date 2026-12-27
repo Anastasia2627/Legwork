@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test';
 test('Lesson actions follow access state and free sign-in retains context',async({page})=>{
  const course={id:1,slug:'legwork-lab',title:'Legwork Lab',price:16000,guru_price:48000,description:'Program'};
- const paid={id:2,course_id:1,title:'Paid technique',free:0,price:1500,level:'Beginner',category:'Legwork',kind:'Element',duration:15};
+ const paid={id:2,playback_ready:true,course_id:1,title:'Paid technique',free:0,price:1500,level:'Beginner',category:'Legwork',kind:'Element',duration:15};
  const free={...paid,id:24,title:'Free demonstration',free:1,price:0};
  let user=null,owned=false;
  for(const [path,data] of Object.entries({'/api/courses':{courses:[course]},'/api/lessons':{lessons:[paid,free]},'/api/bundles':{bundles:[]},'/api/media':{assets:{}},'/api/content':{pages:{},documents:{}},'/api/email/config':{enabled:true,registration_open:true,verification_required:false},'/api/account/notifications':{items:[]},'/api/account/saved-classes':{ids:[]},'/api/account/practice-collections':{revision:0,collections:[]}}))await page.route('**'+path,r=>r.fulfill({json:data}));

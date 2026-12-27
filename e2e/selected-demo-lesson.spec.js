@@ -44,3 +44,30 @@ test('Homepage and course feature lesson 8 while Prestart stays free and the ori
  await expect(page.locator('.lesson-detail-purchase [data-catalog-purchase="lesson:8"]')).toHaveText('Buy now');
  await expect(page.locator('iframe')).toHaveCount(0);expect(orders).toBe(0);
 });
+
+test('the same home keeps owner copy and the selected demo for visitors and enrolled students',async({page})=>{
+ const selected={...demo,title:'Renamed demonstration',featured_demo:true};
+ let user=null;
+ await page.route('**/api/**',route=>{
+  const path=new URL(route.request().url()).pathname;
+  const responses={
+   '/api/me':{user},'/api/courses':{courses:[course]},'/api/lessons':{lessons:[prestart,selected]},
+   '/api/bundles':{bundles:[]},'/api/media':{assets:{}},
+   '/api/content':{pages:{home:{en:{headlineTop:'Owner headline'}}},documents:{}},
+   '/api/dashboard':{enrollments:[{id:course.id,tier:'self'}],lessonAccess:[]},
+   '/api/account/notifications':{items:[]},'/api/account/saved-classes':{ids:[]},
+   '/api/account/practice-collections':{revision:0,collections:[]}
+  };
+  return route.fulfill({json:responses[path]||{}});
+ });
+ for(const enrolled of [false,true]){
+  user=enrolled?{id:99,name:'Student',role:'student'}:null;
+  if(enrolled)await page.reload();
+  else await page.goto('/#/');
+  const home=page.locator('.guest-school');
+  await expect(home.locator('h1')).toContainText('Owner headline');
+  await expect(home.locator('.guest-demo-info h3')).toHaveText(selected.title);
+  await expect(home.locator('.funnel-primary')).toHaveAttribute('href',enrolled?'#/account?tab=lessons':'#/course');
+  await expect(home.locator('.guest-watch')).toHaveAttribute('href',enrolled?'#/study/24':'#/lesson/24');
+ }
+});

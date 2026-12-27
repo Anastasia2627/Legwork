@@ -1,6 +1,6 @@
 import {loadYouTubeApi,youtubeEmbedUrl,youtubeErrorKind,YOUTUBE_FRAME_SANDBOX} from './youtube-player.js?v=3';
 import {uploadHomework} from './homework-upload.js';
-import {headerMarkup,headerIcon,schoolBrand} from './workspace-header.js?v=20261226-module-coherence2';
+import {headerMarkup,headerIcon,schoolBrand} from './workspace-header.js?v=20261227-studio4';
 import {icon,iconElement} from './ui-icons.js?v=20261213-tag';
 import {skeletonMarkup} from './skeletons.js?v=20261226-purchases1';
 import {medal} from './student-workspace.js?v=20261227-profile-dialog-reset1';

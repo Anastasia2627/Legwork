@@ -2,6 +2,8 @@ import {test,expect} from '@playwright/test';
 test('financial drawer preserves the directory context and exact order amounts',async({page})=>{
  await page.goto('/');
  await page.evaluate(async()=>{
+  const {loadStudioStyles}=await import('/studio-styles.js');
+  await loadStudioStyles();
   const {studioCommerce}=await import('/admin-commerce.js');
   const root=document.createElement('div');root.id='commerce-test';document.body.replaceChildren(root);
   const row={id:7,name:'Fixture buyer',email:'buyer@example.test',title:'Fixture course',kind:'course',item_id:1,amount:12000,original_amount:15000,discount:3000,status:'pending',created_at:'2026-12-08 10:00:00'};
@@ -27,6 +29,8 @@ test('financial drawer preserves the directory context and exact order amounts',
 test('promo creation keeps form values after failure and sends optional settings',async({page})=>{
  await page.goto('/');
  await page.evaluate(async()=>{
+  const {loadStudioStyles}=await import('/studio-styles.js');
+  await loadStudioStyles();
   const {studioCommerce}=await import('/admin-commerce.js');
   const root=document.createElement('div');root.id='promo-test';document.body.replaceChildren(root);
   let calls=0;

@@ -67,3 +67,11 @@ test('An entitled learner enters the classroom directly without loading video',a
  expect(calls.filter(path=>!path.endsWith('/materials'))).toEqual(['/api/learning/27']);
  expect(unexpectedCommerce).toEqual([]);
 });
+
+test('an incomplete readiness response cannot enable a purchase on the detail page',async({page})=>{
+ const lesson={id:331,course_id:1,title:'Readiness missing',free:0,price:1500};
+ await page.route('**/api/lessons',route=>route.fulfill({json:{lessons:[lesson]}}));
+ await page.goto('/#/lesson/331');
+ await expect(page.locator('#app')).toContainText('Video not available yet');
+ await expect(page.locator('[data-catalog-purchase], [data-cart="331"]')).toHaveCount(0);
+});

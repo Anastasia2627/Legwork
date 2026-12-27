@@ -1,3 +1,4 @@
+import {schoolMessage} from './school-messages.js';
 import {escapeHtml as esc,showDrawer,hideDrawer} from './ui-shared.js';
 import {loadStudioStyles} from './studio-styles.js';
 import {lessonPresentation,lessonSearchFields,catalogTerms,bundleMembers,playableBundle,catalogProduct,bagStatus} from './catalog-model.js';
@@ -33,7 +34,7 @@ import {homeworkDisplayLessons,homeworkReviewTimestamp,homeworkStatus} from './s
 import {updateAdminLessonPreview,releaseAdminLessonPreviews} from './admin-lesson-preview.js?v=20261208-usd';
 const loadEditorialEditor=()=>import('./editorial-admin.js?v=20261226-module-coherence2');
 import {studentCertificatesMarkup,adminCertificatesMarkup,verifyCertificateView,bindCertificateWorkspace,copyCertificateLink} from './certificates.js?v=20261227-profile-dialog-reset1';
-const renderStudy=(...args)=>import('./learning.js?v=20261227-homework2').then(m=>m.renderStudy(...args));
+const renderStudy=(...args)=>import('./learning.js?v=20261227-homework3').then(m=>m.renderStudy(...args));
 import {beginCheckout,resumeCheckout,renderPaymentStatus,orderSelectionMarkup,paymentHistoryMarkup,updatePaymentSelection} from './checkout.js?v=20261227-studio4';
 import {usageMetrics} from './ux-metrics.js?v=20261226-consent2';
 import {mountPracticeReminder} from './practice-reminder.js?v=1';
@@ -603,7 +604,8 @@ function layout(markup){if(websitePreviewCapture){websitePreviewCapture(markup);
   document.body.classList.toggle('is-'+mode+'-workspace',!!app.querySelector(selector));
  }
  syncHeader();
- if(app.querySelector('.route-skeleton,[data-route-loading]'))return;
+ // A loading subpanel (for example, study materials) must not suppress the header.
+ if(app.querySelector(':scope > .route-skeleton,:scope > [data-route-loading]'))return;
  syncFooterLinks();translatePage(app,state.lang);syncBagButtons();translatePage(document.querySelector('footer'),state.lang);refreshMeta();setupRailControls();setupPublicPreviews();setupGuestPhotoFallback();setupMentorPhotoFallback();setupPromoRecovery();setupBackgroundVideos();mountCourseLanding(app.querySelector('.lab-landing'));syncUsagePreference();trackRoute();if(state.user?.role==='student'){const nav=app.querySelector('.student-topbar .shared-header-actions,.study-header .shared-header-actions');if(nav){const owner=state.user;mountNotifications(nav,{api,lang:state.lang,receiptScope:owner,isCurrent:()=>state.user===owner&&nav.isConnected,settings:()=>{const dialog=$('#studentEmailDialog');if(dialog?.showModal)dialog.showModal();else location.hash='#/account?tab=profile'}})}}}
 function scrollPublicSection(hash){if(location.hash!==hash||!/#(?:prices|request)$/.test(hash))return;const target=document.getElementById(hash.split('#').pop());if(!target)return;if(target.matches('#app #prices.course-pricing-section,#app #request.mentor-public-section')&&!target.contains(document.activeElement)){const heading=target.querySelector('h2');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true})}}target.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
 function renderPageLoading(route=currentRoute()){
@@ -685,7 +687,7 @@ function home(){
   const demoTitle=demo?stripFreeDemoSuffix(demo.title):'';
   const demoOrdinal=demoTitle.match(/^Lesson (\d{1,3})\s*·\s*(.+)$/u);
   const demoLessonNumber=demoOrdinal?explicitCopy(state.lang,'Lesson ','Clase ','Урок ')+demoOrdinal[1]:'';
-  const trial=demo?'<section class="home-free-invite guest-trial"><div class="guest-trial-eyebrow"><span>'+icon('play',18)+'</span>'+loc('Free','Gratis','Безкоштовно')+'</div><div class="home-free-layout">'+(artwork?'<a class="funnel-demo-cover" href="'+demoTarget+'" aria-label="'+freeLabel+'">'+lazyPublicLessonArtwork(artwork)+'</a>':'')+'<div class="home-free-copy"><h2>'+loc('Start with one lesson','Empieza con una clase','Почни з одного уроку')+'</h2><p>'+loc('Get to know the teaching method before choosing a program.','Conoce el método de enseñanza antes de elegir un programa.','Познайомся з методикою викладання перед вибором програми.')+'</p><div class="guest-demo-info"><h3>'+esc(demoOrdinal?demoOrdinal[2]:demoTitle)+'</h3>'+publicLessonMetadata(demo,false,demoLessonNumber)+'</div><a class="funnel-free-button guest-watch" href="'+demoTarget+'">'+loc('Watch lesson','Ver clase','Дивитися урок')+icon('play',18)+'</a><small>'+loc('Free account required. No payment required.','Necesitas una cuenta gratuita. No se requiere pago.','Потрібен безкоштовний акаунт. Без оплати.')+'</small></div></div></section>':'';
+  const trial=demo?'<section class="home-free-invite guest-trial"><div class="guest-trial-eyebrow"><span>'+icon('play',18)+'</span>'+loc('Free','Gratis','Безкоштовно')+'</div><div class="home-free-layout">'+(artwork?'<a class="funnel-demo-cover" href="'+demoTarget+'" aria-label="'+freeLabel+'">'+lazyPublicLessonArtwork(artwork)+'</a>':'')+'<div class="home-free-copy"><h2>'+loc('Start with one lesson','Empieza con una clase','Почни з одного уроку')+'</h2><p>'+loc('Get to know the teaching method before choosing a program.','Conoce el método de enseñanza antes de elegir un programa.','Познайомся з методикою викладання перед вибором програми.')+'</p><div class="guest-demo-info"><h3>'+esc(demoOrdinal?demoOrdinal[2]:demoTitle)+'</h3>'+publicLessonMetadata(demo,false,demoLessonNumber)+'</div><a class="funnel-free-button guest-watch" href="'+demoTarget+'">'+loc('Watch lesson','Ver clase','Дивитися урок')+icon('play',18)+'</a>'+(!state.user?'<small>'+esc(schoolMessage('trial.account',state.lang))+'</small>':'')+'</div></div></section>':'';
   const ctaAttr=demo&&!primary?' data-funnel-entry="free" aria-describedby="freeEntryContext"':'';
   return layout('<div class="funnel-home guest-school"><section class="funnel-hero"><div class="funnel-hero-visual">'+hero+'</div><div class="funnel-hero-copy"><p class="funnel-kicker" data-no-i18n>'+copy('eyebrow','Online exotic pole school','Escuela online de exotic pole','Онлайн-школа exotic pole')+'</p><h1 data-no-i18n>'+copy('headlineTop','Master legwork.','Domina el legwork.','Опануй legwork.')+' <span>'+copy('headlineAccent','Move your own way.','Muévete a tu manera.','Рухайся по-своєму.')+'</span></h1><p class="funnel-intro" data-no-i18n>'+copy('intro','From foundational movement to advanced technique with Svitlana Yurchak.','De los movimientos básicos a las técnicas avanzadas con Svitlana Yurchak.','Від базових рухів до складних технік зі Світланою Юрчак.')+'</p><div class="funnel-hero-actions"><a class="guest-cta funnel-primary" href="'+courseLink+'"'+ctaAttr+'>'+mainLabel+icon('arrow-right',19)+'</a>'+(demo&&primary?'<a class="guest-try" data-funnel-entry="free" href="'+demoTarget+'" aria-describedby="freeEntryContext">'+icon('play',17)+loc('Try a free lesson','Probar una clase gratis','Спробувати безкоштовний урок')+'</a>':'')+'</div>'+(demo?'<div class="sr-only">'+freeEntryContext(demo)+'</div>':'')+'</div></section><section class="funnel-trust" aria-label="'+loc('Teaching experience','Experiencia docente','Досвід викладання')+'"><div><strong>'+loc('5,000+','5.000+','5 000+')+'</strong><span>'+loc('Students','Alumnas','учениць')+'</span></div><div><strong>'+loc('13 years','13 años','13 років')+'</strong><span>'+loc('Teaching experience','Experiencia docente','досвіду викладання')+'</span></div></section><div class="guest-main home-courses"><div class="guest-offers">'+program+trial+'</div><section class="guest-formats"><h2>'+loc('Other formats','Otros formatos','Інші формати')+'</h2>'+next('#/shop',loc('Video lessons','Videoclases','Відеоуроки'),loc('Individual techniques and movements','Técnicas y movimientos individuales','Окремі техніки та рухи'),'video')+next('#/mentorship',loc('Mentorship','Mentoría','Менторство'),loc('Personal feedback on your dancing','Comentarios personales sobre tu baile','Персональний розбір танцю'),'message-circle')+'</section>'+reviews+'<section class="funnel-teacher">'+portrait+'<div><h2>'+loc('Hi, I’m Svitlana!','¡Hola, soy Svitlana!','Привіт, я Світлана!')+'</h2><p>'+loc('Exotic pole artist, coach and creator of the Flexi Legs technique.','Artista de exotic pole, entrenadora y creadora de la técnica Flexi Legs.','Артистка exotic pole, тренерка та авторка техніки Flexi Legs.')+'</p><a class="guest-story" href="#/about">'+loc('My story','Mi historia','Моя історія')+icon('arrow-right',18)+'</a></div></section><section class="funnel-faq"><h2>'+loc('Frequently asked questions','Preguntas frecuentes','Поширені запитання')+'</h2>'+homeFaq(demo)+'</section></div></div>');
 }
@@ -1143,7 +1145,11 @@ function shop(update=false){
  const comparators={price_low:(a,b)=>a.item.price-b.item.price,price_high:(a,b)=>b.item.price-a.item.price,title:(a,b)=>a.item.title.localeCompare(b.item.title,state.lang)};
  if(sort==='duration')entries=sortCatalogByDuration(entries,state.lessons);
  else if(comparators[sort])entries.sort(comparators[sort]);
- else if(entries.some(({type,item})=>type==='lesson'&&item.playback_ready!==true)){const rank=({type,item})=>type!=='lesson'?1:item.playback_ready!==true?2:isFeaturedDemo(item)?0:1;entries.sort((a,b)=>rank(a)-rank(b));}
+ else if(entries.some(({type,item})=>type==='lesson'&&item.playback_ready!==true)){
+  const demo=featuredFreeLesson(sellingLessons);
+  const rank=({type,item})=>type!=='lesson'?1:item.playback_ready!==true?2:item===demo?0:1;
+  entries.sort((a,b)=>rank(a)-rank(b));
+ }
  const filterNames={cost:loc('Price','Precio','Ціна'),free:loc('Access','Acceso','Доступ'),category:loc('Direction','Disciplina','Напрям'),kind:loc('Type','Tipo','Тип'),equipment:loc('Equipment','Equipo','Обладнання'),level:loc('Level','Nivel','Рівень'),focus:loc('Focus','Enfoque','Фокус'),teacher:loc('Teacher','Docente','Викладач'),duration:loc('Duration','Duración','Тривалість')};
  const valueLabel=(key,value)=>key==='free'?loc('Free','Gratis','Безкоштовно'):key==='cost'?loc('Paid','De pago','Платні'):key==='duration'?esc(value)+' '+loc('min','min','хв'):esc(translateText(value,state.lang));
  const option=(key,value)=>'<button type="button" class="shop-filter-option '+(selected(key,value)?'is-selected':'')+'" data-shop-filter="'+key+'" data-shop-value="'+esc(value)+'" aria-pressed="'+(selected(key,value)?'true':'false')+'"><span class="shop-check" aria-hidden="true"></span><span>'+valueLabel(key,value)+'</span></button>';
@@ -3466,9 +3472,7 @@ function syncBagButtons(){
   button.dataset.bagStatus=status;
   button.setAttribute('aria-pressed',String(added));
   if(button.dataset.bagView){
-   const action=added
-    ?explicitCopy(state.lang,'In bag · View bag','En la cesta · Ver cesta','У кошику · Переглянути кошик')
-    :explicitCopy(state.lang,'Add to bag','Añadir a la cesta','Додати в кошик');
+   const action=schoolMessage(added?'bag.view':'bag.add',state.lang);
    const label=action+(button.dataset.catalogTitle?': '+button.dataset.catalogTitle:'');
    const short=added?publicLoc('In bag','En cesta','У кошику'):publicLoc('Add','Añadir','Додати');
    button.innerHTML=icon(added?'check':'shopping-bag',19)
