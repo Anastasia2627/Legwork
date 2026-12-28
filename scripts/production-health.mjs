@@ -56,6 +56,23 @@ function verifyPublic(kind,data) {
  }
 }
 
+// Fail closed on launch, but keep prelaunch diagnostics usable on a
+// deliberately non-indexable deployment. Never echo HTML or header values.
+export function checkLaunchPage(response,html,canonical){
+ const header=name=>response.headers.get(name)||'';
+ if(!header('content-security-policy')||header('x-content-type-options')!=='nosniff'||
+    header('x-frame-options')!=='DENY'||!header('strict-transport-security')){
+  throw Error('Missing public page security headers');
+ }
+ if(!html.includes('property="og:url" content="'+canonical+'"')||
+    !/<meta name="description" content="[^"]+"/.test(html)||
+    !/<meta property="og:title" content="[^"]+"/.test(html))throw Error('Missing page or sharing metadata');
+ const raw=html.match(/<script[^>]*id="publicSeoSchema"[^>]*>([^<]+)<\/script>/)?.[1];
+ let schema;
+ try{schema=JSON.parse(raw)}catch{throw Error('Invalid structured data')}
+ if(schema?.url!==canonical||!schema['@type'])throw Error('Structured data does not match public page');
+}
+
 export async function probeSchool(origin,{fetchImpl=fetch,timeoutMs=8000,delayMs=750,requirePaymentsDisabled=false,requireMailConfigured=false,requireDemoReady=false,checkProfiles=false,requireLaunch=false}={}) {
  const url=new URL(origin);
  if(url.username||url.password||url.protocol!=='https:'||url.pathname!=='/'||url.search||url.hash)
@@ -68,6 +85,7 @@ export async function probeSchool(origin,{fetchImpl=fetch,timeoutMs=8000,delayMs
   requireDemoReady=true;
  }
  const call=async(path,kind)=>{
+  const started=performance.now();
   let last;
   for(let attempt=1;attempt<=2;attempt++){
    try {
@@ -107,9 +125,11 @@ export async function probeSchool(origin,{fetchImpl=fetch,timeoutMs=8000,delayMs
      if(path==='/')publicData.indexable=response.headers.get('x-robots-tag')==='index, follow'&&html.includes('content="index,follow"');
      if(requireLaunch){
       const target=new URL(response.url||url.origin+path);
+      if(target.origin!==url.origin)throw Error('Unexpected page origin');
+      checkLaunchPage(response,html,target.href);
       if(!html.includes('rel="canonical" href="'+target.href+'"')||!html.includes('id="publicSeoSchema"')||!html.includes('content="index,follow"')||/noindex/i.test(response.headers.get('x-robots-tag')||''))throw Error('Missing live canonical, schema or indexing permission');
      }
-     if(path.startsWith('/es/')&&!/<html\s+lang="es"/i.test(html))throw Error('Spanish landing page language is incorrect');
+     if((path==='/es'||path.startsWith('/es/'))&&!/<html\s+lang="es"/i.test(html))throw Error('Spanish landing page language is incorrect');
     }else{
      const json=await responseBody(response);
      verifyPublic(kind,json);
@@ -122,7 +142,7 @@ export async function probeSchool(origin,{fetchImpl=fetch,timeoutMs=8000,delayMs
      if(kind==='email-config')return {path,status:'ok',attempt,summary:{enabled:json.enabled,provider:json.provider,registration_open:json.registration_open,verification_required:json.verification_required}};
      if(kind==='payment-config')return {path,status:'ok',attempt,summary:{enabled:json.enabled,provider:json.provider,currency:json.currency}};
     }
-    return {path,status:'ok',attempt};
+    return {path,status:'ok',attempt,elapsed_ms:Math.round(performance.now()-started)};
    } catch(error){
     last=error;
     if(attempt===1&&delayMs>0)await new Promise(ok=>setTimeout(ok,delayMs));
@@ -145,8 +165,8 @@ export async function probeSchool(origin,{fetchImpl=fetch,timeoutMs=8000,delayMs
   for(const path of ['/course','/shop','/mentorship','/courses','/es/shop','/es/courses'])results.push(await call(path,'homepage'));
   results.push(await call('/api/me','guest'));
   const demo=publicLessons?.find(l=>Number(l.id)===24&&l.slug==='legwork-lab'&&Boolean(l.free));
-  const valid=demo&&Number.isFinite(Number(demo.duration))&&Number(demo.duration)>0;
-  results.push({path:'demo-lesson-24-metadata',status:valid?'ok':'failed',...(valid?{summary:{duration_minutes:Number(demo.duration),public_preview_configured:Boolean(demo.public_preview_url)}}:{reason:demo?'Demo duration is missing or zero':'Expected free demo lesson 24 is not published'})});
+  const valid=demo&&demo.playback_ready!==false&&Number.isFinite(Number(demo.duration))&&Number(demo.duration)>0;
+  results.push({path:'demo-lesson-24-metadata',status:valid?'ok':'failed',...(valid?{summary:{duration_minutes:Number(demo.duration),public_preview_configured:Boolean(demo.public_preview_url)}}:{reason:demo?.playback_ready===false?'Free lesson has no playable video':demo?'Demo duration is missing or zero':'Expected free demo lesson 24 is not published'})});
   if(demo){results.push(await call('/api/learning/24','private'));results.push(await call('/api/learning/24/materials','private'))}
   if(paidLesson){results.push(await call('/api/learning/'+paidLesson.id,'private'));results.push(await call('/api/learning/'+paidLesson.id+'/materials','private'))}
  }
@@ -189,10 +209,16 @@ export function launchReport(data){
  }
  if(!lessons.some(l=>l.free&&playable.has(l.id)))blockers.push('free_demo');
  if(!courses.length||courses.some(c=>!Number.isSafeInteger(c.price)||c.price<50||!lessons.some(l=>l.course_id===c.id&&!l.free)))blockers.push('course_inventory');
- if(lessons.length!==playable.size)blockers.push('lesson_media');
- if(data.bundles?.bundles?.some(b=>!Array.isArray(b.lesson_ids)||b.lesson_ids.length<2||b.lesson_ids.some(id=>!playable.has(id))))blockers.push('bundle_content');
+ // A free placeholder is hidden from discovery and is not part of a
+ // purchase. A paid lesson still belongs to its course if sold only there.
+ const missing=lessons.filter(l=>!playable.has(l.id));
+ if(missing.some(l=>!l.free))blockers.push('lesson_media');
+ if(data.bundles?.bundles?.some(b=>!Array.isArray(b.lesson_ids)||new Set(b.lesson_ids).size<2||b.lesson_ids.some(id=>!playable.has(id))))blockers.push('bundle_content');
  return {courses:courses.length,lessons:lessons.length,playable:playable.size,
   unavailable_ids:lessons.filter(l=>!playable.has(l.id)&&Number.isSafeInteger(l.id)).map(l=>l.id),
+  hidden_free_ids:missing.filter(l=>l.free&&Number.isSafeInteger(l.id)).map(l=>l.id),
+  paid_missing_media_ids:missing.filter(l=>!l.free&&Number.isSafeInteger(l.id)).map(l=>l.id),
+  missing_duration_ids:lessons.filter(l=>playable.has(l.id)&&!(l.duration>0)&&Number.isSafeInteger(l.id)).map(l=>l.id),
   shared_demo_ids:lessons.filter(l=>l.free_demo_id&&Number.isSafeInteger(l.id)).map(l=>l.id),
   missing_duration:lessons.filter(l=>!(l.duration>0)).length,blockers};
 }

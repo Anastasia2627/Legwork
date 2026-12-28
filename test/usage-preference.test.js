@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {usageMetrics} from '../public/ux-metrics.js';
 
 const source=readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
-const key='legwork_ux_metrics_consent_v1';
+const key='legwork_ux_metrics_consent_v2';
 function storage(){
  const values=new Map();
  return {getItem:name=>values.get(name)??null,setItem:(name,value)=>values.set(name,String(value))};

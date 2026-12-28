@@ -1,3 +1,5 @@
+import {selectForBag} from './bag-selection.js';
+import {journeyEvents,pageEvent} from './journey-events.js';
 import {schoolMessage} from './school-messages.js';
 import {escapeHtml as esc,showDrawer,hideDrawer} from './ui-shared.js';
 import {loadStudioStyles} from './studio-styles.js';
@@ -36,7 +38,7 @@ const loadEditorialEditor=()=>import('./editorial-admin.js?v=20261226-module-coh
 import {studentCertificatesMarkup,adminCertificatesMarkup,verifyCertificateView,bindCertificateWorkspace,copyCertificateLink} from './certificates.js?v=20261227-profile-dialog-reset1';
 const renderStudy=(...args)=>import('./learning.js?v=20261227-homework3').then(m=>m.renderStudy(...args));
 import {beginCheckout,resumeCheckout,renderPaymentStatus,orderSelectionMarkup,paymentHistoryMarkup,updatePaymentSelection} from './checkout.js?v=20261227-studio4';
-import {usageMetrics} from './ux-metrics.js?v=20261226-consent2';
+import {usageMetrics} from './ux-metrics.js?v=20261228-journey';
 import {mountPracticeReminder} from './practice-reminder.js?v=1';
 import {mountNotifications} from './notifications.js?v=20261227-studio4';
 const $=s=>document.querySelector(s),app=$('#app');
@@ -70,13 +72,13 @@ function syncUsagePreference(){
   button.textContent=ux.allowed()
    ?loc('Turn off anonymous statistics','Desactivar estadísticas anónimas','Вимкнути анонімну статистику')
    :loc('Allow anonymous statistics','Permitir estadísticas anónimas','Дозволити анонімну статистику');
-  button.onclick=()=>{const enabled=!ux.allowed();if(enabled&&!window.confirm(loc('Share how often you visit pages and practise? Your name, email and payment details stay private. You can turn this off here at any time.','¿Compartir estadísticas de visitas y práctica? Tu nombre, correo y datos de pago son privados. Puedes desactivarlas aquí cuando quieras.','Дозволити збирати статистику відвідувань і тренувань? Ім’я, пошта й дані оплати залишаться приватними. Вимкнути статистику можна тут.')))return;if(ux.set(enabled)){syncUsagePreference();if(enabled)trackRoute()}};
+  button.onclick=()=>{const enabled=!ux.allowed();if(enabled&&!window.confirm(loc('Share anonymous statistics about visits, shopping, practice and errors? Your name, email and payment details stay private. You can turn this off here at any time.','¿Compartir estadísticas anónimas de visitas, compras, práctica y errores? Tu nombre, correo y datos de pago son privados. Puedes desactivarlas aquí cuando quieras.','Дозволити анонімну статистику відвідувань, покупок, тренувань і помилок? Ім’я, пошта й дані оплати залишаться приватними. Вимкнути статистику можна тут.')))return;if(ux.set(enabled)){syncUsagePreference();if(enabled)trackRoute()}};
  }
 }
 function trackRoute(){
  if(state.user?.role==='admin'||document.body.classList.contains('is-admin-workspace'))return;
  const route=(location.hash.startsWith('#/')?location.hash.slice(2):location.pathname.replace(/^\//,'')).split('?')[0].split('#')[0];
- const event=route==='shop'?'catalog':/^course(?:s|\/|$)/.test(route)?'course':route==='mentorship'?'mentorship':/^checkout$/.test(route)&&document.querySelector('#continueCheckout')?'checkout':/^study\//.test(route)&&document.querySelector('.study-content')?'study':!route?'landing':null;
+ const event=pageEvent(route,document);
  if(event)ux.track(event);
 }
 document.addEventListener('legwork-ux-metric',ev=>{if(state.user?.role!=='admin')ux.track(ev.detail)});
@@ -104,13 +106,26 @@ const bookmarkLabel=active=>state.lang==='uk'?(active?'Видалити зі з�
 const savedButton=(id,compact=false,productTitle='')=>{const active=practice().has('saved',Number(id)),label=bookmarkLabel(active)+(productTitle?': '+productTitle:'');return '<button type="button" class="practice-save'+(compact?' student-save-icon':'')+(active?' is-saved':'')+'" data-practice-save="'+Number(id)+'"'+(productTitle?' data-practice-title="'+esc(productTitle)+'"':'')+' aria-pressed="'+active+'" aria-label="'+esc(label)+'" title="'+esc(label)+'">'+(compact?saveGlyph(active):saveGlyph(active)+'<span>'+(active?t('Saved','Guardada'):t('Save','Guardar'))+'</span>')+'</button>'};
 const ratingText=value=>({comfortable:t('Comfortable','Me resulta fácil'),repeat:t('Needs practice','Necesita práctica'),difficult:t('Challenging','Difícil')})[value]||'';
 const savedState=(button,active)=>{button.classList.toggle('is-saved',active);button.setAttribute('aria-pressed',String(active));const label=bookmarkLabel(active)+(button.dataset.practiceTitle?': '+button.dataset.practiceTitle:'');button.setAttribute('aria-label',label);button.title=label;button.innerHTML=button.classList.contains('student-save-icon')?saveGlyph(active):saveGlyph(active)+'<span>'+(active?t('Saved','Guardada'):t('Save','Guardar'))+'</span>'};
-window.addEventListener('online',()=>practiceStore?.sync?.());
+function syncConnection(){
+ const banner=document.getElementById('connectionStatus');
+ if(!banner)return;
+ banner.hidden=navigator.onLine!==false;
+ banner.textContent=banner.hidden?'':explicitCopy(state.lang,
+  'You’re offline. Check your connection before continuing.',
+  'Sin conexión. Comprueba tu conexión antes de continuar.',
+  'Немає інтернету. Перевір з’єднання, перш ніж продовжити.');
+}
+window.addEventListener('offline',syncConnection);
+window.addEventListener('online',()=>{syncConnection();practiceStore?.sync?.()});
 window.addEventListener('focus',()=>practiceStore?.sync?.());
 const practiceRows=(kind,items,study=false)=>practice().list(kind).map(id=>items.find(l=>Number(l.id)===id)).filter(Boolean).slice(0,kind==='saved'||kind==='review'?200:6).map(l=>lessonCard(l,study)).join('');
 const practiceShelf=(title,rows)=>rows?'<section class="practice-shelf"><div class="shop-shelf-title"><h3>'+title+'</h3></div><div class="shop-lesson-rail">'+rows+'</div></section>':'';
 const clearAccountState=()=>{confirmedAnonymous=false;studentExploreView=null;practiceStore=null;practiceOwner=null;if(state.user){for(const key of ['order','payment'])forgetCommerceReview(key,state.user);for(const id of ['courseForm','lessonForm'])try{sessionStorage.removeItem('legwork_creation_draft_v1_'+state.user.id+'_'+id)}catch{}}state.user=null;state.dashboard=null;state.admin=null;delete state.studentDirectoryPreferences;delete state.commercePreferences;delete state.marketingPreferences;delete state.mentorWorkspace;state.tab='overview';state.libraryCategory='all';state.libraryFilter='all';state.libraryGroups=new Set();state.librarySearch='';delete state.homeworkTab;};
 const api=async(url,method='GET',data,{signal,view}={})=>{
  const previousUser=state.user;
+ const reportFailure=event=>{
+  if(url!=='/ux/metric'&&previousUser?.role!=='admin'&&!url.startsWith('/admin/'))ux.track(event);
+ };
  let r,d;
  // Bound ordinary read requests so a stalled auxiliary API cannot leave
  // the account loading forever. Never automatically retry a write.
@@ -120,12 +135,14 @@ const api=async(url,method='GET',data,{signal,view}={})=>{
   r=await fetch('/api'+url,{method,headers:{...(data?{'Content-Type':'application/json'}:{}),...(view?{'X-Legwork-View':view}:{})},body:data?JSON.stringify(data):undefined,credentials:'same-origin',signal:signal||controller?.signal});
   d=await r.json().catch(error=>{if(error.name==='AbortError')throw error;return null});
  }catch(error){
+  if(controller?.signal.aborted)reportFailure('read_timeout');
   if(controller?.signal.aborted)throw Error(explicitCopy(state.lang,'The request timed out. Please try again.','Se agotó el tiempo de espera. Inténtalo de nuevo.','Час очікування вичерпано. Спробуйте ще раз.'));
   if(error.name==='AbortError')throw error;
   if(method!=='GET')throw Error(apiErrorMessage({method,url,lang:state.lang}));
   throw Error(explicitCopy(state.lang,'Connection lost. Check your internet connection and try again.','Sin conexión. Comprueba tu conexión a internet e inténtalo de nuevo.','З’єднання втрачено. Перевірте інтернет і спробуйте ще раз.'));
  }finally{if(timer!==null)clearTimeout(timer)}
  if(!r.ok){
+  if(r.status>=500)reportFailure('service_error');
   if(r.status===401&&previousUser&&state.user===previousUser&&!url.startsWith('/auth/')){
    clearAccountState();
    location.hash='#/login';
@@ -303,6 +320,7 @@ const mediaPicture=(slot,className,fallback)=>{
 };
 
 const syncHeader=()=>{
+ syncConnection();
  const count=state.cart.length+state.bundleCart.length;
  $('#nav')?.setAttribute('aria-label',explicitCopy(state.lang,'Primary navigation','Navegación principal','Основна навігація'));
  $('.footer-links')?.setAttribute('aria-label',explicitCopy(state.lang,'Footer navigation','Navegación al pie','Навігація внизу сторінки'));
@@ -1391,8 +1409,13 @@ function lessonLanding(route){
  const signIn=!state.user&&!paused?'<p class="lesson-landing-signin">'+loc('Already have an account?','¿Ya tienes una cuenta?','Вже маєш акаунт?')+' <button type="button" class="lesson-signin-link" data-landing-sign-in="'+id+'">'+loc('Log in','Iniciar sesión','Увійти')+'</button></p>':'';
  const sampleLink=available||paused?'':freeTutorialLink(item);
  const prep=approvedPrerequisites(item,state.lessons),prepMarkup=prep.length?'<section class="ux-lesson-membership" aria-labelledby="lessonPreparationTitle"><h2 id="lessonPreparationTitle">'+loc('Suggested preparation','Preparación recomendada','Рекомендована підготовка')+'</h2><p class="meta">'+loc('Classes recommended by the school.','Clases recomendadas por la escuela.','Уроки, рекомендовані школою.')+'</p>'+prep.map(l=>'<a href="#/lesson/'+Number(l.id)+'">'+esc(l.title)+'</a>').join('')+'</section>':'';
- const related=state.lessons.filter(l=>Number(l.id)!==id&&!prep.some(p=>Number(p.id)===Number(l.id))&&l.sale_paused!==1&&l.playback_ready===true&&Number(l.course_id)===Number(item.course_id)).sort((a,b)=>Number(a.category===item.category)-Number(b.category===item.category)).reverse().slice(0,4);
- const bundles=state.bundles.filter(b=>b.lesson_ids?.includes(id));
+ const visible=storefrontItems(state.lessons,state.bundles,catalogOwned);
+ const excluded=new Set([id,...prep.map(lesson=>Number(lesson.id))]);
+ const related=visible.lessons
+  .filter(lesson=>!excluded.has(Number(lesson.id))&&Number(lesson.course_id)===Number(item.course_id))
+  .sort((a,b)=>Number(b.category===item.category)-Number(a.category===item.category))
+  .slice(0,4);
+ const bundles=visible.bundles.filter(bundle=>bundle.lesson_ids.includes(id));
  const more=(course||bundles.length)?'<section class="ux-lesson-membership lesson-membership" aria-labelledby="lessonMembershipTitle"><h2 id="lessonMembershipTitle">'+loc('Also included in','También incluida en','Також входить до')+'</h2>'+(course?'<a data-no-i18n href="#/'+courseRoute(course)+'"><span>'+esc(course.title)+'</span>'+icon('arrow-up-right',16)+'</a>':'')+bundles.map(b=>'<a data-no-i18n href="#/bundle/'+Number(b.id)+'"><span>'+esc(b.title)+'</span>'+icon('arrow-up-right',16)+'</a>').join('')+'</section>':'';
  const relatedMarkup=related.length?'<section class="ux-recent public-catalog lesson-related-catalog" aria-labelledby="lessonRelatedTitle"><h2 id="lessonRelatedTitle">'+loc('Related classes','Clases relacionadas','Схожі уроки')+'</h2><div class="ux-saved-grid">'+related.map(l=>shopCatalogCard(l)).join('')+'</div></section>':'';
  const info=item.free?loc('Free lesson','Clase gratis','Безкоштовний урок'):owned?loc('In your library','En tu biblioteca','У твоїй бібліотеці'):'';
@@ -1975,6 +1998,32 @@ function studentExploreMarkup(model){
 }
 
 function bundlePlayable(item){return playableBundle(bundleMembers(item,state.lessons))}
+function addSelection(id,bundle=false,dialog=null){
+ if(catalogAccessUnknown()){notice(catalogAccessMessage());return false}
+ const item=(bundle?state.bundles:state.lessons).find(row=>row.id===id);
+ const product=item&&productView(item,bundle);
+ if(!product||product.unavailable||product.owned||product.free||(!bundle&&item.sale_paused===1)){
+  notice(publicLoc('This item is unavailable','Este producto no está disponible','Ця позиція недоступна'));
+  return false;
+ }
+ const next=selectForBag(state,id,bundle);
+ if(next.status==='present'){dialog?.close();showCart();return false}
+ if(next.status==='overlap'){
+  notice(publicLoc('These bundles share lessons. Choose one bundle.','Estos paquetes comparten clases. Elige uno.','Комплекти містять спільні уроки. Обери один із них.'));
+  return false;
+ }
+ if(next.status==='full'){
+  notice(publicLoc('Your bag holds up to 30 items','La cesta admite hasta 30 artículos','У кошику може бути до 30 позицій'));
+  return false;
+ }
+ if(next.status!=='added')return false;
+ state.cart=next.cart;
+ state.bundleCart=next.bundleCart;
+ updateCart();
+ if(state.user?.role!=='admin')ux.track('add_to_bag');
+ notice(bundle?publicLoc('Complete bundle added to bag','Paquete añadido a la cesta','Комплект додано в кошик'):publicLoc('Lesson added to bag','Clase añadida a la cesta','Урок додано в кошик'),'success');
+ return true;
+}
 function openStudentPurchase(ref,trigger){
  const [kind,rawId]=String(ref).split(':'),id=Number(rawId),bundle=kind==='bundle';
  if(!['lesson','bundle'].includes(kind)||!Number.isSafeInteger(id)||id<1)return;
@@ -2005,12 +2054,8 @@ function openStudentPurchase(ref,trigger){
   if(b?.hasAttribute('data-purchase-now')){if(free&&!state.user){ux.track('free_entry');dialog.close();beginLogin({hash:destination},true);return}if(state.user?.role==='student'){dialog.close();location.hash=destination;return}dialog.querySelector('video')?.pause();dialog.classList.add('purchase-auth-choice');dialog.innerHTML='<div class="student-purchase-grip" aria-hidden="true"></div><div class="student-purchase-head"><small>'+esc(title)+'</small>'+studentDialogClose(loc('Close','Cerrar','Закрити'),'data-purchase-close')+'</div><div class="student-purchase-body"><h2 id="studentPurchaseTitle">'+loc('Welcome to LEGWORK','Bienvenida a LEGWORK','Вітаємо в LEGWORK')+'</h2><p class="student-purchase-description">'+loc('Create an account to access your classes and track your progress.','Crea una cuenta para acceder a tus clases y seguir tu progreso.','Створи акаунт, щоб отримати доступ до уроків і відстежувати прогрес.')+'</p></div><div class="purchase-auth-actions"><button type="button" class="btn btn-red" data-purchase-register>'+loc('Create an account','Crear una cuenta','Створити акаунт')+'</button><button type="button" class="btn btn-outline" data-purchase-login>'+loc('Log in','Iniciar sesión','Увійти')+'</button></div>';dialog.querySelector('[data-purchase-register]')?.focus();return}
   if(b?.hasAttribute('data-purchase-register')||b?.hasAttribute('data-purchase-login')){const register=b.hasAttribute('data-purchase-register');dialog.close();beginLogin({hash:destination},register);return}
   if(b&&b===bag){
-   if(inBag()){dialog.close();showCart();return}
-   if(bundle&&state.bundleCart.some(bid=>state.bundles.find(x=>x.id===bid)?.lesson_ids.some(lid=>item.lesson_ids.includes(lid)))){notice(t('This bundle overlaps another bundle already in your bag','Este paquete coincide con otro de tu cesta'));return}
-   const remaining=bundle?state.cart.filter(lid=>!item.lesson_ids.includes(lid)):state.cart;
-   if(remaining.length+state.bundleCart.length>=30){notice(t('Maximum 30 items per purchase request','Máximo 30 artículos por solicitud'));return}
-   if(bundle){state.cart=remaining;state.bundleCart.push(id)}else state.cart.push(id);
-   updateCart();sync();notice(t('Added to bag','Añadido a la cesta'),'success');return;
+   if(addSelection(id,bundle,dialog))sync();
+   return;
   }
   if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()}
  });
@@ -2845,7 +2890,7 @@ function mountStudioOverview(overview,root,user){
  const work=document.createElement('div');work.className='studio-overview-work studio-approved-overview';work.innerHTML='<div data-overview-revenue></div><div data-overview-orders></div>';overview.append(work);
  const metrics=document.createElement('section');metrics.className='ux-metrics-panel';metrics.innerHTML='<h3>'+t('Website journey signals','Señales de navegación')+'</h3><p class="description">'+t('Optional usage counts · last 30 days. These are not unique visitors or verified sales.','Recuentos opcionales · últimos 30 días. No son visitantes únicos ni ventas verificadas.')+'</p><button type="button" class="btn btn-outline">'+t('Load usage counts','Cargar estadísticas')+'</button><div role="status"></div>';overview.append(metrics);
  const button=metrics.querySelector('button'),status=metrics.querySelector('[role=status]');
- button.onclick=async()=>{button.disabled=true;try{const result=await api('/admin/ux-metrics');if(!metrics.isConnected||state.user!==user)return;const counts=new Map(result.counts.map(r=>[r.event,r.count]));const entries=[['landing','Landing'],['catalog','Catalog'],['course','Course'],['mentorship','Mentorship'],['free_entry','Free lesson entry'],['checkout','Checkout viewed'],['study','Study opened'],['lesson_completed','Lesson marked completed'],['payment_confirmed_view','Payment confirmation viewed']];status.innerHTML='<dl class="ux-metrics-list">'+entries.map(([key,label])=>'<div><dt>'+esc(label)+'</dt><dd>'+Number(counts.get(key)||0)+'</dd></div>').join('')+'</dl>'}catch{status.textContent=t('Could not load usage counts.','No se pudieron cargar las estadísticas.')}finally{button.disabled=false}};
+ button.onclick=async()=>{button.disabled=true;try{const result=await api('/admin/ux-metrics');if(!metrics.isConnected||state.user!==user)return;const counts=new Map(result.counts.map(r=>[r.event,r.count]));const entries=journeyEvents.map(([key,...labels])=>[key,explicitCopy(state.lang,...labels)]);status.innerHTML='<dl class="ux-metrics-list">'+entries.map(([key,label])=>'<div><dt>'+esc(label)+'</dt><dd>'+Number(counts.get(key)||0)+'</dd></div>').join('')+'</dl>'}catch{status.textContent=t('Could not load usage counts.','No se pudieron cargar las estadísticas.')}finally{button.disabled=false}};
 
 }
 async function adminPanel(){const mount=$('#adminMount'),user=state.user;if(!mount||!user)return false;const prior=mount._adminRender||Promise.resolve();const run=prior.catch(()=>{}).then(()=>mount===$('#adminMount')&&state.user===user&&state.tab==='admin'?renderAdminPanel(mount,user):false);mount._adminRender=run;try{return await run}finally{if(mount._adminRender===run)delete mount._adminRender}}
@@ -3487,6 +3532,7 @@ async function checkoutPage(isCurrent=()=>true,preserved=null){
 function showCart({removedButton=null,promoOverride=null}={}){
  closeQuickPreview();stopHoverPreviews();
  const drawer=$('#cartDrawer'),wasOpen=drawer.classList.contains('open');
+ if(!wasOpen&&state.user?.role!=='admin')ux.track('bag_view');
  const scrollContainer=$('#cartBody');
  const priorScroll=wasOpen?scrollContainer.scrollTop:0,promo=promoOverride??(wasOpen?($('#bagPromoCode')?.value??cartUndo?.promo??checkoutPromo()):checkoutPromo());
  const promoExpanded=wasOpen?Boolean($('#bagPromoDetails')?.open||promo):Boolean(promo);
@@ -4588,8 +4634,10 @@ if(button.dataset.order){
  }finally{button.disabled=false}
  return
 }
-if(button.dataset.cart){if(catalogAccessUnknown()){notice(catalogAccessMessage());return}const id=Number(button.dataset.cart);const item=state.lessons.find(l=>l.id===id);if(!item||item.free||item.sale_paused===1||item.playback_ready!==true||catalogOwned(item)){notice(t('This class is not available for purchase','Esta clase no está disponible para compra'));return}if(state.cart.includes(id)||state.bundleCart.some(bid=>state.bundles.find(b=>b.id===bid)?.lesson_ids.includes(id))){showCart();return}if(state.cart.length+state.bundleCart.length>=30){notice(t('Maximum 30 items per purchase request','Máximo 30 artículos por solicitud'));return}state.cart.push(id);updateCart();notice(publicLoc('Lesson added to bag','Clase añadida a la cesta','Урок додано в кошик'),'success');if(!button.closest('[data-shop-card]'))showCart()}
-if(button.dataset.cartBundle){if(catalogAccessUnknown()){notice(catalogAccessMessage());return}const id=Number(button.dataset.cartBundle),b=state.bundles.find(x=>x.id===id);if(!b||!bundlePlayable(b)){notice(t('Bundle unavailable','Paquete no disponible'));return}if(state.bundleCart.includes(id)){showCart();return}if(state.bundleCart.some(bid=>state.bundles.find(x=>x.id===bid)?.lesson_ids.some(lid=>b.lesson_ids.includes(lid)))){notice('This bundle overlaps another bundle already in your bag');return}const remaining=state.cart.filter(lid=>!b.lesson_ids.includes(lid));if(remaining.length+state.bundleCart.length>=30){notice(t('Maximum 30 items per purchase request','Máximo 30 artículos por solicitud'));return}state.cart=remaining;state.bundleCart.push(id);updateCart();notice(publicLoc('Complete bundle added to bag','Paquete añadido a la cesta','Комплект додано в кошик'),'success')}
+if(button.dataset.cart){
+ if(addSelection(Number(button.dataset.cart))&&!button.closest('[data-shop-card]'))showCart();
+}
+if(button.dataset.cartBundle)addSelection(Number(button.dataset.cartBundle),true);
 if(button.id==='cartExplore'){
  if(state.user?.role==='student'){closeCart(false);if(location.hash!=='#/account?tab=explore'){e.preventDefault();location.hash='#/account?tab=explore'}else e.preventDefault();return}
  if(catalogKey()){e.preventDefault();closeCart();return}

@@ -1,5 +1,5 @@
 import {orderedCourseLessons} from '../public/catalog-navigation.js';
-import {publicCurriculum,catalogProduct,lessonPresentation} from '../public/catalog-model.js';
+import {storefrontItems,publicCurriculum,catalogProduct,lessonPresentation} from '../public/catalog-model.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -27,7 +27,7 @@ function render({lang='en',mode='guest',changes={},bundle=false}={}){
  if(mode==='stale')catalogAccess={user:{role:'student'},courses:new Set(),lessons:new Set()};
  const state={lang,user,catalogAccess,courses:[{id:10,slug:'legwork-lab',title:'Fixture course'}],lessons:[item],bundles:[]};
  let markup='';
- const deps={orderedCourseLessons,publicCurriculum,catalogProduct,lessonPresentation,state,esc,t:(en,es)=>lang==='es'?es:en,publicLoc:(en,es,uk)=>esc(pick(lang,en,es,uk)),explicitCopy:pick,
+ const deps={orderedCourseLessons,storefrontItems,publicCurriculum,catalogProduct,lessonPresentation,state,esc,t:(en,es)=>lang==='es'?es:en,publicLoc:(en,es,uk)=>esc(pick(lang,en,es,uk)),explicitCopy:pick,
   stripFreeDemoSuffix:title=>title,lessonArtwork:()=>'',lazyPublicLessonArtwork:()=>'',bundleArtwork:()=>'<span>Bundle</span>',
   durationLabel:n=>n+' min',translateText:value=>value,money:n=>'$'+n/100,icon:()=>'',courseRoute:()=> 'course',savedButton:()=> '',
   catalogAccessLabel:()=> 'Access not verified',catalogAccessNotice:()=>'<p>Access not verified</p>',getId:()=>1,

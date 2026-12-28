@@ -1,6 +1,8 @@
+import {journeyKeys} from './journey-events.js';
 // Explicit opt-in, off by default. Session deduplication stays in this browser.
-const key='legwork_ux_metrics_consent_v1';
-const events=new Set(['landing','catalog','course','mentorship','free_entry','checkout','study','lesson_completed','payment_confirmed_view']);
+// Shopping and availability signals require a fresh choice under the expanded notice.
+const key='legwork_ux_metrics_consent_v2';
+const events=new Set(journeyKeys);
 export function usageMetrics({storage,session,send}){
  const sent=new Set();let consentGeneration=0;
  const allowed=()=>{try{return storage.getItem(key)==='yes'}catch{return false}};
