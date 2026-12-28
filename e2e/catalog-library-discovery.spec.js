@@ -94,7 +94,7 @@ test('Explore distinguishes owned, unavailable, and purchasable bundles',async({
  await expect(page.locator('#studentExplore')).toBeVisible();
  await expect(row(301)).toContainText('In your library');await expect(row(301)).toHaveAttribute('href','#/account?tab=lessons');
  await page.locator('.student-explore-tab[data-explore-category=bundles]').click();
- for(const id of [302,304]){await expect(row(id)).toContainText('Video not available yet');await expect(row(id)).not.toHaveAttribute('aria-haspopup','dialog')}
+ for(const id of [302,304])await expect(row(id)).toHaveCount(0);
  await expect(row(303)).toHaveAttribute('data-explore-purchase','bundle:303');
  await page.locator('.student-explore-tab[data-explore-category=classes]').click();
  await expect(page.locator('h3').filter({hasText:/^Intro$/}).first()).toBeVisible();

@@ -129,12 +129,8 @@ test('Admin can publish a bundle with exact amounts; ready public contents add o
   const members=catalog.filter(l=>ids.includes(l.id));expect(members).toHaveLength(ids.length);
   await page.goto('/#/shop');
   const card=page.locator('.shop-results-grid .public-catalog-card').filter({has:page.getByRole('heading',{name:title,exact:true})});
-  await expect(card).toBeVisible();
   if(members.some(l=>l.playback_ready===false)){
-   // The disposable seed has no actual paid media. Preserve the real
-   // unavailable state, then isolate only public readiness for the bag UI.
-   await expect(card.locator('.public-catalog-price')).toHaveText('Not available yet');
-   await expect(card.locator('[data-cart-bundle]')).toHaveCount(0);
+   await expect(card).toHaveCount(0);
    await page.route('**/api/lessons',async route=>{
     const original=await route.fetch(),data=await original.json();
     return route.fulfill({response:original,json:{...data,lessons:data.lessons.map(l=>ids.includes(l.id)?{...l,playback_ready:true}:l)}});

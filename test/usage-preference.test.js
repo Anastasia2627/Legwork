@@ -28,23 +28,23 @@ test('public opt-in and student profile off share one persisted preference and s
  const view=preferenceView(ux,state,()=>{confirmations++;return approved},()=>ux.track('landing'));
  view.sync();
  assert.equal(ux.allowed(),false);
- assert.match(view.buttons[0].textContent,/off · turn on \(optional\)/);
+ assert.match(view.buttons[0].textContent,/^Allow anonymous statistics$/);
  view.buttons[0].onclick();assert.equal(local.getItem(key),null);assert.equal(confirmations,1);
  approved=true;view.buttons[0].onclick();assert.equal(local.getItem(key),'yes');
  await flush();assert.deepEqual(sent,[{event:'landing',consent:true}]);
  const profile=view.addProfile();view.sync();
  assert.equal(profile.textContent,view.buttons[0].textContent);
- assert.match(profile.textContent,/on · turn off/);
+ assert.match(profile.textContent,/^Turn off anonymous statistics$/);
  assert.equal(ux.track('study'),true);
  profile.onclick();assert.equal(local.getItem(key),'no');assert.equal(ux.allowed(),false);
  assert.equal(confirmations,2,'opt-out never requires confirmation');
  assert.equal(view.buttons[0].textContent,profile.textContent);
- assert.match(profile.textContent,/off · turn on/);
+ assert.match(profile.textContent,/^Allow anonymous statistics$/);
  await flush();
  assert.deepEqual(sent,[{event:'landing',consent:true}],'queued study event never sent after opt-out');
  assert.equal(ux.track('course'),false);
  assert.equal(usageMetrics({storage:local,session,send:()=>{throw Error('unexpected send')}}).allowed(),false);
- for(const [lang,expected] of [['es','desactivadas'],['uk','вимкнено']]){
+ for(const [lang,expected] of [['es','Permitir estadísticas anónimas'],['uk','Дозволити анонімну статистику']]){
   state.lang=lang;view.sync();assert.ok(profile.textContent.includes(expected));assert.equal(profile.textContent,view.buttons[0].textContent);
  }
 });

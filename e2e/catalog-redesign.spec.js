@@ -163,7 +163,7 @@ test('Program order, breadcrumbs and active navigation stay aligned across smart
   await expect(active).toHaveText(['Video lessons','Video lessons']);
   await expect(page.locator('.shop-results-grid article')).toHaveCount(2);
   await expect(page.locator('[data-shop-category=kind]')).toHaveCount(0);
-  const card=page.locator('[data-shop-card="lesson:8"]');
+  const card=page.locator('.shop-results-grid [data-shop-card="lesson:8"]');
   await expect(card.locator('.lesson-mark')).toHaveAttribute('data-mark','01');
   await card.locator('h3 a').click();
   await expect(page.locator('.lesson-detail-purchase h1')).toHaveText('Technique 8');

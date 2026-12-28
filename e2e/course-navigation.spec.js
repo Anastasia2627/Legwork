@@ -20,7 +20,7 @@ test('Course navigation follows public catalog in every publication state',async
  await expect(toggle).toBeHidden();
  await expect(toggle).toHaveAttribute('aria-expanded','false');
  await expect(menu).toBeHidden();
- await expect(menu.locator('a[href="#/course"]')).toHaveCount(1);
+ await expect(menu.locator('a[href="#/course"]')).toHaveCount(0);
  await expect(menu).not.toContainText('Wave Lab');
 
  // A publication becomes part of the next public catalog response.
@@ -60,7 +60,7 @@ test('Course navigation follows public catalog in every publication state',async
  await expect(cards).toHaveCount(0);
  await expect(page.locator('.home-courses a[href="#/shop"]')).toBeVisible();
  await expect(page.locator('.home-courses a[href="#/mentorship"]')).toBeVisible();
- await expect(page.locator('#nav [data-i18n="courses"]')).toHaveAttribute('href','#/courses');
+ await expect(page.locator('#nav [data-i18n="courses"]')).toBeHidden();
  await expect(toggle).toBeHidden();
  await expect(menu.locator('a')).toHaveCount(0);
 });

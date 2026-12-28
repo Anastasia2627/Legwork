@@ -51,7 +51,11 @@ test('Dynamic course uses only its own published program, exact prices and cours
 
 for(const available of [true,false])test('Dynamic course hides partial runtime and uses only playable demos: '+available,async({page})=>{
  await page.route('**/api/courses',route=>route.fulfill({json:{courses:[course]}}));
- const lessons=sample.map((lesson,i)=>({...lesson,free:1,duration:i?null:12,playback_ready:!i&&available}));
+ const lessons=[
+  {...sample[0],free:1,duration:12,playback_ready:available},
+  {...sample[1],free:0,duration:null,price:1500},
+  ...available?[]:[{...sample[0],id:99003}]
+ ];
  await page.route('**/api/lessons',route=>route.fulfill({json:{lessons}}));
  await page.goto('/#/course/wave-lab');
  await expect(page.locator('.course-hero-copy > .meta')).toHaveText('2 lessons');

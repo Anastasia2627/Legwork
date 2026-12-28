@@ -32,4 +32,15 @@ Object.assign(process.env,{
  DEPLOYMENT_STAGE:'node',PUBLIC_INDEXING_ENABLED:'false'
 });
 await import('../server.js');
+
+// Seed playable examples only in the disposable browser database.
+const {default:Database}=await import('better-sqlite3');
+const fixtures=new Database(join(directory,'school.sqlite'),{fileMustExist:true});
+try{
+ const ready=fixtures.prepare("UPDATE lessons SET video_url=? WHERE title=? AND free=0 AND COALESCE(video_url,'')=''");
+ ready.run('https://youtu.be/abcdefghijk','Knee Circle');
+ ready.run('https://youtu.be/12345678901','Leg Wave');
+}finally{
+ fixtures.close();
+}
 for(const [signal,bootAbort] of bootHandlers)process.removeListener(signal,bootAbort);

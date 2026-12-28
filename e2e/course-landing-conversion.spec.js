@@ -93,7 +93,7 @@ test('Mobile sticky uses the lower actual plan, hides around pricing/overlays/de
 });
 
 test('Unknown prices and unready/unknown demos fail closed, a single valid plan is still clear',async({page})=>{
- await fixture(page,{offer:{...course,price:null,guru_price:-1},lessons:[prep,{...demo,playback_ready:undefined}]});
+ await fixture(page,{offer:{...course,price:null,guru_price:-1},lessons:[prep,{...demo,playback_ready:undefined},{...demo,id:25,title:'Leg circles',free:false,price:1500}]});
  await page.setViewportSize({width:390,height:844});await page.goto('/#/course');
  await expect(page.locator('.lab-hero .lab-plan-jump')).toHaveText('View plan availability');
  await expect(page.locator('.course-sticky,.lab-demo-link,.lab-free-section,#prices [data-order]')).toHaveCount(0);
