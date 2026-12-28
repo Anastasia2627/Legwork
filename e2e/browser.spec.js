@@ -206,6 +206,8 @@ test('Certificate verification and authorized staff controls appear without issu
 
 test('Admin edits mentorship copy in English without changing Spanish, with exact revisions',async({page})=>{
  const content=structuredClone(EDITORIAL_DEFAULTS),revisions={'mentorship:en':4,'mentorship:es':9};
+ // Use a custom translation so the assertion checks that the owner's Spanish copy survives.
+ content.mentorship.es.headline='Revisión personal de tu coreografía';
  const originalEnglish=structuredClone(content.mentorship.en),originalSpanish=structuredClone(content.mentorship.es),writes=[];
  const headline='PERSONAL DANCE VIDEO REVIEW',metaTitle='Personal Mentorship · Legwork School';
  let conflict=true;
