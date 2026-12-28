@@ -54,10 +54,10 @@ test('Admin can filter large lesson editor list without saving or losing data',a
  await selectStudioNav(page,'[data-studio-tab="school"]');
  const input=page.locator('#adminLessonSearch');
  await expect(input).toBeVisible();
- await input.fill('Knee Circle');
+ await input.fill('Hip mobility');
  await expect(page.locator('#adminLessonList .admin-edit-lesson:visible')).toHaveCount(1);
  await expect(page.locator('#adminLessonCount')).toContainText('Showing 1 of');
- await expect(page.locator('#adminLessonList .admin-edit-lesson:visible > summary')).toContainText('Knee Circle');
+ await expect(page.locator('#adminLessonList .admin-edit-lesson:visible > summary')).toContainText('Hip mobility');
  await page.locator('#adminLessonStatus').selectOption('missing-video');
  await expect(page.locator('#adminLessonList .admin-edit-lesson:visible')).toHaveCount(1);
  await page.locator('#adminLessonStatus').selectOption('complete');

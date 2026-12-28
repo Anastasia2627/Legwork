@@ -197,6 +197,7 @@ function askReason(message){
 const notice=(m,kind='info')=>{const el=$('#toast'),message=translateText(String(m??''),state.lang);if(!message)return;const tone=['success','error','info'].includes(kind)?kind:'info';if(el.dataset.message===message&&el.style.display==='flex')return;el.dataset.message=message;el.dataset.tone=tone;el.setAttribute('aria-live',tone==='error'?'assertive':'polite');el.innerHTML=icon(tone==='success'?'circle-check':tone==='error'?'circle-alert':'info')+'<span>'+esc(message)+'</span>'+iconButton('x',t('Close','Cerrar'),'data-dismiss-toast');el.style.display='flex';const dismiss=()=>{clearTimeout(notice.timer);el.style.display='none';delete el.dataset.message};el.querySelector('[data-dismiss-toast]').onclick=dismiss;clearTimeout(notice.timer);notice.timer=setTimeout(dismiss,tone==='error'?10000:4500)};
 const btn=(label,route,style='btn-red')=>'<a class="btn '+style+'" href="#/'+route+'">'+label+'</a>';
 const card=(title,body,tag='')=>'<div class="card"><div class="card-body">'+(tag?'<p class="eyebrow">'+tag+'</p>':'')+'<h3>'+esc(title)+'</h3><p>'+body+'</p></div></div>';
+const faqText=(en,es,uk)=>explicitCopy(state.lang,en,es,uk);
 const faq=(arr)=>'<div class="faq">'+arr.map(([q,a])=>'<details><summary>'+esc(q)+'</summary><p>'+esc(a)+'</p></details>').join('')+'</div>';
 const editableFaq=(page,defaults)=>{const custom=state.documents?.['faq-'+page]?.[editorialLang()];return Array.isArray(custom)?'<div data-no-i18n>'+faq(custom)+'</div>':faq(defaults)};
 const getId=(route)=>Number(route.split('/')[1]);
@@ -923,11 +924,16 @@ function course(){
   }).join('')+'</div></details>';
  }).join('');
  const faqItems=[
-  ['Do I need to be flexible?','No. Start at a comfortable range of motion. The course focuses on technique and control.'],
-  ['Do I need a pole?','Some lessons use a pole or stable support. Equipment is listed with each class.'],
-  ['How do I access the lessons?','After purchase confirmation, the lessons appear in My Library in your account.'],
-  ['Can I send homework?','The Guru format includes homework submission and teacher feedback.'],
-  ['What is the refund policy?','Review the refund terms before payment or contact the school about your order.']
+  [faqText('Do I need to be flexible?','¿Necesito flexibilidad?','Чи потрібна хороша розтяжка?'),
+   faqText('No. Start with a comfortable range of motion and focus on control.','No. Empieza con movimientos cómodos y concéntrate en el control.','Ні. Почни зі зручної амплітуди й зосередься на контролі руху.')],
+  [faqText('Do I need a pole?','¿Necesito una barra?','Чи потрібен пілон?'),
+   faqText('Some lessons use a pole or stable support. Check the equipment listed for each class.','Algunas clases requieren una barra o un apoyo estable. Consulta el material de cada clase.','Для деяких уроків потрібен пілон або стійка опора. Перелік обладнання є в описі кожного уроку.')],
+  [faqText('Where do I find my lessons?','¿Dónde encuentro mis clases?','Де знайти мої уроки?'),
+   faqText('Once payment is confirmed, open My Library in your account.','Cuando se confirme el pago, abre Mi biblioteca en tu cuenta.','Після підтвердження оплати відкрий «Мою бібліотеку» в кабінеті.')],
+  [faqText('Can I send homework?','¿Puedo enviar tareas?','Чи можна надсилати домашні завдання?'),
+   faqText('Yes. The Guru plan includes homework reviews by Svitlana.','Sí. El plan Guru incluye la revisión de tus tareas por Svitlana.','Так. У тарифі Guru Світлана перевіряє домашні завдання.')],
+  [faqText('What is the refund policy?','¿Cómo funcionan los reembolsos?','Які умови повернення коштів?'),
+   faqText('Read the refund terms before paying. For help with an order, contact the school.','Consulta las condiciones de reembolso antes de pagar. Si tienes dudas sobre tu pedido, contacta con la escuela.','Переглянь умови повернення перед оплатою. Якщо маєш запитання щодо замовлення, напиши школі.')]
  ];
  const heroAside=heroMedia||freeLesson?'<div class="lab-hero-aside">'+heroMedia+demoCard()+'</div>':'';
  layout('<div class="lab-landing"><section class="ref-course-hero legwork-signature-hero lab-hero"><div class="ref-wrap"><div class="course-hero-layout'+(heroAside?'':' no-course-media')+'"><div class="course-hero-copy"><p class="lab-course-identity" data-no-i18n>'+esc(c.title)+'</p>'+(customKicker&&customKicker.toLowerCase()!==esc(c.title).toLowerCase()?'<p class="lab-editorial-kicker" data-no-i18n>'+customKicker+'</p>':'')+'<h1 data-no-i18n>'+outcomeHeadline+'</h1><p class="lab-description" data-no-i18n>'+creatorLine+'</p>'+(courseDescription?'<p class="lab-owner-description" data-no-i18n>'+courseDescription+'</p>':'')+'<p class="lab-course-meta">'+countInfo+'</p><div class="course-hero-actions">'+primaryLink(primaryLabel)+'</div></div>'+heroAside+'</div></div></section>'+
@@ -1454,6 +1460,23 @@ function beginLogin(destination,register=false){
 }
 function mentorship(){
  const loc=publicLoc;
+ const copy=(key,en,es,uk)=>{
+  const lang=editorialLang(),value=state.content?.mentorship?.[lang]?.[key];
+  if(state.lang!=='uk'&&typeof value==='string'&&value.trim()&&value!==EDITORIAL_DEFAULTS.mentorship[lang][key])return esc(value);
+  return loc(en,es,uk);
+ };
+ const headline=copy('headline','Your dance, reviewed by Svitlana','Svitlana analiza tu baile','Розбір твого танцю зі Світланою');
+ const intro=copy('intro','Send a video to get written feedback on your technique and tips for your next practice.','Envía un vídeo y recibe comentarios por escrito sobre tu técnica y consejos para tu próxima práctica.','Надішли відео й отримай письмовий розбір техніки та поради для наступного тренування.');
+ const questions=[
+  [faqText('How do I send my video?','¿Cómo envío mi vídeo?','Як надіслати відео?'),
+   faqText('Share a link to your video. Open it in a private window first to check that Svitlana can watch it.','Comparte el enlace al vídeo. Ábrelo primero en una ventana privada para comprobar que Svitlana pueda verlo.','Надішли посилання на відео. Спершу відкрий його в приватному вікні браузера й перевір, чи доступний перегляд.')],
+  [faqText('When will I get my review?','¿Cuándo recibiré el análisis?','Коли я отримаю розбір?'),
+   faqText('You’ll know the price and turnaround time before you pay.','Sabrás el precio y el plazo antes de pagar.','Точну вартість і термін розбору ти дізнаєшся до оплати.')],
+  [faqText('Who can see my video?','¿Quién puede ver mi vídeo?','Хто бачитиме моє відео?'),
+   faqText('School staff handling your request can open the link. Other viewers depend on your sharing settings.','El equipo que gestiona tu solicitud puede abrir el enlace. El resto depende de cómo compartas el vídeo.','Посилання бачить команда школи, яка опрацьовує заявку. Доступ інших людей залежить від налаштувань відео.')],
+  [faqText('Where will I find the review?','¿Dónde encuentro el análisis?','Де знайти розбір?'),
+   faqText('Open Mentorship in your account to read Svitlana’s feedback.','Abre Mentoría en tu cuenta para leer los comentarios de Svitlana.','Відкрий розділ «Менторство» в кабінеті, щоб прочитати відгук Світлани.')]
+ ];
  const offerRecord=pack=>state.mentorshipOffers.find(o=>o?.package===pack);
  const offerFor=pack=>{const o=offerRecord(pack);return o?.published===true&&Number.isSafeInteger(o.price_usd_cents)&&o.price_usd_cents>=100&&Number.isSafeInteger(o.turnaround_business_days)&&o.turnaround_business_days>=1&&o.turnaround_business_days<=60?o:null};
  const sharedRequest=['Basic','Deep'].every(pack=>offerRecord(pack)?.published===false);
@@ -1470,12 +1493,12 @@ function mentorship(){
   return '<article class="mentor-public-plan'+(pack==='Deep'?' is-featured':'')+'" aria-labelledby="'+id+'-title" data-offer-state="'+(offer?'published':'on-request')+'"><div class="mentor-public-plan-head"><h3 id="'+id+'-title">'+pack+'</h3><strong class="mentor-plan-price">'+(offer?money(offer.price_usd_cents):loc('On request','A consultar','За запитом'))+'</strong>'+(!sharedRequest?'<small class="mentor-plan-terms" id="'+termsId+'">'+terms+'</small>':'')+'<p>'+description+'</p></div>'+feature('submit',loc('What to submit','Qué debes enviar','Що потрібно надіслати'),items.slice(0,1))+feature('receive',loc('What you will receive','Qué recibirás','Що ти отримаєш'),items.slice(1))+'<a class="btn '+(pack==='Deep'?'btn-red':'btn-outline')+'" href="'+linkFor(pack)+'" data-mentor-entry="'+pack+'" aria-describedby="'+termsId+'">'+loc('Choose '+pack,'Elegir '+pack,'Обрати '+pack)+'</a></article>';
  };
  const sharedTerms=sharedRequest?'<p class="mentor-public-shared-terms" id="mentor-shared-terms">'+icon('info',17)+'<span>'+requestTerms+'</span></p>':'';
- layout('<div class="mentor-public"><section class="mentor-public-hero">'+photo+'<div><p class="mentor-public-kicker">'+loc('Personal video review','Revisión personal de vídeo','Персональний розбір відео')+'</p><h1 data-no-i18n>'+editorial('mentorship','headline')+'</h1><p data-no-i18n>'+editorial('mentorship','intro')+'</p><a class="btn btn-red" href="#/mentorship#request">'+loc('Choose your package','Elige tu paquete','Обрати пакет')+'</a></div></section>'+
+ layout('<div class="mentor-public"><section class="mentor-public-hero">'+photo+'<div><p class="mentor-public-kicker">'+loc('Personal video review','Revisión personal de vídeo','Персональний розбір відео')+'</p><h1 data-no-i18n>'+headline+'</h1><p data-no-i18n>'+intro+'</p><a class="btn btn-red" href="#/mentorship#request">'+loc('Choose your package','Elige tu paquete','Обрати пакет')+'</a></div></section>'+
  '<section class="mentor-public-section" id="request"><h2>'+loc('Choose a review','Elige una revisión','Обери формат розбору')+'</h2><div class="mentor-public-plans">'+plan('Basic',[loc('One video link','Un enlace de vídeo','Одне відеопосилання'),loc('Personal written feedback','Comentarios escritos personales','Персональний письмовий відгук')],loc('Focused technique feedback and practical next steps.','Comentarios sobre técnica y próximos pasos.','Розбір техніки та практичні рекомендації.'))+plan('Deep',[loc('One video link and expanded questionnaire','Un enlace y cuestionario ampliado','Відеопосилання та розширена анкета'),loc('Detailed personal analysis','Análisis personal detallado','Детальний персональний аналіз'),loc('Priorities for your next practices','Prioridades para tus prácticas','Пріоритети для наступних тренувань')],loc('A detailed breakdown adapted to your experience and goals.','Análisis adaptado a tu experiencia y objetivos.','Детальний розбір з урахуванням досвіду та цілей.'))+sharedTerms+'</div></section>'+
  '<section class="mentor-public-section"><h2>'+loc('How it works','Cómo funciona','Як це працює')+'</h2><div class="mentor-public-steps">'+[[loc('Choose','Elige','Обери'),loc('Select Basic or Deep.','Selecciona Basic o Deep.','Обери Basic або Deep.')],[loc('Submit','Envía','Надішли'),loc('Share your video and goals, then confirm payment.','Comparte tu vídeo y objetivos, y confirma el pago.','Додай відео й цілі та підтвердь оплату.')],[loc('Review','Revisa','Отримай розбір'),loc('Svitlana reviews your video personally.','Svitlana revisa tu vídeo personalmente.','Світлана особисто розбирає відео.')],[loc('Practice','Practica','Практикуй'),loc('Read feedback in your account and practise.','Lee los comentarios y practica.','Прочитай відгук у кабінеті та практикуй.')]].map(([title,desc],i)=>'<div><span>'+String(i+1).padStart(2,'0')+'</span><div><h3>'+title+'</h3><p>'+desc+'</p></div></div>').join('')+'</div></section>'+
  (exampleMedia?'<section class="mentor-public-section"><h2>'+loc('Example review','Ejemplo de revisión','Приклад розбору')+'</h2>'+exampleMedia+'</section>':'')+
  '<section class="mentor-public-section"><div class="mentor-public-teacher">'+mediaPicture('mentorship_portrait','mentor-public-portrait',mediaFigure('portrait','mentor-public-portrait'))+'<div><h2>Svitlana Yurchak</h2><p>'+loc('Exotic pole artist, coach and creator of the Flexi Legs technique.','Artista y profesora de exotic pole, creadora de la técnica Flexi Legs.','Артистка exotic pole, тренерка та авторка техніки Flexi Legs.')+'</p><a href="#/about">'+loc('About Svitlana','Sobre Svitlana','Про Світлану')+'</a></div></div></section>'+
- reviewBlock+'<section class="mentor-public-section"><h2>'+loc('FAQ','Preguntas frecuentes','Поширені запитання')+'</h2>'+editableFaq('mentorship',[['Which video links work?','Use an HTTPS link from a video platform that lets Svitlana view the video. Check its sharing permissions first.'],['Can I upload a file directly?','Submit an accessible video link. Direct video file upload is not available.'],['When will I receive feedback?','Your response time and exact price are confirmed before payment.'],['Who can see my video?','Authorized school staff can view the submitted link. The hosting platform has its own sharing settings.'],['Where will I receive the review?','The written review appears in your personal account after Svitlana responds.']])+'</section></div>');
+ reviewBlock+'<section class="mentor-public-section"><h2>'+loc('FAQ','Preguntas frecuentes','Поширені запитання')+'</h2>'+editableFaq('mentorship',questions)+'</section></div>');
 }
 function authLayout(title,content){layout('<section class="auth-workspace auth-minimal"><div class="auth-workspace-main"><a href="#/" class="auth-back-link">'+icon('arrow-left',18)+'<span>'+esc(state.lang==='uk'?'До школи':t('Back to school','Volver a la escuela'))+'</span></a><h1>'+title+'</h1>'+content+'</div></section>')}
 function authPage(register=false){
