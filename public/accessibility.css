@@ -54,7 +54,7 @@ button,.btn,input,select,textarea{max-width:100%}
  :where(.shop-results-grid,.lesson-detail,.mentor-public,.lab-landing) :is(.btn,summary){
   min-height:var(--mobile-touch);white-space:normal;overflow-wrap:anywhere;
  }
- :is(#cartDrawer,#app,dialog) :is(input:not([type=checkbox],[type=radio],[type=range]),select,textarea){
+ :is(#cartDrawer,#authForm,.checkout-page,.catalog-search-field,.public-policy) :is(input:not([type=checkbox],[type=radio],[type=range]),select,textarea){
   font-size:max(16px,1rem);
  }
 }

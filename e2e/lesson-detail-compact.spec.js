@@ -32,14 +32,14 @@ test('Neutral replacement-ready cover and related cards stay honest and preserve
  await expect(detail.locator('.price')).toHaveText('$15');await expect(buy).toBeInViewport({ratio:1});
  await expect(page.locator('.lesson-membership a')).toHaveCount(1);await expect(page.locator('.lesson-membership a')).toHaveAccessibleName(course.title);
  await expect(page.locator('[aria-labelledby=lessonPreparationTitle] a')).toHaveText(prep.title);
- const cards=related.locator('[data-shop-card]');await expect(cards).toHaveCount(4);
+ const cards=related.locator('[data-shop-card]');await expect(cards).toHaveCount(3);
  await expect(related.locator('[data-practice-save]')).toHaveCount(0);await expect(related).not.toContainText(course.title);
- expect(await related.locator('.public-catalog-cover').allTextContents()).toEqual(['','','','']);
+ expect(await related.locator('.public-catalog-cover').allTextContents()).toEqual(['','','']);
  await expect(related.locator('a[href="#/lesson/7"],a[href="#/lesson/6"],a[href="#/lesson/8"]')).toHaveCount(0);
  const item=id=>related.locator('[data-shop-card="lesson:'+id+'"]');
  await expect(item(3).locator('.public-catalog-price')).toHaveText('Free');await expect(item(3).locator('.public-catalog-action')).toHaveAttribute('href','#/lesson/3');
  await expect(item(3).locator('.lesson-catalog-meta')).toContainText('11 min');
- await expect(item(5).locator('.public-catalog-action')).toHaveClass(/is-disabled/);await expect(item(5).locator('button,a')).toHaveCount(0);
+ await expect(item(5)).toHaveCount(0); // No price: omit the offer from recommendations.
  await item(2).locator('[data-cart]').click();
  await expect(page.locator('#cartDrawer')).not.toHaveClass(/open/);await expect(page.locator('#toast')).toContainText('Lesson added to bag');
  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('legwork_cart')))).toEqual([2]);
