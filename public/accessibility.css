@@ -68,3 +68,71 @@ button,.btn,input,select,textarea{max-width:100%}
  text-underline-offset:3px;text-decoration-color:var(--error);
 }
 #cartDrawer .demo-comparison{font-size:13px}
+
+/* Keep the editorial crop stable if a remote image fails. */
+#app .about-public .about-portrait[data-home-photo-unavailable]{position:relative;isolation:isolate}
+#app .about-public .about-portrait[data-home-photo-unavailable] :is(img,.photo-credit){visibility:hidden}
+#app .about-public .about-portrait[data-home-photo-unavailable]::before{
+ content:"";position:absolute;inset:0;border-radius:16px;pointer-events:none;
+}
+#app .about-public .about-portrait[data-home-photo-unavailable]::before,
+#app .guest-school figure:is(.funnel-hero-photo,.funnel-teacher-photo)[data-home-photo-unavailable]::before,
+#app .mentor-public figure[class]:is(.mentor-public-photo,.mentor-public-portrait)[data-mentor-photo-unavailable]::before{
+ background:url('/brand-logo-black.svg') center/24% auto no-repeat,
+  radial-gradient(ellipse 98% 155% at 123% 80%,transparent 58%,#cf003c 58.2% 59.3%,transparent 59.5%),
+  linear-gradient(120deg,#faf7f8,#faeaf0);
+}
+#app .lesson-landing .lesson-detail-purchase .demo-comparison{
+ margin-block:14px;padding:12px 16px;border-radius:12px;background:#f6f6f7;
+ color:var(--text-readable);font-size:15px;line-height:1.5;
+}
+#app .lesson-landing .demo-comparison a{
+ display:flex;align-items:center;width:fit-content;max-width:100%;min-height:36px;
+}
+#app .lesson-landing .lesson-landing-signin button,
+#app .auth-minimal :is(.auth-back-link,a[href="#/forgot-password"]){
+ display:inline-flex;align-items:center;min-height:44px;
+}
+#app .auth-minimal .auth-workspace-main>p.auth-intro{line-height:1.55;margin:12px 0 24px}
+#app .student-homework .homework-guide{max-width:540px;padding-block:24px}
+#app .student-homework .homework-guide h3{font:700 20px/1.25 var(--font-body);margin:0}
+#app .student-homework .homework-guide .description{
+ padding:0;margin:8px 0 12px;background:none;color:var(--text-readable);font:400 15px/1.55 var(--font-body);
+}
+#app .student-homework .homework-guide a{
+ display:inline-flex;align-items:center;min-height:44px;font:600 15px/1.4 var(--font-body);
+ color:var(--text-primary);text-decoration:underline;text-decoration-color:#cf003c;text-underline-offset:4px;
+}
+@media(max-width:850px){
+ /* Fixed targets keep the four destinations in place as sections change. */
+ #app .admin-workspace #adminMount>.admin-studio-index{border-radius:18px}
+ #app .admin-workspace #adminMount>.admin-studio-index .studio-nav-items>button[data-studio-tab]{
+  flex:1 1 0;flex-direction:column;gap:3px;padding:4px 1px;border-radius:13px;
+  font:600 clamp(11px,3vw,12px)/1.2 var(--font-body);
+ }
+ #app .admin-workspace #adminMount>.admin-studio-index .studio-nav-items>button[data-studio-tab]>span{
+  display:block;white-space:normal;overflow:visible;overflow-wrap:anywhere;
+ }
+ #app .admin-workspace #adminMount>.admin-studio-index .studio-nav-items>button[data-studio-tab][aria-current=page]{
+  background:var(--brand-soft,#fce8ee);color:#a80836;
+ }
+ #app .lesson-landing .lesson-detail-purchase .demo-comparison a{min-height:44px}
+ #app .lesson-landing .lesson-detail-purchase .demo-comparison{padding-bottom:4px}
+}
+
+#app #adminMount .admin-section-unavailable{background:#f7f7f8;border-radius:14px;padding:16px;line-height:1.5}
+#app #adminMount .admin-section-unavailable p{margin:6px 0 0;color:var(--text-readable)}
+
+/* A 220px minimum height used to force 16:9 covers wider than small phones. */
+#app .bundle-public-product .bundle-detail-cover{
+ min-height:0;min-width:0;width:100%;max-width:100%;aspect-ratio:16/9;
+}
+#app .bundle-public-product .bundle-detail-lesson :is(.bundle-lesson-placeholder,img){flex-shrink:0}
+#app :is(.course-directory,.standalone-course){background:var(--surface,#fff)}
+#app :is(.course-directory,.standalone-course) h1,
+#app .standalone-course ~ .section h2{
+ font:700 clamp(32px,4.6vw,56px)/1.12 var(--font-body);letter-spacing:-.04em;
+ text-transform:none;text-wrap:balance;overflow-wrap:anywhere;
+}
+#app .standalone-course ~ .section h2{font-size:clamp(24px,3vw,36px)}
+#app .course-directory .card-body h3{font:700 20px/1.25 var(--font-body);text-transform:none}
