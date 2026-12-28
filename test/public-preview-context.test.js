@@ -36,7 +36,7 @@ function render({lang='en',mode='guest',changes={},bundle=false}={}){
  const declarations=[
   snippet('function publicClip(','function previewBadge('),
   snippet('function catalogOwned(','const catalogAccessLabel='),
-  snippet('function publicLessonMetadata(','function lessonCard('),
+  snippet('function lessonLength(','function lessonCard('),
   snippet('function productView(','function shop('),
   snippet('function lessonDetailMetadata(','// Keep a guest')
  ].join('\n');

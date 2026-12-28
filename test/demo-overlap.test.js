@@ -10,3 +10,19 @@ test('A paid lesson may link to an actual free tutorial in the same course witho
  assert.deepEqual(rows.map(row=>row.free_demo_id),[24,undefined,undefined,undefined,undefined]);
  assert.doesNotMatch(JSON.stringify(rows),/abcdefghijk|12345678901|private_|youtube/);
 });
+
+test('Only distinct additional videos are counted, including preparation and examples',()=>{
+ const clip=id=>({title:'Private title',url:'https://youtu.be/'+id});
+ const main=clip('abcdefghijk'),extra=clip('12345678901');
+ const lesson=(id,free,more={})=>({id,course_id:4,free,private_content_for_readiness:JSON.stringify({
+  group:'tutorial',intro:'',preparation:[],tutorials:[main],homework:'',examples:[],closing:'',...more
+ })});
+ const demo=lesson(24,true);
+ const rows=catalogWithDemos([lesson(31,false),lesson(32,false,{preparation:[extra],examples:[extra,main]}),demo]);
+ assert.equal(rows[0].additional_video_count,0);
+ assert.equal(rows[1].additional_video_count,1);
+ assert.equal(rows[1].video_count,2);
+ assert.doesNotMatch(JSON.stringify(rows),/abcdefghijk|12345678901|Private title|youtu|private_/);
+ const paused=catalogWithDemos([lesson(31,false),{...demo,sale_paused:1}]);
+ assert.equal(paused[0].free_demo_id,undefined);
+});

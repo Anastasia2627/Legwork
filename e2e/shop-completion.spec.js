@@ -722,7 +722,7 @@ test('Product cards retain purchase labels, direct title links and consistent co
  expect(ratio).toBeCloseTo(16/9,1);
  await page.route('**/api/lessons',r=>r.fulfill({json:{lessons:lessons.map(l=>l.id===1?{...l,duration:0}:l)}}));
  await page.goto('/#/bundle/10');await page.reload();
- await expect(page.locator('.bundle-detail-lesson').first()).toContainText('Duration not listed');
+ await expect(page.locator('.bundle-detail-lesson').first()).not.toContainText(/Duration not listed|0 min|·\s*$/);
 });
 
 test('Published YouTube artwork uses a same-origin lesson route and a clean missing-image fallback',async({page})=>{

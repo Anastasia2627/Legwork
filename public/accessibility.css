@@ -58,3 +58,13 @@ button,.btn,input,select,textarea{max-width:100%}
   font-size:max(16px,1rem);
  }
 }
+
+.demo-comparison{
+ max-width:100%;margin:6px 0;font:400 14px/1.5 var(--font-body);
+ color:var(--text-readable);overflow-wrap:anywhere;white-space:normal;
+}
+.demo-comparison a{
+ font-weight:700;color:var(--text-primary);text-decoration:underline;
+ text-underline-offset:3px;text-decoration-color:var(--error);
+}
+#cartDrawer .demo-comparison{font-size:13px}

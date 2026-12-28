@@ -219,6 +219,8 @@ export function launchReport(data){
   hidden_free_ids:missing.filter(l=>l.free&&Number.isSafeInteger(l.id)).map(l=>l.id),
   paid_missing_media_ids:missing.filter(l=>!l.free&&Number.isSafeInteger(l.id)).map(l=>l.id),
   missing_duration_ids:lessons.filter(l=>playable.has(l.id)&&!(l.duration>0)&&Number.isSafeInteger(l.id)).map(l=>l.id),
+  no_extra_video_ids:lessons.filter(l=>l.free_demo_id&&l.additional_video_count===0&&Number.isSafeInteger(l.id)).map(l=>l.id),
+  extra_video_ids:lessons.filter(l=>l.free_demo_id&&l.additional_video_count>0&&Number.isSafeInteger(l.id)).map(l=>l.id),
   shared_demo_ids:lessons.filter(l=>l.free_demo_id&&Number.isSafeInteger(l.id)).map(l=>l.id),
   missing_duration:lessons.filter(l=>!(l.duration>0)).length,blockers};
 }

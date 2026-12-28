@@ -24,7 +24,7 @@ test('unknown lesson and partial bundle durations stay honest with legacy locale
  await page.goto('/#/shop?sort=duration');
  await expect(page.locator('.shop-results-grid .public-catalog-card').filter({hasText:'Untimed move'}).locator('.lesson-catalog-meta')).toHaveCount(0);
  await page.goto('/#/bundle/10');
- await expect(page.locator('.lesson-detail-purchase .lesson-detail-meta')).toContainText('Duration not listed');
+ await expect(page.locator('.lesson-detail-purchase .lesson-detail-meta')).not.toContainText(/Duration not listed|Тривалість не вказано|·\s*·/);
  await expect(page.locator('.lesson-detail-purchase .lesson-detail-meta')).not.toContainText('4 min');
  await page.goto('/#/bundle/11');
  await expect(page.locator('.lesson-detail-purchase .lesson-detail-meta')).toContainText('16 min');

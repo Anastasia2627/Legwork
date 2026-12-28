@@ -82,3 +82,20 @@ test('Localized free access stays reachable at 320px with legacy locale fallback
  expect(await detail.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
  await expect(page.locator('.lesson-breadcrumbs a')).toBeAttached();
 });
+
+test('A shared tutorial is disclosed before purchase and the free lesson is reachable',async({page})=>{
+ await fixture(page);
+ await page.route('**/api/lessons',route=>route.fulfill({json:{lessons:[
+  {...paid,duration:null,video_count:3,free_demo_id:24,additional_video_count:2},free
+ ]}}));
+ await page.setViewportSize({width:320,height:568});
+ await page.goto('/#/lesson/2');
+ await expect(page.locator('.lesson-detail-purchase .demo-comparison')).toContainText('2 more videos');
+ await expect(page.locator('.lesson-detail-purchase .lesson-catalog-meta')).toContainText('3 videos');
+ await page.locator('.lesson-detail-purchase [data-catalog-purchase="lesson:2"]').click();
+ const sheet=page.locator('.student-purchase-sheet');
+ await expect(sheet).not.toContainText('Duration not listed');
+ await sheet.getByRole('link',{name:'View free lesson'}).click();
+ await expect(sheet).toHaveCount(0);
+ await expect(page).toHaveURL(/#\/lesson\/24$/);
+});

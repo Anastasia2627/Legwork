@@ -26,8 +26,8 @@ for(const [lang,copy] of Object.entries(labels))test('Published curriculum and b
  await expect(members).toHaveCount(3);
  await expect(members.nth(0).locator('small')).toContainText(copy.kind);
  await expect(members.nth(1).locator('small')).not.toContainText('·');
- await expect(members.nth(2).locator('small')).toHaveText(copy.unknown);
+ await expect(members.nth(2).locator('small')).toHaveCount(0);
  await expect(page.locator('.lesson-detail-meta')).toContainText(copy.kind);
- await expect(page.locator('.lesson-detail-meta')).toContainText(copy.unknown);
+ await expect(page.locator('.lesson-detail-meta')).not.toContainText(copy.unknown);
  await expect(page.locator('.lesson-detail-purchase [data-catalog-purchase]')).toHaveCount(0);
 });
