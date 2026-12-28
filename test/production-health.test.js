@@ -154,3 +154,26 @@ test('Commercial report summarizes missing policies, payments and broken package
  assert.deepEqual(result.blockers,['stripe_usd','terms_en','lesson_media','bundle_content']);
  assert.ok(!JSON.stringify(result).includes('Not for logs'));
 });
+
+test('Launch checklist separates optional assets from unavailable or paused lessons',()=>{
+ const base={playback_ready:true,course_id:1};
+ const url='https://example.org/clip.mp4';
+ const lessons=[
+  {...base,id:24,free:1,thumbnail_available:1},
+  {...base,id:25,cover_url:' ',public_preview_url:'',free_demo_id:24,additional_video_count:0},
+  {...base,id:26,cover_url:url,public_preview_url:url,free_demo_id:24,additional_video_count:2},
+  {...base,id:27,sale_paused:1},
+  {...base,id:28,playback_ready:false},
+  {...base,id:'invalid'}
+ ];
+ const report=()=>launchReport({lessons:{lessons}});
+ const result=report();
+ assert.deepEqual(result.missing_custom_cover_ids,[24,25]);
+ assert.deepEqual(result.missing_public_preview_ids,[25]);
+ assert.deepEqual(result.no_extra_video_ids,[25]);
+ assert.deepEqual(result.extra_video_ids,[26]);
+ assert.ok(!JSON.stringify(result).includes(url));
+ assert.ok(!result.blockers.includes('free_demo'));
+ lessons[0].sale_paused=1;
+ assert.ok(report().blockers.includes('free_demo'));
+});

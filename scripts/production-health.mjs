@@ -198,6 +198,8 @@ export function launchReport(data){
  const payment=data['payment-config'],mail=data['email-config'];
  const documents=data.content?.documents,assets=data.media?.assets;
  const playable=new Set(lessons.filter(l=>l.playback_ready===true).map(l=>l.id));
+ const visible=lessons.filter(l=>playable.has(l.id)&&Number.isSafeInteger(l.id)&&!Number(l.sale_paused));
+ const hasAsset=value=>typeof value==='string'&&value.trim().length>0;
  const blockers=[];
  if(!data.indexable)blockers.push('indexing');
  if(!payment?.enabled||payment.provider!=='Stripe'||payment.currency!=='USD')blockers.push('stripe_usd');
@@ -207,7 +209,7 @@ export function launchReport(data){
   const text=documents?.[key]?.[lang];
   if(typeof text!=='string'||!text.trim())blockers.push(key+'_'+lang);
  }
- if(!lessons.some(l=>l.free&&playable.has(l.id)))blockers.push('free_demo');
+ if(!visible.some(l=>l.free))blockers.push('free_demo');
  if(!courses.length||courses.some(c=>!Number.isSafeInteger(c.price)||c.price<50||!lessons.some(l=>l.course_id===c.id&&!l.free)))blockers.push('course_inventory');
  // A free placeholder is hidden from discovery and is not part of a
  // purchase. A paid lesson still belongs to its course if sold only there.
@@ -218,6 +220,8 @@ export function launchReport(data){
   unavailable_ids:lessons.filter(l=>!playable.has(l.id)&&Number.isSafeInteger(l.id)).map(l=>l.id),
   hidden_free_ids:missing.filter(l=>l.free&&Number.isSafeInteger(l.id)).map(l=>l.id),
   paid_missing_media_ids:missing.filter(l=>!l.free&&Number.isSafeInteger(l.id)).map(l=>l.id),
+  missing_custom_cover_ids:visible.filter(l=>!hasAsset(l.cover_url)).map(l=>l.id),
+  missing_public_preview_ids:visible.filter(l=>!l.free&&!hasAsset(l.public_preview_url)).map(l=>l.id),
   missing_duration_ids:lessons.filter(l=>playable.has(l.id)&&!(l.duration>0)&&Number.isSafeInteger(l.id)).map(l=>l.id),
   no_extra_video_ids:lessons.filter(l=>l.free_demo_id&&l.additional_video_count===0&&Number.isSafeInteger(l.id)).map(l=>l.id),
   extra_video_ids:lessons.filter(l=>l.free_demo_id&&l.additional_video_count>0&&Number.isSafeInteger(l.id)).map(l=>l.id),
