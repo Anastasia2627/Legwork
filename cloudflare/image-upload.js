@@ -39,7 +39,7 @@ export function registerImageUploads(app, db, { auth, admin, ctx }) {
     }
     const bytes = req.body;
     if (!Buffer.isBuffer(bytes) || !isSafeWebp(bytes, MAX_OUTPUT)) {
-      return res.status(422).json({ error: 'Invalid WebP, metadata, or file larger than 2 MB' });
+      return res.status(422).json({ error: 'The image format or metadata is unsupported. Please choose a different file.' });
     }
     try {
       cleanupOrphans();

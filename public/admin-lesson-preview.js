@@ -3,6 +3,10 @@
  * Never embeds YouTube automatically or uploads a file before explicit Save.
  */
 const blobPreviews=new Map();
+export const coverLimitMB=20;
+export const coverFileValid=file=>!!file&&['image/jpeg','image/png','image/webp'].includes(file.type)&&file.size>=16&&file.size<=coverLimitMB*1024*1024;
+export const coverHint='JPG, PNG, WebP · '+coverLimitMB+' MB';
+
 
 export function youtubeWatchUrl(value){
  const raw=String(value||'').trim();
@@ -62,14 +66,14 @@ export function updateAdminLessonPreview(form){
  let cover='';
  let status='';
  if(file){
-  if(['image/jpeg','image/png','image/webp'].includes(file.type)&&file.size>=16&&file.size<=6*1024*1024){
+  if(coverFileValid(file)){
    if(!cached){
     cached={file,url:URL.createObjectURL(file)};
     blobPreviews.set(form,cached);
    }
    cover=cached.url;
    status=local('Previewing selected image. It will be uploaded only when you save.','La imagen se subirá al guardar.');
-  }else status=local('Choose a JPEG, PNG or WebP under 6 MB.','Elige un JPEG, PNG o WebP de hasta 6 MB.');
+  }else status=local('Choose a file up to ','Elige un archivo de hasta ')+coverLimitMB+' MB · JPG, PNG, WebP';
  }else{
   cover=safeCoverPreviewUrl(value('cover_url'));
   status=value('cover_url').trim()&&!cover?local('Only an HTTPS URL or /media/ image path can be previewed.','Utiliza una URL HTTPS o una imagen de /media/.'):'';
@@ -85,6 +89,11 @@ export function updateAdminLessonPreview(form){
  if(img){
   if(cover){img.src=cover;img.alt=title+local(' cover preview',' · portada');img.hidden=false;}
   else{img.removeAttribute('src');img.alt='';img.hidden=true;}
+ }
+ const coverImage=form.querySelector('[data-lesson-cover-image]');
+ if(coverImage){
+  if(cover&&coverImage.getAttribute('src')!==cover){coverImage.hidden=false;coverImage.src=cover}
+  if(!cover){coverImage.hidden=true;coverImage.removeAttribute('src')}
  }
  if(blank)blank.hidden=!!cover;
  const youtube=value('video_url').trim();
