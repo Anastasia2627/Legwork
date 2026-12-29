@@ -37,7 +37,16 @@ export async function mountHomeworkWorkspace(root,{api,esc:e,t,state,notice,askC
  }
  async function load(){
   const n=++request;selected=null;baseline='';queue.setAttribute('aria-busy','true');if(!data)queue.innerHTML=skeletonMarkup('panel',t('Loading…','Cargando…'));
-  try{const r=await api('/admin/homework?'+new URLSearchParams({...p,limit:'25',offset:String(p.offset)}));if(n!==request||!root.isConnected)return;data=r;kpis.innerHTML='<div class="studio-commerce-kpis" data-metric-count="3">'+['pending','reviewed','approved'].map(s=>'<div><span>'+e(labels[s])+'</span><strong>'+Number(r.totals?.[s]||0)+'</strong></div>').join('')+'</div>';table()}catch(err){if(n===request){queue.innerHTML='<p role="alert">'+e(err.message)+'</p>'+btn(t('Try again','Reintentar'),'data-guru-retry')}}finally{if(n===request)queue.removeAttribute('aria-busy')}
+  try{const r=await api('/admin/homework?'+new URLSearchParams({...p,limit:'25',offset:String(p.offset)}));if(n!==request||!root.isConnected)return;if(!Array.isArray(r?.homework))throw new TypeError();
+   data=r;
+   for(const tab of controls.querySelectorAll('[data-homework-status]')){
+    const key=tab.dataset.homeworkStatus,total=r.totals?.[key];
+    tab.textContent=labels[key];
+    if(Number.isInteger(total)){
+     const count=document.createElement('span');count.className='review-count';count.textContent=String(total);tab.append(' ',count);
+    }
+   }
+   table()}catch(err){if(n===request){queue.innerHTML='<p role="alert">'+e(err instanceof TypeError?t('Could not load assignments.','No se pudieron cargar las tareas.'):err.message)+'</p>'+btn(t('Try again','Reintentar'),'data-guru-retry')}}finally{if(n===request)queue.removeAttribute('aria-busy')}
  }
  function material(h){
   const raw=String(h.homework_url||''),privatePath='/api/learning/homework-files/'+h.user_id+'/'+h.lesson_id+'/download';
