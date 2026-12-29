@@ -44,9 +44,10 @@ export function updateAdminLessonPreview(form){
  const preview=form.querySelector('[data-preview-root]');
  if(!preview)return;
  const value=(name)=>form.elements.namedItem(name)?.value||'';
- const title=value('title').trim()||'Untitled lesson';
+ const local=(en,es)=>preview.dataset?.language==='es'?es:en;
+ const title=value('title').trim()||local('Untitled lesson','Clase sin título');
  const category=value('category').trim()||'LEGWORK';
- const level=value('level').trim()||'All levels';
+ const level=value('level').trim()||local('All levels','Todos los niveles');
  const duration=Number(value('duration'));
  const price=Number(value('price'));
  const usd=form.elements.namedItem('price')?.dataset.currencyUnit==='usd'?price:price/100;
@@ -67,28 +68,28 @@ export function updateAdminLessonPreview(form){
     blobPreviews.set(form,cached);
    }
    cover=cached.url;
-   status='Previewing selected image. It will be uploaded only when you save.';
-  }else status='Choose a JPEG, PNG or WebP under 6 MB.';
+   status=local('Previewing selected image. It will be uploaded only when you save.','La imagen se subirá al guardar.');
+  }else status=local('Choose a JPEG, PNG or WebP under 6 MB.','Elige un JPEG, PNG o WebP de hasta 6 MB.');
  }else{
   cover=safeCoverPreviewUrl(value('cover_url'));
-  status=value('cover_url').trim()&&!cover?'Only an HTTPS URL or /media/ image path can be previewed.':'';
+  status=value('cover_url').trim()&&!cover?local('Only an HTTPS URL or /media/ image path can be previewed.','Utiliza una URL HTTPS o una imagen de /media/.'):'';
  }
  const set=(slot,text)=>{const node=preview.querySelector('[data-preview-'+slot+']');if(node)node.textContent=text};
  set('title',title);
  set('category',category);
- set('meta',level+' · '+(Number.isFinite(duration)&&duration>0?duration+' min':'Duration not set'));
- set('price',free?'FREE':Number.isFinite(price)&&price>=0?'$'+usd.toFixed(2):'Set a valid price');
+ set('meta',level+' · '+(Number.isFinite(duration)&&duration>0?duration+' min':local('Duration not set','Sin duración')));
+ set('price',free?local('FREE','GRATIS'):Number.isFinite(price)&&price>=0?'$'+usd.toFixed(2):local('Set a valid price','Indica un precio válido'));
  set('image-status',status);
  const img=preview.querySelector('[data-preview-image]');
  const blank=preview.querySelector('[data-preview-placeholder]');
  if(img){
-  if(cover){img.src=cover;img.alt=title+' cover preview';img.hidden=false;}
+  if(cover){img.src=cover;img.alt=title+local(' cover preview',' · portada');img.hidden=false;}
   else{img.removeAttribute('src');img.alt='';img.hidden=true;}
  }
  if(blank)blank.hidden=!!cover;
  const youtube=value('video_url').trim();
  const watch=youtubeWatchUrl(youtube);
- set('video',watch?'YouTube link format looks valid (playback not checked)':youtube?'Invalid YouTube link — use an HTTPS watch, live, shorts or youtu.be URL':'No video yet — you can finish the cover and description first');
+ set('video',watch?local('YouTube link format looks valid (playback not checked)','Enlace válido. Reproducción sin comprobar.'):youtube?local('Invalid YouTube link — use an HTTPS watch, live, shorts or youtu.be URL','Enlace no válido. Usa un enlace HTTPS de YouTube.'):local('No video yet','Sin vídeo'));
  const link=preview.querySelector('[data-preview-video-link]');
  if(link){
   if(watch){link.href=watch;link.hidden=false;}
