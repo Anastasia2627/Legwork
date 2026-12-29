@@ -404,20 +404,18 @@ button,.btn,input,select,textarea{max-width:100%}
 #app section.shop-main.public-catalog .shop-catalog-count,#app section.shop-main.public-catalog #shopSort{font-size:14px;color:#363940}
 #app section.shop-main.public-catalog .public-catalog-card .public-catalog-copy h3{font-size:15px;line-height:1.32}
 #app section.shop-main.public-catalog .public-catalog-copy .lesson-catalog-meta{font-size:13px;color:#444950}
-#app .guest-school .guest-trial.lesson-invite{display:block;margin:0;padding:0;border:0;background:none}
-#app .lesson-invite-link{display:grid;grid-template-columns:minmax(0,1fr);align-items:center;gap:0;color:#151619;background:#f6f7f9;border-radius:16px;overflow:hidden;text-decoration:none}
-#app .lesson-invite-art{position:relative;display:block;aspect-ratio:16/9;overflow:hidden;isolation:isolate}
-#app .lesson-invite-badge{position:absolute;left:12px;top:12px;background:white;color:#b00035;font:700 14px/1.4 var(--font-body);border-radius:10px;padding:5px 10px;z-index:2}
-#app .lesson-invite-copy{padding:20px;min-width:0}
-#app .guest-school .lesson-invite-copy h2{font-size:clamp(21px,2.3vw,30px);line-height:1.18;letter-spacing:-.025em;text-transform:none;margin:0;overflow-wrap:anywhere}
-#app .lesson-invite-copy .meta{font-size:15px;line-height:1.5;margin:6px 0 12px;color:#393d42}
-#app .guest-school .lesson-invite-copy small{display:block;margin:8px 0 0;font-size:14px;line-height:1.4;color:#414449}
-#app .lesson-invite-action{display:flex;align-items:center;justify-content:center;gap:8px;border-radius:12px;background:#cf003c;color:white;font:600 16px/1.4 var(--font-body);min-height:46px;padding:0 20px}
+#app .guest-school .home-free-invite.guest-trial{display:block;position:relative;isolation:isolate;padding:0;min-width:0;background:var(--trial-surface);border-radius:16px}
+#app .lesson-invite-art{position:relative;display:block;aspect-ratio:16/9;overflow:hidden;isolation:isolate;border-radius:16px 16px 0 0}
+#app .guest-school .guest-trial .home-free-copy{padding:clamp(16px,2vw,22px);position:static}
+#app .guest-school .guest-trial .home-free-copy h2{position:absolute;top:12px;left:12px;margin:0;padding:6px 10px;border-radius:10px;background:white;color:#b00035;font:700 14px/1.4 var(--font-body);letter-spacing:normal}
+#app .guest-school .guest-trial .guest-demo-info{border:0;margin:0;padding:0}
+#app .guest-school .guest-trial .guest-demo-info h3{font-size:clamp(21px,2vw,28px);line-height:1.2;letter-spacing:-.025em;margin:0;overflow-wrap:anywhere}
+#app .guest-school .guest-trial .meta{font-size:15px;line-height:1.5;margin:6px 0 12px;color:#393d42}
+#app .guest-school .guest-trial .home-free-copy small{font-size:14px;line-height:1.4;color:#414449}
+#app .guest-school .guest-trial .guest-watch{display:flex;align-items:center;justify-content:center;position:static;gap:8px;border:0;border-radius:12px;background:#cf003c;color:white;font:600 16px/1.4 var(--font-body);min-height:46px;padding:0 20px;transform:none}
+#app .guest-school .guest-trial .guest-watch::after{content:'';position:absolute;inset:0;z-index:3;border-radius:16px}
+#app .guest-school .guest-trial .guest-watch:focus-visible::after{outline:3px solid var(--focus-ring);outline-offset:4px}
 @media(max-width:700px){
- #app .lesson-invite-link{grid-template-columns:minmax(0,1fr);gap:0}
- #app .lesson-invite-copy{padding:16px}
- #app .lesson-invite-action{display:flex}
- #app .guest-school .lesson-invite-copy small{text-align:center}
  #app section.shop-main.public-catalog .shop-results-grid>.public-catalog-card:only-child .public-catalog-copy{padding:14px 16px}
  #app section.shop-main.public-catalog .shop-results-grid>.public-catalog-card:only-child h3{font-size:18px}
  #app section.shop-main.public-catalog .shop-results-grid>.public-catalog-card:only-child .lesson-catalog-meta{font-size:14px}
