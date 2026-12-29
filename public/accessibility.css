@@ -281,3 +281,52 @@ button,.btn,input,select,textarea{max-width:100%}
  #app #adminMount #studio-students .studio-student-tabs button{font-size:16px}
  #app #adminMount .studio-nav-items>button[data-studio-tab]{font-size:clamp(12px,3.3vw,14px)}
 }
+
+/* Editors keep original form controls inside native disclosures. */
+#app .compact-editor-group{min-width:0;width:100%;margin:0;border:0;border-radius:12px;background:#f5f7f9;box-sizing:border-box;padding:0 14px}
+#app :is(.compact-editor-group,.lab-skill)>summary{
+ display:flex;align-items:center;gap:10px;min-height:48px;list-style:none;cursor:pointer;padding:0;
+ color:#18191a;font:600 15px/1.4 var(--font-body);letter-spacing:normal;text-transform:none;
+}
+#app :is(.compact-editor-group,.lab-skill)>summary::-webkit-details-marker{display:none}
+#app :is(.compact-editor-group,.lab-skill)>summary::after{display:none}
+#app :is(.compact-editor-group,.lab-skill)>summary>svg{flex:none}
+#app :is(.compact-editor-group,.lab-skill)>summary>svg:last-child{margin-left:auto}
+#app :is(.compact-editor-group,.lab-skill)[open]>summary>svg:last-child{transform:rotate(180deg)}
+#app .compact-editor-group[open]{padding-bottom:14px}
+#app .compact-editor-group[open]>label{display:grid;gap:6px;margin-top:8px}
+#app #adminMount .lesson-core-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#app #adminMount .lesson-core-fields label{min-width:0}
+#app #adminMount .admin-edit-lesson form[data-lesson-full]{gap:12px}
+#app #adminMount :is([data-lesson-full],[data-course-edit],#studioGeneralForm) label,
+#app #quickLessonForm label{font-size:15px;line-height:1.4;color:#17181a}
+#app #adminMount .studio-program-public{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;background:#eff3f7}
+#app #adminMount .studio-program-save .btn,#app #adminMount [data-lesson-full] button[type=submit]{min-height:46px;font-size:16px;text-transform:none}
+#app #adminMount .admin-edit-lesson>.admin-lesson-order-actions[role=group]{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;margin:0;padding:6px 0}
+#app #adminMount .admin-edit-lesson>.admin-lesson-order-actions[role=group]>span{font-size:14px;line-height:1.35;flex:1;min-width:0;color:#363b40}
+#app #adminMount .admin-edit-lesson [data-admin-reorder]{width:44px;min-width:44px;max-width:44px}
+#app #adminMount .studio-owner-hero{margin-bottom:16px}
+#app #adminMount .studio-owner-settings-block{padding-block:12px}
+#app #adminMount .studio-owner-notifications{border:0;padding-top:0}
+#app .studio-settings-shell .compact-editor-group[open]{background:#fff;padding:0}
+#app #adminMount .studio-settings-shell .studio-owner-preference small{font-size:14px;line-height:1.4}
+#app #quickLessonDialog .quick-lesson-body{gap:12px;padding-top:8px}
+#app #quickLessonDialog .compact-editor-group .studio-quick-cover-preview:has(img[hidden]){display:none}
+#app #quickLessonDialog .quick-lesson-footer{gap:10px}
+#app #quickLessonDialog .quick-lesson-footer button{font-size:15px;min-height:44px}
+#app .lab-landing .lab-skill-list{gap:0 28px;align-items:start}
+#app .lab-landing details.lab-skill{padding:0;background:none;border:0;border-bottom:1px solid #e7e9ec;border-radius:0}
+#app .lab-landing details.lab-skill summary{min-height:54px;font-size:16px}
+#app .lab-landing details.lab-skill summary>svg:first-child{color:#cf003c}
+#app .lab-landing details.lab-skill p{margin:0 0 14px 28px;font-size:15px;line-height:1.5;color:#393d42}
+@media(max-width:600px){
+ #app #adminMount .studio-program-prices input,#app #adminMount .lesson-core-fields input{min-width:0;width:100%;font-size:16px}
+ #app #adminMount .studio-owner-settings-block{margin:0}
+ #app #adminMount .studio-owner-settings-block .studio-setting-row{gap:10px;flex-wrap:wrap}
+ #app #adminMount .admin-edit-lesson>form{padding-inline:0}
+ #app #quickLessonDialog .quick-lesson-footer{display:grid;grid-template-columns:auto minmax(0,1fr)}
+ #app #quickLessonDialog .quick-lesson-footer button{width:100%;padding-inline:10px}
+}
+#app .mentor-public-hero:not(:has(.mentor-public-photo:not([data-mentor-photo-unavailable]))) a[href="#/mentorship#request"]{display:none}
+#app .mentor-public-hero:not(:has(.mentor-public-photo:not([data-mentor-photo-unavailable]))){padding-bottom:0;min-height:auto}
+#app #adminMount .studio-video-help>summary{font-size:14px;min-height:36px;padding-block:8px;color:#303337}
