@@ -387,3 +387,41 @@ button,.btn,input,select,textarea{max-width:100%}
 #app #adminMount .lesson-tool-panel .admin-lesson-preview{background:white;border:none;padding:12px;margin:0}
 #app #adminMount .lesson-tool-panel .admin-lesson-preview :is(p,small,span){font-size:14px;line-height:1.45}
 #app #adminMount .lesson-tool-panel .field[type=file]::file-selector-button{background:white;color:#151619;border:0;border-radius:8px;padding:8px;cursor:pointer}
+
+/* A numbered cover is the back layer. The photo is shown above it. */
+#app .public-catalog .public-catalog-cover.lesson-cover{position:relative;isolation:isolate;overflow:hidden}
+#app .public-catalog .public-catalog-cover.lesson-cover>.public-catalog-fallback{z-index:0;pointer-events:none}
+#app .public-catalog .public-catalog-cover.lesson-cover>img[data-lesson-artwork],
+#app .lesson-invite-art>img[data-lesson-artwork]{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;object-position:50% 35%;z-index:1}
+#app .public-catalog .public-catalog-cover.lesson-cover>.public-catalog-level{z-index:2}
+#app .public-catalog .public-catalog-cover:has(>img[data-lesson-artwork]:not([hidden]))>.public-catalog-fallback,
+#app .lesson-invite-art:has(>img:not([hidden]))>.lesson-mark{display:none}
+#app .lesson-landing-cover>img[data-lesson-artwork],#app .lab-demo-art img{object-position:50% 35%}
+#app section.shop-main.public-catalog .shop-results-grid>.public-catalog-card:only-child{grid-column:1/-1;width:100%;max-width:420px}
+#app section.shop-main.public-catalog .shop-category-links a[aria-current=page]{text-decoration:none;background:#fce9ef;color:#ad0035}
+#app section.shop-main.public-catalog .shop-category-links{gap:4px}
+#app section.shop-main.public-catalog .shop-catalog-tools{margin:0 0 4px}
+#app section.shop-main.public-catalog .shop-catalog-count,#app section.shop-main.public-catalog #shopSort{font-size:14px;color:#363940}
+#app section.shop-main.public-catalog .public-catalog-card .public-catalog-copy h3{font-size:15px;line-height:1.32}
+#app section.shop-main.public-catalog .public-catalog-copy .lesson-catalog-meta{font-size:13px;color:#444950}
+#app .guest-school .guest-trial.lesson-invite{display:block;margin:0;padding:0;border:0;background:none}
+#app .lesson-invite-link{display:grid;grid-template-columns:minmax(0,1fr);align-items:center;gap:0;color:#151619;background:#f6f7f9;border-radius:16px;overflow:hidden;text-decoration:none}
+#app .lesson-invite-art{position:relative;display:block;aspect-ratio:16/9;overflow:hidden;isolation:isolate}
+#app .lesson-invite-badge{position:absolute;left:12px;top:12px;background:white;color:#b00035;font:700 14px/1.4 var(--font-body);border-radius:10px;padding:5px 10px;z-index:2}
+#app .lesson-invite-copy{padding:20px;min-width:0}
+#app .guest-school .lesson-invite-copy h2{font-size:clamp(21px,2.3vw,30px);line-height:1.18;letter-spacing:-.025em;text-transform:none;margin:0;overflow-wrap:anywhere}
+#app .lesson-invite-copy .meta{font-size:15px;line-height:1.5;margin:6px 0 12px;color:#393d42}
+#app .guest-school .lesson-invite-copy small{display:block;margin:8px 0 0;font-size:14px;line-height:1.4;color:#414449}
+#app .lesson-invite-action{display:flex;align-items:center;justify-content:center;gap:8px;border-radius:12px;background:#cf003c;color:white;font:600 16px/1.4 var(--font-body);min-height:46px;padding:0 20px}
+@media(max-width:700px){
+ #app .lesson-invite-link{grid-template-columns:minmax(0,1fr);gap:0}
+ #app .lesson-invite-copy{padding:16px}
+ #app .lesson-invite-action{display:flex}
+ #app .guest-school .lesson-invite-copy small{text-align:center}
+ #app section.shop-main.public-catalog .shop-results-grid>.public-catalog-card:only-child .public-catalog-copy{padding:14px 16px}
+ #app section.shop-main.public-catalog .shop-results-grid>.public-catalog-card:only-child h3{font-size:18px}
+ #app section.shop-main.public-catalog .shop-results-grid>.public-catalog-card:only-child .lesson-catalog-meta{font-size:14px}
+}
+#app :is(.student-explore-cover,.student-library-cover,.overview-hero-media):has(.lesson-mark){position:relative;overflow:hidden}
+#app :is(.student-explore-cover,.student-library-cover):has(img:not([hidden]))>.lesson-mark{display:none}
+#app :is(.student-explore-cover,.student-library-cover,.overview-hero-media) .lesson-mark::before{font-size:clamp(18px,29cqi,50px)}
